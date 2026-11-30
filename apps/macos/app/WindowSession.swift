@@ -227,7 +227,7 @@ final class WindowSession: NSObject, NSWindowDelegate {
         // card came back with the account on 2026-11-20 and the owner asked for this one.
         var accountCard: HoverCard?
         accountCard = HoverCard(over: workspace.titleBar.accountView, below: true) { [weak self] in
-            AgentAccountsCard.make(launch: { self?.switchOrLaunch($0) }, run: { _ = self?.commands.run($0) }, close: { accountCard?.close() })
+            AgentAccountsCard.make(chosen: self?.shownAccountDir(), launch: { self?.chooseFromCard($0); accountCard?.close() }, run: { _ = self?.commands.run($0) }, close: { accountCard?.close() })
         }
         if let accountCard { statusCards.append(accountCard) }
         // After the status bar's items exist: they show keep-awake and the update (review of

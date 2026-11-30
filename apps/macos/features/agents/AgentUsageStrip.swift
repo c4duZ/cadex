@@ -14,11 +14,12 @@ import UILooks
 @MainActor
 public final class AgentUsageStrip: NSView {
     public var onClick: (() -> Void)?
-    /// A click on an account in the card: open its agent (the app's), as the Accounts page did
-    /// before it left the sidebar (plan 26 phase E).
+    /// A click on an account in the card: the app chooses it, as agents.switch-account does.
     public var onLaunch: ((AgentAccount) -> Void)?
     /// A foot action of the card (Open an agent on…, Add account, Accounts settings): its command id.
     public var onRun: ((String) -> Void)?
+    /// The account the card marks "chosen": the focused Claude's, or the next `claude`'s.
+    public var chosen: (() -> String?)?
 
     /// agents.show-accounts: the card at once, without the pointer over the item.
     public func openCard() { card?.openPinned() }
@@ -65,7 +66,7 @@ public final class AgentUsageStrip: NSView {
         ])
         render()
         card = HoverCard(over: self) { [weak self] in
-            AgentAccountsCard.make(launch: { account in self?.onLaunch?(account) }, run: { self?.onRun?($0) }, close: { self?.card?.close() })
+            AgentAccountsCard.make(chosen: self?.chosen?(), launch: { account in self?.onLaunch?(account); self?.card?.close() }, run: { self?.onRun?($0) }, close: { self?.card?.close() })
         }
     }
 

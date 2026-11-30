@@ -94,6 +94,19 @@ extension WindowSession {
         showFocusedAccount()
     }
 
+    /// A click on an account in the accounts card (the top bar's and the status bar's), the same as
+    /// choosing it in agents.switch-account (the owner, 2026-11-30): with a Claude focused it goes on
+    /// in that account with the same conversation; without one, the account is the next `claude`'s
+    /// from now on. Only a login to renew, or no login, still opens the account's agent (/login).
+    func chooseFromCard(_ account: AgentAccount) {
+        switch AgentUsageController.shared.states[account.dir] {
+        case .expired?, .noLogin?: return launchAgent(for: account)
+        default: break
+        }
+        if let terminal = tabs?.activeTerminal, claudeAccount(in: terminal)?.dir == account.dir { return }
+        chooseAccount(account)
+    }
+
     /// agents.set-active-account and "Use for New Sessions": the default
     /// account is kept as empty.
     func setActiveAccount(_ account: AgentAccount) {

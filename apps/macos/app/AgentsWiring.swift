@@ -19,7 +19,8 @@ extension WindowSession {
     func makeUsageItem() -> StatusItem {
         let strip = AgentUsageStrip()
         strip.onSetActive = { [weak self] account in self?.setActiveAccount(account) }
-        strip.onLaunch = { [weak self] account in self?.switchOrLaunch(account) }
+        strip.onLaunch = { [weak self] account in self?.chooseFromCard(account) }
+        strip.chosen = { [weak self] in self?.shownAccountDir() }
         strip.onRun = { [weak self] id in _ = self?.commands.run(id) }
         let item = StatusItem(id: "usage", title: T("Agent usage", "Uso dos agentes"),
                               subtitle: T("Each account's 5 h session and week", "A sessão de 5 h e a semana de cada conta"),

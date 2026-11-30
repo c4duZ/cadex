@@ -415,7 +415,8 @@
   (`taskFolder(containing:)`, pelas worktrees que a árvore listou).
 - `AccountSwitchWiring.swift` (plano 33 E; `../../../docs/spec/agents.md`, Trocar de conta): `switchAccount` encerra o
   Claude do painel e, com o shell de volta, digita o "Continue in…" da outra conta no mesmo painel;
-  `switchOrLaunch` (o cartão de uso e o ⌘K), a lista do cabeçalho e `refreshLimitCards`, o aviso de
+  `switchOrLaunch` (o ⌘K com um Claude em foco), `chooseFromCard` (o clique no cartão de contas, o mesmo
+  que o ⌘K: mesma conversa com Claude no foco, a conta do próximo `claude` sem ele), a lista do cabeçalho e `refreshLimitCards`, o aviso de
   limite, refeito com os cabeçalhos.
 - `PaneHeaderWiring.swift` (plano 28 fase B): o que o cabeçalho de cada painel diz de um agente
   ("Claude", a tarefa, o modelo, a conta; o custo e o tempo), calculado quando um agente desta janela

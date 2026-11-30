@@ -174,8 +174,11 @@ de leitura (só enquanto aparece) passam a valer para o lugar novo.
     pelo uso que a status line gravou): "<conta> reached its limit · Go on in <outra> · N% used",
     com "Continue in <outra>" (a de mais folga; as sem números vêm depois) e "Not now" (não volta
     para o mesmo par naquele terminal); fica acima da caixa de entrada do Claude;
-  - o clique numa conta no cartão de uso, com um Claude de outra conta em foco (sem, abre a conta
-    como antes);
+  - o clique numa conta no cartão de contas (o da barra de cima e o do item de uso), que faz o
+    mesmo que escolher a conta no agents.switch-account: com um Claude de outra conta em foco, ele
+    continua nela com a mesma conversa; sem Claude no foco, a conta passa a ser a do próximo
+    `claude`, e o cartão a marca "chosen" (o dono, 2026-11-30). Só com o login vencido, ou sem
+    login, o clique abre o agente da conta para o /login;
   - agents.switch-account ("Switch Account…") no ⌘K, com o uso de cada conta. Sem Claude no foco,
     a lista ("Account for the next claude…") escolhe a conta do próximo, sem encerrar nada: digitar
     `claude` ou abrir um terminal novo já começa nela (o dono, 2026-11-18). As contas escondidas não

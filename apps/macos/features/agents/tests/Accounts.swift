@@ -119,10 +119,13 @@ let accountChecks: [(name: String, body: Checks.Body)] = [
         expect(rowsOf().first?.detail == "Max · active")
         usage.activeAccount = nil
         expect(rowsOf().first?.detail == "Max")
-        // The card's account is a row: its click opens that account's agent (the Accounts page's
-        // click, plan 26 phase E).
+        // The account of the focused Claude or of the next claude is "chosen", as in ⌘K (2026-11-30).
+        let chosen = AgentAccountsCard.blocks([account], chosen: account.dir, launch: { _ in }, run: { _ in })
+            .compactMap { if case .meter(let row, _, _, _, _) = $0 { return row } else { return nil } }
+        expect(chosen.first?.detail == "Max · chosen", "\(String(describing: chosen.first?.detail))")
+        // The card's account is a row: its click goes to the app, which chooses that account.
         rowsOf().first?.action?()
-        expect(launched == account.dir, "the card's row opens the account's agent")
+        expect(launched == account.dir, "the card's row hands the account to the app")
     }),
     ("the accounts card (the approved proposal): Accounts · N Claude, each account's percent and bar, the foot's three commands", {
         let usage = AgentUsageController.shared
