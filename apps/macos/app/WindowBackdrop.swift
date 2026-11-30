@@ -27,9 +27,9 @@ final class WindowBackdrop {
         var glowBorders = false
 
         var translucent: Bool { opacity < 1 }
-        /// Cadex's full screen (CadexWindow), only when asked for: "auto" was it with a translucent
-        /// window, but it stayed on the desktop without the window's buttons; the system's now
-        /// shows the wallpaper behind the glass (FullScreenWallpaper; the owner, 2026-11-27).
+        /// Cadex's full screen (CadexWindow), only when asked for ("cadex"): it covers the screen on
+        /// the desktop's Space, and the owner wants full screen in a Space of its own (2026-11-27 and
+        /// 2026-11-30: "ela tá na tela cheia no desktop. Essa porra não serve"); "auto" is the system's.
         var ownFullScreen: Bool { fullScreen == "cadex" }
     }
 

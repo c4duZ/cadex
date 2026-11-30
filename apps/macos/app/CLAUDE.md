@@ -152,7 +152,10 @@
   (view.toggle-sidebar) fecha e abre a barra lateral; fechada pelo dono, a barra de cima sobe junto
   (`WorkspaceTopBar.swift`: altura 0, sem os botões da janela e a barra de ferramentas; a janela
   estreita fecha a lateral sem mexer nela, o preview web abrindo sobe a barra também; o dono,
-  2026-11-22 e 2026-11-24).
+  2026-11-22 e 2026-11-24). Recolhida, ela desce por cima dos terminais, com os botões, quando o
+  ponteiro chega a 8 pt da borda de cima, e sobe 0,4 s depois de ele sair (`WorkspaceTopReveal.swift`,
+  o dono, 2026-11-30: os 4 pt de antes caíam na faixa de redimensionar). Na tela cheia do Cadex
+  ("cadex"), a janela desce sob a barra de menus quando ela aparece (`WorkspaceMenuFollow.swift`).
 - `ProjectEditWiring.swift` (plano 36 fase B; project.new-claude, plano 39 C: uma aba nova no
   projeto com o `claude` digitado, como o dono faria, com o kit e a conta do projeto): a folha "Edit project" (project.edit, também pelo
   clique direito na barra lateral; nome, imagem ou emoji, cor) e a mesma folha criando pelo Novo

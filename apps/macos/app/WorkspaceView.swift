@@ -39,8 +39,23 @@ final class WorkspaceView: NSView {
     /// its width hidden, since 0 pt could not hold its rows (review of 2026-11-17).
     private var contentToInspector: NSLayoutConstraint!
     private var contentToRail: NSLayoutConstraint!
-    /// The title bar's height: 0 while the owner keeps the sidebar closed (`collapseTopBar`).
+    /// The room the top bar takes above the sidebar and the center: 0 while the owner keeps the
+    /// sidebar closed (`collapseTopBar`); the bar then waits above the window and comes down over
+    /// the terminals when the pointer reaches the top edge (`WorkspaceTopReveal.swift`).
     private(set) var titleBarHeight: NSLayoutConstraint!
+    /// The bar's top: 0 in place, minus its height while up, the reveal's offset while down.
+    var titleBarTop: NSLayoutConstraint!
+    private let topSpace = NSLayoutGuide()
+    /// The bar is down over the terminals (`revealTopBar`).
+    var topRevealed = false
+    var topHideTimer: Timer?
+    var topTracking: NSTrackingArea?
+    /// Cadex's full screen: the menu bar is shown, and the window has come down under it (`WorkspaceMenuFollow.swift`).
+    var menuBarShown = false
+    var menuBarWatch: Timer?
+    /// The bar's own ground while it lies over the center in a translucent window.
+    let topFrost = NSVisualEffectView()
+    let topTint = NSView()
     /// The top bar went up with the sidebar: the terminals take the whole window (the owner,
     /// 2026-11-22). Only when the owner closed it (⌘B, or saved closed); a sidebar that closes on
     /// its own (a narrow window, a preview opening) leaves the bar.
@@ -64,6 +79,7 @@ final class WorkspaceView: NSView {
     private let overlayFrost = NSVisualEffectView()
     private let overlayTint = NSView()
     private var looks = WindowBackdrop.Looks()
+    var isTranslucent: Bool { looks.translucent }
     private var tabBarStyle: TabBarView.Style?
     /// The shown project's tabs in the content panel.
     private weak var tabsView: NSView?
@@ -87,19 +103,26 @@ final class WorkspaceView: NSView {
         overlayFrost.material = .underWindowBackground
         overlayFrost.state = .active
         overlayTint.wantsLayer = true
+        topFrost.state = .active
+        topFrost.isHidden = true
+        topTint.wantsLayer = true
+        topTint.isHidden = true
         rail.isHidden = true
         // The sidebar after the center, so it can lie over it in a narrow window.
-        for view in [wallpaper, frost, glass, titleBar, statusBar, rail, contentPanel, overlayFrost, overlayTint, sidebar] as [NSView] {
+        // The title bar last, over the center, for when it comes down over the terminals.
+        for view in [wallpaper, frost, glass, statusBar, rail, contentPanel, overlayFrost, overlayTint, sidebar,
+                     topFrost, topTint, titleBar] as [NSView] {
             view.translatesAutoresizingMaskIntoConstraints = false
             addSubview(view)
         }
+        addLayoutGuide(topSpace)
 
         let gap = Self.gap
         inspectorWidth = sidebar.widthAnchor.constraint(equalToConstant: inspectorPoints)
         contentToInspector = contentPanel.leadingAnchor.constraint(equalTo: sidebar.trailingAnchor, constant: gap)
         contentToRail = contentPanel.leadingAnchor.constraint(equalTo: rail.trailingAnchor, constant: gap)
         stripWidth = rail.widthAnchor.constraint(equalToConstant: 0)
-        titleBarHeight = titleBar.heightAnchor.constraint(equalToConstant: TitleBarView.height)
+        titleBarHeight = topSpace.heightAnchor.constraint(equalToConstant: TitleBarView.height)
         sidebarAtEdge = sidebar.leadingAnchor.constraint(equalTo: leadingAnchor)
         sidebarAtRail = sidebar.leadingAnchor.constraint(equalTo: rail.trailingAnchor)
         wallpaper.onChange = { [weak self] in self.map { $0.apply(ThemeStore.shared.current) } }
@@ -124,27 +147,26 @@ final class WorkspaceView: NSView {
             overlayTint.bottomAnchor.constraint(equalTo: sidebar.bottomAnchor),
             overlayTint.leadingAnchor.constraint(equalTo: sidebar.leadingAnchor),
             overlayTint.trailingAnchor.constraint(equalTo: sidebar.trailingAnchor),
-            titleBar.topAnchor.constraint(equalTo: topAnchor),
-            titleBar.leadingAnchor.constraint(equalTo: leadingAnchor),
-            titleBar.trailingAnchor.constraint(equalTo: trailingAnchor),
+            topSpace.topAnchor.constraint(equalTo: topAnchor),
             titleBarHeight,
             statusBar.leadingAnchor.constraint(equalTo: leadingAnchor),
             statusBar.trailingAnchor.constraint(equalTo: trailingAnchor),
             statusBar.bottomAnchor.constraint(equalTo: bottomAnchor),
             statusBar.heightAnchor.constraint(equalToConstant: StatusBarView.height),
-            sidebar.topAnchor.constraint(equalTo: titleBar.bottomAnchor),
+            sidebar.topAnchor.constraint(equalTo: topSpace.bottomAnchor),
             sidebarAtEdge,
             sidebar.bottomAnchor.constraint(equalTo: statusBar.topAnchor),
-            rail.topAnchor.constraint(equalTo: titleBar.bottomAnchor),
+            rail.topAnchor.constraint(equalTo: topSpace.bottomAnchor),
             rail.leadingAnchor.constraint(equalTo: leadingAnchor),
             rail.bottomAnchor.constraint(equalTo: statusBar.topAnchor),
             stripWidth,
             inspectorWidth,
-            contentPanel.topAnchor.constraint(equalTo: titleBar.bottomAnchor),
+            contentPanel.topAnchor.constraint(equalTo: topSpace.bottomAnchor),
             contentToInspector,
             contentPanel.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -gap),
             contentPanel.bottomAnchor.constraint(equalTo: statusBar.topAnchor),
         ])
+        pinTitleBar()
         ThemeStore.shared.observe { [weak self] theme in self?.apply(theme) }
     }
 
@@ -411,6 +433,8 @@ final class WorkspaceView: NSView {
         overlayFrost.material = Glass.material
         frost.appearance = Glass.frostAppearance
         overlayFrost.appearance = Glass.frostAppearance
+        topFrost.material = Glass.material
+        topFrost.appearance = Glass.frostAppearance
         // The strong glass: the window server's blur of the desktop, with its shapes, in place of
         // the frost's flat gray (WindowBlur).
         // The system's full screen: the frost blurs the wallpaper drawn in the window as it blurs
@@ -419,12 +443,15 @@ final class WorkspaceView: NSView {
         let blending: NSVisualEffectView.BlendingMode = wallpaper.isShowing ? .withinWindow : .behindWindow
         frost.blendingMode = blending
         overlayFrost.blendingMode = blending
+        topFrost.blendingMode = blending
         frost.isHidden = !see || Glass.strong
         applyBlur()
         glass.isHidden = !looks.translucent
         glass.layer?.backgroundColor = ui.chrome.color(alpha: Glass.tint ?? looks.opacity).cgColor
         overlayTint.layer?.backgroundColor = ui.chrome.color(alpha: Glass.tint ?? looks.opacity).cgColor
+        topTint.layer?.backgroundColor = ui.chrome.color(alpha: Glass.tint ?? looks.opacity).cgColor
         showOverlayGround()
+        showTopGround()
         window?.isOpaque = !see
         window?.backgroundColor = looks.translucent ? .clear : vibrancy ? ui.chrome.color(alpha: 0.55) : ui.chrome.nsColor
         raiseWindowButtons()

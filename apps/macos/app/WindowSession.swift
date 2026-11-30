@@ -318,6 +318,8 @@ final class WindowSession: NSObject, NSWindowDelegate {
     }
 
     @objc private func ownFullScreenChanged() {
+        workspace?.stopMenuBarFollow()
+        workspace?.updateTopTracking()
         workspace?.applyTopBarToWindow()
     }
 

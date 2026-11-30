@@ -91,8 +91,11 @@ temas que ele já usava em outros apps.
   não serve: no Space da tela cheia o macOS põe as outras janelas do app por cima (a 3.1.9 mostrava
   só o fundo de tela). A
   do Cadex ("cadex", `apps/macos/app/CadexWindow.swift`) cobre a tela no Space da mesa, por cima da
-  barra de menus e do Dock, que voltam ao encostar o ponteiro na borda; sem os botões da janela, sem
-  mover nem redimensionar, e o tamanho segue a tela se ela mudar. O botão verde, ⌃⌘F e
+  barra de menus e do Dock, que voltam ao encostar o ponteiro na borda; os botões da janela ficam na
+  barra de cima, como fora da tela cheia, e quando a barra de menus aparece a janela inteira desce a
+  altura dela, sem mudar de tamanho, e sobe quando ela some (com a barra de cima recolhida pelo ⌘B,
+  ela aparece junto; `apps/macos/app/WorkspaceMenuFollow.swift`, 2026-11-30); sem mover nem
+  redimensionar à mão, e o tamanho segue a tela se ela mudar. O botão verde, ⌃⌘F e
   window.toggle-full-screen entram e saem da escolhida; o Esc não sai de nenhuma.
 
 - Claro e escuro (plano 15, fase B): com "seguir o sistema", um tema para o modo escuro e outro

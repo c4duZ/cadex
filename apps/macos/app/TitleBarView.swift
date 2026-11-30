@@ -206,7 +206,8 @@ final class TitleBarView: NSView {
     }
 
     @objc private func windowChanged() {
-        let full = window?.isAnyFullScreen == true
+        // Only the system's full screen takes the buttons away; Cadex's keeps them in the bar.
+        let full = window?.styleMask.contains(.fullScreen) == true
         searchLeading.constant = Self.searchStart(fullScreen: full)
         centerWindowButtons()
     }
@@ -241,7 +242,7 @@ final class TitleBarView: NSView {
     /// they move down to its middle, or they sit 3 pt above every other control (2026-11-17).
     /// macOS lays them out again on many events: this runs after each move of theirs.
     private func centerWindowButtons() {
-        guard let window, !window.isAnyFullScreen else { return }
+        guard let window, !window.styleMask.contains(.fullScreen) else { return }
         for (kind, mid) in zip([NSWindow.ButtonType.closeButton, .miniaturizeButton, .zoomButton], Self.windowButtonMids) {
             guard let button = window.standardWindowButton(kind), let container = button.superview else { continue }
             let middle = Self.height / 2
