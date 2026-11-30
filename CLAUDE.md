@@ -51,8 +51,9 @@ Workspace de desenvolvimento centrado no terminal, nativo e escrito do zero.
 | updates | não | sim | procurar versão nova e atualizar o app com um clique |
 
 ## O que eu não quero
-- Código de outro app copiado, traduzido ou aberto como referência. A referência é o comportamento em
-  `docs/spec/`. Ver `docs/adr/0004-clean-rewrite.md`. Exceção única: o engine da memória é o fork do
+- Código de outro app copiado ou traduzido. Ler para entender como ele resolve um problema pode; o
+  código do Cadex é escrito do zero, e a referência é o comportamento em `docs/spec/`. Ver
+  `docs/adr/0004-clean-rewrite.md`. Exceção única: o engine da memória é o fork do
   ai-memory, sem edição nos crates dele (`docs/adr/0028-project-memory.md`).
 - WebView, Electron ou Tauri para a interface (`docs/adr/0001-macos-first-native-app.md`).
 - IA embutida no app. O Cadex não roda modelo nem guarda chave: quando a memória precisa de IA, quem
