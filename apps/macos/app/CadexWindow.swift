@@ -74,6 +74,10 @@ final class CadexWindow: NSWindow {
 
     override func becomeKey() {
         super.becomeKey()
+        // The system's full screen keeps the options AppKit set for it: written over with none at
+        // each focus, the menu bar never came down at the top of the screen, nor the strip with the
+        // window's buttons (the owner's print, 2026-11-30, on 3.1.13).
+        if styleMask.contains(.fullScreen) { return }
         Self.hideMenuBar(isInOwnFullScreen)
     }
 

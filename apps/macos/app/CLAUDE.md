@@ -446,7 +446,7 @@
   desfocando dentro da janela (com o desfoque forte, a imagem já desfocada pelo raio dele); uma janela filha
   atrás ficava por cima no Space da tela cheia (3.1.9). A tela cheia do Cadex (`CadexWindow.swift`,
   appearance.fullScreen "cadex"): a janela cobre a tela no Space da mesa, a barra de menus e o Dock escondidos
-  (presentationOptions, pela janela com foco); o botão verde, ⌃⌘F e window.toggle-full-screen
+  (presentationOptions, pela janela com foco; na do sistema a janela não mexe nelas, ou a barra de menus não descia mais no topo, 2026-11-30); o botão verde, ⌃⌘F e window.toggle-full-screen
   (`SessionCommands.swift`) a usam; o item "Entrar em tela cheia" do AppKit sai
   (NSFullScreenMenuItemEverywhere). Tamanho mínimo da janela 480×300.
 - `WorkColors.swift` (plano 15, fase D): as cores de projeto e de aba pelo nome, desenhadas com o ANSI
