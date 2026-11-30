@@ -14,8 +14,14 @@ struct MouseState {
     /// The button a press sent to the program, so its drags and release go
     /// there too (CADEX_MOUSE_BUTTON_*).
     var reportedButton: Int32?
-    /// The link under the pointer while ⌘ is held (TerminalLinks.swift).
+    /// The link under the pointer (TerminalLinks.swift).
     var hoveredLink: TerminalSession.Link?
+    /// The cell the link was last looked up for: the core is asked again only when it changes.
+    var linkLookupCell: (col: Int, row: Int)?
+    /// A plain click's link, opened on release if the press did not drag (TerminalLinks.swift).
+    var pressedLink: TerminalSession.Link?
+    /// A plain click on Claude's input text: its caret goes there on release (TerminalCaret.swift).
+    var pressedCaret: InputField.Cell?
     var trackingArea: NSTrackingArea?
 }
 
@@ -44,8 +50,13 @@ extension TerminalView {
         returnToPinnedFoot(event)
         let location = written(event)
         if event.modifierFlags.contains(.command), openLink(at: location) { return }
-        if event.modifierFlags.intersection([.command, .shift, .option, .control]).isEmpty, event.clickCount == 1,
-           openPastedImage(at: location) { return }
+        let plain = event.modifierFlags.intersection([.command, .shift, .option, .control]).isEmpty
+        if plain, event.clickCount == 1, openPastedImage(at: location) { return }
+        // A plain click on a link opens it, on a letter of Claude's input puts the caret there; both on
+        // release, so a press that drags still selects (the owner, 2026-11-30: the link comes first,
+        // selecting over one is a drag).
+        mouse.pressedLink = plain && event.clickCount == 1 ? linkUnder(location) : nil
+        mouse.pressedCaret = plain && event.clickCount == 1 && mouse.pressedLink == nil ? caretTarget(at: location) : nil
         // A double click on blank or a triple click: the typed text or the paragraph, here and not in
         // the program (Claude selects a line, and cannot delete what it selected).
         mouse.field = nil
@@ -76,6 +87,13 @@ extension TerminalView {
         updateAutoscroll(0)
         let location = written(event)
         session?.selectRelease(geometry.pointer(at: location))
+        let link = mouse.pressedLink, caret = mouse.pressedCaret
+        mouse.pressedLink = nil
+        mouse.pressedCaret = nil
+        if session?.hasSelection != true {
+            if let link { return open(link) }
+            if let caret { return placeClaudeCaret(at: caret) }
+        }
         // Only when the setting is on; a click without a selection never
         // copies (docs/spec/terminal.md).
         if copyOnSelect, session?.hasSelection == true { copySelection() }
@@ -165,8 +183,10 @@ extension TerminalView {
     /// Where the event is, moved to the cell that was written there: the drawing of Claude's
     /// screen moves some rows (ClaudeDress.source), and clicks, drags and selections go by the
     /// written cells, as the program and the core know them.
-    func written(_ event: NSEvent) -> CGPoint {
-        let location = convert(event.locationInWindow, from: nil)
+    func written(_ event: NSEvent) -> CGPoint { written(at: convert(event.locationInWindow, from: nil)) }
+
+    /// A point in the view, moved back to where the program wrote what is drawn there.
+    func written(at location: CGPoint) -> CGPoint {
         guard let shift = renderer?.lastShift else { return location }
         let g = geometry
         let width = CGFloat(g.cellWidth) / g.scale, height = CGFloat(g.cellHeight) / g.scale

@@ -31,8 +31,12 @@
   depois de 7 dias (ao abrir o app), pelo `TempImageStore` compartilhado
   (`../../shared/temp-images/CLAUDE.md`). Várias linhas sem bracketed paste pedem confirmação, que o
   default "terminal.confirmMultilinePaste" desliga.
-- Links em `TerminalLinks.swift`: com ⌘ pressionado, o link sob o ponteiro é sublinhado; ⌘+clique
-  abre a URL no navegador e mostra o arquivo no Finder (até os visualizadores, plano 5).
+- Links em `TerminalLinks.swift`: o link sob o ponteiro é sublinhado (o núcleo perguntado uma vez por
+  célula); um clique simples, solto sem arrastar, ou ⌘+clique abre a URL no navegador e mostra o
+  arquivo no Finder; arrastar em cima de um link seleciona (o dono, 2026-11-30).
+- Clique na caixa do Claude (`TerminalCaret.swift`): o Claude Code não pede o mouse, então o clique
+  no texto da caixa vira setas para a esquerda ou a direita, contadas do cursor do terminal (onde o
+  Claude deixa o dele) até a célula (`caretSteps`, puro e testado), conferidas e corrigidas até três vezes.
 - Imagem colada: `TerminalPastedImages.swift` liga a etiqueta `[Image #N]` que o agente mostra ao
   PNG da colagem (a primeira etiqueta nova em até 30 s; regra pura em `PastedImageTags.swift`,
   testada). Passar o mouse mostra `PastedImageHover.swift`; clique sem modificador abre pelo

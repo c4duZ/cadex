@@ -4,8 +4,8 @@ import CCadex
 /// The typed text as a text box treats it (owner, 2026-11-18): ⌘A selects just it (a second ⌘A
 /// the whole terminal), a double click on blank or a triple click selects it, or the paragraph
 /// under the pointer outside it, and with it selected Delete clears it and a letter replaces it.
-/// Claude Code takes the mouse and cannot delete a selection, so the clearing is done here with
-/// its own keys: its cursor put at the text's end by a click, then Backspaces.
+/// Claude Code cannot delete a selection, so the clearing is done here with its own keys: its caret
+/// taken to the text's end by its arrows, then Backspaces.
 extension TerminalView {
     /// ⌘A: the typed text first, then everything.
     public override func selectAll(_ sender: Any?) {
@@ -58,19 +58,26 @@ extension TerminalView {
     }
 
     /// The program's own keys for clearing its text: the shell's Ctrl+E Ctrl+U (zsh's whole line,
-    /// bash's to its start from the end); Claude's click after the text, Ctrl+E, then Backspaces.
+    /// bash's to its start from the end); Claude's right arrows to the text's end, then Backspaces.
     private func clear(_ field: InputField) {
         guard let session, let screen = writtenScreen() else { return }
         switch field.kind {
         case .shell:
             session.write([0x05, 0x15])
         case .claude:
-            let after = point(InputField.Cell(row: field.end.row, col: min(field.end.col + 1, screen.cols - 1)), 0.5)
-            for action in [CADEX_MOUSE_PRESS, CADEX_MOUSE_RELEASE] {
-                session.mouse(geometry.mouseEvent(at: after, action: action, button: CADEX_MOUSE_BUTTON_LEFT, mods: 0))
+            // The caret to the text's end by its right arrow, a few more than counted (one per row:
+            // a row break may count as a letter or not; at the end the arrow does nothing), then
+            // Backspaces. A click after the text did this before, but Claude Code 2.1.332 takes no
+            // mouse, and Ctrl+E only reached its row's end: ⌘A and Delete left the rows after a caret
+            // put mid-text (the owner, 2026-11-30).
+            let rows = field.end.row - field.start.row
+            if let frame = session.currentFrame()?.pointee {
+                let caret = InputField.Cell(row: Int(frame.cursor_y), col: Int(frame.cursor_x))
+                let past = InputField.Cell(row: field.end.row, col: field.end.col + 1)
+                let steps = field.rows.contains(caret.row) ? max(0, screen.caretSteps(in: field, from: caret, to: past)) : 0
+                for _ in 0..<(steps + rows) { session.key(UInt16(CADEX_KEY_RIGHT), mods: 0) }
             }
-            session.key(UInt16(CADEX_KEY_NONE), mods: UInt8(CADEX_MOD_CTRL), text: "e", unshifted: 0x65)
-            for _ in 0..<screen.eraseCount(field) { session.key(UInt16(CADEX_KEY_BACKSPACE), mods: 0) }
+            for _ in 0..<(screen.eraseCount(field) + rows) { session.key(UInt16(CADEX_KEY_BACKSPACE), mods: 0) }
         }
     }
 

@@ -98,9 +98,16 @@ do dia a dia, mais simples por dentro e com o texto nítido.
   terminar uma seleção copia o texto dela; passar o mouse sem selecionar nunca copia.
 
 ### Links
-- URLs e caminhos de arquivo aparecem sublinhados ao passar o mouse com ⌘ pressionado.
-- ⌘+clique abre a URL no navegador; um caminho de arquivo abre no Cadex (editor, Markdown ou mídia,
-  conforme o tipo).
+- URLs e caminhos de arquivo aparecem sublinhados ao passar o mouse, com a mãozinha.
+- Um clique (com ou sem ⌘) abre a URL no navegador padrão e mostra o arquivo de um caminho na pasta
+  dele, no Finder. O link vem antes da seleção: para selecionar texto em cima de um link, arraste; o
+  clique abre ao soltar, se o botão não foi arrastado (o dono, 2026-11-30).
+
+### Clique na caixa do Claude
+- Um clique no texto da caixa de entrada do Claude Code leva o cursor dele até lá; depois do fim de
+  uma linha, ao fim dela (o dono, 2026-11-30). O Claude Code não pede o mouse ao terminal, então o
+  Cadex manda as setas dele (só esquerda e direita: as de cima e de baixo trazem pedidos antigos) e
+  confere onde o cursor ficou.
 
 ### Busca
 - ⌘F abre a busca do painel ativo: destaca todas as ocorrências, inclusive no histórico; Enter e

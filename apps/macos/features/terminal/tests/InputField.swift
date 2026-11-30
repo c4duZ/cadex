@@ -28,6 +28,18 @@ private func screen(_ lines: [String], cols: Int = 30, input: (row: Int, from: I
         let empty = screen([rule, "❯\u{00A0}", rule]).claudeInput()
         expect(empty?.isEmpty == true, "an empty prompt selects nothing")
     }),
+    ("a click in Claude's input: the arrows from the caret to it, a letter each and one per row break", {
+        let rule = String(repeating: "─", count: 30)
+        let s = screen([rule, "❯\u{00A0}fix the tests", "  and the docs", rule])
+        let field = s.claudeInput()!
+        // The caret after "tests" (row 1, col 15) to the "t" of "the" (row 1, col 6): 9 letters back.
+        expect(s.caretSteps(in: field, from: .init(row: 1, col: 15), to: .init(row: 1, col: 6)) == -9)
+        // To the "d" of "docs" on the next row: the rest of the row (0), the break (1), "and the " (8).
+        expect(s.caretSteps(in: field, from: .init(row: 1, col: 15), to: .init(row: 2, col: 10)) == 9)
+        // A click past a row's text goes to its end; on the "❯ " to the text's start.
+        expect(s.caretSteps(in: field, from: .init(row: 1, col: 2), to: .init(row: 1, col: 28)) == 13)
+        expect(s.caretSteps(in: field, from: .init(row: 1, col: 15), to: .init(row: 1, col: 0)) == -13)
+    }),
     ("the shell's input: the marked cells on the cursor's row, not the prompt", {
         let s = screen(["~/cadex % ls -la", "x"], input: (row: 0, from: 10))
         let field = s.shellInput(cursorRow: 0)

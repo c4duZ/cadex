@@ -1,7 +1,7 @@
 import AppKit
 
-/// ⌘ over a URL or path underlines it; ⌘+click opens it. The core finds the
-/// link (cadex_terminal_link_at); this file tracks the pointer and opens.
+/// A URL or path under the pointer is underlined; a click opens it (with ⌘ or not, since
+/// 2026-11-30). The core finds the link (cadex_terminal_link_at); this file tracks the pointer and opens.
 extension TerminalView {
     public override func updateTrackingAreas() {
         super.updateTrackingAreas()
@@ -19,7 +19,9 @@ extension TerminalView {
         let location = convert(event.locationInWindow, from: nil)
         let onImage = !event.modifierFlags.contains(.command) && refreshImageHover(at: location)
         if !onImage { hideImageHover() }
-        refreshHoveredLink(at: location, command: event.modifierFlags.contains(.command), onImage: onImage)
+        // Where Claude wrote what is under the pointer (its screen is drawn moved, ClaudeDress): the
+        // drawn place found no link, and none was underlined (the owner's print, 2026-11-30).
+        refreshHoveredLink(at: written(at: location), command: event.modifierFlags.contains(.command), onImage: onImage)
         reportHover(event)
     }
 
@@ -37,7 +39,7 @@ extension TerminalView {
     public override func flagsChanged(with event: NSEvent) {
         super.flagsChanged(with: event)
         guard let window else { return }
-        let location = convert(window.mouseLocationOutsideOfEventStream, from: nil)
+        let location = written(at: convert(window.mouseLocationOutsideOfEventStream, from: nil))
         refreshHoveredLink(at: location, command: event.modifierFlags.contains(.command), onImage: imageHover != nil)
     }
 
@@ -54,20 +56,28 @@ extension TerminalView {
     /// is none, so the click selects as usual.
     func openLink(at location: CGPoint) -> Bool {
         guard bounds.contains(location), let link = linkUnder(location) else { return false }
+        open(link)
+        return true
+    }
+
+    /// A URL in the default browser; a path shown in its folder in Finder.
+    func open(_ link: TerminalSession.Link) {
         switch link.kind {
         case .url:
-            guard let url = URL(string: link.target) else { return false }
-            NSWorkspace.shared.open(url)
+            if let url = URL(string: link.target) { NSWorkspace.shared.open(url) }
         case .path:
-            // Until the viewers exist (plan 5), files show in Finder.
             NSWorkspace.shared.activateFileViewerSelecting([URL(fileURLWithPath: link.target)])
         }
-        return true
     }
 
     /// `onImage`: the pointer is on a pasted image's tag, whose hand cursor stays.
     private func refreshHoveredLink(at location: CGPoint, command: Bool, onImage: Bool) {
-        let link = command && bounds.contains(location) ? linkUnder(location) : nil
+        // Without ⌘ too since 2026-11-30 (a plain click opens it); the core is asked once per cell.
+        let p = geometry.pointer(at: location)
+        let cell = (col: Int(p.col), row: Int(p.row))
+        if let last = mouse.linkLookupCell, last == cell, !command { return }
+        mouse.linkLookupCell = cell
+        let link = bounds.contains(location) ? linkUnder(location) : nil
         if link != mouse.hoveredLink {
             mouse.hoveredLink = link
             needsDisplay = true
@@ -75,7 +85,7 @@ extension TerminalView {
         (link == nil && !onImage ? NSCursor.iBeam : NSCursor.pointingHand).set()
     }
 
-    private func linkUnder(_ location: CGPoint) -> TerminalSession.Link? {
+    func linkUnder(_ location: CGPoint) -> TerminalSession.Link? {
         let p = geometry.pointer(at: location)
         return session?.link(atCol: Int(p.col), row: Int(p.row))
     }
