@@ -206,9 +206,9 @@ final class TitleBarView: NSView {
     }
 
     @objc private func windowChanged() {
-        // Only the system's full screen takes the buttons away; Cadex's keeps them in the bar.
-        let full = window?.styleMask.contains(.fullScreen) == true
-        searchLeading.constant = Self.searchStart(fullScreen: full)
+        // The buttons are over the bar's start in every full screen too (WorkspaceFullScreenRow): the
+        // room after them stays.
+        searchLeading.constant = Self.searchStart(fullScreen: false)
         centerWindowButtons()
     }
 

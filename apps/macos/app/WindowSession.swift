@@ -308,13 +308,24 @@ final class WindowSession: NSObject, NSWindowDelegate {
     /// content, which covered the title bar the app draws: the bar showed
     /// empty (owner, 2026-10-19). The (empty) toolbar goes while in full
     /// screen; the title bar view moves to the edge (TitleBarView).
+    /// Since 2026-11-30 the bar follows AppKit's title area there instead (WorkspaceFullScreenRow).
     func windowWillEnterFullScreen(_ notification: Notification) {
-        window.toolbar?.isVisible = false
+        // As the bar will be: shown with it open (it keeps AppKit's title area on screen), hidden up.
+        window.toolbar?.isVisible = !(workspace?.topBarCollapsed ?? false)
+        workspace?.fullScreenRow.willEnter(window)
     }
 
-    /// The buttons hidden with a collapsed top bar come back for the strip over the full screen.
     func windowDidEnterFullScreen(_ notification: Notification) {
         workspace?.applyTopBarToWindow()
+        // One turn later: AppKit finishes its own work after this call (Chromium's notes).
+        DispatchQueue.main.async { [weak self] in
+            guard let self else { return }
+            self.workspace?.fullScreenRow.didEnter(self.window)
+        }
+    }
+
+    func windowWillExitFullScreen(_ notification: Notification) {
+        workspace?.fullScreenRow.willExit(window)
     }
 
     @objc private func ownFullScreenChanged() {
@@ -324,6 +335,7 @@ final class WindowSession: NSObject, NSWindowDelegate {
     }
 
     func windowDidExitFullScreen(_ notification: Notification) {
+        workspace?.fullScreenRow.didExit(window)
         // The top bar gone with the sidebar keeps the toolbar off too (WorkspaceView.collapseTopBar).
         window.toolbar?.isVisible = !(workspace?.topBarCollapsed ?? false)
         workspace?.applyTopBarToWindow()

@@ -45,7 +45,8 @@ extension WorkspaceView {
     }
 
     func topBarPointer(_ inWindow: NSPoint) {
-        guard topBarCollapsed else { return }
+        // In the system's full screen the bar follows AppKit's title area instead (WorkspaceFullScreenRow).
+        guard topBarCollapsed, window?.styleMask.contains(.fullScreen) != true else { return }
         let point = convert(inWindow, from: nil)
         let fromTop = isFlipped ? point.y : bounds.height - point.y
         let inside = point.x >= bounds.minX && point.x <= bounds.maxX
@@ -96,7 +97,8 @@ extension WorkspaceView {
 
     /// The bar's own frost and tint while it lies over the center in a translucent window.
     func showTopGround() {
-        let hidden = !(topRevealed && topBarCollapsed && isTranslucent)
+        let over = (topRevealed && topBarCollapsed) || fullScreenRow.isOverTerminals
+        let hidden = !(over && isTranslucent)
         topFrost.isHidden = hidden || Glass.strong
         topTint.isHidden = hidden
     }

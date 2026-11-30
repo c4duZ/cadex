@@ -23,6 +23,7 @@ extension WorkspaceView {
         topBarCollapsed = collapsed
         resetTopReveal()
         applyTopBarToWindow()
+        if fullScreenRow.isActive { return fullScreenRow.apply() }
         if !collapsed { titleBar.isHidden = false }
         let room = collapsed ? 0 : TitleBarView.height
         let top = collapsed ? -TitleBarView.height : 0

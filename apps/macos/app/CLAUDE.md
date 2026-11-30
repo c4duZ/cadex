@@ -441,8 +441,16 @@
   preenche a folha Nova tarefa quando ela abre e, com `start`, aperta Começar (plano 29); usado no
   teste da corrida no app e no `make perf` da fase F. Uma instância assim usa as pastas próprias
   CADEX_ORCHESTRATION_DIR, CADEX_PROMPTS_DIR, CADEX_KIT_DIR, CADEX_WORKTREES_FILE e CADEX_USAGE_DIR.
-- Tela cheia: a barra de ferramentas (vazia, só dá a altura da barra de título) some ao entrar e
-  volta ao sair, porque o macOS a punha numa faixa por cima da barra do app. O Esc não tira da
+- Tela cheia do sistema (`WorkspaceFullScreenRow.swift`, 2026-11-30, como a tela cheia nova do
+  Chromium, lida e não copiada): a barra fica na janela do app; a janela de título do macOS
+  (NSToolbarFullScreenWindow) fica transparente depois da transição (APIs privadas do contêiner da
+  linha de título), sem a camada "NSOpaqueBackstop" que ele põe atrás da linha numa janela não opaca
+  (a faixa escura), e ignora o mouse fora dos três botões (ela cobre a barra e engolia os cliques); a
+  barra segue o lugar da linha de título a cada movimento (avisos de janela, do contêiner e do
+  `setRevealAmount:` de um acessório vazio). Barra aberta: a barra de ferramentas visível mantém a
+  linha na tela e os botões ficam à vista (`CadexWindowFrame.swift`: a moldura do AppKit com
+  `_titlebarHeight`, `_shouldCenterTrafficLights` e `setButtonRevealAmount:`); recolhida, a barra
+  de ferramentas some e a barra some na hora, até o macOS recolher a linha no próximo ciclo do menu. O Esc não tira da
   tela cheia (`CadexWindow.swift`): o que sobrava do preview, o do dono e o do agente, fazia a janela
   sair dela (o dono, 2026-11-23); sai-se pelo botão verde ou ⌃⌘F. Na do sistema (o padrão desde 2026-11-27), a janela
   translúcida desenha o fundo de tela embaixo de tudo (`FullScreenWallpaper.swift`), com o fosco

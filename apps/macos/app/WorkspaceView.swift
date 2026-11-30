@@ -52,6 +52,8 @@ final class WorkspaceView: NSView {
     var topTracking: NSTrackingArea?
     /// Cadex's full screen: the menu bar is shown, and the window has come down under it (`WorkspaceMenuFollow.swift`).
     var menuBarShown = false
+    /// The bar in the system's full screen (`WorkspaceFullScreenRow.swift`).
+    lazy var fullScreenRow = FullScreenRow(workspace: self)
     var menuBarWatch: Timer?
     /// The bar's own ground while it lies over the center in a translucent window.
     let topFrost = NSVisualEffectView()

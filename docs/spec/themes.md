@@ -82,7 +82,10 @@ temas que ele já usava em outros apps.
   de cada painel no destaque do tema (não a cor da aba nem o appearance.accent; o dono, 2026-11-24),
   com um brilho suave, forte no painel com foco e fraco nos outros. ⌘K: theme.toggle-pane-glow.
 - Tela cheia (appearance.fullScreen: "auto", "system" ou "cadex", padrão "auto"): "auto" e "system"
-  são a do sistema, num Space só dela, com os botões da janela ao encostar no topo. Com a janela
+  são a do sistema, num Space só dela. A barra de cima fica como fora da tela cheia, com os botões da
+  janela no começo dela; quando a barra de menus desce, a barra desce junto, logo abaixo dela, numa
+  peça só, como no Chrome. Recolhida pelo ⌘B, ela some e só desce junto com a barra de menus
+  (`apps/macos/app/WorkspaceFullScreenRow.swift`, `docs/adr/0040-top-bar-in-system-full-screen.md`). Com a janela
   translúcida, atrás do vidro fica o desktop como seria com a janela cobrindo a tela num desktop
   vazio: o fundo de tela, enquadrado como o desktop o desenha, é desenhado dentro da janela, embaixo
   de tudo (`apps/macos/app/FullScreenWallpaper.swift`); o fosco do vidro normal passa a desfocar o
