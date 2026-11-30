@@ -70,7 +70,8 @@
   `PreviewAgentCommands.swift`: um comando só, preview.agent com `action=` (goto, wait, snapshot,
   click, fill, press, scroll, screenshot, console, notes), que responde depois; e preview.stop-agent.
   Só no Mac. Com o dono noutra aba (a aba escondida sai da janela), cada pedido empresta à página a
-  janela que nunca aparece de `PreviewBackstage.swift` e a devolve na resposta (o dono, 2026-11-26).
+  janela que nunca aparece de `PreviewBackstage.swift` e a devolve na resposta ao painel da aba escondida, no
+  mesmo lugar e tamanho (o dono, 2026-11-26 e 2026-11-30).
 - Fase D do plano 20: `ConsoleScript.swift`, o leitor do console no mundo da página, injetado só com
   o agente ligado (ao ligar e a cada navegação), lido e esvaziado a pedido. Design Mode: o
   `PickerScript.swift` também lê os estilos calculados do layout; PickedElement.styles vai na linha

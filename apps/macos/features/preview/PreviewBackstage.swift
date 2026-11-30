@@ -20,18 +20,34 @@ enum PreviewBackstage {
     }()
 
     /// Puts `view` in the backstage window when it has none, at the size it
-    /// last had in its pane. The returned closure gives it back (out of the
-    /// window), unless the tab showed it again in the meantime.
+    /// last had in its pane. The returned closure gives it back to the pane it
+    /// came from, at its place and frame, unless the tab showed it again in the
+    /// meantime. A hidden tab keeps its panes in its own layout view, out of
+    /// the window: taken from there and only removed on the way back, the page
+    /// was missing from its pane, which showed empty until the next relayout
+    /// (the owner's print, 2026-11-30: the agent's preview opened behind stayed
+    /// blank until a new pane was made).
     static func lend(_ view: NSView) -> @MainActor () -> Void {
         guard view.window == nil, let stage = window.contentView else { return {} }
-        let size = view.frame.size.width > 0 && view.frame.size.height > 0 ? view.frame.size : fallbackSize
+        let home = view.superview
+        let above = home.flatMap { pane in pane.subviews.firstIndex(of: view).map { pane.subviews.indices.contains($0 + 1) ? pane.subviews[$0 + 1] : nil } } ?? nil
+        let frame = view.frame
+        let size = frame.size.width > 0 && frame.size.height > 0 ? frame.size : fallbackSize
         window.setContentSize(size)
         view.frame = NSRect(origin: .zero, size: size)
         stage.addSubview(view)
         view.layoutSubtreeIfNeeded()
-        return { [weak view] in
+        return { [weak view, weak home, weak above] in
             guard let view, view.superview === stage else { return }
             view.removeFromSuperview()
+            guard let home else { return }
+            if let above, above.superview === home {
+                home.addSubview(view, positioned: .below, relativeTo: above)
+            } else {
+                home.addSubview(view)
+            }
+            view.frame = frame
+            home.needsLayout = true
         }
     }
 }

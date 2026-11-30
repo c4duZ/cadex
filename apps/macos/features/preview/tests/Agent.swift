@@ -170,4 +170,20 @@ let agentChecks: [(name: String, body: Checks.Body)] = [
         expect(FileManager.default.fileExists(atPath: path), path)
         expect(doc.view.superview == nil && doc.view.window == nil, "the backstage keeps nothing")
     }),
+    ("a page in a hidden tab's pane goes back to that pane, at its place and frame, after each request", {
+        let (window, doc) = try await agentWindow()
+        defer { window.close() }
+        // A hidden tab: its layout view, out of the window, still holds the page between two others
+        // (the owner's print, 2026-11-30: the page came back to no pane and showed blank).
+        let pane = NSView(frame: NSRect(x: 0, y: 0, width: 900, height: 600))
+        let before = NSView(), after = NSView()
+        doc.view.removeFromSuperview()
+        doc.view.frame = NSRect(x: 300, y: 0, width: 600, height: 600)
+        [before, doc.view, after].forEach(pane.addSubview)
+        guard case .ok = reply({ done in PreviewAgentCommands.run(CommandRequest(arguments: ["action": "snapshot"], folder: "/"), tab: { _ in doc }, open: { _ in nil }, reply: { done($0) }) }) else {
+            return expect(false, "no snapshot from the hidden pane")
+        }
+        expect(doc.view.superview === pane && pane.subviews == [before, doc.view, after], "back in its pane, in its place")
+        expect(doc.view.frame == NSRect(x: 300, y: 0, width: 600, height: 600), "\(doc.view.frame)")
+    }),
 ]
