@@ -243,8 +243,27 @@ public final class AgentToolsServer: @unchecked Sendable {
     static func send(_ client: Int32, _ object: [String: Any]) {
         var data = (try? JSONSerialization.data(withJSONObject: object, options: [.sortedKeys])) ?? Data("{\"ok\":false}".utf8)
         data.append(0x0A)
-        _ = data.withUnsafeBytes { Darwin.write(client, $0.baseAddress, $0.count) }
+        writeAll(client, data)
         close(client)
+    }
+
+    /// The whole reply, however many writes it takes. One write sent at most the socket's buffer:
+    /// a page's snapshot reached the agent cut at 8192 bytes, as broken JSON (the agent's log,
+    /// 2026-11-30). A signal or a full buffer is waited out; a closed reader ends it.
+    static func writeAll(_ client: Int32, _ data: Data) {
+        data.withUnsafeBytes { raw in
+            guard let base = raw.baseAddress else { return }
+            var sent = 0
+            while sent < raw.count {
+                let n = Darwin.write(client, base + sent, raw.count - sent)
+                if n > 0 { sent += n; continue }
+                guard n < 0, errno == EINTR || errno == EAGAIN else { return }
+                if errno == EAGAIN {
+                    var ready = pollfd(fd: client, events: Int16(POLLOUT), revents: 0)
+                    guard poll(&ready, 1, 5_000) > 0 else { return }
+                }
+            }
+        }
     }
 
     static func answer(_ client: Int32, _ printed: String?) {
@@ -252,7 +271,7 @@ public final class AgentToolsServer: @unchecked Sendable {
         if let printed { reply["stdout"] = printed }
         var data = (try? JSONSerialization.data(withJSONObject: reply)) ?? Data("{\"ok\":true}".utf8)
         data.append(0x0A)
-        _ = data.withUnsafeBytes { write(client, $0.baseAddress, $0.count) }
+        writeAll(client, data)
         close(client)
     }
 

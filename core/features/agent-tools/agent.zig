@@ -85,13 +85,26 @@ fn serve(gpa: std.mem.Allocator) u8 {
         _ = std.c.sigaction(std.c.SIG.CHLD, &ignore, null);
         break :blk .{ .list = memoryList, .call = memoryCall };
     } else null;
+    // A reply written to a connection the app closed is an error here, not this server's end:
+    // the session saw "Connection closed" and lost Cadex's tools mid-task, with no crash left
+    // behind (the agent's log, 2026-11-30; a SIGPIPE leaves no report).
+    const ignore_pipe: std.c.Sigaction = .{ .handler = .{ .handler = std.c.SIG.IGN }, .mask = std.mem.zeroes(std.c.sigset_t), .flags = 0 };
+    _ = std.c.sigaction(std.c.SIG.PIPE, &ignore_pipe, null);
     var pending: std.ArrayList(u8) = .empty;
     defer pending.deinit(gpa);
     var buf: [64 * 1024]u8 = undefined;
     while (true) {
         const n = std.c.read(0, &buf, buf.len);
-        if (n < 0 and std.c.errno(n) == .INTR) continue;
-        if (n <= 0) return 0;
+        if (n < 0) switch (std.c.errno(n)) {
+            .INTR => continue,
+            // A stdin left non-blocking by the client: wait for the next line, do not leave.
+            .AGAIN => {
+                waitFor(0, std.c.POLL.IN);
+                continue;
+            },
+            else => return 0,
+        };
+        if (n == 0) return 0;
         pending.appendSlice(gpa, buf[0..@intCast(n)]) catch return 1;
         while (std.mem.indexOfScalar(u8, pending.items, '\n')) |end| {
             const message = std.mem.trim(u8, pending.items[0..end], " \r\t");
@@ -117,12 +130,22 @@ fn writeAll(fd: std.c.fd_t, data: []const u8) void {
     var at: usize = 0;
     while (at < data.len) {
         const n = std.c.write(fd, data[at..].ptr, data.len - at);
-        if (n < 0) {
-            if (std.c.errno(n) == .INTR) continue;
-            return;
-        }
+        if (n < 0) switch (std.c.errno(n)) {
+            .INTR => continue,
+            .AGAIN => {
+                waitFor(fd, std.c.POLL.OUT);
+                continue;
+            },
+            else => return,
+        };
         at += @intCast(n);
     }
+}
+
+/// Blocks until `fd` is ready for `events` (a non-blocking pipe's EAGAIN).
+fn waitFor(fd: std.c.fd_t, events: i16) void {
+    var ready = [_]std.c.pollfd{.{ .fd = fd, .events = events, .revents = 0 }};
+    _ = std.c.poll(&ready, 1, -1);
 }
 
 test {

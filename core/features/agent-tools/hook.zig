@@ -75,6 +75,9 @@ pub fn reachable(path: []const u8) bool {
     return c.connect(fd, @ptrCast(&address), @sizeOf(c.sockaddr.un)) == 0;
 }
 
+/// <sys/socket.h>: a write to a closed peer fails with EPIPE instead of raising SIGPIPE.
+const SO_NOSIGPIPE: c_int = 0x1022;
+
 /// One exchange: send `line`, read one line back within `wait_ms`. null
 /// when the app is not there or did not answer in time.
 pub fn exchange(gpa: std.mem.Allocator, path: []const u8, line: []const u8, wait_ms: u32) !?[]u8 {
@@ -91,8 +94,12 @@ pub fn exchange(gpa: std.mem.Allocator, path: []const u8, line: []const u8, wait
     _ = c.setsockopt(fd, c.SOL.SOCKET, c.SO.SNDTIMEO, std.mem.asBytes(&timeout), @sizeOf(c.timeval));
     if (c.connect(fd, @ptrCast(&address), @sizeOf(c.sockaddr.un)) != 0) return null;
     var sent: usize = 0;
+    // The app closing first is an answer of nothing, not a SIGPIPE that ends `cadex mcp`.
+    const on: c_int = 1;
+    _ = c.setsockopt(fd, c.SOL.SOCKET, SO_NOSIGPIPE, std.mem.asBytes(&on), @sizeOf(c_int));
     while (sent < line.len) {
         const n = c.write(fd, line[sent..].ptr, line.len - sent);
+        if (n < 0 and c.errno(n) == .INTR) continue;
         if (n <= 0) return null;
         sent += @intCast(n);
     }
@@ -101,6 +108,7 @@ pub fn exchange(gpa: std.mem.Allocator, path: []const u8, line: []const u8, wait
     var buf: [4096]u8 = undefined;
     while (std.mem.indexOfScalar(u8, answer.items, '\n') == null and answer.items.len < 1024 * 1024) {
         const n = c.read(fd, &buf, buf.len);
+        if (n < 0 and c.errno(n) == .INTR) continue;
         if (n <= 0) break;
         try answer.appendSlice(gpa, buf[0..@intCast(n)]);
     }
