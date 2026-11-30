@@ -40,12 +40,16 @@ extension WorkspaceView {
     }
 
     /// The window's buttons and toolbar as the bar is. In full screen the toolbar stays off either
-    /// way (WindowSession hides it there, and gives it back on leaving by this state); in Cadex's
-    /// full screen the buttons go too, as the system's hides them (CadexWindow).
+    /// way (WindowSession hides it there, and gives it back on leaving by this state). In the
+    /// system's full screen the buttons stay, whatever the bar: they show only in the strip that
+    /// comes down with the menu bar, and hidden there the strip came down empty, with no way to
+    /// close (the owner's print, 2026-11-30). In Cadex's full screen they go (CadexWindow).
     func applyTopBarToWindow() {
         guard let window else { return }
+        let systemFull = window.styleMask.contains(.fullScreen)
+        let ownFull = (window as? CadexWindow)?.isInOwnFullScreen == true
         for kind in [NSWindow.ButtonType.closeButton, .miniaturizeButton, .zoomButton] {
-            window.standardWindowButton(kind)?.isHidden = topBarCollapsed || window.isAnyFullScreen
+            window.standardWindowButton(kind)?.isHidden = ownFull || (topBarCollapsed && !systemFull)
         }
         if !window.styleMask.contains(.fullScreen) { window.toolbar?.isVisible = !topBarCollapsed && !window.isAnyFullScreen }
     }

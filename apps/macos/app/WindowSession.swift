@@ -312,6 +312,11 @@ final class WindowSession: NSObject, NSWindowDelegate {
         window.toolbar?.isVisible = false
     }
 
+    /// The buttons hidden with a collapsed top bar come back for the strip over the full screen.
+    func windowDidEnterFullScreen(_ notification: Notification) {
+        workspace?.applyTopBarToWindow()
+    }
+
     @objc private func ownFullScreenChanged() {
         workspace?.applyTopBarToWindow()
     }
