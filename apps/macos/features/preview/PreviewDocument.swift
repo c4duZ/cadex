@@ -40,6 +40,10 @@ public final class PreviewDocument: NSObject, TabDocument, WKNavigationDelegate,
     /// "…": the tools' menu when the bar has no room for them.
     lazy var more = PreviewBar.icon(.dotsThree, T("More", "Mais"))
     var barFit = PreviewBarFit.full
+    /// The deck the page is in (PreviewDeck); nil once closed.
+    public internal(set) weak var deck: PreviewDeck?
+    /// An agent's request reached this page (the deck marks it when not shown).
+    var onAgentActed: (() -> Void)?
     /// The bar is the pane's header (the PreviewOne mockup).
     public var barIsHeader: Bool { true }
     /// Beside a terminal it takes 70% of the tab, the sidebar already closed for it: a page
@@ -159,7 +163,9 @@ public final class PreviewDocument: NSObject, TabDocument, WKNavigationDelegate,
     private var agentController: PreviewAgent?
     /// The key of the terminal whose agent drives this tab (the app sets
     /// it with the agent's first goto).
-    public var agentTerminal: String?
+    public var agentTerminal: String? {
+        didSet { if agentTerminal != oldValue { onChange?() } }
+    }
 
     /// The owner's notes on this page (PreviewNotes.swift), over the page.
     lazy var notes: PreviewNotes = {

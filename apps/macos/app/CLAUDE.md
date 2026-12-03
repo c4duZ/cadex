@@ -191,7 +191,11 @@
   navegador do agente (fase C): o primeiro goto abre um preview ao lado do terminal dele, que fica
   sendo a aba daquele terminal (`AgentPreviewTabs`), e os pedidos respondem quando a página responde;
   com o dono noutra aba ou projeto, o preview entra na aba do agente sem trazê-la e sem fechar as
-  barras (FileOpener.openAgentPreview, o dono em 2026-11-26).
+  barras (FileOpener.openAgentPreview, o dono em 2026-11-26). Com um preview já na aba do terminal,
+  o agente ganha uma página nele (PreviewDeck, TabsController.documents(inTabOf:)), sem tomar a de
+  outro agente (o dono, 2026-12-03). O preview.open com url= (`agentOpenPreview`, o `cadex preview`) vai pelo
+  mesmo caminho e não chama mais o `besideAgent`, que trazia a aba do agente; terminal fora dos
+  projetos da janela, numa aba atrás (FileOpener.openPreviewBehind).
 - `RemoteTerminalsWiring.swift` (plano 39 B): responde ao `cadex attach` as abas da janela principal,
   por projeto, só as que o daemon mantém (`keptID`; com terminal.keepSessions desligado, nenhuma).
   Plano 39 C: o `cadex new <projeto> [claude]` acha o projeto (nome em qualquer caixa, o começo do

@@ -11,12 +11,13 @@ public enum PreviewCommands {
                            active: @escaping @MainActor () -> PreviewDocument?) -> [Command] {
         func needsPreview() -> String? { active() == nil ? T("No preview open", "Nenhum preview aberto") : nil }
         func needsNotes() -> String? { (active()?.noteCount ?? 0) > 0 ? nil : T("No notes on this page", "Nenhuma nota nesta página") }
+        func needsPages() -> String? { (active()?.deck?.pages.count ?? 0) > 1 ? nil : T("The preview has one page", "O preview tem uma página só") }
         func needsPicking() -> String? { active()?.isPicking == true ? nil : T("Not picking an element", "Não está escolhendo elemento") }
         return [
-            // ⇧⌘H was the git graph's: the preview is used far more, now
-            // that elements are picked in it (owner, 2026-10-21).
+            // ⇧⌘P, P of preview: ⇧⌘H (from 2026-10-21) never arrived, boringNotch takes it for
+            // the whole system (the owner, 2026-12-03).
             Command(id: "preview.open", title: T("Open Web Preview", "Abrir preview web"), keywords: ["browser", "navegador", "localhost", "site"],
-                    category: .view, defaultShortcut: "cmd+shift+h", action: .run { open("", nil) }),
+                    category: .view, defaultShortcut: "cmd+shift+p", action: .run { open("", nil) }),
             Command(id: "preview.open-in-tab", title: T("Open Web Preview in New Tab", "Abrir preview web em nova aba"),
                     keywords: ["browser", "navegador", "localhost", "site", "aba"], category: .view, action: .run { open("", false) }),
             Command(id: "preview.reload", title: T("Reload Preview", "Recarregar o preview"), keywords: ["reload", "refresh", "atualizar"], category: .view,
@@ -25,6 +26,19 @@ public enum PreviewCommands {
                     action: .run { active()?.goBack() }, unavailableReason: needsPreview),
             Command(id: "preview.forward", title: T("Go Forward in Preview", "Avançar no preview"), keywords: ["forward", "next", "próxima"], category: .view,
                     action: .run { active()?.goForward() }, unavailableReason: needsPreview),
+            // The deck's pages (PreviewDeck: the owner's and one per agent terminal, 2026-12-03).
+            Command(id: "preview.new-page", title: T("New Page in Preview", "Nova página no preview"),
+                    keywords: ["page", "tab", "new", "página", "aba", "nova"], category: .view,
+                    action: .run { active()?.deck?.newPage() }, unavailableReason: needsPreview),
+            Command(id: "preview.next-page", title: T("Next Page in Preview", "Próxima página no preview"),
+                    keywords: ["page", "tab", "agent", "página", "aba", "agente"], category: .view,
+                    action: .run { active()?.deck?.step(1) }, unavailableReason: needsPages),
+            Command(id: "preview.previous-page", title: T("Previous Page in Preview", "Página anterior no preview"),
+                    keywords: ["page", "tab", "agent", "página", "aba", "agente"], category: .view,
+                    action: .run { active()?.deck?.step(-1) }, unavailableReason: needsPages),
+            Command(id: "preview.close-page", title: T("Close the Page in Preview", "Fechar a página no preview"),
+                    keywords: ["page", "tab", "close", "página", "aba", "fechar"], category: .view,
+                    action: .run { if let page = active() { page.deck?.closePage(page) } }, unavailableReason: needsPages),
             Command(id: "preview.desktop-width", title: T("Show the Page at Desktop Width", "Mostrar a página na largura de desktop"),
                     keywords: ["desktop", "size", "width", "tamanho", "largura"], category: .view,
                     action: .run { active()?.setPhoneSized(false) }, unavailableReason: needsPreview),

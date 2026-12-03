@@ -70,7 +70,9 @@
   (CADEX_APP_BUNDLE com `open -g`, ou CADEX_APP_BIN com CADEX_BACKGROUND=1, numa sessão própria) e sai.
 - Fase C e D: `cadex browser goto|snapshot|click|fill|press|scroll|wait|screenshot|console|notes` e as ferramentas
   `browser_*` do MCP viram o comando preview.agent com `action=`; o print volta ao agente como imagem
-  (o PNG em base64) e o caminho.
+  (o PNG em base64) e o caminho. Com o app fechado, só esse comando abre o Cadex em segundo plano
+  (`request.zig`, `afterOpening` pelo `openApp` do `attach_new.zig`) e pede de novo por até 30 s
+  (o dono, 2026-12-03, `../../../docs/adr/0041-preview-pages-per-agent.md`).
 - Fase E: `cadex computer apps|state|click|type|set|scroll|screenshot` e as ferramentas `computer_*`
   viram computer-use.agent com `action=` (`../../../docs/spec/computer-use.md`); o print da janela
   também volta como imagem.

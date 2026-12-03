@@ -50,7 +50,9 @@ Cadex: `docs/adr/0024-agent-tools.md`).
   - `cadex open <arquivo>[:linha]` (agent-tools.open-file): abre no Cadex, ao lado do terminal do
     agente, na linha dada.
   - `cadex diff [arquivo]` (agent-tools.open-diff): o diff do arquivo, ou o da tarefa inteira.
-  - `cadex preview <endereço>` (preview.open com o endereço): abre ou reusa a aba de preview da tarefa.
+  - `cadex preview <endereço>` (preview.open com o endereço; o cadex_preview do MCP): abre o endereço
+    na página do agente no preview da aba do terminal dele, como o `browser_goto`, sem trazer a aba
+    nem o projeto e sem tomar o teclado (puxava o dono para a aba do agente, 2026-12-03).
   - `cadex notify "<texto>"` (agent-tools.notify): uma notificação do macOS e uma linha no feed, com o
     nome da conversa; o clique leva ao terminal do agente.
   - `cadex worktree status <todo|doing|review|done>` e `cadex worktree comment "<texto>"`
@@ -116,7 +118,9 @@ do Cadex (sem token: vale porque é o mesmo usuário do Mac, e só para estes co
 - **Pasta de uso que não existe**: é criada.
 
 - **App fechado:** `cadex run` e os atalhos dizem "Cadex is not running" e saem com 1; o MCP responde
-  o mesmo erro a cada ferramenta.
+  o mesmo erro a cada ferramenta. O navegador (preview.agent: `cadex browser` e `browser_*`) é a
+  exceção: abre o Cadex em segundo plano e manda o pedido de novo enquanto ele sobe, até 30 s
+  (`docs/adr/0041-preview-pages-per-agent.md`).
 - **agentTools.enabled desligada:** "Agent tools are off in Cadex" (saída 1).
 
 ## Casos de borda

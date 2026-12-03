@@ -117,7 +117,7 @@ extension AppDelegate {
 extension WindowSession {
     func shareActions() -> ShareActions {
         ShareActions(focusedLocalPort: { [weak self] in
-            TailscaleServe.localPort(of: (self?.tabs?.activeDocument as? PreviewDocument)?.currentURL)
+            TailscaleServe.localPort(of: PreviewDeck.shown(in: self?.tabs?.activeDocument)?.currentURL)
         }, confirmPublic: { [weak self] port, then in
             self?.confirm(T("Share localhost:\(port) on the internet?", "Compartilhar localhost:\(port) na internet?"),
                           T("Anyone with the address can open it, not only your devices, until you stop it (Funnel, a Tailscale beta).",

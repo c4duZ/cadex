@@ -109,7 +109,14 @@ public final class PreviewAgent {
     /// The returned closure gives the page back once the request is answered.
     func lendWindow() -> @MainActor () -> Void {
         guard let view = document?.view else { return {} }
+        document?.onAgentActed?()
         return PreviewBackstage.lend(view)
+    }
+
+    /// Goes to `address` without waiting, in a window wherever the owner is (`cadex preview`).
+    public func open(_ address: String) {
+        let giveBack = lendWindow()
+        goto(address) { _ in giveBack() }
     }
 
     public func goto(_ address: String, reply: @escaping (CommandReply) -> Void) {

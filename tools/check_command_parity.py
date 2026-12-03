@@ -32,7 +32,7 @@ MAC_ONLY = {"project.edit", "project.create", "project.new-terminal", "project.n
             "memory.toggle-project", "memory.new-session-without", "memory.pause-session", "memory.resume-session",  # plano 35 I
             "terminal.open-pasted-image-beside", "terminal.open-pasted-image-in-tab",
             "preview.pick-element", "preview.stop-picking",
-            "preview.desktop-width", "preview.phone-width",  # the page's sizes: the Windows bar has none (2026-12-03)
+            "preview.desktop-width", "preview.phone-width", "preview.new-page", "preview.next-page", "preview.previous-page", "preview.close-page",  # the page's sizes: the Windows bar has none (2026-12-03)
             "git.show-history", "inspector.tab-1", "inspector.tab-2", "history.show-in-tab",
             "statusBar.customize", "statusBar.toggle-item", "statusBar.activity-monitor", "sidebar.show", "view.jump", "project.show-overview", "project.show-all", "project.show-sessions", "project.show-memory", "orchestration.show-automations", "view.board", "drawer.toggle", "drawer.move-to-project", "agents.test-notifications", "agents.show-accounts", "agents.refresh-usage", "ssh.connect", "ssh.test-again", "agents.open-account", "agents.customize-accounts", "settings.open-agents", "project.move-terminal", "sidebar.switch-view",
             "pane.zoom",

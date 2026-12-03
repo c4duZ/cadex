@@ -120,6 +120,19 @@ public extension DesignTokens {
             public static let dot: CGFloat = 7
             public static let roomyWidth: CGFloat = 240
         }
+        public enum Pages {
+            public static let height: CGFloat = 30
+            public static let gap: CGFloat = 2
+            public static let padding = NSEdgeInsets(top: 0, left: 8, bottom: 0, right: 8)
+            public static let tabMaxWidth: CGFloat = 180
+            public static let tabPadding = NSEdgeInsets(top: 0, left: 8, bottom: 0, right: 8)
+            public static let radius: CGFloat = DesignTokens.Radius.control
+            public static let fontSize: CGFloat = DesignTokens.FontSize.small
+            public static var color: NSColor { DesignTokens.Color.textTertiary }
+            public static var colorActive: NSColor { DesignTokens.Color.textPrimary }
+            public static var bgActive: NSColor { DesignTokens.Color.bgRaised }
+            public static var dot: NSColor { DesignTokens.Color.stateWorking }
+        }
         public enum Pick {
             public static let fontSize: CGFloat = DesignTokens.FontSize.small
             public static var weight: NSFont.Weight { DesignTokens.FontWeight.semibold }

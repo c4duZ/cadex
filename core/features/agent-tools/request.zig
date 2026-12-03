@@ -7,6 +7,8 @@
 
 const std = @import("std");
 const hook = @import("hook.zig");
+const attach_new = @import("attach_new.zig");
+const clock = @import("../../shared/clock.zig");
 
 /// A command may wait on the page (a navigation, a selector): long enough
 /// for those, short of a hung app holding the agent forever.
@@ -90,9 +92,31 @@ pub fn send(gpa: std.mem.Allocator, id: ?[]const u8, args: []const Arg) !Reply {
     // computer use's "Let the agent use…?"): said apart, "not running" sent the agent looking for
     // a closed app (2026-11-20).
     const answer = (try hook.exchange(gpa, path, msg, wait_ms)) orelse
-        return if (hook.reachable(path)) error.NoAnswer else error.NotRunning;
+        (if (hook.reachable(path)) return error.NoAnswer else try afterOpening(gpa, id, path, msg));
     defer gpa.free(answer);
     return parse(gpa, answer);
+}
+
+/// The browser with Cadex closed (its terminals kept by the daemon): Cadex opened in the
+/// background and the request sent again while it starts, up to 30 s, as `cadex new` does. The
+/// page lives in the app, so there is no browser without it (the owner, 2026-12-03: the agent
+/// drives the preview whatever is open). Other commands still say Cadex is not running.
+fn afterOpening(gpa: std.mem.Allocator, id: ?[]const u8, path: []const u8, msg: []const u8) ![]u8 {
+    if (!opensApp(id)) return error.NotRunning;
+    var arena_state = std.heap.ArenaAllocator.init(gpa);
+    defer arena_state.deinit();
+    if (!attach_new.openApp(arena_state.allocator())) return error.NotRunning;
+    var waited: u32 = 0;
+    while (waited < 30_000) : (waited += 500) {
+        clock.sleepMs(500);
+        if (try hook.exchange(gpa, path, msg, wait_ms)) |answer| return answer;
+    }
+    return error.NotRunning;
+}
+
+/// Only the browser opens Cadex for the agent.
+pub fn opensApp(id: ?[]const u8) bool {
+    return if (id) |name| std.mem.eql(u8, name, "preview.agent") else false;
 }
 
 // <sys/proc_info.h>: PROC_PIDTBSDINFO and struct proc_bsdinfo, whose
@@ -153,4 +177,10 @@ test "the pids start with this process, then its parent" {
     var buf: [12]c_int = undefined;
     const pids = ancestors(&buf);
     try testing.expect(pids.len >= 2 and pids[0] == getpid() and pids[1] == getppid());
+}
+
+test "only the browser opens a closed Cadex" {
+    try std.testing.expect(opensApp("preview.agent"));
+    try std.testing.expect(!opensApp("agent-tools.notify"));
+    try std.testing.expect(!opensApp(null));
 }

@@ -61,7 +61,7 @@ fn ask(arena: std.mem.Allocator, line: []const u8) ?[]u8 {
 }
 
 /// CADEX_APP_BUNDLE, else the .app this `cadex` lives in (Contents/Helpers).
-fn openApp(arena: std.mem.Allocator) bool {
+pub fn openApp(arena: std.mem.Allocator) bool {
     if (std.c.getenv("CADEX_APP_BUNDLE")) |bundle| return automations.launch(arena, &.{ "/usr/bin/open", "-g", std.mem.span(bundle) }, false) == 0;
     var buf: [1024]u8 = undefined;
     var size: u32 = buf.len;

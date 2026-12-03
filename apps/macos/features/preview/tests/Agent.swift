@@ -170,6 +170,57 @@ let agentChecks: [(name: String, body: Checks.Body)] = [
         expect(FileManager.default.fileExists(atPath: path), path)
         expect(doc.view.superview == nil && doc.view.window == nil, "the backstage keeps nothing")
     }),
+    ("two agents in one preview, the owner on their own page: each agent reads, clicks and takes pictures on its page", {
+        let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 800, height: 600), styleMask: [.titled], backing: .buffered, defer: false)
+        window.isReleasedWhenClosed = false
+        defer { window.close() }
+        let owner = PreviewDocument(url: "")
+        let deck = PreviewDeck(owner)
+        deck.view.frame = window.contentView!.bounds
+        window.contentView!.addSubview(deck.view)
+        deck.view.layoutSubtreeIfNeeded()
+        var agents: [PreviewDocument] = []
+        for name in ["t1", "t2"] {
+            let page = PreviewDocument(url: "")
+            page.agentTerminal = name
+            deck.add(page, show: false)
+            try await loaded(page.web, agentPage.replacingOccurrences(of: "Sign in</h1>", with: "Sign in \(name)</h1>"))
+            page.agent.attach()
+            agents.append(page)
+        }
+        @MainActor func ask(_ page: PreviewDocument, _ arguments: [String: String]) -> CommandReply? {
+            reply { done in PreviewAgentCommands.run(CommandRequest(arguments: arguments, folder: "/"), tab: { _ in page }, open: { _ in nil }, reply: { done($0) }) }
+        }
+        for (page, name) in zip(agents, ["t1", "t2"]) {
+            guard case .ok(let text) = ask(page, ["action": "snapshot"]), let pay = refOf(text, #"button "Pay""#) else { return expect(false, "no snapshot for \(name)") }
+            expect(text.contains("Sign in \(name)"), "\(name) read its own page")
+            expect(ask(page, ["action": "click", "ref": pay]) == .ok("clicked @\(pay)"))
+            expect(try await evaluate(page.web, "document.getElementById('log').textContent", .page) as? String == "trusted=true", "\(name): a trusted click")
+            guard case .ok(let path) = ask(page, ["action": "screenshot"]) else { return expect(false, "no picture for \(name)") }
+            expect(FileManager.default.fileExists(atPath: path), path)
+            expect(page.view.superview == nil, "\(name)'s page out of the window again")
+        }
+        expect(deck.current === owner && owner.view.superview != nil, "the owner kept their page")
+    }),
+    ("a window off screen (minimized, hidden, another Space): the agent's page goes to the backstage and back to its pane", {
+        let (window, doc) = try await agentWindow()
+        defer { window.close() }
+        // Never ordered in, as a minimized one: not on screen.
+        expect(!PreviewBackstage.isOnScreen(window))
+        let pane = doc.view.superview
+        guard case .ok(let text) = reply({ done in PreviewAgentCommands.run(CommandRequest(arguments: ["action": "snapshot"], folder: "/"), tab: { _ in doc }, open: { _ in nil }, reply: { done($0) }) }),
+              let pay = refOf(text, #"button "Pay""#) else { return expect(false, "no snapshot with the window off screen") }
+        expect(doc.view.superview === pane && doc.view.window === window, "back in its pane")
+        expect(reply({ done in PreviewAgentCommands.run(CommandRequest(arguments: ["action": "click", "ref": pay], folder: "/"), tab: { _ in doc }, open: { _ in nil }, reply: { done($0) }) }) == .ok("clicked @\(pay)"))
+        guard case .ok(let path) = reply({ done in PreviewAgentCommands.run(CommandRequest(arguments: ["action": "screenshot"], folder: "/"), tab: { _ in doc }, open: { _ in nil }, reply: { done($0) }) }) else {
+            return expect(false, "no picture with the window off screen")
+        }
+        expect(FileManager.default.fileExists(atPath: path), path)
+        window.orderFrontRegardless()
+        window.miniaturize(nil)
+        spin(timeout: 3) { window.isMiniaturized }
+        expect(!PreviewBackstage.isOnScreen(window), "a minimized window is off screen")
+    }),
     ("a page in a hidden tab's pane goes back to that pane, at its place and frame, after each request", {
         let (window, doc) = try await agentWindow()
         defer { window.close() }

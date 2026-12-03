@@ -112,15 +112,18 @@ final class FileOpener {
         tabs.open(history, beside: beside ?? opensBeside())
     }
 
-    /// A web page (a local server, a URL); again, its pane, loaded again.
+    /// A web page (a local server, a URL); again, its page in its preview, loaded again.
     func openPreview(_ url: String, beside: Bool? = nil) {
         guard let tabs = currentTabs() else { return }
-        if let existing = tabs.document(identity: PreviewDocument.identity(for: url)) as? PreviewDocument {
-            existing.reload()
-            tabs.open(existing)
+        let identity = PreviewDocument.identity(for: url)
+        for deck in tabs.allDocuments.compactMap({ $0 as? PreviewDeck }) {
+            guard let page = deck.page(identity: identity) else { continue }
+            deck.show(page)
+            page.reload()
+            tabs.open(deck)
             return onPreviewOpened?() ?? ()
         }
-        tabs.open(makePreview(url), beside: beside ?? opensBeside())
+        tabs.open(makeDeck(makePreview(url)), beside: beside ?? opensBeside())
         onPreviewOpened?()
     }
 
@@ -128,11 +131,33 @@ final class FileOpener {
     /// window): the sidebar and the top bar go only when it shows now; with the owner on another
     /// tab or project it goes in behind, and nothing moves (the owner, 2026-11-26). Nil when that
     /// tab has no room beside the terminal.
+    /// With a preview already in that tab, the agent gets a page of its own in it: four terminals
+    /// in a tab took turns replacing one another's preview (the owner, 2026-12-03). The page shows
+    /// only when the one shown is the owner's blank one; else the owner keeps theirs.
     func openAgentPreview(beside terminal: TerminalView, in tabs: TabsController) -> PreviewDocument? {
         let preview = makePreview("")
-        guard let shown = tabs.openQuietly(preview, besideTerminal: terminal) else { return nil }
+        if let deck = tabs.documents(inTabOf: terminal).compactMap({ $0 as? PreviewDeck }).first {
+            let blank = deck.current.currentURL == nil && deck.current.agentTerminal == nil
+            deck.add(preview, show: blank)
+            return preview
+        }
+        guard let shown = tabs.openQuietly(makeDeck(preview), besideTerminal: terminal) else { return nil }
         if shown { onPreviewOpened?() }
         return preview
+    }
+
+    /// A blank preview in a tab of its own behind the one shown (an agent whose terminal is in no
+    /// project of this window).
+    func openPreviewBehind(in tabs: TabsController) -> PreviewDocument {
+        let preview = makePreview("")
+        tabs.openBehind(makeDeck(preview))
+        return preview
+    }
+
+    private func makeDeck(_ first: PreviewDocument) -> PreviewDeck {
+        let deck = PreviewDeck(first)
+        deck.makePage = { [weak self] in self?.makePreview("") ?? PreviewDocument(url: "") }
+        return deck
     }
 
     private func makePreview(_ url: String) -> PreviewDocument {

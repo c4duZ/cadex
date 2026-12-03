@@ -337,6 +337,22 @@ let exitCode = await Checks.run(groupChecks + [
         expect(tabs.count == 2 && tabs.activeDocument === a, "\(tabs.count)")
         tabs.closeAll()
     }),
+    ("an agent's page with no room beside its terminal goes in a tab of its own, behind: the owner's tab stays", {
+        let tabs = makeTabs()
+        tabs.view.frame = NSRect(x: 0, y: 0, width: 120, height: 120)
+        tabs.newTab(cwd: "/")
+        let agentTerminal = tabs.activeTerminal!
+        tabs.activeTab!.layout.frame = tabs.view.bounds
+        let agentTab = tabs.activeTab!
+        tabs.newTab(cwd: "/")
+        let ownerTab = tabs.activeTab!
+        guard !agentTab.canDock, !agentTab.canSplit(axis: .horizontal) else { tabs.closeAll(); return expect(false, "the tab still has room") }
+        let page = FakeDocument("preview:agent")
+        let shown = tabs.openQuietly(page, besideTerminal: agentTerminal)
+        expect(shown == false && tabs.activeTab === ownerTab, "the owner stays where they were")
+        expect(tabs.document(identity: "preview:agent") === page && tabs.count == 3, "\(tabs.count)")
+        tabs.closeAll()
+    }),
     ("the focused pane decides the active terminal or document, in any tab", {
         let tabs = makeTabs()
         tabs.newTab(cwd: "/")

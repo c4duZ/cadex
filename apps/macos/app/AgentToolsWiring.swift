@@ -16,6 +16,10 @@ import Worktrees
 /// the terminal's folder and conversation riding along.
 extension AppDelegate {
     func startAgentTools() {
+        // An agent's page in the preview is named by its terminal's title (what Claude Code says it does).
+        PreviewDeck.agentName = { [weak self] key in
+            self?.locate({ AppDelegate.key($0) == key })?.terminal.programTitle.trimmingCharacters(in: .whitespaces)
+        }
         AgentToolsServer.shared.onCommand = { [weak self] request, reply in
             guard let self else { return reply(.failed("Cadex is closing")) }
             self.answerAgent(request, reply)
@@ -129,14 +133,18 @@ extension WindowSession {
         return .ok("the owner was notified")
     }
 
-    /// preview.open with url=: a page beside the agent's terminal.
+    /// preview.open with url= (`cadex preview`, the MCP's cadex_preview): the agent's page in the
+    /// preview of its terminal's tab, as browser_goto opens it. It brought the agent's project and
+    /// tab forward and took the owner from the tab they were on (the owner, 2026-12-03).
     func agentOpenPreview(_ request: CommandRequest) -> CommandReply {
         guard let given = request["url"]?.trimmingCharacters(in: .whitespaces), !given.isEmpty else { return .failed("url=<address> is needed") }
         let local = ["localhost", "127.", "0.0.0.0", "[::1]"].contains { given.hasPrefix($0) }
         let url = given.contains("://") ? given : (local ? "http://" : "https://") + given
         guard let scheme = URL(string: url)?.scheme, ["http", "https"].contains(scheme) else { return .failed("only http and https pages open in the preview") }
-        besideAgent(request)
-        openPreview(url, beside: true)
+        guard let page = agentPreview(request) ?? openAgentPreview(request) else { return .failed("the preview could not open") }
+        // Shown in its own pane, without the keyboard; the app's tab and project stay the owner's.
+        page.deck?.show(page, focus: false)
+        page.agent.open(url)
         return .ok("opened \(url) in the preview")
     }
 
@@ -156,10 +164,11 @@ extension WindowSession {
            let quiet = opener?.openAgentPreview(beside: found.terminal, in: spaces[found.space].tabs) {
             doc = quiet
         } else {
-            besideAgent(request)
-            openPreview("", beside: true)
-            guard let active = tabs?.activeDocument as? PreviewDocument else { return nil }
-            doc = active
+            // The terminal is in no project of this window (a session typed elsewhere): a preview
+            // in a tab of its own, behind the one shown; nothing comes forward.
+            guard let tabs else { return nil }
+            guard let made = opener?.openPreviewBehind(in: tabs) else { return nil }
+            doc = made
         }
         doc.agentTerminal = request.terminal
         AgentPreviewTabs.tabs[request.terminal] = AgentPreviewTabs.Held(document: doc)

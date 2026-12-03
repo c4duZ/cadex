@@ -55,6 +55,16 @@ let exitCode = await Checks.run([
         wanted = false
         expect(dispatcher.handle(press) && ran == 1, "otherwise the shortcut runs")
     }),
+    ("⇧⌘H, as the keyboard sends it (H in capitals, the h key), runs its command (a shifted letter reaches the dispatcher)", { @MainActor in
+        let registry = CommandRegistry()
+        var ran = 0
+        registry.register(Command(id: "preview.open", title: "Preview", category: .view, defaultShortcut: "cmd+shift+h", action: .run { ran += 1 }))
+        let dispatcher = ShortcutDispatcher(registry: registry, keymap: Keymap(registry: registry))
+        guard let press = NSEvent.keyEvent(with: .keyDown, location: .zero, modifierFlags: [.command, .shift], timestamp: 0, windowNumber: 0, context: nil,
+                                           characters: "H", charactersIgnoringModifiers: "H", isARepeat: false, keyCode: 4) else { return expect(false) }
+        expect(KeyCombo(event: press)?.description == "shift+cmd+h", String(describing: KeyCombo(event: press)?.description))
+        expect(dispatcher.handle(press) && ran == 1)
+    }),
     ("key combinations parse, print and label", {
         let combo = KeyCombo("cmd+shift+d")
         expect(combo == KeyCombo(key: "d", command: true, shift: true))

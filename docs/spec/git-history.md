@@ -5,7 +5,7 @@ Ver o histórico do repositório como um grafo: o que os agentes commitaram, de 
 coisa, e abrir qualquer commit, seus arquivos e diffs.
 
 ## Comportamento
-- Comando "Abrir o histórico do git" (sem atalho; o ⇧⌘H passou para o preview web, o dono,
+- Comando "Abrir o histórico do git" (sem atalho; o ⇧⌘H passou para o preview web, que hoje usa ⇧⌘P, o dono,
   2026-10-21) abre, ao lado ou em nova aba pela configuração "Abrir
   arquivos" ("Abrir o histórico do git em nova aba" escolhe a aba na hora), um documento com a lista de commits, do mais novo para o mais
   antigo, de todas as branches.

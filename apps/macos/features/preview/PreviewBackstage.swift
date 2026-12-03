@@ -27,8 +27,13 @@ enum PreviewBackstage {
     /// was missing from its pane, which showed empty until the next relayout
     /// (the owner's print, 2026-11-30: the agent's preview opened behind stayed
     /// blank until a new pane was made).
+    ///
+    /// Also from a window that is not on screen: minimized, hidden with ⌘H, on another Space,
+    /// covered by other windows. WebKit stops drawing a page it knows is not seen, and the agent's
+    /// screenshot and clicks must not depend on what the owner does with the window (the owner,
+    /// 2026-12-03); the backstage is the one place that is the same every time.
     static func lend(_ view: NSView) -> @MainActor () -> Void {
-        guard view.window == nil, let stage = window.contentView else { return {} }
+        guard let stage = window.contentView, view.window !== window, !isOnScreen(view.window) else { return {} }
         let home = view.superview
         let above = home.flatMap { pane in pane.subviews.firstIndex(of: view).map { pane.subviews.indices.contains($0 + 1) ? pane.subviews[$0 + 1] : nil } } ?? nil
         let frame = view.frame
@@ -49,5 +54,12 @@ enum PreviewBackstage {
             view.frame = frame
             home.needsLayout = true
         }
+    }
+
+    /// A window the owner can see: ordered in, not minimized, and not wholly covered nor on
+    /// another Space (the system's occlusion state).
+    static func isOnScreen(_ window: NSWindow?) -> Bool {
+        guard let window else { return false }
+        return window.isVisible && !window.isMiniaturized && window.occlusionState.contains(.visible)
     }
 }

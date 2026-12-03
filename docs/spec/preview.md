@@ -5,7 +5,7 @@ Ver no Cadex a página do servidor que um agente subiu no terminal (`npm run dev
 `python3 -m http.server`), ao lado do código, sem trocar para o navegador.
 
 ## Comportamento
-- Comando "Abrir preview web" (⇧⌘H, que era do grafo do Git; o dono, 2026-10-21) abre, ao lado ou em nova aba pela configuração "Abrir arquivos", um
+- Comando "Abrir preview web" (⇧⌘P; foi ⇧⌘H de 2026-10-21 a 2026-12-03, que o boringNotch pega no sistema todo, o dono) abre, ao lado ou em nova aba pela configuração "Abrir arquivos", um
   documento com uma barra de endereço e a página; "Abrir preview web em nova aba" escolhe a aba
   na hora. Onde houver o preview (o "+" e o topo do ⌘K) aparecem os dois (o dono, 2026-10-20). A barra tem voltar,
   avançar, recarregar e o endereço editável; Enter carrega. Sem esquema, vale `http://` para servidor local (localhost, 127.x, rede
@@ -16,6 +16,14 @@ Ver no Cadex a página do servidor que um agente subiu no terminal (`npm run dev
   tem os mesmos itens; só então o endereço encolhe abaixo da largura confortável (240 pt, o token
   preview.url.roomyWidth). Os botões do app são desenhados como os da barra. "Mostrar a página na
   largura de desktop" e "… de celular" são comandos (preview.desktop-width, preview.phone-width).
+- Páginas (`docs/adr/0041-preview-pages-per-agent.md`, o dono, 2026-12-03): o preview de uma aba
+  tem páginas, como as abas de um navegador: a do dono e uma por terminal cujo agente usa o
+  navegador. A faixa das páginas fica sempre em cima da barra, como num navegador (o dono não via onde
+  estavam as páginas nem como abrir uma, 2026-12-03): o título de cada uma, a do agente com a faísca e
+  o nome do terminal dele, um ponto onde o agente mexeu enquanto o dono olhava outra, × para fechar
+  (a partir de duas) e + para uma página nova em branco. Comandos preview.new-page,
+  preview.next-page, preview.previous-page e preview.close-page (a última página não fecha:
+  fecha-se o painel).
 - A aba mostra o título da página.
 - Quando a saída de um terminal mostra um endereço local (`http://localhost:5173`,
   `http://127.0.0.1:8000`, `http://0.0.0.0:3000`, `http://[::1]:8080`), aparece no canto do terminal
@@ -104,8 +112,15 @@ vê, no lugar do Claude in Chrome ou do Playwright, pelo `cadex mcp` ou pela CLI
   aparecer; até 30 s), `browser_snapshot` (a árvore da página), `browser_click <ref>`,
   `browser_fill <ref> "<texto>"`, `browser_press <tecla>`, `browser_scroll [ref|direção]`,
   `browser_screenshot`, `browser_console` e `browser_notes`.
-- A aba do agente: a primeira ferramenta abre, ou reusa, a aba de preview ligada à tarefa (a pasta
-  do terminal daquele agente), ao lado do terminal dele. Enquanto o agente está ligado, uma faixa no
+- A página do agente: a primeira ferramenta abre a página dele no preview da aba do terminal dele;
+  sem preview ali, abre um ao lado do terminal. Vários terminais numa aba dividem um preview, cada
+  agente com a página dele, sem um tomar a do outro. A página aparece sozinha só quando a mostrada é a
+  do dono em branco; senão o dono segue na dele, e a do agente ganha o ponto. Qualquer que seja a
+  página, aba, projeto ou janela que o dono olha (minimizada inclusive), o pedido empresta à página a
+  janela que nunca aparece e a devolve: também com a janela do Cadex minimizada, escondida (⌘H),
+  noutro Space ou coberta por outras, onde o WebKit para de desenhar. Sem espaço ao lado do terminal,
+  o preview vai numa aba nova atrás da que o dono olha. Com o Cadex fechado, o pedido abre o app em
+  segundo plano. Enquanto o agente está ligado, uma faixa no
   topo diz "Agente usando esta aba", com a tecla esc desenhada ao lado, e um ponteiro mostra onde ele clica. Esc com o
   preview focado, ou preview.stop-agent, desliga: o próximo pedido dele é recusado com "the owner
   stopped you on this tab" até ele chamar `browser_goto` de novo.

@@ -23,10 +23,20 @@
   cada; uma página que não carregou diz "Nothing at <endereço>" com o motivo e os mesmos botões;
   "Pick element", os tamanhos e o ponto apagados até haver página; recarregar sem página procura de novo. A página carrega quando a aba
   aparece pela primeira vez (carregada antes de estar numa janela, não desenhava).
+- Páginas (`PreviewDeck.swift`, `PreviewPageStrip.swift`; `../../../../docs/adr/0041-preview-pages-per-agent.md`):
+  o documento do painel é o `PreviewDeck`, com um `PreviewDocument` por página (a do dono e uma por
+  terminal de agente, page(forAgent:)); só a mostrada fica no painel, as outras fora da janela, e
+  o pedido do agente empresta a janela de bastidor como antes. PreviewDeck.shown(in:) dá a página
+  mostrada de um documento; PreviewDocument.deck, o deck da página. O bastidor
+  (`PreviewBackstage.swift`) empresta a janela também quando a do painel não está na tela
+  (minimizada, escondida, noutro Space, coberta: `isOnScreen`). A faixa fica sempre à vista. Comandos preview.new-page
+  (o + da faixa; a página feita pelo `makePage` que o app liga), preview.next-page,
+  preview.previous-page e preview.close-page (o × da faixa). PreviewDeck.agentName
+  (o app: o título do terminal) nomeia a página do agente.
 - Identidade da aba pelo endereço: a oferta do terminal para um endereço já aberto recarrega aquela
   aba; preview em branco é sempre aba nova.
 - A oferta do terminal abre o preview ao lado dele (plano 28 fase E, `../../app/ProjectsWiring.swift`).
-- Comandos em `PreviewCommands.swift`: preview.open (⇧⌘H, onde a configuração diz), preview.open-in-tab, preview.reload (⌘R), preview.back,
+- Comandos em `PreviewCommands.swift`: preview.open (⇧⌘P, onde a configuração diz; era ⇧⌘H, que o boringNotch pega no sistema todo, o dono em 2026-12-03), preview.open-in-tab, preview.reload (⌘R), preview.back,
   preview.forward, preview.desktop-width, preview.phone-width. A oferta "Abrir no preview" é da feature terminal (`../terminal/TerminalOffer.swift`)
   e chega aqui pelo app (`onOpenPreview` das abas).
 - Escolher elemento (plano 16): `PreviewPicker.swift` liga e desliga o modo, cuida do hover (uma

@@ -65,7 +65,9 @@ um pedido, abre o agente com o seu texto ([ADR 0019](docs/adr/0019-agents-observ
   Trocar a conta de um Claude leva a mesma conversa; o histórico junta as conversas de todas as contas.
 - **O agente usa o Cadex:** nas sessões que o Cadex abre, o agente tem o comando `cadex` e um servidor
   MCP para abrir arquivos e diffs ao lado, avisar você, marcar a tarefa e usar o preview como
-  navegador ([ADR 0024](docs/adr/0024-agent-tools.md), [ADR 0025](docs/adr/0025-agent-drives-preview.md)).
+  navegador, cada agente numa página própria do preview, mesmo com você noutra aba ou o Cadex fechado
+  ([ADR 0024](docs/adr/0024-agent-tools.md), [ADR 0025](docs/adr/0025-agent-drives-preview.md),
+  [ADR 0041](docs/adr/0041-preview-pages-per-agent.md)).
   No preview, `⇧⌘C` e um clique mandam um elemento da página ao agente, com o arquivo e a linha dele.
 - **Outros apps do Mac** (desligado por padrão): o agente opera outros apps pela acessibilidade, com a
   sua permissão app por app ([ADR 0026](docs/adr/0026-computer-use.md)).
@@ -189,7 +191,7 @@ qualquer atalho pode ser trocado.
 | Git / histórico do git | `⇧⌘G` / `⇧⌘L` |
 | A gaveta / levar o terminal ao projeto | `` ⌥⌘` `` / `⌘↩` |
 | Abrir o agente de uma conta / uso das contas | `⇧⌘A` / `⇧⌘U` |
-| Preview web / escolher elemento | `⇧⌘H` / `⇧⌘C` |
+| Preview web / escolher elemento | `⇧⌘P` / `⇧⌘C` |
 | Buscar no terminal / limpar | `⌘F` / `⌘L` |
 | Tela cheia | `⌃⌘F` |
 | Configurações | `⌘,` |

@@ -13,6 +13,11 @@ extension TabsController {
         allDocuments.first { $0.identity == identity }
     }
 
+    /// The documents in the tab that holds `terminal` (an agent's preview goes in its own tab).
+    public func documents(inTabOf terminal: TerminalView) -> [TabDocument] {
+        list.order.compactMap { tabs[$0] }.first { $0.terminals.contains { $0 === terminal } }?.documents ?? []
+    }
+
     /// Every open document, for passing on disk changes.
     public var allDocuments: [TabDocument] { list.order.flatMap { tabs[$0]?.documents ?? [] } }
 
@@ -56,11 +61,18 @@ extension TabsController {
     /// Puts `document` beside `terminal`, in that terminal's own tab, without bringing the tab
     /// forward when the owner is on another one: the agent's browser opening while the owner works
     /// elsewhere pulled them to the agent's tab (the owner, 2026-11-26). True: it shows now (the
-    /// terminal's tab is the one on screen); false: it went in behind; nil: no tab here holds the
-    /// terminal, or its tab has no room beside it.
+    /// terminal's tab is the one on screen); false: it went in behind (in a tab of its own when the
+    /// terminal's has no room); nil: no tab here holds the terminal.
     public func openQuietly(_ document: TabDocument, besideTerminal terminal: TerminalView) -> Bool? {
         guard let id = list.order.first(where: { tabs[$0]?.terminals.contains { $0 === terminal } == true }), let tab = tabs[id],
               let pane = tab.tree.leaves.first(where: { tab.panes[$0]?.terminal === terminal }) else { return nil }
+        // No room beside the terminal: a tab of its own, behind the one shown. The fallback brought
+        // the agent's tab forward and took the owner from their work (the owner, 2026-12-03).
+        let roomy = reusablePane(in: tab, keeping: nil) != nil || (tab.dockedPane == nil && tab.canDock) || tab.canSplit(axis: .horizontal)
+        guard roomy else {
+            addTabBehind(.document(document))
+            return false
+        }
         if isShown, id == list.active {
             tab.focus(pane)
             open(document, beside: true)
@@ -71,14 +83,31 @@ extension TabsController {
             replace(reusable, in: tab, with: document)
         } else if tab.dockedPane == nil, tab.canDock {
             dock(document, in: tab)
-        } else if tab.canSplit(axis: .horizontal) {
-            split(tab, axis: .horizontal, with: .document(document))
         } else {
-            return nil
+            split(tab, axis: .horizontal, with: .document(document))
         }
         // Back in that tab, the owner finds the terminal they left, not the page.
         tab.noteFocus(pane)
         return false
+    }
+
+    /// `document` in a tab of its own behind the one shown.
+    public func openBehind(_ document: TabDocument) {
+        addTabBehind(.document(document))
+    }
+
+    /// A new tab right of the active one that stays behind it: the active tab stays shown.
+    func addTabBehind(_ content: Pane) {
+        let shown = list.active
+        let pane = nextPane
+        nextPane += 1
+        let tab = Tab(id: nextId, pane: pane, content: content)
+        nextId += 1
+        add(tab)
+        wire(content, pane: pane, in: tab)
+        list.insert(tab.id)
+        if let shown { list.select(shown) }
+        showActive()
     }
 
     /// A document pane whose content can go without asking: the focused

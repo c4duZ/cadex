@@ -321,6 +321,29 @@ let exitCode = await Checks.run([
         expect(PreviewBarFit.choose(width: 461, w) == .overflow)
         expect(PreviewBarFit.choose(width: 120, w) == .overflow)
     }),
+    ("a deck keeps one page in the pane and the others out of the window, the strip with + for a new one", {
+        let owner = PreviewDocument(url: "")
+        let deck = PreviewDeck(owner)
+        deck.view.frame = NSRect(x: 0, y: 0, width: 800, height: 600)
+        deck.view.layoutSubtreeIfNeeded()
+        expect(!deck.strip.isHidden && owner.view.superview != nil, "one page: the strip is there, with +")
+        let agent = PreviewDocument(url: "")
+        agent.agentTerminal = "t1"
+        deck.add(agent, show: false)
+        expect(deck.current === owner && agent.view.superview == nil, "the owner keeps their page")
+        expect(agent.view.frame.width == 800, "the agent's page has the pane's size: \(agent.view.frame)")
+        expect(deck.page(forAgent: "t1") === agent && agent.deck === deck)
+        deck.step(1)
+        expect(deck.current === agent && owner.view.superview == nil && agent.view.superview != nil)
+        deck.closePage(agent)
+        expect(deck.current === owner && deck.pages.count == 1 && agent.deck == nil)
+        deck.newPage()
+        expect(deck.pages.count == 2 && deck.current !== owner, "+ opens a blank page and shows it")
+        deck.closePage(deck.current)
+        deck.closePage(owner)
+        expect(deck.pages.count == 1, "the last page stays")
+        expect(PreviewDeck.shown(in: deck) === owner && PreviewDeck.shown(in: owner) === owner)
+    }),
     ("the page sees Safari, so Google serves its real page", {
         let ua = PreviewDocument.safariUserAgent
         expect(ua.hasPrefix("Version/") && ua.hasSuffix("Safari/605.1.15"), ua)
