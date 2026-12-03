@@ -36,8 +36,9 @@ tela cheia volta ao comportamento do sistema, com a linha de título dele, e nad
 - Ao entrar na tela cheia, durante a animação, as duas linhas (a do macOS e a barra) piscam antes de
   a do macOS ficar transparente: a transparência só pode ser ligada depois da transição, ou o macOS
   põe no lugar uma janela opaca.
-- Com o ⌘B na tela cheia, a linha do macOS só é recolhida no próximo ciclo da barra de menus; até lá
-  o Cadex a deixa vazia, e ela some quando o ponteiro passa pelo topo.
+- Com o ⌘B na tela cheia, a linha do macOS só era recolhida no próximo ciclo da barra de menus.
+  Desde 2026-12-03 a barra de cima não recolhe mais com o ⌘B nem com o preview (o dono: "desisti.
+  vamos voltar a manter a topbar visivel sempre?"), e isso deixou de acontecer.
 
 Se houver como tirar os dois, melhor; se não, fica assim.
 

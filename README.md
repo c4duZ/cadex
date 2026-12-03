@@ -33,8 +33,7 @@ o **⌘K** acha e roda. Algumas features ainda são só do Mac; elas estão marc
 - **Projetos:** a pasta de um repositório com as abas abertas nela, que voltam como estavam ao
   reabrir. A página do projeto mostra as tarefas, o gasto da semana, a memória e as conversas.
 - **Barra lateral** (Mac): **Trabalho**, cada projeto com os terminais abertos e o estado do agente
-  de cada um, e **Arquivos**, a árvore e as mudanças do git. `⌘B` a esconde e a barra de cima sobe
-  junto, deixando a janela para os terminais.
+  de cada um, e **Arquivos**, a árvore e as mudanças do git. `⌘B` a esconde.
 - **Painéis:** código, Markdown, mídia, diffs e previews abrem ao lado do terminal, na mesma aba.
   Cada painel tem um cabeçalho com o agente que roda nele (Mac), e arrastar o cabeçalho rearruma.
 - **Navegação rápida** (Mac): `⌘J` pula para qualquer tarefa ou terminal do Cadex; a gaveta

@@ -13,11 +13,10 @@ está fica no lugar, no começo da barra de cima. Ela tomou o lugar do trilho e 
 - **Mostrar e esconder:** ⌘B (view.toggle-sidebar) e o botão da barra lateral, o primeiro da barra
   de cima, aceso com ela aberta. Aberta ou fechada, volta assim ao reabrir. sidebar.show (⇧⌘J) só
   abre.
-- **Foco nos terminais:** fechada pelo dono (⌘B, ou salva fechada), a barra de cima sobe junto,
-  com os botões da janela, e os terminais ficam com a janela toda, menos a barra de baixo. Um preview
-  web abrindo também a fecha e sobe a de cima, sem gravar a escolha (o dono, 2026-11-24). Fechada
-  pela janela estreita, a barra de cima fica. Abrir a barra lateral de qualquer jeito traz a de cima
-  de volta (o dono, 2026-11-22).
+- **A barra de cima fica:** fechar a barra lateral (⌘B, salva fechada, janela estreita) não mexe na
+  barra de cima, sempre à vista com os botões da janela. Um preview web abrindo fecha a lateral, sem
+  gravar a escolha (o dono, 2026-11-24). De 2026-11-22 à 3.1.15 a barra de cima subia junto; o dono
+  desistiu em 2026-12-03 ("vamos voltar a manter a topbar visivel sempre").
 - **Largura:** 248 pt; arrastar a borda direita muda (de 240 a 640 pt, deixando ao centro pelo menos
   320) e fica salva.
 - **Pedidos (permissão, pergunta) de um agente:** a linha do terminal dele e a do projeto dizem que

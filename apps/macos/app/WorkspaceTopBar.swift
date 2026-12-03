@@ -1,18 +1,13 @@
 import AppKit
 
-/// The top bar goes up with the sidebar (the owner, 2026-11-22: "quando eu sumo com a barra lateral,
-/// a top bar sobe também, dando foco total aos terminais"). The owner's closing does it (⌘B,
-/// or inspector.visible saved off), and so does a web preview opening (2026-11-24); a sidebar that
-/// closes for a narrow window leaves the bar, and any way of opening the sidebar brings the bar back
-/// (`setInspector`). With the bar go the window's buttons and the empty toolbar that gives the title
-/// bar its height, so nothing of the frame stays over the terminals; the pointer at the top edge
-/// brings the bar down over them for a moment (2026-11-30), and ⌘B brings everything back.
+/// The top bar stays in sight: ⌘B and a web preview opening close only the sidebar (the owner,
+/// 2026-12-03: "desisti. vamos voltar a manter a topbar visivel sempre?"). From 2026-11-22 to
+/// 3.1.15 it went up with the sidebar; in the system's full screen that never worked well (ADR 0040).
+/// `collapseTopBar` stays for a bar that someone brings back up; nothing calls it with true now.
 extension WorkspaceView {
-    /// The owner's ⌘B, or the saved state at launch: the sidebar, and the top bar with it.
+    /// The owner's ⌘B, or the saved state at launch: only the sidebar.
     func setSidebarByOwner(visible: Bool, launching: Bool = false) {
-        let animated = !launching && window?.isVisible == true && !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
         setInspector(visible: visible, launching: launching)
-        if !visible { collapseTopBar(true, animated: animated) }
     }
 
     /// The top bar up (no room above the center, the bar hidden above the window) or back. Kept as

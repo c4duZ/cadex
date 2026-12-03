@@ -149,12 +149,10 @@
   está dentro dele; um `cd` para fora do projeto é seguido (o repositório da pasta, ou a pasta), como
   num terminal sem projeto (o dono, 2026-11-20) (`FolderFollow.swift`, `projectAnchor`,
   `followProject` na troca de projeto). O ⌘B
-  (view.toggle-sidebar) fecha e abre a barra lateral; fechada pelo dono, a barra de cima sobe junto
-  (`WorkspaceTopBar.swift`: altura 0, sem os botões da janela e a barra de ferramentas; a janela
-  estreita fecha a lateral sem mexer nela, o preview web abrindo sobe a barra também; o dono,
-  2026-11-22 e 2026-11-24). Recolhida, ela desce por cima dos terminais, com os botões, quando o
-  ponteiro chega a 8 pt da borda de cima, e sobe 0,4 s depois de ele sair (`WorkspaceTopReveal.swift`,
-  o dono, 2026-11-30: os 4 pt de antes caíam na faixa de redimensionar). Na tela cheia do Cadex
+  (view.toggle-sidebar) fecha e abre a barra lateral; a barra de cima fica sempre à vista, nem
+  ele nem o preview web abrindo a recolhem (`WorkspaceTopBar.swift`; o dono, 2026-12-03: de
+  2026-11-22 à 3.1.15 ela subia junto). O recolher (`collapseTopBar`) e a descida pelo ponteiro na
+  borda (`WorkspaceTopReveal.swift`) ficaram no código, sem quem os chame. Na tela cheia do Cadex
   ("cadex"), a janela desce sob a barra de menus quando ela aparece (`WorkspaceMenuFollow.swift`).
 - `ProjectEditWiring.swift` (plano 36 fase B; project.new-claude, plano 39 C: uma aba nova no
   projeto com o `claude` digitado, como o dono faria, com o kit e a conta do projeto): a folha "Edit project" (project.edit, também pelo
@@ -447,10 +445,10 @@
   linha de título), sem a camada "NSOpaqueBackstop" que ele põe atrás da linha numa janela não opaca
   (a faixa escura), e ignora o mouse fora dos três botões (ela cobre a barra e engolia os cliques); a
   barra segue o lugar da linha de título a cada movimento (avisos de janela, do contêiner e do
-  `setRevealAmount:` de um acessório vazio). Barra aberta: a barra de ferramentas visível mantém a
+  `setRevealAmount:` de um acessório vazio). A barra de ferramentas visível mantém a
   linha na tela e os botões ficam à vista (`CadexWindowFrame.swift`: a moldura do AppKit com
-  `_titlebarHeight`, `_shouldCenterTrafficLights` e `setButtonRevealAmount:`); recolhida, a barra
-  de ferramentas some e a barra some na hora, até o macOS recolher a linha no próximo ciclo do menu. O Esc não tira da
+  `_titlebarHeight`, `_shouldCenterTrafficLights` e `setButtonRevealAmount:`); a barra não recolhe
+  mais (2026-12-03). O Esc não tira da
   tela cheia (`CadexWindow.swift`): o que sobrava do preview, o do dono e o do agente, fazia a janela
   sair dela (o dono, 2026-11-23); sai-se pelo botão verde ou ⌃⌘F. Na do sistema (o padrão desde 2026-11-27), a janela
   translúcida desenha o fundo de tela embaixo de tudo (`FullScreenWallpaper.swift`), com o fosco

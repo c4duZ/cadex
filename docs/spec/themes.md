@@ -84,8 +84,7 @@ temas que ele já usava em outros apps.
 - Tela cheia (appearance.fullScreen: "auto", "system" ou "cadex", padrão "auto"): "auto" e "system"
   são a do sistema, num Space só dela. A barra de cima fica como fora da tela cheia, com os botões da
   janela no começo dela; quando a barra de menus desce, a barra desce junto, logo abaixo dela, numa
-  peça só, como no Chrome. Recolhida pelo ⌘B, ela some e só desce junto com a barra de menus
-  (`apps/macos/app/WorkspaceFullScreenRow.swift`, `docs/adr/0040-top-bar-in-system-full-screen.md`). Com a janela
+  peça só, como no Chrome (`apps/macos/app/WorkspaceFullScreenRow.swift`, `docs/adr/0040-top-bar-in-system-full-screen.md`). Com a janela
   translúcida, atrás do vidro fica o desktop como seria com a janela cobrindo a tela num desktop
   vazio: o fundo de tela, enquadrado como o desktop o desenha, é desenhado dentro da janela, embaixo
   de tudo (`apps/macos/app/FullScreenWallpaper.swift`); o fosco do vidro normal passa a desfocar o
@@ -96,8 +95,7 @@ temas que ele já usava em outros apps.
   do Cadex ("cadex", `apps/macos/app/CadexWindow.swift`) cobre a tela no Space da mesa, por cima da
   barra de menus e do Dock, que voltam ao encostar o ponteiro na borda; os botões da janela ficam na
   barra de cima, como fora da tela cheia, e quando a barra de menus aparece a janela inteira desce a
-  altura dela, sem mudar de tamanho, e sobe quando ela some (com a barra de cima recolhida pelo ⌘B,
-  ela aparece junto; `apps/macos/app/WorkspaceMenuFollow.swift`, 2026-11-30); sem mover nem
+  altura dela, sem mudar de tamanho, e sobe quando ela some (`apps/macos/app/WorkspaceMenuFollow.swift`, 2026-11-30); sem mover nem
   redimensionar à mão, e o tamanho segue a tela se ela mudar. O botão verde, ⌃⌘F e
   window.toggle-full-screen entram e saem da escolhida; o Esc não sai de nenhuma.
 
