@@ -118,6 +118,7 @@ public extension DesignTokens {
             public static let fontSize: CGFloat = DesignTokens.FontSize.meta
             public static var color: NSColor { DesignTokens.Color.textTerminal }
             public static let dot: CGFloat = 7
+            public static let roomyWidth: CGFloat = 240
         }
         public enum Pick {
             public static let fontSize: CGFloat = DesignTokens.FontSize.small

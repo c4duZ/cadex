@@ -204,9 +204,11 @@ tema, por conta, por item da barra de status) e não estão aqui: o ⌘K os most
 | `preview.agent` | Show the Agent's Preview |  |
 | `preview.back` | Go Back in Preview |  |
 | `preview.clear-notes` | Clear the Page's Notes |  |
+| `preview.desktop-width` | Show the Page at Desktop Width |  |
 | `preview.forward` | Go Forward in Preview |  |
 | `preview.open` | Open Web Preview | `cmd+shift+h` |
 | `preview.open-in-tab` | Open Web Preview in New Tab |  |
+| `preview.phone-width` | Show the Page at Phone Width |  |
 | `preview.pick-element` | Pick Element in Preview | `cmd+shift+c` |
 | `preview.reload` | Reload Preview | `cmd+r` |
 | `preview.send-notes` | Send the Page's Notes to the Agent |  |

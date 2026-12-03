@@ -25,6 +25,12 @@ public enum PreviewCommands {
                     action: .run { active()?.goBack() }, unavailableReason: needsPreview),
             Command(id: "preview.forward", title: T("Go Forward in Preview", "Avançar no preview"), keywords: ["forward", "next", "próxima"], category: .view,
                     action: .run { active()?.goForward() }, unavailableReason: needsPreview),
+            Command(id: "preview.desktop-width", title: T("Show the Page at Desktop Width", "Mostrar a página na largura de desktop"),
+                    keywords: ["desktop", "size", "width", "tamanho", "largura"], category: .view,
+                    action: .run { active()?.setPhoneSized(false) }, unavailableReason: needsPreview),
+            Command(id: "preview.phone-width", title: T("Show the Page at Phone Width", "Mostrar a página na largura de celular"),
+                    keywords: ["phone", "mobile", "iphone", "celular", "size", "width", "largura"], category: .view,
+                    action: .run { active()?.setPhoneSized(true) }, unavailableReason: needsPreview),
             // Mac only for now (docs/adr/0018-element-picker.md).
             Command(id: "preview.pick-element", title: T("Pick Element in Preview", "Escolher elemento no preview"),
                     keywords: ["inspect", "inspecionar", "select", "selecionar", "element", "elemento", "agent", "agente", "copy", "copiar"],

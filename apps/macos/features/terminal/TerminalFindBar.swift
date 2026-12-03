@@ -105,6 +105,8 @@ final class TerminalFindBar: NSView, NSSearchFieldDelegate {
 
     private func button(_ icon: Icon, _ tip: String, _ action: Selector) -> NSButton {
         let button = NSButton(image: icon.image(size: UILooks.pt(DesignTokens.FontSize.prompt)), target: self, action: action)
+        button.title = "" // NSButton(image:) carries "Button", drawn over the glyph on macOS 27
+        button.imagePosition = .imageOnly
         button.contentTintColor = DesignTokens.Color.textSecondary
         button.setAccessibilityLabel(tip)
         button.isBordered = false

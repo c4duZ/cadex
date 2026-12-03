@@ -27,7 +27,7 @@
   aba; preview em branco é sempre aba nova.
 - A oferta do terminal abre o preview ao lado dele (plano 28 fase E, `../../app/ProjectsWiring.swift`).
 - Comandos em `PreviewCommands.swift`: preview.open (⇧⌘H, onde a configuração diz), preview.open-in-tab, preview.reload (⌘R), preview.back,
-  preview.forward. A oferta "Abrir no preview" é da feature terminal (`../terminal/TerminalOffer.swift`)
+  preview.forward, preview.desktop-width, preview.phone-width. A oferta "Abrir no preview" é da feature terminal (`../terminal/TerminalOffer.swift`)
   e chega aqui pelo app (`onOpenPreview` das abas).
 - Escolher elemento (plano 16): `PreviewPicker.swift` liga e desliga o modo, cuida do hover (uma
   pergunta por vez, no máximo a cada 30 ms), da seleção com ⇧ (marcados em verde, enviados ao
@@ -82,9 +82,15 @@
   preview.clear-notes apaga.
 - Spec: `docs/spec/preview.md`. Status: plano 5, fase E pronta; plano 16, fases A a D no código.
 - Fontes e medidas principais da interface vêm de UILooks (`../../shared/looks/CLAUDE.md`): zoom, densidade e fonte da interface, lidos ao montar a tela.
-- PreviewDocument.extraBarItems: controles que o app põe no fim da barra (plano 23: compartilhar na
-  tailnet, que roda machines.share-port pelo id); o preview não sabe o que são. `currentURL` é a
-  página mostrada.
+- PreviewDocument.barExtras: controles que o app põe no fim da barra (`PreviewBarExtra`: ícone, dica
+  e os itens do menu; plano 23: compartilhar na tailnet, que roda machines.share-port pelo id),
+  desenhados como os ícones da barra; o preview não sabe o que são. `currentURL` é a página mostrada.
+- A barra estreita (`PreviewBarFit.swift`, puro e testado; o dono, 2026-12-03): sem as palavras do
+  "Pick element", depois a mira, desktop, celular e os extras num "…" (o menu com os mesmos itens), só
+  então o endereço encolhe abaixo de preview.url.roomyWidth. Desktop e celular rodam
+  preview.desktop-width e preview.phone-width.
+- Botão só de ícone: título vazio e `.imageOnly`. O `NSButton(image:)` vem com o título "Button", que
+  o macOS 27 desenhava truncado por cima do ícone ("B‹." na barra, 2026-12-03).
 
 ## Como validar
 - `make macos-test` passa: sem esquema, http para servidor local e https para o resto, e só esquemas web, mesma aba para o mesmo

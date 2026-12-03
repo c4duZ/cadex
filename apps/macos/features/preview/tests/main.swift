@@ -311,6 +311,16 @@ let exitCode = await Checks.run([
         let seen = try await evaluate(doc.web, "typeof window.__cadexPicker", .page) as? String
         expect(seen == "undefined", seen ?? "nil")
     }),
+    ("a narrow bar drops Pick element's words, then puts the chip and the tools in …, then shrinks the address", {
+        let w = PreviewBarFit.Widths(fixed: [19, 19, 19], pickFull: 110, pickCompact: 32, tools: [19, 19, 19], more: 19,
+                                     urlRoomy: 240, gap: 8, padding: 20)
+        // fixed 57 + url 240 + tools 57 + padding 20 + 8 items' 7 gaps (56) = 430, + the chip.
+        expect(PreviewBarFit.choose(width: 540, w) == .full)
+        expect(PreviewBarFit.choose(width: 539, w) == .compactPick)
+        expect(PreviewBarFit.choose(width: 462, w) == .compactPick)
+        expect(PreviewBarFit.choose(width: 461, w) == .overflow)
+        expect(PreviewBarFit.choose(width: 120, w) == .overflow)
+    }),
     ("the page sees Safari, so Google serves its real page", {
         let ua = PreviewDocument.safariUserAgent
         expect(ua.hasPrefix("Version/") && ua.hasSuffix("Safari/605.1.15"), ua)

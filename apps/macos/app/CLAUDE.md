@@ -285,7 +285,7 @@
   agents.mute-machine (fase F) lista este Mac, os hosts e as máquinas e liga ou desliga cada uma em
   agents.mutedMachines. `MachinesWiring.swift` entrega a conexão aceita pelo listener da tailnet ao
   servidor do app.sock (`serveRemote`). Fase G: `startPreviewSharing` põe na barra de todo preview o
-  botão de compartilhar, um menu com machines.share-port, machines.share-public (apagado sem a
+  botão de compartilhar (PreviewDocument.barExtras, o globo desenhado pelo preview), um menu com machines.share-port, machines.share-public (apagado sem a
   permissão do Funnel) e machines.stop-sharing (apagado sem nada compartilhado), cada um pelo id; `shareActions` dá a porta do preview com foco, confirma o
   Funnel e mostra o endereço com Copiar e Abrir.
 - `RaceWiring.swift` (plano 24, fase C): registra os comandos da corrida; orchestration.toggle

@@ -11,6 +11,11 @@ Ver no Cadex a página do servidor que um agente subiu no terminal (`npm run dev
   avançar, recarregar e o endereço editável; Enter carrega. Sem esquema, vale `http://` para servidor local (localhost, 127.x, rede
   local) e `https://` para o resto. Sites só em http também abrem. Um erro some quando a página
   seguinte carrega.
+- A barra estreita cede nesta ordem (o dono, 2026-12-03): primeiro "Pick element" fica só com a mira;
+  depois a mira, desktop, celular e o que o app acrescenta (o globo da tailnet) vão para um "…", cujo menu
+  tem os mesmos itens; só então o endereço encolhe abaixo da largura confortável (240 pt, o token
+  preview.url.roomyWidth). Os botões do app são desenhados como os da barra. "Mostrar a página na
+  largura de desktop" e "… de celular" são comandos (preview.desktop-width, preview.phone-width).
 - A aba mostra o título da página.
 - Quando a saída de um terminal mostra um endereço local (`http://localhost:5173`,
   `http://127.0.0.1:8000`, `http://0.0.0.0:3000`, `http://[::1]:8080`), aparece no canto do terminal

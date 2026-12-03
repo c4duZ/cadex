@@ -30,9 +30,16 @@ public final class PreviewDocument: NSObject, TabDocument, WKNavigationDelegate,
     /// Runs a command by id: the bar's pick button fires preview.pick-element.
     public var runCommand: ((String) -> Bool)?
     /// More controls at the end of the bar, given by the app (plan 23:
-    /// sharing the page on the tailnet); they run commands by id. The
-    /// preview does not know what they are.
-    @MainActor public static var extraBarItems: ((PreviewDocument) -> [NSView])?
+    /// sharing the page on the tailnet); their menus run commands by id. The
+    /// preview does not know what they are (PreviewBarFit.swift).
+    @MainActor public static var barExtras: ((PreviewDocument) -> [PreviewBarExtra])?
+    /// The app's controls for this page, asked once.
+    lazy var extras: [PreviewBarExtra] = Self.barExtras?(self) ?? []
+    /// The sizes and the app's controls, at the bar's end until it is narrow.
+    lazy var tools: [NSButton] = [desktop, phone] + extras.enumerated().map { makeExtraButton($1, at: $0) }
+    /// "…": the tools' menu when the bar has no room for them.
+    lazy var more = PreviewBar.icon(.dotsThree, T("More", "Mais"))
+    var barFit = PreviewBarFit.full
     /// The bar is the pane's header (the PreviewOne mockup).
     public var barIsHeader: Bool { true }
     /// Beside a terminal it takes 70% of the tab, the sidebar already closed for it: a page
@@ -192,7 +199,7 @@ public final class PreviewDocument: NSObject, TabDocument, WKNavigationDelegate,
     public func stopPicking() { picker.stop() }
 
     private func showPicking() {
-        PreviewBar.pickChip(pick, picking: picker.isPicking, available: pick.isEnabled)
+        PreviewBar.pickChip(pick, picking: picker.isPicking, available: pick.isEnabled, compact: barFit != .full)
     }
 
     /// Loads an address; without a scheme, http:// for local servers and

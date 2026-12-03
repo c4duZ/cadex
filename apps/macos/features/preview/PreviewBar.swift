@@ -15,6 +15,10 @@ enum PreviewBar {
     /// A small dim icon button of the bar.
     static func icon(_ icon: Icon, _ tip: String) -> NSButton {
         let button = NSButton(image: icon.image(size: UILooks.pt(B.Url.dot * 2)), target: nil, action: nil)
+        // No title: NSButton(image:) carries "Button", which macOS 27 draws truncated over the
+        // glyph ("B‹." in the bar, the owner 2026-12-03).
+        button.title = ""
+        button.imagePosition = .imageOnly
         button.isBordered = false
         button.contentTintColor = DesignTokens.Color.textTertiary
         HoverTip.attach(tip, to: button)
@@ -53,23 +57,22 @@ enum PreviewBar {
     /// "Pick element": the blue chip; lit (the stronger fill) while picking. The glyph and the words
     /// together in the middle: the glyph sat on the chip's left edge and the words off center. With
     /// no page, gray words and no fill: the blue chip dimmed read as a smudge (the owner, 2026-11-18).
-    static func pickChip(_ button: NSButton, picking: Bool, available: Bool = true) {
+    /// `compact`: the glyph alone, the first thing a narrow bar gives up (PreviewBarFit).
+    static func pickChip(_ button: NSButton, picking: Bool, available: Bool = true, compact: Bool = false) {
         typealias P = B.Pick
         let color = available ? P.color : DesignTokens.Color.textTertiary
         button.isBordered = false
         button.wantsLayer = true
         let glyph = Icon.crosshair.image(size: UILooks.pt(P.fontSize))
         button.image = glyph
-        button.imagePosition = .imageLeading
+        button.imagePosition = compact ? .imageOnly : .imageLeading
         button.imageHugsTitle = true
         button.alignment = .center
         button.contentTintColor = color
-        button.attributedTitle = NSAttributedString(string: " " + T("Pick element", "Escolher elemento"), attributes: [
-            .font: UILooks.font(P.fontSize, weight: P.weight), .foregroundColor: color,
-        ])
+        button.attributedTitle = pickTitle(compact: compact, color: color)
         button.layer?.cornerRadius = UILooks.pt(P.radius)
         button.layer?.backgroundColor = available ? (picking ? P.color.withAlphaComponent(0.28) : P.bg).cgColor : nil
-        let width = (glyph.size.width + button.attributedTitle.size().width + UILooks.pt(P.padding.left + P.padding.right)).rounded(.up)
+        let width = pickWidth(compact: compact)
         if let old = button.constraints.first(where: { $0.firstAttribute == .width }) { old.constant = width } else {
             button.widthAnchor.constraint(equalToConstant: width).isActive = true
         }
@@ -77,6 +80,18 @@ enum PreviewBar {
         if !button.constraints.contains(where: { $0.firstAttribute == .height }) {
             button.heightAnchor.constraint(equalToConstant: UILooks.pt(B.Url.height)).isActive = true
         }
+    }
+
+    static func pickTitle(compact: Bool, color: NSColor = B.Pick.color) -> NSAttributedString {
+        NSAttributedString(string: compact ? "" : " " + T("Pick element", "Escolher elemento"), attributes: [
+            .font: UILooks.font(B.Pick.fontSize, weight: B.Pick.weight), .foregroundColor: color,
+        ])
+    }
+
+    /// The chip's width with its words or without (the glyph and the padding).
+    static func pickWidth(compact: Bool) -> CGFloat {
+        let glyph = UILooks.pt(B.Pick.fontSize)
+        return (glyph + pickTitle(compact: compact).size().width + UILooks.pt(B.Pick.padding.left + B.Pick.padding.right)).rounded(.up)
     }
 
     /// The page's dot: what the page is doing.
@@ -94,7 +109,8 @@ extension PreviewDocument {
         let reload = PreviewBar.icon(.arrowClockwise, T("Reload", "Recarregar"))
         for (button, selector) in [(back, #selector(backPressed)), (forward, #selector(forwardPressed)),
                                    (reload, #selector(reloadPressed)), (pick, #selector(pickPressed)),
-                                   (desktop, #selector(desktopPressed)), (phone, #selector(phonePressed))] {
+                                   (desktop, #selector(desktopPressed)), (phone, #selector(phonePressed)),
+                                   (more, #selector(morePressed))] {
             button.target = self
             button.action = selector
         }
@@ -110,8 +126,9 @@ extension PreviewDocument {
         progress.isIndeterminate = false
         progress.controlSize = .small
         progress.isHidden = true
-        let bar = NSStackView(views: [back, forward, reload, PreviewBar.urlBox(address, dot: dot), pick, desktop, phone]
-                              + (Self.extraBarItems?(self) ?? []))
+        let bar = PreviewBarStack(views: [back, forward, reload, PreviewBar.urlBox(address, dot: dot), pick] + tools + [more])
+        more.isHidden = true
+        bar.onWidth = { [weak self] width in self?.fitBar(width) }
         bar.spacing = UILooks.pt(PreviewBar.B.Bar.gap)
         // .fill: the address box takes the room left (gravity areas kept every piece at its size).
         bar.distribution = .fill
@@ -175,15 +192,21 @@ extension PreviewDocument {
     func showHasPage(_ has: Bool) {
         for button in [pick, desktop, phone] { button.isEnabled = has }
         for button in [desktop, phone] { button.alphaValue = has ? 1 : 0.4 }
-        PreviewBar.pickChip(pick, picking: picker.isPicking, available: has)
+        PreviewBar.pickChip(pick, picking: picker.isPicking, available: has, compact: barFit != .full)
         if !has { dot.layer?.backgroundColor = DesignTokens.Color.stateIdle.cgColor }
     }
 
     @objc func backPressed() { goBack() }
     @objc func forwardPressed() { goForward() }
     @objc func reloadPressed() { reload() }
-    @objc func desktopPressed() { phoneSized = false; showSize() }
-    @objc func phonePressed() { phoneSized = true; showSize() }
+    @objc func desktopPressed() { if runCommand?("preview.desktop-width") != true { setPhoneSized(false) } }
+    @objc func phonePressed() { if runCommand?("preview.phone-width") != true { setPhoneSized(true) } }
+
+    /// The page at a phone's width or the pane's (preview.phone-width, preview.desktop-width).
+    public func setPhoneSized(_ phone: Bool) {
+        phoneSized = phone
+        showSize()
+    }
     @objc func pickPressed() {
         if runCommand?("preview.pick-element") != true { togglePicking() }
     }
