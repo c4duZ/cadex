@@ -99,8 +99,9 @@ do dia a dia, mais simples por dentro e com o texto nítido.
 
 ### Links
 - URLs e caminhos de arquivo aparecem sublinhados ao passar o mouse, com a mãozinha.
-- Um clique (com ou sem ⌘) abre a URL no navegador padrão e mostra o arquivo de um caminho na pasta
-  dele, no Finder. O link vem antes da seleção: para selecionar texto em cima de um link, arraste; o
+- Um clique (com ou sem ⌘) abre a URL no navegador padrão, o arquivo de um caminho no próprio Cadex
+  (editor ou mídia, como pelo explorer) e uma pasta no Finder. Mostrar o arquivo no Finder trazia o
+  Finder para a frente e tirava o Cadex da tela cheia (o dono, 2026-12-03). O link vem antes da seleção: para selecionar texto em cima de um link, arraste; o
   clique abre ao soltar, se o botão não foi arrastado (o dono, 2026-11-30).
 
 ### Clique na caixa do Claude

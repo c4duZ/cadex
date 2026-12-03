@@ -32,8 +32,9 @@
   (`../../shared/temp-images/CLAUDE.md`). Várias linhas sem bracketed paste pedem confirmação, que o
   default "terminal.confirmMultilinePaste" desliga.
 - Links em `TerminalLinks.swift`: o link sob o ponteiro é sublinhado (o núcleo perguntado uma vez por
-  célula); um clique simples, solto sem arrastar, ou ⌘+clique abre a URL no navegador e mostra o
-  arquivo no Finder; arrastar em cima de um link seleciona (o dono, 2026-11-30).
+  célula); um clique simples, solto sem arrastar, ou ⌘+clique abre a URL no navegador, o arquivo no
+  Cadex (pelo `onOpenFile`; o Finder na frente tirava o app da tela cheia, o dono, 2026-12-03) e a
+  pasta no Finder; arrastar em cima de um link seleciona (o dono, 2026-11-30).
 - Clique na caixa do Claude (`TerminalCaret.swift`): o Claude Code não pede o mouse, então o clique
   no texto da caixa vira setas para a esquerda ou a direita, contadas do cursor do terminal (onde o
   Claude deixa o dele) até a célula (`caretSteps`, puro e testado), conferidas e corrigidas até três vezes.

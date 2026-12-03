@@ -60,13 +60,21 @@ extension TerminalView {
         return true
     }
 
-    /// A URL in the default browser; a path shown in its folder in Finder.
+    /// A URL in the default browser; a file opened in Cadex (editor or media); a folder shown in
+    /// Finder. Showing a file in Finder brought Finder forward and macOS left Cadex's full-screen
+    /// Space (the owner, 2026-12-03), so a file stays in the app.
     func open(_ link: TerminalSession.Link) {
         switch link.kind {
         case .url:
             if let url = URL(string: link.target) { NSWorkspace.shared.open(url) }
         case .path:
-            NSWorkspace.shared.activateFileViewerSelecting([URL(fileURLWithPath: link.target)])
+            var isFolder: ObjCBool = false
+            let exists = FileManager.default.fileExists(atPath: link.target, isDirectory: &isFolder)
+            if exists, !isFolder.boolValue, let onOpenFile {
+                onOpenFile(link.target, nil)
+            } else {
+                NSWorkspace.shared.activateFileViewerSelecting([URL(fileURLWithPath: link.target)])
+            }
         }
     }
 
