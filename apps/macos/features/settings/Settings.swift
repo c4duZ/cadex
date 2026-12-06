@@ -45,6 +45,10 @@ public struct Settings: Equatable, Sendable {
         /// The main window's terminals outlive the app, in the terminal
         /// daemon (plan 19 phase E); off until it passes `make perf`.
         public var keepSessions = false
+        /// What ⌘D does: "mosaic" lays the tab out again, the new pane going under the others from the
+        /// third on; "beside" always splits the focused pane to the right, ⇧⌘D down (the owner,
+        /// 2026-12-06: each one chooses). docs/adr/0042-panes-mosaic.md.
+        public var newPane = "mosaic"
     }
 
     public struct Appearance: Equatable, Sendable {
@@ -305,6 +309,7 @@ public struct Settings: Equatable, Sendable {
     static let fontSizes = 8.0...32.0
     static let historyRange = 100...100_000
     static let cursors = ["bar", "block", "underline"]
+    static let newPanes = ["mosaic", "beside"]
     static let modes = ["system", "dark", "light"]
     static let markdownOpenings = ["source", "rendered"]
     static let pickTargets = ["terminal", "clipboard"]

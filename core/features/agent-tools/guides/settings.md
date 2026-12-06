@@ -10,6 +10,8 @@ Cadex rereads them on its own. Edit only what the owner asked for, and tell them
 | `~/Library/Application Support/Cadex/settings.json` | every preference and the shortcuts | yes |
 | `~/Library/Application Support/Cadex/orchestration/automations/<id>.json` | scheduled automations, one file each | yes |
 | `~/Library/Application Support/Cadex/themes/<name>.json` | the owner's own themes | yes |
+| `~/Library/Application Support/Cadex/layout.json` | the panes' mosaic (⌘D): mainShare, mainShareWide, twoColumnsFrom, pageShare, focusLine, focusColor, focusOpacity, restAlpha, gap, gapsShowDesktop, paneOpacity; only the keys the owner changed, read again when saved | yes |
+| `~/Library/Application Support/Cadex/layout.default.json` | every layout.json key with its default and range | no: read only, rewritten at each start |
 | `<repository>/.cadex/environment.toml` | a repository's throwaway environment for tasks | yes, in the repository |
 | `projects.json`, `worktrees.json`, `history.sqlite`, `orchestration/state.sqlite`, `kit/`, `usage/`, `memory/`, `sessions/` | the app's own state and records | no: read only |
 
@@ -48,6 +50,7 @@ Type, default, allowed values or range, and what it does.
 - `terminal.copyOnSelect` (bool, `false`).
 - `terminal.programNotifications` (bool, `true`): a program's notifications (OSC 9, OSC 777) as macOS ones.
 - `terminal.keepSessions` (bool, `false`): terminals keep running after Cadex quits (the terminal daemon).
+- `terminal.newPane` (`"mosaic"` | `"beside"`, `"mosaic"`): what ⌘D does. Mosaic lays the tab out again (a main pane, the others stacked on the right); beside splits the focused pane to the right, ⇧⌘D down.
 - `terminal.minimumContrast` (number 1–21, `1`): the contrast text keeps against its background; 1 is off.
 - `terminal.lineHeight` (number 0.8–2, `1.6`): a multiple of the font's line.
 - `terminal.letterSpacing` (number −1–4, `0`): points between letters.

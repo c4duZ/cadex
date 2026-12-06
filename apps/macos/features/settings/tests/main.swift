@@ -55,6 +55,17 @@ let exitCode = await Checks.run([
         while store.settings.appearance.windowOpacity != 0.5, Date() < end { try await Task.sleep(nanoseconds: 50_000_000) }
         expect(SettingsStore(file: file).settings.appearance.windowOpacity == 0.5, "\(store.settings.appearance.windowOpacity)")
     }),
+    ("terminal.newPane: mosaic by default, beside read and saved, anything else ignored", {
+        let file = FileManager.default.temporaryDirectory.appendingPathComponent("newpane-\(UUID().uuidString).json")
+        defer { try? FileManager.default.removeItem(at: file) }
+        let store = SettingsStore(file: file)
+        expect(store.settings.terminal.newPane == "mosaic")
+        store.update { $0.terminal.newPane = "beside" }
+        expect(SettingsStore(file: file).settings.terminal.newPane == "beside", "saved to the file")
+        let text = (try? String(contentsOf: file, encoding: .utf8)) ?? ""
+        try? text.replacingOccurrences(of: "\"beside\"", with: "\"spiral\"").write(to: file, atomically: true, encoding: .utf8)
+        expect(SettingsStore(file: file).settings.terminal.newPane == "mosaic", "an unknown value keeps the default")
+    }),
     ("the agents' settings guide has every key settings.json writes, and its theme example is a theme", {
         // Cadex configured by agents (the owner, 2026-11-22): a key added without its line in the
         // guide (core/features/agent-tools/guides/settings.md) fails here.

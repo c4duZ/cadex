@@ -84,6 +84,14 @@ let exitCode = await Checks.run([
         expect(keymap.command(for: KeyCombo("cmd+k")!) == "palette.open")
         expect(keymap.combo(for: "terminal.clear")?.label == "⌘L")
     }),
+    ("⌘ + arrow goes to the pane on that side, else on to what had it (⌘↑: the history's top)", {
+        let keymap = Keymap(registry: appRegistry())
+        expect(keymap.commands(for: KeyCombo("cmd+up")!) == ["pane.focus-up", "terminal.scroll-top"], "\(keymap.commands(for: KeyCombo("cmd+up")!))")
+        expect(keymap.commands(for: KeyCombo("cmd+left")!) == ["pane.focus-left"])
+        expect(keymap.combo(for: "terminal.scroll-top")?.label == "⌘↑", "the menu still shows it")
+        expect(keymap.command(for: KeyCombo("cmd+d")!) == "pane.split-auto")
+        expect(keymap.command(for: KeyCombo("cmd+opt+right")!) == "pane.move-right")
+    }),
     ("the preferences file overrides, adds and turns off shortcuts", {
         let registry = appRegistry()
         var keymap = Keymap(registry: registry)

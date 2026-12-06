@@ -1,14 +1,14 @@
 import AppKit
 import UILooks
 
-/// The box of each pane, as the Terminals and Pane mockups draw it (components.pane; plan 28
-/// phase B): rounded, with its line; the focused pane on the frame's color with the focus line
-/// and a 3 pt halo outside, the others a shade darker. Layers under the panes, so the terminal
+/// The box of each pane (components.pane; plan 28 phase B; the mosaic, 2026-12-06): rounded, with
+/// its line; the focused pane with a thin line in the accent (PaneLook), the others a shade darker. Layers under the panes, so the terminal
 /// draws on top as before. Reads the tokens at each layout, so a theme change reaches it.
 @MainActor
 final class PaneChrome {
     typealias P = DesignTokens.Pane
     private var boxes: [Int: (box: CALayer, halo: CALayer)] = [:]
+    private var animated = false
     private weak var host: CALayer?
 
     init(host: CALayer?) {
@@ -16,7 +16,10 @@ final class PaneChrome {
     }
 
     /// One box per frame; the focused one lit (every pane looks focused when there is one).
-    func place(_ frames: [Int: CGRect], focused: Int?) {
+    /// `animated`: the tree changed (a split, a close, a swap), and the boxes glide on a spring to
+    /// their places; a window resized or a divider dragged moves them at once.
+    func place(_ frames: [Int: CGRect], focused: Int?, animated: Bool = false) {
+        self.animated = animated
         CATransaction.begin()
         CATransaction.setDisableActions(true)
         defer { CATransaction.commit() }
@@ -26,35 +29,37 @@ final class PaneChrome {
             boxes[id] = nil
         }
         let radius = UILooks.pt(P.radius)
-        let halo = P.Focused.shadow.first
+        let look = PaneLookFile.current
         for (id, frame) in frames {
+            let made = boxes[id] == nil
             let layers = boxes[id] ?? make()
             boxes[id] = layers
             let lit = id == focused || frames.count == 1
-            layers.box.frame = frame
+            let marked = id == focused && frames.count > 1
+            move(layers, to: frame, appearing: made && frames.count > 1)
             layers.box.cornerRadius = radius
-            layers.box.borderWidth = DesignTokens.Stroke.hairline
-            layers.box.backgroundColor = fill(lit: lit).cgColor
-            layers.box.borderColor = (lit ? P.Focused.border : P.Idle.border).cgColor
+            layers.box.backgroundColor = fill(lit: lit, look: look).cgColor
             if let glow = Glass.glow {
                 place(glow: glow, layers, frame: frame, radius: radius, lit: lit)
                 continue
             }
+            // A quiet line on the focused pane (layout.json focusLine, focusColor, focusOpacity): at
+            // full strength it shouted, so the contrast comes from the others receding (restAlpha).
+            let color = look.focusColor ?? DesignTokens.Color.accentLink
+            layers.box.borderWidth = marked ? UILooks.pt(look.focusLine) : DesignTokens.Stroke.hairline
+            layers.box.borderColor = (marked ? color.withAlphaComponent(look.focusOpacity) : P.Idle.border).cgColor
+            layers.halo.isHidden = true
             layers.halo.shadowOpacity = 0
-            // The mockup's `box-shadow: 0 0 0 3px`: a ring just outside the box.
-            let spread = UILooks.pt(halo?.spread ?? 0)
-            layers.halo.isHidden = !lit || halo == nil
-            layers.halo.frame = frame.insetBy(dx: -spread, dy: -spread)
-            layers.halo.cornerRadius = radius + spread
-            layers.halo.borderWidth = spread
-            layers.halo.borderColor = halo?.color.cgColor
         }
     }
 
     /// The box's ground: the tokens', or under the strong glass a darker glass of its own, so each
     /// pane reads as a box over the blurred wallpaper (the fork's screenshot, 2026-11-24); the
     /// grounds are see-through under any glass, and the panes vanished into the frame.
-    private func fill(lit: Bool) -> NSColor {
+    private func fill(lit: Bool, look: PaneLook) -> NSColor {
+        // The desktop in the gaps (layout.json gapsShowDesktop): each pane its own ground, the
+        // theme's at paneOpacity, as in Omarchy.
+        if look.gapsShowDesktop, Glass.opacity != nil { return DesignTokens.solid(P.Focused.bg).withAlphaComponent(look.paneOpacity) }
         guard Glass.strong else { return lit ? P.Focused.bg : P.Idle.bg }
         return DesignTokens.solid(lit ? P.Focused.bg : P.Idle.bg).withAlphaComponent(lit ? 0.45 : 0.55)
     }
@@ -73,6 +78,42 @@ final class PaneChrome {
         layers.halo.shadowOffset = .zero
         layers.halo.shadowRadius = UILooks.pt(lit ? 12 : 7)
         layers.halo.shadowOpacity = lit ? 1 : 0.45
+    }
+
+    /// The box (and its halo) to `frame`; on a change of the tree, on a spring from where it was,
+    /// and a new box grows in from 92 % and transparent (the tiling spec's Hyprland feel). Only the
+    /// boxes move: a terminal resized at every frame of the spring would resize its shell each time.
+    private func move(_ layers: (box: CALayer, halo: CALayer), to frame: CGRect, appearing: Bool) {
+        let from = layers.box.frame
+        layers.box.frame = frame
+        layers.halo.frame = frame
+        guard animated else { return }
+        if appearing {
+            for layer in [layers.box, layers.halo] {
+                layer.add(Self.spring("transform.scale", from: 0.92, to: 1), forKey: "grow")
+                layer.add(Self.spring("opacity", from: 0, to: 1), forKey: "fade")
+            }
+        } else if from != frame, from.width > 0 {
+            for layer in [layers.box, layers.halo] {
+                layer.add(Self.spring("position", from: NSValue(point: CGPoint(x: from.midX, y: from.midY)),
+                                      to: NSValue(point: CGPoint(x: frame.midX, y: frame.midY))), forKey: "glide")
+                layer.add(Self.spring("bounds.size", from: NSValue(size: from.size), to: NSValue(size: frame.size)), forKey: "size")
+            }
+        }
+    }
+
+    /// SwiftUI's spring(response: 0.38, dampingFraction: 0.82) as Core Animation numbers: stiffness
+    /// (2π / response)², damping 4π · fraction / response, mass 1.
+    static func spring(_ path: String, from: Any, to: Any) -> CASpringAnimation {
+        let response = 0.38, fraction = 0.82
+        let spring = CASpringAnimation(keyPath: path)
+        spring.mass = 1
+        spring.stiffness = pow(2 * .pi / response, 2)
+        spring.damping = 4 * .pi * fraction / response
+        spring.fromValue = from
+        spring.toValue = to
+        spring.duration = spring.settlingDuration
+        return spring
     }
 
     private func make() -> (box: CALayer, halo: CALayer) {

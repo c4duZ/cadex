@@ -190,8 +190,9 @@ tema, por conta, por item da barra de status) e não estão aqui: o ⌘K os most
 | `pane.close` | Close Pane | `cmd+w` |
 | `pane.next` | Next Pane | `cmd+]` |
 | `pane.previous` | Previous Pane | `cmd+[` |
+| `pane.split-auto` | New Pane in the Mosaic | `cmd+d` |
 | `pane.split-down` | Split Down | `cmd+shift+d` |
-| `pane.split-right` | Split Right | `cmd+d` |
+| `pane.split-right` | Split Right |  |
 | `pane.zoom` | Maximize or Restore Pane | `cmd+shift+return` |
 | `place.go` | Go to a Place (the Project's Own or a Task) |  |
 | `ports.stop` | Stop a Listening Port |  |

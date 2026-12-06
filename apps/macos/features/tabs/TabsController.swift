@@ -180,7 +180,7 @@ public final class TabsController {
         refreshBar()
     }
 
-    /// ⌘⌥ + arrow.
+    /// ⌘ + arrow (TabsMosaic.swift: only with a pane on that side).
     func focusPane(_ direction: PaneTree.Direction) {
         guard let tab = activeTab,
               let next = tab.tree.neighbor(of: tab.focusedPane, direction, in: tab.layout.bounds)

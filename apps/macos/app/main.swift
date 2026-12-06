@@ -68,6 +68,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         signal(SIGPIPE, SIG_IGN)
         // Before any text is made: every view reads its texts once (ADR 0015).
         Strings.setLanguage(Language(rawValue: settings.store.settings.general.language) ?? .en)
+        // layout.json's note and the defaults beside it (the panes' mosaic, docs/spec/tabs.md).
+        TabsController.prepareLayoutFile()
         // The same for the interface's zoom, density and font (plan 15, phase D).
         let a = settings.store.settings.appearance
         UILooks.configure(zoom: a.uiZoom, compact: a.density == "compact", fontFamily: a.uiFont, fontSize: a.uiFontSize)

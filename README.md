@@ -36,6 +36,8 @@ o **⌘K** acha e roda. Algumas features ainda são só do Mac; elas estão marc
   de cada um, e **Arquivos**, a árvore e as mudanças do git. `⌘B` a esconde.
 - **Painéis:** código, Markdown, mídia, diffs e previews abrem ao lado do terminal, na mesma aba.
   Cada painel tem um cabeçalho com o agente que roda nele (Mac), e arrastar o cabeçalho rearruma.
+- **Mosaico** (Mac): `⌘D` refaz a aba como um gerenciador de janelas em mosaico, um painel principal
+  e os outros empilhados, ajustável em `layout.json` ([ADR 0042](docs/adr/0042-panes-mosaic.md)).
 - **Navegação rápida** (Mac): `⌘J` pula para qualquer tarefa ou terminal do Cadex; a gaveta
   (`` ⌥⌘` ``) guarda terminais rápidos fora de projeto; sem projeto aberto, a tela de início.
 
@@ -183,7 +185,8 @@ qualquer atalho pode ser trocado.
 | Paleta de comandos | `⌘K` |
 | Nova tarefa / pular para tarefa ou terminal | `⌘N` / `⌘J` |
 | Nova aba / fechar painel / nova janela | `⌘T` / `⌘W` / `⇧⌘N` |
-| Dividir à direita / para baixo / maximizar o painel | `⌘D` / `⇧⌘D` / `⇧⌘↩` |
+| Painel novo no mosaico / dividir para baixo / maximizar | `⌘D` / `⇧⌘D` / `⇧⌘↩` |
+| Painel vizinho / trocar de lugar com ele | `⌘` + seta / `⌥⌘` + seta |
 | Próxima / anterior aba | `⇧⌘]` / `⇧⌘[` |
 | Barra lateral / Trabalho / Arquivos / alternar | `⌘B` / `⇧⌘1` / `⇧⌘2` / `⌘E` |
 | Trocar de projeto / abrir projeto / próximo e anterior | `⇧⌘S` / `⌃⌘N` / `⌃⌘→` `⌃⌘←` |

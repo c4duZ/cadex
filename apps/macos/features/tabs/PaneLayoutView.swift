@@ -7,11 +7,12 @@ import UILooks
 /// one lit with its halo, the others a shade dimmer; the gap between two boxes is where a drag
 /// resizes them (docs/spec/tabs.md, "Divisões").
 final class PaneLayoutView: NSView {
-    /// Space between panes, where a drag resizes them.
-    static var gap: CGFloat { UILooks.pt(DesignTokens.Pane.gap) }
-    /// The panes' area: the center less its padding.
+    /// Space between panes, where a drag resizes them (layout.json "gap", PaneLook).
+    static var gap: CGFloat { UILooks.pt(PaneLookFile.current.gap) }
+    /// The panes' area: the center less the same gap all around, so the boxes read as windows
+    /// apart from one another and from the frame (the tiling spec, 2026-12-06).
     var paneArea: CGRect {
-        let pad = UILooks.pt(DesignTokens.Pane.outerPadding)
+        let pad = Self.gap
         return bounds.insetBy(dx: pad, dy: pad)
     }
     /// No pane gets smaller than this by dragging or splitting.
@@ -38,6 +39,8 @@ final class PaneLayoutView: NSView {
     var headerViews: [Int: PaneHeaderView] { headers }
 
     private lazy var chrome = PaneChrome(host: layer)
+    /// The tree and zoom the boxes were last placed for: a change glides them (PaneChrome.move).
+    private var placedFor: (tree: PaneTree, zoomed: Int?, frames: [Int: CGRect])?
     private var dragging: (path: [Bool], axis: PaneTree.Axis, area: CGRect)?
     /// The divider under the pointer (or being dragged), drawn thicker.
     private var hovered: [Bool]? { didSet { if hovered != oldValue { needsDisplay = true } } }
@@ -96,9 +99,18 @@ final class PaneLayoutView: NSView {
             placeHandles()
             return
         }
-        chrome.place(frames, focused: focused)
+        // The tree changed (not a window resized or a divider dragged): the boxes glide, and the
+        // panes that moved fade in at their new place rather than jump over the moving boxes.
+        let before = placedFor
+        let changed = before.map { $0.tree.shape != tree.shape || $0.tree.leaves != tree.leaves || $0.zoomed != zoomed } ?? false
+        let animate = changed && dragging == nil && paneDrag == nil && !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
+        placedFor = (tree, zoomed, frames)
+        chrome.place(frames, focused: focused, animated: animate)
         placeHeaders(Array(frames.keys))
         typealias P = DesignTokens.Pane
+        // The panes without focus recede (layout.json "restAlpha"): the focus reads from them, with
+        // a quiet line on the focused one.
+        let rest = PaneLookFile.current.restAlpha
         for (id, frame) in frames {
             // Inside the box's line: the header on top, the pane under it; a terminal with the
             // mockup's room around its text (bodyPadding).
@@ -114,7 +126,7 @@ final class PaneLayoutView: NSView {
                 // It stops where the box's corner rounds, as drawn.
                 terminal.scrollbar.frame = CGRect(x: body.maxX - bar, y: body.minY, width: bar, height: max(body.height - UILooks.pt(P.radius), 0))
                 if terminal.scrollbar.superview !== self { addSubview(terminal.scrollbar, positioned: .below, relativeTo: handles.first) }
-                terminal.scrollbar.alphaValue = frames.count > 1 && id != focused ? P.Idle.opacity : 1
+                terminal.scrollbar.alphaValue = frames.count > 1 && id != focused ? rest : 1
                 placeFootCard(terminal, box: frame)
                 // A lane's foot bar across the box's bottom; the terminal ends above it.
                 if let bar = terminal.footBar {
@@ -122,7 +134,7 @@ final class PaneLayoutView: NSView {
                     let barHeight = bar.fittingSize.height
                     bar.frame = CGRect(x: inner.minX, y: inner.maxY - barHeight, width: inner.width, height: barHeight)
                     body.size.height = max(body.height - barHeight, 0)
-                    bar.alphaValue = frames.count > 1 && id != focused ? P.Idle.opacity : 1
+                    bar.alphaValue = frames.count > 1 && id != focused ? rest : 1
                 }
             }
             if headers[id]?.info.padded == true {
@@ -143,10 +155,17 @@ final class PaneLayoutView: NSView {
                     : [.layerMinXMinYCorner, .layerMaxXMinYCorner]
                 view.layer?.masksToBounds = true
             }
-            // The panes without focus a shade dimmer (components.pane.idle.opacity).
-            let alpha = frames.count > 1 && id != focused ? P.Idle.opacity : 1
-            headers[id]?.alphaValue = alpha
-            panes[id]?.alphaValue = alpha
+            // The panes without focus a shade dimmer.
+            let alpha = frames.count > 1 && id != focused ? rest : 1
+            if animate, before?.frames[id] != frame {
+                for view in [headers[id], panes[id]].compactMap({ $0 }) {
+                    view.alphaValue = 0
+                    NSAnimationContext.runAnimationGroup { $0.duration = 0.22; view.animator().alphaValue = alpha }
+                }
+            } else {
+                headers[id]?.alphaValue = alpha
+                panes[id]?.alphaValue = alpha
+            }
         }
         placeHandles()
     }
@@ -210,6 +229,14 @@ final class PaneLayoutView: NSView {
     /// Whether pane `id` has room to be split along `axis`.
     /// Half the tab is wide enough for a pane.
     var canDock: Bool { (paneArea.width - Self.gap) / 2 >= Self.minPaneSize.width }
+
+    /// Whether every pane of `tree` gets at least the smallest size here.
+    func fits(_ tree: PaneTree) -> Bool {
+        guard paneArea.width > 0 else { return true }
+        return tree.frames(in: paneArea, gap: Self.gap).values.allSatisfy {
+            $0.width >= Self.minPaneSize.width && $0.height >= Self.minPaneSize.height
+        }
+    }
 
     func canSplit(_ id: Int, axis: PaneTree.Axis) -> Bool {
         guard let frame = tree.frames(in: paneArea, gap: Self.gap)[id] else { return false }

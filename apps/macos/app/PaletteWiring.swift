@@ -46,7 +46,7 @@ extension WindowSession {
     /// The pane header's "+": what opens beside the pane, nothing else (its maximize and close are
     /// the header's own buttons; the menu mixed opening with closing, the owner, 2026-11-18).
     static let besideOpeners = [
-        PalettePin(id: "pane.split-right", title: T("Terminal on the Right", "Terminal ao lado"), icon: .squareSplitHorizontal),
+        PalettePin(id: "pane.split-auto", title: T("Terminal on the Right", "Terminal ao lado"), icon: .squareSplitHorizontal),
         PalettePin(id: "pane.split-down", title: T("Terminal Below", "Terminal abaixo"), icon: .squareSplitVertical),
         PalettePin(id: "preview.open", title: T("Web Preview on the Right", "Preview web ao lado"), icon: .globe),
     ]

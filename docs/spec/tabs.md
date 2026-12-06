@@ -72,22 +72,51 @@ seções TitleBar, Terminals e Pane; tokens components.tab e components.pane em
   2026-10-22).
 
 ### Divisões
-- ⌘D divide o painel com foco para a direita; ⌘⇧D, para baixo. O painel novo abre na mesma pasta e
-  ganha o foco. Painéis numa mesma direção ficam do mesmo tamanho: três lado a lado têm um terço
-  cada, e fechar um devolve o espaço aos outros por igual (antes ficavam 50, 25 e 25 %).
+- ⌘D abre um terminal na pasta do painel com foco, logo depois dele, e refaz a aba como um mosaico
+  (abaixo). ⌘⇧D divide o painel com foco para baixo, fora do mosaico; "Dividir à direita"
+  (pane.split-right) continua na paleta, sem atalho. O painel novo ganha o foco. Painéis numa mesma
+  direção ficam do mesmo tamanho: três lado a lado têm um terço cada, e fechar um devolve o espaço
+  aos outros por igual (antes ficavam 50, 25 e 25 %).
 - Arrastar a linha entre dois painéis muda o tamanho; nenhum painel fica menor que algumas colunas.
   A linha pega o mouse a 8 pt de cada lado, numa faixa por cima do terminal e dos cabeçalhos, com o
   cursor de redimensionar firme em toda ela (por baixo, o terminal trocava o cursor e ele ia e voltava,
   2026-10-22), e engrossa sob o
   ponteiro e enquanto arrasta.
-- ⌘] e ⌘[ passam o foco para o próximo e o anterior painel da aba, em volta. ⌘⌥ + seta passa para
-  o painel vizinho naquela direção.
-- Clicar num painel dá o foco a ele. Os painéis são arredondados (raio 10), com 8 pt entre eles e
-  em volta. O com foco tem o contorno discreto e um halo azul a 10% (components.pane.focused); os
-  sem foco, o fundo e o contorno mais apagados e 92% de opacidade (components.pane.idle), e
-  continuam recebendo saída e atualizando. Revê "sem contorno azul, que o dono achou tosco" e "os
-  painéis continuam colados" (2026-10-22), pelo mockup aprovado em 2026-11-17: o contorno agora é
-  da cor das linhas, não azul, e só o halo é azulado.
+- ⌘] e ⌘[ passam o foco para o próximo e o anterior painel da aba, em volta. ⌘ + seta passa para o
+  painel vizinho daquele lado; sem vizinho, a tecla segue para o painel (⌘← e ⌘→ são o início e o
+  fim da linha no terminal, ⌘↑ e ⌘↓ o topo e o fim do histórico). ⌥⌘ + seta troca o painel com foco
+  de lugar com o vizinho daquele lado, e o foco vai junto; na borda, um bipe.
+- Clicar num painel dá o foco a ele. Os painéis são caixas arredondadas (raio 10), com 10 pt entre
+  elas e em volta, como janelas soltas. A com foco tem uma linha fina na cor de destaque do tema
+  (1,5 pt, a 55%); as outras ficam a 78% de opacidade e continuam recebendo saída. A linha a 100%
+  gritava: o contraste vem dos outros recuarem (a spec de mosaico, 2026-12-06; revê o halo azul do
+  mockup de 2026-11-17, que continua no modo "glow" de appearance.paneBorder).
+
+### Mosaico
+- O layout do ⌘D, como num gerenciador de janelas em mosaico (Hyprland, yabai, Omarchy), refeito a
+  partir da ordem dos painéis: 1 painel ocupa tudo; 2 ficam lado a lado, meio a meio; 3 e 4 têm um
+  principal à esquerda (55%) e os outros numa coluna à direita, da mesma altura; de 5 em diante o
+  principal fica com 40% e a pilha se divide em duas colunas. Um documento encostado num lado da aba
+  fica lá, com a parte dele. Dividir o painel com foco de novo e de novo (espiral) terminava num canto
+  pequeno demais para usar (ADR 0042).
+- Sem espaço para o mosaico (algum painel abaixo do tamanho mínimo), ⌘D dá um bipe e nada muda.
+- Quem prefere decidir sozinho escolhe "Ao lado" em Configurações › Terminal (`terminal.newPane`
+  "beside"): ⌘D sempre divide o painel com foco para a direita e só ⇧⌘D para baixo, como antes do
+  mosaico. O padrão é o mosaico (o dono, 2026-12-06).
+- Ao dividir, fechar, trocar ou maximizar, as caixas deslizam numa mola até o lugar novo e a caixa
+  nova cresce de 92% e aparece; o terminal recebe o tamanho final uma vez só (animar o terminal
+  redimensionaria o shell a cada quadro). Com "reduzir movimento" do macOS, nada anima.
+- Tudo isso se ajusta em `layout.json`, ao lado do settings.json, relido quando o arquivo muda (vale
+  no próximo ⌘D ou troca de foco). O app o cria com só um recado e escreve ao lado
+  `layout.default.json`, só leitura, com cada ajuste e o padrão; o do dono guarda só o que ele mudou.
+  Chave faltando mantém o padrão; valor fora da faixa é ignorado, um por um:
+  `mainShare` 0,55 e `mainShareWide` 0,4 (0,2–0,8), `twoColumnsFrom` 5 (3–12), `pageShare` 0,5
+  (0,2–0,8), `focusLine` 1,5 pt (0–6), `focusColor` "#rrggbb" (vazio: a cor de destaque do tema),
+  `focusOpacity` 0,55 (0–1), `restAlpha` 0,78 (0,2–1), `gap` 10 pt (0–40), `gapsShowDesktop` false
+  e `paneOpacity` 0,9 (0,3–1).
+- `gapsShowDesktop` com a janela translúcida: a área dos painéis perde o vidro e o desfoque, e o
+  fundo de tela aparece nítido nos vãos; cada painel pinta o próprio fundo na cor do tema a
+  `paneOpacity`.
 
 ### Documentos em painéis
 - Todo painel guarda um terminal ou um documento e funciona igual nos dois casos: dividir (⌘D,
@@ -190,6 +219,10 @@ seções TitleBar, Terminals e Pane; tokens components.tab e components.pane em
 - [x] Renomear mantém o nome depois de um `cd`; renomear para vazio volta ao nome da pasta.
 - [x] ⌘1 a ⌘9 trocam de aba; Ctrl+Tab volta para a aba usada antes.
 - [x] ⌘D e ⌘⇧D dividem e o painel novo abre na mesma pasta.
+- [x] ⌘D com 1, 2, 3, 4, 5 e 7 painéis dá o mosaico da spec (testado na árvore).
+- [x] ⌘ + seta sem vizinho segue para o terminal; ⌥⌘ + seta troca e mantém as proporções.
+- [x] layout.json: chave faltando mantém o padrão, valor fora da faixa é ignorado.
+- [ ] As caixas deslizam ao dividir e fechar; com gapsShowDesktop, o fundo de tela aparece nos vãos.
 - [x] ⌘W com `sleep 100` no painel pede confirmação; com o shell parado, fecha direto.
 - [x] Fechar o último painel da última aba fecha a janela.
 - [x] Árvore de painéis: dividir, fechar e reequilibrar dão o layout esperado.

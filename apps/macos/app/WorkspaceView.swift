@@ -66,15 +66,15 @@ final class WorkspaceView: NSView {
     /// The column's width (inspector.width), dragged by its edge.
     private(set) var inspectorPoints = UILooks.pt(DesignTokens.WorkSidebar.width)
     private let explorer: ExplorerController
-    private let contentPanel = PanelView()
+    let contentPanel = PanelView()
     private let backdrop = WindowBackdrop()
     /// The frosted frame, shown only with vibrancy on.
-    private let frost = NSVisualEffectView()
+    let frost = NSVisualEffectView()
     /// The desktop behind a translucent window in the system's full screen (FullScreenWallpaper).
     private let wallpaper = FullScreenWallpaper()
     /// A translucent window's one tint, in the theme's ground color at the window's opacity,
     /// over the frost and under everything else (the grounds above it are see-through).
-    private let glass = NSView()
+    let glass = NSView()
     /// Under the sidebar while it lies over the center (a narrow window) in a translucent window:
     /// the same frost and tint as the window's, so the terminal under it does not show through the
     /// see-through grounds (the owner's screenshot, 2026-11-24: the sidebar's rows over Claude's text).
@@ -82,6 +82,8 @@ final class WorkspaceView: NSView {
     private let overlayTint = NSView()
     private var looks = WindowBackdrop.Looks()
     var isTranslucent: Bool { looks.translucent }
+    /// The desktop shows in the panes' gaps (layout.json gapsShowDesktop, WorkspaceGapsDesktop.swift).
+    var gapsShowDesktop = false
     private var tabBarStyle: TabBarView.Style?
     /// The shown project's tabs in the content panel.
     private weak var tabsView: NSView?
@@ -256,7 +258,9 @@ final class WorkspaceView: NSView {
 
     /// The window server's blur behind the window under the strong glass, none otherwise.
     private func applyBlur() {
-        WindowBlur.set(window, radius: Glass.strong ? WindowBlur.strong : 0)
+        // The desktop in the gaps is sharp: the window server's blur covers the whole window, so it
+        // goes, and the frost (cut around the panes) blurs the rest (WorkspaceGapsDesktop.swift).
+        WindowBlur.set(window, radius: Glass.strong && !gapsShowDesktop ? WindowBlur.strong : 0)
     }
 
     private weak var drawer: DrawerView?
@@ -403,7 +407,7 @@ final class WorkspaceView: NSView {
         apply(ThemeStore.shared.current)
     }
 
-    private func apply(_ theme: Theme) {
+    func apply(_ theme: Theme) {
         let term = theme.terminal
         let picture = looks.image.flatMap { backdrop.image(for: $0) }
         contentPanel.layer?.contents = picture
@@ -446,8 +450,10 @@ final class WorkspaceView: NSView {
         frost.blendingMode = blending
         overlayFrost.blendingMode = blending
         topFrost.blendingMode = blending
-        frost.isHidden = !see || Glass.strong
+        gapsShowDesktop = looks.translucent && TabsController.gapsShowDesktop
+        frost.isHidden = !see || (Glass.strong && !gapsShowDesktop)
         applyBlur()
+        cutGapsHole()
         glass.isHidden = !looks.translucent
         glass.layer?.backgroundColor = ui.chrome.color(alpha: Glass.tint ?? looks.opacity).cgColor
         overlayTint.layer?.backgroundColor = ui.chrome.color(alpha: Glass.tint ?? looks.opacity).cgColor

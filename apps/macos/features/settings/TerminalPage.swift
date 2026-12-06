@@ -38,6 +38,13 @@ enum TerminalPage {
                                  control: SettingsPage.toggle(store.settings.terminal.keepSessions) { on in
                                      store.update { $0.terminal.keepSessions = on }
                                  }),
+                SettingsPage.row(T("New terminal with ⌘D", "Terminal novo com ⌘D"),
+                                 T("Mosaic lays the tab out by itself: one main pane on the left and the others stacked on the right, so from the third on the new one goes below. Beside always splits the focused pane to the right; ⇧⌘D splits it down.",
+                                   "Mosaico arruma a aba sozinho: um painel principal à esquerda e os outros empilhados à direita, então do terceiro em diante o novo vai para baixo. Ao lado sempre divide o painel com foco para a direita; ⇧⌘D divide para baixo."),
+                                 control: SettingsPage.popup([(T("Mosaic", "Mosaico"), "mosaic"), (T("Beside", "Ao lado"), "beside")],
+                                                             selected: store.settings.terminal.newPane) { value in
+                                     store.update { $0.terminal.newPane = value }
+                                 }),
                 SettingsPage.row(T("Ask before closing a running program", "Perguntar antes de fechar um programa rodando"),
                                  T("Closing a pane, tab or window where a program is running, such as a server or an agent, asks first.",
                                    "Fechar um painel, aba ou janela com um programa rodando, como um servidor ou um agente, pergunta antes."),

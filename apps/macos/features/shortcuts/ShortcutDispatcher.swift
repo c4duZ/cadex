@@ -48,7 +48,8 @@ public final class ShortcutDispatcher {
     /// True when the press ran a command and must not reach the view.
     public func handle(_ event: NSEvent) -> Bool {
         if takenFirst?(event) == true { return true }
-        guard !isSuspended, let combo = KeyCombo(event: event), let id = keymap.command(for: combo) else { return false }
-        return registry.run(id)
+        guard !isSuspended, let combo = KeyCombo(event: event) else { return false }
+        // The first available one runs (Keymap.fallbacks); none: the press goes on to the view.
+        return keymap.commands(for: combo).contains { registry.run($0) }
     }
 }

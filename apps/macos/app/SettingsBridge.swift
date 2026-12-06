@@ -127,6 +127,7 @@ final class SettingsBridge {
         var preferences = Self.terminalPreferences(from: store.settings)
         if plain { preferences.minimumContrast = max(preferences.minimumContrast, Theme.highContrastText) }
         TerminalPreferences.current = preferences
+        TabsController.mosaic = store.settings.terminal.newPane != "beside"
     }
 
     /// The window's looks from the settings; none of them in high contrast (no transparency).

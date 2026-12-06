@@ -31,8 +31,12 @@ public enum TabCommands {
         ]
         func needsSplit() -> String? { (tabs()?.activePaneCount ?? 0) > 1 ? nil : T("Only one pane in this tab", "Só um painel nesta aba") }
         list += [
+            Command(id: "pane.split-auto", title: T("New Pane in the Mosaic", "Novo painel no mosaico"),
+                    keywords: ["split", "painel", "mosaico", "tile", "tiling", "dividir", "terminal"],
+                    category: .panes, defaultShortcut: "cmd+d", action: .run { tabs()?.splitMosaic() },
+                    unavailableReason: needsTabs),
             Command(id: "pane.split-right", title: T("Split Right", "Dividir à direita"), keywords: ["split", "painel", "lado"],
-                    category: .panes, defaultShortcut: "cmd+d", action: .run { tabs()?.split(.horizontal) },
+                    category: .panes, action: .run { tabs()?.split(.horizontal) },
                     unavailableReason: needsTabs),
             Command(id: "pane.split-down", title: T("Split Down", "Dividir para baixo"), keywords: ["split", "painel", "embaixo"],
                     category: .panes, defaultShortcut: "cmd+shift+d", action: .run { tabs()?.split(.vertical) },
@@ -47,16 +51,24 @@ public enum TabCommands {
             Command(id: "pane.previous", title: T("Previous Pane", "Painel anterior"), keywords: ["pane", "foco"], category: .panes,
                     defaultShortcut: "cmd+[", action: .run { tabs()?.focusPane(step: -1) }, unavailableReason: needsSplit),
         ]
-        let directions: [(String, String, String, PaneTree.Direction)] = [
-            ("left", T("Go to Left Pane", "Ir para o painel à esquerda"), "left", .left),
-            ("right", T("Go to Right Pane", "Ir para o painel à direita"), "right", .right),
-            ("up", T("Go to Pane Above", "Ir para o painel acima"), "up", .up),
-            ("down", T("Go to Pane Below", "Ir para o painel abaixo"), "down", .down),
+        let directions: [(String, String, String, String, PaneTree.Direction)] = [
+            ("left", T("Go to Left Pane", "Ir para o painel à esquerda"), T("Move Pane Left", "Mover o painel para a esquerda"), "left", .left),
+            ("right", T("Go to Right Pane", "Ir para o painel à direita"), T("Move Pane Right", "Mover o painel para a direita"), "right", .right),
+            ("up", T("Go to Pane Above", "Ir para o painel acima"), T("Move Pane Up", "Mover o painel para cima"), "up", .up),
+            ("down", T("Go to Pane Below", "Ir para o painel abaixo"), T("Move Pane Down", "Mover o painel para baixo"), "down", .down),
         ]
-        for (id, title, key, direction) in directions {
-            list.append(Command(
+        for (id, title, moveTitle, key, direction) in directions {
+            // ⌘ + arrow only while there is a pane on that side: without one the press goes on to the
+            // pane (⌘← ⌘→ the line's start and end, ⌘↑ ⌘↓ the history's top and bottom).
+            var focus = Command(
                 id: "pane.focus-\(id)", title: title, keywords: ["pane", "foco", "focus"], category: .panes,
-                defaultShortcut: "cmd+opt+\(key)", action: .run { tabs()?.focusPane(direction) },
+                defaultShortcut: "cmd+\(key)", action: .run { tabs()?.focusPane(direction) },
+                unavailableReason: { tabs()?.hasNeighbor(direction) == true ? nil : T("No pane on that side", "Nenhum painel desse lado") })
+            focus.sharesShortcut = true
+            list.append(focus)
+            list.append(Command(
+                id: "pane.move-\(id)", title: moveTitle, keywords: ["pane", "mover", "trocar", "swap", "move"], category: .panes,
+                defaultShortcut: "cmd+opt+\(key)", action: .run { tabs()?.moveFocusedPane(direction) },
                 unavailableReason: needsSplit))
         }
         for n in 1...9 {

@@ -36,6 +36,8 @@ MAC_ONLY = {"project.edit", "project.create", "project.new-terminal", "project.n
             "git.show-history", "inspector.tab-1", "inspector.tab-2", "history.show-in-tab",
             "statusBar.customize", "statusBar.toggle-item", "statusBar.activity-monitor", "sidebar.show", "view.jump", "project.show-overview", "project.show-all", "project.show-sessions", "project.show-memory", "orchestration.show-automations", "view.board", "drawer.toggle", "drawer.move-to-project", "agents.test-notifications", "agents.show-accounts", "agents.refresh-usage", "ssh.connect", "ssh.test-again", "agents.open-account", "agents.customize-accounts", "settings.open-agents", "project.move-terminal", "sidebar.switch-view",
             "pane.zoom",
+            # The mosaic (docs/adr/0042-panes-mosaic.md, 2026-12-06) starts on the Mac; the Windows ⌘D still splits right.
+            "pane.split-auto", "pane.move-left", "pane.move-right", "pane.move-up", "pane.move-down",
             # The translucent window and vibrancy from ⌘K (2026-11-18): the Windows app has no glass yet.
             "theme.toggle-translucent", "theme.toggle-vibrancy",
             # The glowing pane borders (2026-11-24): Mac first, as the glass above.

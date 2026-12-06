@@ -11,6 +11,7 @@ Cadex editando esses arquivos, do mesmo jeito que a janela de configurações fa
 | `~/Library/Application Support/Cadex/settings.json` | todas as preferências e os atalhos | sim |
 | `~/Library/Application Support/Cadex/orchestration/automations/<id>.json` | as automações, uma por arquivo | sim |
 | `~/Library/Application Support/Cadex/themes/<nome>.json` | os temas do dono | sim |
+| `~/Library/Application Support/Cadex/layout.json` | o mosaico dos painéis: proporções, vão, linha do foco, opacidade (só o que o dono mudou; o padrão e as faixas em `layout.default.json`, só leitura; `docs/spec/tabs.md`, Mosaico) | sim |
 | `<repositório>/.cadex/environment.toml` | o ambiente descartável das tarefas do repositório | sim, no repositório |
 | `projects.json`, `worktrees.json`, `history.sqlite`, `orchestration/state.sqlite`, `kit/`, `usage/`, `memory/`, `sessions/` | o estado e os registros do app | não: só leitura |
 

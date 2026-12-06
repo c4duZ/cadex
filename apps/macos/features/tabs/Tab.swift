@@ -157,6 +157,35 @@ final class Tab {
         focus(pane)
     }
 
+    /// ⌘D: the tab laid out again as a mosaic with `pane` right after the focused one; a document
+    /// docked at one side stays there, at `pageShare` (PaneTree+Mosaic.swift). Nil: no room.
+    func mosaic(adding pane: Int) -> PaneTree? {
+        let look = PaneLookFile.current, docked = dockedPane
+        var order = tree.leaves.filter { $0 != docked }
+        order.insert(pane, at: order.firstIndex(of: focusedPane).map { $0 + 1 } ?? order.count)
+        var next = PaneTree.mosaic(order, look: look)
+        if let docked { next = next.docking(docked, first: tree.leaves.first == docked, share: look.pageShare) }
+        return layout.fits(next) ? next : nil
+    }
+
+    /// Puts `tree` (a mosaic with `pane` in it) in place; the new pane takes the focus.
+    func lay(_ tree: PaneTree, pane: Int, content: Pane) {
+        layout.tree = tree
+        panes[pane] = content
+        layout.panes[pane] = content.view
+        layout.syncSubviews()
+        focus(pane)
+    }
+
+    /// ⌥⌘ + arrow: the focused pane and its neighbor on that side change places; the focus goes
+    /// with it. False at the edge.
+    func moveFocused(_ direction: PaneTree.Direction) -> Bool {
+        guard let moved = tree.moving(focusedPane, direction, in: layout.bounds) else { return false }
+        layout.tree = moved
+        onLayoutChange?()
+        return true
+    }
+
     /// Puts `content` in `pane`'s place, same size and position; the old
     /// content is the caller's to close.
     func replace(pane: Int, with content: Pane) {

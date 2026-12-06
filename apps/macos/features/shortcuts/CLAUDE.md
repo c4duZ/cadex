@@ -14,6 +14,10 @@
 - O atalho padrão mora no próprio comando (`defaultShortcut`); `Keymap.swift` junta os padrões e a
   seção shortcuts do settings.json (feature settings), anotando os problemas para o log. O app
   refaz keymap, menu e despacho quando ela muda.
+- Um atalho pode ter uma sequência de comandos: o que declara `sharesShortcut` (pane.focus-* no ⌘ +
+  seta) fica na frente e o dono anterior em `fallbacks` (terminal.scroll-top no ⌘↑); o despacho roda
+  o primeiro disponível (`Keymap.commands(for:)`), e sem nenhum a tecla segue para a view
+  (`../../../../docs/adr/0042-panes-mosaic.md`).
 - `KeyCombo.swift`: "cmd+shift+t" ↔ evento ↔ "⇧⌘T" ↔ menu. A tecla é o caractere do layout sem
   modificadores, como nos menus do macOS.
 - `ShortcutDispatcher.swift`: monitor local de teclado, antes de qualquer view. Comando

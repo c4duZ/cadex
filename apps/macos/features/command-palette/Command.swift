@@ -51,6 +51,10 @@ public struct Command {
     public var withArgumentsLater: (@MainActor (CommandRequest, @escaping @MainActor (CommandReply) -> Void) -> Void)?
     /// The arguments it takes, for `cadex commands`.
     public var argumentHelp = ""
+    /// Its default shortcut goes to it first and, while it is unavailable, on to the command that
+    /// had it (Keymap.fallbacks): ⌘↑ goes to the pane above, or with none scrolls the terminal to
+    /// its top (the tiling spec, 2026-12-06: "sem vizinho, a tecla segue para o conteúdo").
+    public var sharesShortcut = false
 
     public init(
         id: String, title: String, keywords: [String] = [], category: Category,

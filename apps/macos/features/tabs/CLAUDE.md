@@ -51,12 +51,20 @@
   (clique, duplo clique renomeia, clique do meio fecha, arrastar reordena ao vivo em
   `TabBarDrag.swift`, com a janela travada enquanto isso), com cores de fora (`style`); fica na barra de título da janela
   (a propriedade bar do controlador). `TabsView.swift`: só a aba ativa. `Tab.swift`: uma aba.
+- Mosaico (`../../../../docs/adr/0042-panes-mosaic.md`): `PaneTree+Mosaic.swift` monta a árvore
+  mestre-pilha pela ordem dos painéis (`mosaic`, `column`) e a troca com o vizinho (`moving`);
+  `TabsMosaic.swift` liga o ⌘D (pane.split-auto, Tab.mosaic(adding:)), o ⌘ + seta só com vizinho
+  (`hasNeighbor`, sharesShortcut) e o ⌥⌘ + seta (pane.move-*). `PaneLook.swift` são os números e a
+  leitura de layout.json, `PaneLookFile.swift` o arquivo (relido pela data; layout.default.json
+  só leitura; CADEX_LAYOUT_FILE nos testes). gapsShowDesktop: o app fura o vidro da janela sobre o
+  centro (`../../app/WorkspaceGapsDesktop.swift`) e cada caixa pinta o fundo a `paneOpacity`.
 - Divisões: `PaneTree.swift` é a árvore pura (dividir, remover dando o espaço ao irmão, retângulos,
   ordem de leitura, vizinho por direção, proporção por caminho), testada. `PaneLayoutView.swift`
-  posiciona os painéis pela árvore, cada um na caixa de `PaneChrome.swift` (cantos, linha, o anel do
-  foco, os sem foco a 92%; com a janela de vidro, caixas de vidro mais escuras que a moldura; com a borda
+  posiciona os painéis pela árvore, cada um na caixa de `PaneChrome.swift` (cantos, linha, a linha
+  fina do foco e os sem foco a `restAlpha`; com a janela de vidro, caixas de vidro mais escuras que a moldura; com a borda
   com brilho, appearance.paneBorder "glow", o anel na cor de Glass.glow com luz em volta; refaz as
-  caixas a cada DesignTokens.didChange), com 8 pt em volta e entre as caixas; o vão pega o mouse numa
+  caixas a cada DesignTokens.didChange; numa mudança da árvore as caixas deslizam numa mola, o
+  terminal recebe o tamanho final uma vez), com o `gap` em volta e entre as caixas; o vão pega o mouse numa
   `DividerHandle` por cima de tudo (o cursor de redimensionar não briga com o do terminal) e mostra
   uma barra curta sob o ponteiro (tamanho mínimo de painel); o terminal com o respiro do mockup, a
   barra de rolagem dele na borda da caixa e o cartão do pé (`footCard`) onde o mockup Pane o põe. `balanced()` na árvore deixa

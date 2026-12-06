@@ -20,6 +20,9 @@ numa conversa entra nesta lista. Entre parênteses, o nome usado no código.
 - **Moldura** (`work frame`): as regiões iguais em toda tela (`docs/adr/0035-work-frame.md`, revista
   pela `docs/adr/0039-sidebar-with-work-and-files.md`): a barra de cima, a barra lateral, o centro e
   a barra de status; nada à direita.
+- **Mosaico** (`mosaic`): o layout que o ⌘D refaz na aba, como um gerenciador de janelas em
+  mosaico: um painel principal à esquerda e os outros empilhados à direita, em duas colunas a partir
+  de cinco; ajustável em `layout.json` (`docs/adr/0042-panes-mosaic.md`).
 - **Projeto** (`project`): uma pasta de código com os terminais, documentos e tarefas abertos nela,
   restaurado entre sessões. É o que antes se chamava **space** (`space`), agora sempre com pasta.
 - **Tela de início** (`home`): o centro quando nenhum projeto está aberto: a caixa do pedido, os
