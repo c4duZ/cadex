@@ -173,7 +173,7 @@ pub(super) async fn handle(State(ctx): State<Arc<PanelCtx>>, RawQuery(raw): RawQ
     // Upstream's `enrich_hits`: each hit's names and kind from its page.
     let mut out = Vec::with_capacity(hits.len());
     for hit in hits {
-        match ctx.page.reader.page_meta_by_id(hit.id).await {
+        match ctx.page.reader.page_meta_by_id(hit.id, ai_memory_store::ScopeCaller::Unrestricted).await {
             Ok(Some(meta)) => out.push(ApiSearchHit {
                 workspace: meta.workspace_name,
                 project: meta.project_name,

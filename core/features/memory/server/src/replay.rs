@@ -2,8 +2,9 @@
 //! live capture uses, so a past session becomes a real session with its
 //! observations, sanitized and bounded by the server, with no LLM.
 //!
-//! Copied from ai-memory v3.4.7 (fa0ec25; compared at v3.5.0, 411d90d, on
-//! 2026-11-19: unchanged),
+//! Copied from ai-memory v3.4.7 (fa0ec25; compared at v3.7.3, 00e868c, on
+//! 2026-12-06: unchanged but for Antigravity's `resolve_import_occurred_at`,
+//! not brought: the import reads Claude Code and Codex only),
 //! crates/ai-memory-cli/src/commands/backfill.rs: `import_exported_transcript`,
 //! `resolve_occurred_at`, `map_event`, `first_line`, `replay_ingest_key`,
 //! `hook_item`, `hook_batch_end`, `post_hook_items` and `acknowledged_items`.

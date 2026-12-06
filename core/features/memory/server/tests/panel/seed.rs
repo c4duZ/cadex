@@ -180,6 +180,8 @@ async fn seed_session(store: &Store, ws: WorkspaceId, project: ProjectId, spec: 
             body: format!("{title} (seed observation {n})"),
             importance: 5,
             file_path: None,
+            // Derived from the kind, as upstream's own seeds leave it (v3.7.3).
+            trust_class: None,
         };
         store.writer.insert_observation(Sanitized::new(obs, &Sanitizer::builtin())).await?;
     }
@@ -212,6 +214,7 @@ fn page(ws: WorkspaceId, project: ProjectId, path: &str, kind: &str, body: &str)
         admission_ctx: None,
         author_id: None,
         actor: ActorContext::anonymous(),
+        trust_class: None,
         evidence: Vec::new(),
     }
 }

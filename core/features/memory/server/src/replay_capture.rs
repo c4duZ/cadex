@@ -1,7 +1,8 @@
 //! What the import keeps of each transcript event, as the live hook would.
 //!
-//! Copied, reduced, from ai-memory v3.4.7 (fa0ec25; compared at v3.5.0,
-//! 411d90d, on 2026-11-19: unchanged),
+//! Copied, reduced, from ai-memory v3.4.7 (fa0ec25; compared at v3.7.3,
+//! 00e868c, on 2026-12-06: unchanged but for Antigravity's
+//! `arguments_unavailable` in `recorded_call`, ported below),
 //! crates/ai-memory-cli/src/commands/transcript_capture.rs (`TranscriptCapture::
 //! decide`, `orphan_result`, `decide_call`, `record_call`, `call_id`,
 //! `shell_mode_output`, `skipped_record`). The cli crate is not a library, and
@@ -128,6 +129,10 @@ pub(crate) fn recorded_call(event: &NewWorkstreamEvent) -> (&str, Option<Value>)
         .filter(|name| !name.is_empty())
         .or_else(|| event.content.split_once(": ").map(|(name, _)| name))
         .unwrap_or("");
+    // An export that kept no arguments says so (Antigravity, v3.7.x).
+    if event.metadata.get("arguments_unavailable").and_then(Value::as_bool) == Some(true) {
+        return (name, None);
+    }
     let args = event
         .content
         .strip_prefix(name)

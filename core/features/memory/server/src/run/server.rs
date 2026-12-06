@@ -2,7 +2,7 @@
 //! the engine if it does not answer, prepare the run (waiting out a busy
 //! lease), heartbeats, cancel after a failure and the finish.
 //!
-//! Copied from ai-memory v3.4.7 (fa0ec25; compared at v3.5.0, 411d90d, on 2026-11-19: its new `--or-new` not brought, `cadex continue` does not use it), crates/ai-memory-cli/src/commands/
+//! Copied from ai-memory v3.4.7 (fa0ec25; compared at v3.5.0, 411d90d, on 2026-11-19: its new `--or-new` not brought, `cadex continue` does not use it; at v3.7.3, 00e868c: `lease_owner_label`), crates/ai-memory-cli/src/commands/
 //! run.rs: `HeartbeatHealth`, `HeartbeatFailureKind`, `heartbeat_failure_notice`,
 //! `heartbeat_failure_kind`, `send_managed_heartbeat_with_timeout`,
 //! `cancel_managed_run_after_failure`, `prepare_managed_run` (without the
@@ -77,7 +77,17 @@ pub(crate) async fn ensure_engine(client: &Client, env: &Env) -> Result<()> {
 
 pub(crate) fn lease_owner() -> String {
     let host = crate::sys::host_name().or_else(|| std::env::var("HOSTNAME").ok()).filter(|v| !v.trim().is_empty());
-    format!("{}:{}", host.as_deref().unwrap_or("localhost"), std::process::id())
+    lease_owner_label(host.as_deref(), std::process::id())
+}
+
+/// Upstream's `lease_owner_label` (run.rs, v3.7.3): a host literally named
+/// `hook-attach` gets a `host-` prefix so it never looks like the leases a
+/// hook-attached session takes.
+fn lease_owner_label(host: Option<&str>, process_id: u32) -> String {
+    let host = host.map(str::trim).filter(|v| !v.is_empty()).unwrap_or("localhost");
+    let attach = host.eq_ignore_ascii_case("hook-attach")
+        || host.get(..12).is_some_and(|p| p.eq_ignore_ascii_case("hook-attach:"));
+    if attach { format!("host-{host}:{process_id}") } else { format!("{host}:{process_id}") }
 }
 
 fn prepare_path() -> String {

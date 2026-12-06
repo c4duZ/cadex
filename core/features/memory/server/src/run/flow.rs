@@ -3,7 +3,7 @@
 //! replay what an earlier outage left in the journal, prepare the run and
 //! hand it to launch.rs.
 //!
-//! Follows `run_once_with_wiring` of ai-memory v3.4.7 (fa0ec25; compared at v3.5.0, 411d90d, on 2026-11-19: the jail launch now names the harness, jail_exec.rs),
+//! Follows `run_once_with_wiring` of ai-memory v3.4.7 (fa0ec25; compared at v3.5.0, 411d90d, on 2026-11-19: the jail launch now names the harness, jail_exec.rs; unchanged at v3.7.3, 00e868c),
 //! crates/ai-memory-cli/src/commands/run.rs (lines ~613–1000), with
 //! `capture_interrupts` and `RunOutcome` copied. Changed for Cadex
 //! (2026-11-16): the engine is started here when it does not answer
@@ -125,6 +125,13 @@ pub(crate) async fn run_once(args: RunArgs, env: &Env, settings: &Settings) -> R
         return super::offline::run_degraded_offline(&local, &ctx, error).await;
     }
     super::recover::replay_journal(&client, env).await;
+    // Workstreams made before upstream decoupled the fingerprint from the
+    // remote (#2423, v3.7.x) are found by the old pair (run.rs, v3.7.3).
+    let (legacy_repo_fingerprint, legacy_worktree_fingerprint) = local
+        .repository
+        .legacy_fingerprints
+        .as_ref()
+        .map_or((None, None), |l| (Some(l.repo_fingerprint.clone()), Some(l.worktree_fingerprint.clone())));
     let request = PrepareManagedRunRequest {
         project_id: local.project_id,
         workspace: local.workspace.clone(),
@@ -132,12 +139,15 @@ pub(crate) async fn run_once(args: RunArgs, env: &Env, settings: &Settings) -> R
         cwd: local.repository.cwd.to_string_lossy().into_owned(),
         repo_fingerprint: local.repository.repo_fingerprint.clone(),
         worktree_fingerprint: local.repository.worktree_fingerprint.clone(),
+        legacy_repo_fingerprint,
+        legacy_worktree_fingerprint,
         agent: local.provisional.agent_kind(),
         automatic_harness: local.automatic,
         available_agents: unique_auto_agents(&local.auto_candidates),
         workstream: local.workstream.clone(),
         new_workstream: local.new_workstream.clone(),
         force_unlock: local.force_unlock,
+        fresh: local.force_fresh,
         lease_owner: server::lease_owner(),
         repository_identity: None,
     };

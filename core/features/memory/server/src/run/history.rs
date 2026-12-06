@@ -6,7 +6,7 @@
 //! run ends (the folder is dropped). The engine names the session only; the
 //! transcript never goes to it.
 //!
-//! Copied from ai-memory v3.4.7 (fa0ec25; compared at v3.5.0, 411d90d, on 2026-11-19: unchanged), crates/ai-memory-cli/src/commands/
+//! Copied from ai-memory v3.4.7 (fa0ec25; compared at v3.7.3, 00e868c, on 2026-12-06: Gemini added), crates/ai-memory-cli/src/commands/
 //! run.rs: `previous_session_for_history`, `PreviousSessionHistory`,
 //! `prepare_previous_session_history`, `previous_harness_candidates`,
 //! `sanitize_previous_session_history`, `render_previous_session_history`
@@ -61,6 +61,7 @@ fn previous_harness_candidates(agent: AgentKind) -> &'static [ManagedHarness] {
         AgentKind::Grok => &[ManagedHarness::Grok],
         AgentKind::AntigravityCli => &[ManagedHarness::Antigravity],
         AgentKind::CopilotCli => &[ManagedHarness::Copilot],
+        AgentKind::GeminiCli => &[ManagedHarness::Gemini],
         _ => &[],
     }
 }

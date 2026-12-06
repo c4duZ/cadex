@@ -1,7 +1,7 @@
 //! The harness names `cadex-memory run` takes and the managed harness each
 //! one launches.
 //!
-//! Copied from ai-memory v3.4.7 (fa0ec25; compared at v3.5.0, 411d90d, on 2026-11-19: unchanged): `RunHarnessChoice` with its clap
+//! Copied from ai-memory v3.4.7 (fa0ec25; compared at v3.7.3, 00e868c, on 2026-12-06: Gemini added): `RunHarnessChoice` with its clap
 //! names and aliases, `parse_run_harness_choice` and
 //! `claude_wrapper_spelling` (crates/ai-memory-cli/src/cli.rs), and
 //! `managed_harness`, `run_harness_choice`, `managed_harness_for_args`,
@@ -31,6 +31,7 @@ pub(crate) enum RunHarnessChoice {
     Grok,
     Antigravity,
     Copilot,
+    Gemini,
 }
 
 /// Each choice with its name first, then its aliases.
@@ -48,6 +49,7 @@ const NAMES: &[(RunHarnessChoice, &[&str])] = &[
     (RunHarnessChoice::Grok, &["grok", "grok-build"]),
     (RunHarnessChoice::Antigravity, &["antigravity", "antigravity-cli", "agy"]),
     (RunHarnessChoice::Copilot, &["copilot", "copilot-cli"]),
+    (RunHarnessChoice::Gemini, &["gemini", "gemini-cli"]),
 ];
 
 impl RunHarnessChoice {
@@ -101,6 +103,7 @@ pub(crate) const fn managed_harness(choice: RunHarnessChoice) -> ManagedHarness 
         RunHarnessChoice::Grok => ManagedHarness::Grok,
         RunHarnessChoice::Antigravity => ManagedHarness::Antigravity,
         RunHarnessChoice::Copilot => ManagedHarness::Copilot,
+        RunHarnessChoice::Gemini => ManagedHarness::Gemini,
     }
 }
 
@@ -119,6 +122,7 @@ pub(crate) const fn run_harness_choice(harness: ManagedHarness) -> RunHarnessCho
         ManagedHarness::Grok => RunHarnessChoice::Grok,
         ManagedHarness::Antigravity => RunHarnessChoice::Antigravity,
         ManagedHarness::Copilot => RunHarnessChoice::Copilot,
+        ManagedHarness::Gemini => RunHarnessChoice::Gemini,
     }
 }
 
@@ -140,6 +144,7 @@ pub(crate) const fn managed_harness_from_agent(agent: AgentKind) -> Option<Manag
         AgentKind::Grok => Some(ManagedHarness::Grok),
         AgentKind::AntigravityCli => Some(ManagedHarness::Antigravity),
         AgentKind::CopilotCli => Some(ManagedHarness::Copilot),
+        AgentKind::GeminiCli => Some(ManagedHarness::Gemini),
         _ => None,
     }
 }
@@ -151,7 +156,7 @@ pub(crate) fn harness_from_journal_name(name: &str) -> Option<ManagedHarness> {
         ManagedHarness::Claude, ManagedHarness::Codex, ManagedHarness::OpenCode, ManagedHarness::OpenCode2,
         ManagedHarness::Pi, ManagedHarness::Crush, ManagedHarness::Omp, ManagedHarness::Kimi,
         ManagedHarness::CommandCode, ManagedHarness::Kiro, ManagedHarness::KiroV3, ManagedHarness::Grok,
-        ManagedHarness::Antigravity, ManagedHarness::Copilot,
+        ManagedHarness::Antigravity, ManagedHarness::Copilot, ManagedHarness::Gemini,
     ]
     .into_iter()
     .find(|harness| harness.as_str() == name)
@@ -166,12 +171,14 @@ mod tests {
         assert_eq!(parse_run_harness_choice("Claude-Code"), Ok(RunHarnessChoice::Claude));
         assert_eq!(parse_run_harness_choice("cmd"), Ok(RunHarnessChoice::CommandCode));
         assert_eq!(parse_run_harness_choice("agy"), Ok(RunHarnessChoice::Antigravity));
+        assert_eq!(parse_run_harness_choice("gemini-cli"), Ok(RunHarnessChoice::Gemini));
+        assert_eq!(managed_harness_from_agent(AgentKind::GeminiCli), Some(ManagedHarness::Gemini));
         assert_eq!(parse_run_harness_choice("claude-corp"), Ok(RunHarnessChoice::Claude));
         assert_eq!(claude_wrapper_spelling("claude-corp"), Some("claude-corp"));
         assert_eq!(claude_wrapper_spelling("claude-code"), None);
         assert!(parse_run_harness_choice("vim").unwrap_err().contains("claude, codex, opencode"));
         assert_eq!(managed_harness_for_args(RunHarnessChoice::Kiro, &["--v3".into()]), ManagedHarness::KiroV3);
-        for harness in [ManagedHarness::KiroV3, ManagedHarness::OpenCode2, ManagedHarness::CommandCode] {
+        for harness in [ManagedHarness::KiroV3, ManagedHarness::OpenCode2, ManagedHarness::CommandCode, ManagedHarness::Gemini] {
             assert_eq!(harness_from_journal_name(harness.as_str()), Some(harness));
         }
     }

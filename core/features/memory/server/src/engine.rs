@@ -104,7 +104,9 @@ fn hook_state(
         // there too (v3.5.0): no second brief when a session's cwd changes
         // project; the briefing comes from the .ai-memory.toml (plan 35 B).
         project_briefs: ai_memory_hooks::ProjectBriefs::default(),
-        cwd_probes: ai_memory_hooks::CwdProbes::default(),
+        // Upstream passes the home too (serve.rs, v3.7.3): the macOS
+        // privacy-protected folders under it share one probe gate.
+        cwd_probes: ai_memory_hooks::CwdProbes::default().with_home_dir(std::env::var("HOME").ok()),
         consolidate_on_session_end: false,
         session_consolidation_notify: None,
         // Rung after every SessionEnd; no profile worker runs here, and
@@ -114,6 +116,11 @@ fn hook_state(
         // Upstream's default (v3.5.0); unused while capture_assistant is off.
         assistant_excerpt_max_bytes: ai_memory_hooks::ASSISTANT_EXCERPT_MAX_BYTES,
         claim_handoff_on_session_start: true,
+        // Upstream's `[handoff]` and `[recovery] deliver_on_session_start`,
+        // both on by default there (v3.7.3): SessionStart still brings the
+        // handoff and the unfinished-session snapshot.
+        deliver_handoff_on_session_start: true,
+        deliver_recovery_on_session_start: true,
         create_handoff_on_session_end: true,
         per_user_slots: false,
         subagent_sessions: Arc::new(tokio::sync::Mutex::new(

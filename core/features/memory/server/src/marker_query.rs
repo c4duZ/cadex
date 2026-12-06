@@ -1,6 +1,6 @@
 //! The query pairs upstream's hook client adds from a repository's
 //! `.ai-memory.toml` (`build_marker_query_suffix` in the cli's
-//! hook_capture.rs at 411d90d, v3.5.0), added here to `/hook`, `/handoff` and
+//! hook_capture.rs at 411d90d, v3.5.0; compared at 00e868c, v3.7.3), added here to `/hook`, `/handoff` and
 //! `/brief` before upstream's routes read them, since `cadex memory-hook`
 //! does not read the marker (plan 22, 2026-11-16).
 //!
@@ -15,7 +15,10 @@
 //!   owner's privacy choice, and a committed file must not undo it.
 //! - not sent: the repository identity and `aliases` (Cadex names a project
 //!   by its main repository root, server-side), home routes and server
-//!   profiles.
+//!   profiles; `[workstream] attach_direct_launches` (`ws_attach`, v3.7.x),
+//!   since Cadex's own sessions are not managed workstreams; and the
+//!   delivery switches as `=1` (v3.7.x sends both ways because its server
+//!   may default them off; the engine has them on, so only `=0` changes it).
 
 #[cfg(test)]
 use std::path::Path;

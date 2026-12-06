@@ -2,7 +2,7 @@
 //! hook (Command Code, Kiro, Antigravity), so it does not stay open.
 //!
 //! Follows `finalize_hookless_session` and its report in ai-memory v3.4.7
-//! (fa0ec25; compared at v3.5.0, 411d90d, on 2026-11-19: unchanged), crates/ai-memory-cli/src/commands/run.rs, with the synthetic
+//! (fa0ec25; compared at v3.7.3, 00e868c, on 2026-12-06: the batch outcome now checked), crates/ai-memory-cli/src/commands/run.rs, with the synthetic
 //! end of `finalize_session::post_session_end_batch` and
 //! `session_end_hook_url` (commands/finalize_session.rs). Changed for Cadex
 //! (2026-11-16): upstream first lists the scope's open sessions with
@@ -45,10 +45,17 @@ async fn finalize(run: &Run<'_>, session: &SessionId) -> Result<Vec<String>> {
     let url = format!("http://localhost/hook?{}", serde_urlencoded::to_string(pairs)?);
     let items = serde_json::json!([{ "url": url, "body": { "session_id": session.to_string(), "cwd": cwd } }]);
     let ack: Ack = run.prep.client.post_json("/hook/batch", &items).await?;
-    match ack.results.first().map(|r| r.outcome.as_str()) {
-        Some("ignored_end") => Ok(Vec::new()),
-        _ if ack.accepted == 1 => Ok(vec![session.to_string()]),
-        _ => bail!("server accepted {} of 1 synthetic session-end events", ack.accepted),
+    if ack.accepted != 1 {
+        bail!("server accepted {} of 1 synthetic session-end events", ack.accepted);
+    }
+    // The ack also counts terminal drops: only these outcomes ended it
+    // (`post_session_end_batch`, v3.7.3).
+    match ack.results.as_slice() {
+        [] => Ok(vec![session.to_string()]),
+        [r] if r.outcome == "ignored_end" => Ok(Vec::new()),
+        [r] if matches!(r.outcome.as_str(), "stored" | "replayed" | "resumed") => Ok(vec![session.to_string()]),
+        [r] => bail!("server refused the synthetic session-end ({})", r.outcome),
+        _ => bail!("invalid hook batch result for the synthetic session-end"),
     }
 }
 

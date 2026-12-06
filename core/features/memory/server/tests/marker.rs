@@ -39,7 +39,18 @@ fn the_marker_names_the_project_and_can_turn_the_brief_off() {
 
     session_start(&engine.socket, cwd);
     assert!(handoff(&engine.socket, cwd).contains("Tabs, never spaces"), "the marker's project gives the brief");
-    let status = tool_in_session(&engine.socket, SESSION, "memory_status", serde_json::json!({}));
+    // `/hook` answers 202 and stores in the background (upstream); at v3.7.3
+    // the cwd probe runs first, and 2 runs in 7 read the status before the
+    // session was stored and bound (2026-12-06). Wait up to 2 s for it, as a
+    // real first tool call, seconds later, does.
+    let mut status = String::new();
+    for _ in 0..100 {
+        status = tool_in_session(&engine.socket, SESSION, "memory_status", serde_json::json!({}));
+        if status.contains(r#"\"resolved_by\": \"session\""#) {
+            break;
+        }
+        std::thread::sleep(std::time::Duration::from_millis(20));
+    }
     // Without the header the call takes the last project any hook touched
     // (`shared_slot`), which in the real test was another one.
     assert!(status.contains(r#"\"project\": \"named\""#) && status.contains(r#"\"resolved_by\": \"session\""#), "{status}");

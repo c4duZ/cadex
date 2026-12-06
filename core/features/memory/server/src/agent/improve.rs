@@ -111,6 +111,9 @@ pub(crate) async fn run(step: &Step<'_>) {
     let settings = ScheduledAutoImproveSettings {
         review: AutoImproveReviewConfig::default(),
         require_approval: step.cfg.require_approval,
+        // Upstream's `[auto_improve] require_approval_prefixes`, empty by
+        // default (v3.7.3): the owner's one switch decides for every page.
+        require_approval_prefixes: Vec::new(),
         min_session_age_secs: 0,
         max_sessions_per_tick: 1,
         experience: Some(ExperienceConfig::default()),

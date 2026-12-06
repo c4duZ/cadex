@@ -33,8 +33,8 @@ dependencies = [
 
 [[package]]
 name = "ai-memory-consolidate"
-version = "3.5.0"
-source = "git+https://github.com/akitaonrails/ai-memory?rev=411d90d1ede070d874b1d5039b0ba0a08764eb49#411d90d1ede070d874b1d5039b0ba0a08764eb49"
+version = "3.7.3"
+source = "git+https://github.com/akitaonrails/ai-memory?rev=00e868c00da11670d4c3cbc24b2adf4d30088db3#00e868c00da11670d4c3cbc24b2adf4d30088db3"
 dependencies = [
  "ai-memory-core",
  "ai-memory-llm",
@@ -57,8 +57,8 @@ dependencies = [
 
 [[package]]
 name = "ai-memory-core"
-version = "3.5.0"
-source = "git+https://github.com/akitaonrails/ai-memory?rev=411d90d1ede070d874b1d5039b0ba0a08764eb49#411d90d1ede070d874b1d5039b0ba0a08764eb49"
+version = "3.7.3"
+source = "git+https://github.com/akitaonrails/ai-memory?rev=00e868c00da11670d4c3cbc24b2adf4d30088db3#00e868c00da11670d4c3cbc24b2adf4d30088db3"
 dependencies = [
  "fluent-bundle",
  "fluent-syntax",
@@ -76,8 +76,8 @@ dependencies = [
 
 [[package]]
 name = "ai-memory-hooks"
-version = "3.5.0"
-source = "git+https://github.com/akitaonrails/ai-memory?rev=411d90d1ede070d874b1d5039b0ba0a08764eb49#411d90d1ede070d874b1d5039b0ba0a08764eb49"
+version = "3.7.3"
+source = "git+https://github.com/akitaonrails/ai-memory?rev=00e868c00da11670d4c3cbc24b2adf4d30088db3#00e868c00da11670d4c3cbc24b2adf4d30088db3"
 dependencies = [
  "ai-memory-consolidate",
  "ai-memory-core",
@@ -100,8 +100,8 @@ dependencies = [
 
 [[package]]
 name = "ai-memory-llm"
-version = "3.5.0"
-source = "git+https://github.com/akitaonrails/ai-memory?rev=411d90d1ede070d874b1d5039b0ba0a08764eb49#411d90d1ede070d874b1d5039b0ba0a08764eb49"
+version = "3.7.3"
+source = "git+https://github.com/akitaonrails/ai-memory?rev=00e868c00da11670d4c3cbc24b2adf4d30088db3#00e868c00da11670d4c3cbc24b2adf4d30088db3"
 dependencies = [
  "ai-memory-core",
  "anyhow",
@@ -128,11 +128,12 @@ dependencies = [
 
 [[package]]
 name = "ai-memory-mcp"
-version = "3.5.0"
-source = "git+https://github.com/akitaonrails/ai-memory?rev=411d90d1ede070d874b1d5039b0ba0a08764eb49#411d90d1ede070d874b1d5039b0ba0a08764eb49"
+version = "3.7.3"
+source = "git+https://github.com/akitaonrails/ai-memory?rev=00e868c00da11670d4c3cbc24b2adf4d30088db3#00e868c00da11670d4c3cbc24b2adf4d30088db3"
 dependencies = [
  "ai-memory-consolidate",
  "ai-memory-core",
+ "ai-memory-hooks",
  "ai-memory-llm",
  "ai-memory-store",
  "ai-memory-wiki",
@@ -160,8 +161,8 @@ dependencies = [
 
 [[package]]
 name = "ai-memory-store"
-version = "3.5.0"
-source = "git+https://github.com/akitaonrails/ai-memory?rev=411d90d1ede070d874b1d5039b0ba0a08764eb49#411d90d1ede070d874b1d5039b0ba0a08764eb49"
+version = "3.7.3"
+source = "git+https://github.com/akitaonrails/ai-memory?rev=00e868c00da11670d4c3cbc24b2adf4d30088db3#00e868c00da11670d4c3cbc24b2adf4d30088db3"
 dependencies = [
  "ai-memory-core",
  "anyhow",
@@ -187,8 +188,8 @@ dependencies = [
 
 [[package]]
 name = "ai-memory-web"
-version = "3.5.0"
-source = "git+https://github.com/akitaonrails/ai-memory?rev=411d90d1ede070d874b1d5039b0ba0a08764eb49#411d90d1ede070d874b1d5039b0ba0a08764eb49"
+version = "3.7.3"
+source = "git+https://github.com/akitaonrails/ai-memory?rev=00e868c00da11670d4c3cbc24b2adf4d30088db3#00e868c00da11670d4c3cbc24b2adf4d30088db3"
 dependencies = [
  "ai-memory-core",
  "ai-memory-llm",
@@ -212,8 +213,8 @@ dependencies = [
 
 [[package]]
 name = "ai-memory-wiki"
-version = "3.5.0"
-source = "git+https://github.com/akitaonrails/ai-memory?rev=411d90d1ede070d874b1d5039b0ba0a08764eb49#411d90d1ede070d874b1d5039b0ba0a08764eb49"
+version = "3.7.3"
+source = "git+https://github.com/akitaonrails/ai-memory?rev=00e868c00da11670d4c3cbc24b2adf4d30088db3#00e868c00da11670d4c3cbc24b2adf4d30088db3"
 dependencies = [
  "ai-memory-core",
  "ai-memory-llm",
@@ -227,7 +228,6 @@ dependencies = [
  "git2",
  "jiff",
  "notify",
- "notify-debouncer-full",
  "reqwest",
  "serde",
  "serde-saphyr",
@@ -242,8 +242,8 @@ dependencies = [
 
 [[package]]
 name = "ai-memory-workstream"
-version = "3.5.0"
-source = "git+https://github.com/akitaonrails/ai-memory?rev=411d90d1ede070d874b1d5039b0ba0a08764eb49#411d90d1ede070d874b1d5039b0ba0a08764eb49"
+version = "3.7.3"
+source = "git+https://github.com/akitaonrails/ai-memory?rev=00e868c00da11670d4c3cbc24b2adf4d30088db3#00e868c00da11670d4c3cbc24b2adf4d30088db3"
 dependencies = [
  "ai-memory-core",
  "anyhow",
@@ -583,9 +583,9 @@ dependencies = [
 
 [[package]]
 name = "candle-core"
-version = "0.11.0"
+version = "0.11.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "5ecb245093b0f791b89d3420c3df9c6d49c60ab63ba54db896bf8a3baf486706"
+checksum = "d11c8be87cfbaef9ebb62fb3f850d1fc8e00cc1d11d393fdbe55a4d5c2cdb325"
 dependencies = [
  "byteorder",
  "float8",
@@ -596,6 +596,7 @@ dependencies = [
  "memmap2",
  "num-traits",
  "num_cpus",
+ "parking_lot",
  "rand 0.9.4",
  "rand_distr",
  "rayon",
@@ -609,9 +610,9 @@ dependencies = [
 
 [[package]]
 name = "candle-nn"
-version = "0.11.0"
+version = "0.11.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "eaa10b6ccc365b33210ce404fbf45e60d3e0bdac1004463cf1052e6ee1c1739a"
+checksum = "437fabe77547c2447c7bdf3cc946e19db29a2832440176b419f77c80b0a9a05e"
 dependencies = [
  "candle-core",
  "half",
@@ -625,14 +626,14 @@ dependencies = [
 
 [[package]]
 name = "candle-transformers"
-version = "0.11.0"
+version = "0.11.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "3bcbbf7ff00ff6fe2af22b93600195917fe90e90ff48424a140d1a926c44b1c1"
+checksum = "2b1e1abeac23d7df4f94e8a3852b3dbb661d332e37c3bef479507bac867187b2"
 dependencies = [
  "byteorder",
  "candle-core",
  "candle-nn",
- "fancy-regex 0.18.0",
+ "fancy-regex 0.19.2",
  "num-traits",
  "rand 0.9.4",
  "rayon",
@@ -671,9 +672,9 @@ checksum = "9330f8b2ff13f34540b44e946ef35111825727b38d33286ef986142615121801"
 
 [[package]]
 name = "cfg_aliases"
-version = "0.2.1"
+version = "0.2.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "613afe47fcd5fac7ccf1db93babcb082c5994d996f20b8b159f2ad1658eb5724"
+checksum = "f079e83a288787bcd14a6aea84cee5c87a67c5a3e660c30f557a3d24761b3527"
 
 [[package]]
 name = "chacha20"
@@ -718,6 +719,15 @@ name = "const-oid"
 version = "0.10.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "a6ef517f0926dd24a1582492c791b6a4818a4d94e789a334894aa15b0d12f55c"
+
+[[package]]
+name = "constant_time_eq"
+version = "0.6.2"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "144e7f1de087984240b7816d47f698b414979faa6f40839c5b86d6bd47db57b7"
+dependencies = [
+ "rustversion",
+]
 
 [[package]]
 name = "core-foundation"
@@ -817,6 +827,12 @@ checksum = "ce6e4c961d6cd6c9a86db418387425e8bdeaf05b3c8bc1411e6dca4c252f1453"
 dependencies = [
  "hybrid-array",
 ]
+
+[[package]]
+name = "daachorse"
+version = "3.0.3"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "5614204febbc33cc07a2806aa6440b904ac012b68eecc37f4493ea4a76455a3d"
 
 [[package]]
 name = "darling"
@@ -1067,7 +1083,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "39cab71617ae0d63f51a36d69f866391735b51691dbda63cf6f96d042b63efeb"
 dependencies = [
  "libc",
- "windows-sys 0.61.2",
+ "windows-sys 0.52.0",
 ]
 
 [[package]]
@@ -1090,9 +1106,9 @@ checksum = "7360491ce676a36bf9bb3c56c1aa791658183a54d2744120f27285738d90465a"
 
 [[package]]
 name = "fancy-regex"
-version = "0.14.0"
+version = "0.17.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "6e24cb5a94bcae1e5408b0effca5cd7172ea3c5755049c5f3af4cd283a165298"
+checksum = "72cf461f865c862bb7dc573f643dd6a2b6842f7c30b07882b56bd148cc2761b8"
 dependencies = [
  "bit-set",
  "regex-automata",
@@ -1101,9 +1117,9 @@ dependencies = [
 
 [[package]]
 name = "fancy-regex"
-version = "0.18.0"
+version = "0.19.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "e1e1dacd0d2082dfcf1351c4bdd566bbe89a2b263235a2b50058f1e130a47277"
+checksum = "d301f5bf187b3c295fce6468d3875037a0bccc5f6b151c63cac2f85babf21912"
 dependencies = [
  "bit-set",
  "regex-automata",
@@ -1115,15 +1131,6 @@ name = "fastrand"
 version = "2.4.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "9f1f227452a390804cdb637b74a86990f2a7d7ba4b7d5693aac9b4dd6defd8d6"
-
-[[package]]
-name = "file-id"
-version = "0.2.3"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "e1fc6a637b6dc58414714eddd9170ff187ecb0933d4c7024d1abbd23a3cc26e9"
-dependencies = [
- "windows-sys 0.60.2",
-]
 
 [[package]]
 name = "filetime"
@@ -1946,7 +1953,7 @@ dependencies = [
  "portable-atomic",
  "portable-atomic-util",
  "serde_core",
- "windows-sys 0.61.2",
+ "windows-sys 0.52.0",
 ]
 
 [[package]]
@@ -2238,6 +2245,18 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "743fb55ba31b18fb1ecef6bdc9aa2743314978ac084044301a7eee33fb99a20d"
 
 [[package]]
+name = "nix"
+version = "0.31.4"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "2bc81ce8148d3b4f3274da811f11cdd824ae661ee4ef732cdb229825cf5be7f7"
+dependencies = [
+ "bitflags",
+ "cfg-if",
+ "cfg_aliases",
+ "libc",
+]
+
+[[package]]
 name = "nohash-hasher"
 version = "0.2.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -2272,19 +2291,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "notify-debouncer-full"
-version = "0.6.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "375bd3a138be7bfeff3480e4a623df4cbfb55b79df617c055cd810ba466fa078"
-dependencies = [
- "file-id",
- "log",
- "notify",
- "notify-types",
- "walkdir",
-]
-
-[[package]]
 name = "notify-types"
 version = "2.1.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -2299,7 +2305,7 @@ version = "0.50.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "7957b9740744892f114936ab4a57b3f487491bbeafaf8083688b16841a4240e5"
 dependencies = [
- "windows-sys 0.61.2",
+ "windows-sys 0.60.2",
 ]
 
 [[package]]
@@ -2343,28 +2349,6 @@ name = "once_cell"
 version = "1.21.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "9f7c3e4beb33f85d45ae3e3a1792185706c8e16d043238c593331cc7cd313b50"
-
-[[package]]
-name = "onig"
-version = "6.5.3"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "0cc3cbf698f9438986c11a880c90a6d04b9de27575afd28bbf45b154b6c709e2"
-dependencies = [
- "bitflags",
- "libc",
- "once_cell",
- "onig_sys",
-]
-
-[[package]]
-name = "onig_sys"
-version = "69.9.3"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "1e68317604e77e53b85896388e1a803c1d21b74c899ec9e5e1112db90735edd7"
-dependencies = [
- "cc",
- "pkg-config",
-]
 
 [[package]]
 name = "openssl-probe"
@@ -2594,7 +2578,7 @@ dependencies = [
  "once_cell",
  "socket2",
  "tracing",
- "windows-sys 0.61.2",
+ "windows-sys 0.52.0",
 ]
 
 [[package]]
@@ -2834,9 +2818,9 @@ dependencies = [
 
 [[package]]
 name = "regex-automata"
-version = "0.4.14"
+version = "0.4.19"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "6e1dd4122fc1595e8162618945476892eefca7b88c52820e74af6262213cae8f"
+checksum = "41d60ef07df457506a0a1a2073112eb4aae5733dbd2813c3da77d1b0fd441158"
 dependencies = [
  "aho-corasick",
  "memchr",
@@ -2845,9 +2829,9 @@ dependencies = [
 
 [[package]]
 name = "regex-syntax"
-version = "0.8.10"
+version = "0.8.12"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "dc897dd8d9e8bd1ed8cdad82b5966c3e0ecae09fb1907d58efaa013543185d0a"
+checksum = "d902046e6a28a1e4c3cab97258a0ce11e994903f01c2d97a9447a0b3df85f4f6"
 
 [[package]]
 name = "reqwest"
@@ -2991,7 +2975,7 @@ dependencies = [
  "errno",
  "libc",
  "linux-raw-sys",
- "windows-sys 0.61.2",
+ "windows-sys 0.52.0",
 ]
 
 [[package]]
@@ -3376,7 +3360,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "3a766e1110788c36f4fa1c2b71b387a7815aa65f88ce0229841826633d93723e"
 dependencies = [
  "libc",
- "windows-sys 0.61.2",
+ "windows-sys 0.60.2",
 ]
 
 [[package]]
@@ -3512,10 +3496,10 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "32497e9a4c7b38532efcdebeef879707aa9f794296a4f0244f6f69e9bc8574bd"
 dependencies = [
  "fastrand",
- "getrandom 0.4.2",
+ "getrandom 0.3.4",
  "once_cell",
  "rustix",
- "windows-sys 0.61.2",
+ "windows-sys 0.52.0",
 ]
 
 [[package]]
@@ -3626,23 +3610,22 @@ checksum = "1f3ccbac311fea05f86f61904b462b55fb3df8837a366dfc601a0161d0532f20"
 
 [[package]]
 name = "tokenizers"
-version = "0.22.2"
+version = "0.23.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "b238e22d44a15349529690fb07bd645cf58149a1b1e44d6cb5bd1641ff1a6223"
+checksum = "7afbf6e88718afcc138bad01d6ccc3051dbbc3b2ce9793d8b8a3aeb610969cfc"
 dependencies = [
  "ahash",
- "aho-corasick",
  "compact_str",
+ "daachorse",
  "dary_heap",
  "derive_builder",
  "esaxx-rs",
- "fancy-regex 0.14.0",
+ "fancy-regex 0.17.0",
  "getrandom 0.3.4",
  "itertools",
  "log",
  "macro_rules_attribute",
  "monostate",
- "onig",
  "paste",
  "rand 0.9.4",
  "rayon",
@@ -3907,9 +3890,9 @@ dependencies = [
 
 [[package]]
 name = "typed-path"
-version = "0.12.3"
+version = "0.13.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "8e28f89b80c87b8fb0cf04ab448d5dd0dd0ade2f8891bae878de66a75a28600e"
+checksum = "9ce898823d8cd0f028662d2f349694b1af0a5cc9be83f1d213a00d3147445e1e"
 
 [[package]]
 name = "typenum"
@@ -4228,7 +4211,7 @@ version = "0.1.11"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "c2a7b1c03c876122aa43f3020e6c3c3ee5c05081c9a00739faf7503aeba10d22"
 dependencies = [
- "windows-sys 0.61.2",
+ "windows-sys 0.48.0",
 ]
 
 [[package]]
@@ -4696,9 +4679,23 @@ dependencies = [
 
 [[package]]
 name = "zeroize"
-version = "1.8.2"
+version = "1.9.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "b97154e67e32c85465826e8bcc1c59429aaaf107c1e4a9e53c8d8ccd5eff88d0"
+checksum = "85ccff8a4805aba1eaa4cd4afcd49f7557dd2cf5fd79ffc37f8959466effc5aa"
+dependencies = [
+ "zeroize_derive",
+]
+
+[[package]]
+name = "zeroize_derive"
+version = "1.5.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "3c50655cbb0fe3fc43170059e702f1ce5e19b84cec58dc87b037a09935c2f328"
+dependencies = [
+ "proc-macro2",
+ "quote",
+ "syn 2.0.117",
+]
 
 [[package]]
 name = "zerotrie"
@@ -4736,13 +4733,20 @@ dependencies = [
 
 [[package]]
 name = "zip"
-version = "8.6.0"
-source = "git+https://github.com/zip-rs/zip2?rev=507c5c76ddd4cde767e64832fc6f848c51a99e44#507c5c76ddd4cde767e64832fc6f848c51a99e44"
+version = "9.9.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "07db37dec4a7c468df4723fba4cadb4822d1d0f10dbea367100b6a6881b2a9c9"
 dependencies = [
+ "constant_time_eq",
  "crc32fast",
+ "getrandom 0.4.2",
  "indexmap",
+ "libc",
  "memchr",
+ "nix",
  "typed-path",
+ "windows-sys 0.60.2",
+ "zeroize",
 ]
 
 [[package]]

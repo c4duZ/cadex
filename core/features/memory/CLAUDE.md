@@ -18,8 +18,8 @@
 - Hook que faz a sessão esperar: fora do SessionStart, nunca espera o engine.
 
 ## Como eu quero
-- `server/`: o crate `cadex-memory`, workspace própria (perfis e o `[patch]` do zip do upstream
-  só valem na raiz). Versão do Rust no `server/rust-toolchain.toml` (a do upstream).
+- `server/`: o crate `cadex-memory`, workspace própria (perfis e `[patch]` só valem na raiz; o
+  do zip saiu na 3.7.3, quando o upstream passou ao zip 9.9). Versão do Rust no `server/rust-toolchain.toml` (a do upstream).
   - `server/src/main.rs`: escolhe o subcomando, liga o log (`CADEX_MEMORY_LOG`), roda o engine
     num runtime tokio de 2 threads e, se ele pediu, se executa de novo (`server/src/restart.rs`).
   - `server/src/args.rs`: argumentos à mão (sem `clap` no binário): `--socket`, `--data-dir`,
@@ -75,7 +75,9 @@
       só chega a uma worktree irmã depois do commit; o `workspace` da conta vale mais que o do arquivo;
       desde a 3.5.0 também `[retrieval] default_result_limit` e `min_relevance`, vazios quando o
       arquivo não os tem; o engine não tem reranker, então um `min_relevance` faz o `memory_query` do
-      projeto ser recusado, como no upstream, e o app não oferece a chave) e
+      projeto ser recusado, como no upstream, e o app não oferece a chave; desde a 3.7.3 o
+      `[workstream]` também faz do arquivo uma fronteira, mas o `ws_attach` não é mandado: as sessões
+      do Cadex não são workstreams gerenciados) e
       `server/src/capture.rs` (o `CapturePolicy` do upstream: some, só metadados ou fica).
     - `server/src/file_claim.rs`: o campo `_ai_memory_file` que o cliente do upstream manda e o
       `cadex memory-hook` não (o arquivo único que o `file_target` do upstream lê, relativo à pasta
@@ -281,7 +283,7 @@
       do próprio transcript, repetidas tiradas pelo id; `cadex-memory scan-transcripts --cwd <dir>
       [--claude-dirs a:b]` lista o que a importação leria (diagnóstico).
     - `server/src/replay.rs` e `server/src/replay_capture.rs`: **código copiado do cli do
-      upstream** (v3.4.7, backfill.rs e transcript_capture.rs, iguais na 3.5.0; origem no topo de cada um): o
+      upstream** (v3.4.7, backfill.rs e transcript_capture.rs, iguais na 3.7.3 fora o que é do Antigravity; origem no topo de cada um): o
       transcript, lido pelo `export_transcript` do upstream, vira eventos de hook mandados ao
       `/hook/batch` pela rota, em processo, com a raiz do projeto como cwd e `auto_handoff=0`.
   - Continuar em outro agente (fase E), `cadex-memory run`, em `server/src/run/`: **cópia do
@@ -290,7 +292,8 @@
     `--project`/`--project-id`, `--workstream`/`--new`, `--executable`, `--yolo`, `--jail[=…]`,
     `--no-jail`, `--jail-map`, `--jail-rw-map`, `--fresh`, `--force-unlock`, `--no-exit-prompt`,
     `--require-server`, `--profile`, `--env`, `--env-file`), os mesmos agentes e nomes (Claude,
-    `claude-*`, Codex, OpenCode, Pi, Crush, OMP, Kimi, Command Code, Kiro, Grok, Antigravity, Copilot)
+    `claude-*`, Codex, OpenCode, Pi, Crush, OMP, Kimi, Command Code, Kiro, Grok, Antigravity, Copilot,
+    Gemini desde a 3.7.3, sem kit nem hooks próprios: só a importação do transcript depois)
     e a lógica deles no crate de workstream. Do Cadex: `--socket`, `--data-dir` e as palavras do kit
     por agente (`--claude-kit-arg`, `--codex-kit-arg`, postas depois do plano montado, só as do agente
     que roda). Lê o token e o socket como o hook (CADEX_SESSION_TOKEN, CADEX_MEMORY_SOCKET,
@@ -438,7 +441,9 @@
   2. `make memory` e corrigir no crate do Cadex as mudanças de API (na prova de 2026-11-15, duas
      semanas de upstream deram 3 linhas);
   3. `make memory-upstream-test` no PC (sem o PC, o mesmo `cargo test` roda num clone no Mac: na
-     3.5.0, em 2026-11-19, 5.029 testes em 18 min com 10 núcleos; o `target` dele, apagado depois);
+     3.5.0, em 2026-11-19, 5.029 testes em 18 min com 10 núcleos; na 3.7.3, em 2026-12-06, 5.861
+     testes em 27 min, com `CARGO_PROFILE_TEST_DEBUG=0` e `CARGO_INCREMENTAL=0` para caber no disco,
+     que encheu na primeira tentativa; o `target` dele, apagado depois);
   4. comparar, entre o commit velho e o novo, o serve.rs, o backfill.rs e o
      transcript_capture.rs do cli do upstream, o run.rs (as funções que o topo de cada arquivo de
      `server/src/run/` lista), e o marker.rs e o `build_marker_query_suffix` do
@@ -448,8 +453,13 @@
      conversão de conversas e no que a captura guarda; anotar a versão nova no topo deles; ver
      também o `file_path_field` do hook.rs do cli (que o `server/src/file_claim.rs` repete) e se o
      `profile_notify` ainda toca a cada SessionEnd (o `server/src/handoff.rs` depende disso, e o
-     `server/tests/session_end.rs` falha se parar);
+     `server/tests/session_end.rs` falha se parar); e o `post_session_end_batch` do
+     finalize_session.rs (o fim sintético de `server/src/run/hookless.rs`);
   5. `make check` e `make perf`; anotar o commit novo no topo do `server/Cargo.toml`.
+  - Na 3.7.3 (2026-12-06) ficou de fora o `park_interrupted_auto_improve_claims` do boot do
+    serve.rs: ele marcaria como interrompidas as sessões que `server/src/history_review.rs`
+    reivindica só para pular, sem linha de execução; trazer quando essas reivindicações se
+    distinguirem.
 - O painel web do upstream só como referência (plano 40 A, `../../../docs/plans/40-memory-panel.md`):
   `server/examples/web_reference.rs` monta o ai-memory-web (dependência só de desenvolvimento, nunca
   no binário) sobre a cópia de uma pasta da memória, em 127.0.0.1, com quem olha como o dono (root);

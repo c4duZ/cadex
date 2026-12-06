@@ -194,7 +194,7 @@ async fn in_project(
             hit(h.path.as_str().to_owned(), h.title, &h.snippet, trace)
         })
         .collect();
-    Ok(Ran { hits, truncated, limit, streams: reader.active_streams(vector.is_some()), timings })
+    Ok(Ran { hits, truncated, limit, streams: reader.active_streams(vector.is_some(), filter), timings })
 }
 
 async fn everywhere(ctx: &PanelCtx, query: &str, limit: Option<usize>, explain: bool, filter: PageFilter<'_>) -> ai_memory_store::StoreResult<Ran> {

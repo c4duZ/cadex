@@ -197,6 +197,10 @@ async fn rule_lint(s: &Stores, stop: &CancellationToken) -> Result<()> {
             // Upstream keeps the last LLM pass's findings only when an LLM
             // lint is scheduled (serve.rs, v3.5.0); here none ever runs.
             keep_llm_findings: false,
+            // No checkout to diff from the engine: upstream's scheduled lint
+            // leaves both empty too (serve.rs, v3.7.3).
+            repo_root: None,
+            client_code_stale: Vec::new(),
         };
         match run_lint(&s.reader, &s.wiki, None, scope.workspace_id, scope.project_id, options).await {
             Ok(report) => findings += report.findings.len(),

@@ -3,7 +3,7 @@
 # ai-memory's crates come from upstream pinned by commit, never edited, like
 # libghostty in core/build.zig.zon. Updating upstream means changing AI_MEMORY_REV
 # below (all nine lines) and following the procedure in ../CLAUDE.md.
-# v3.5.0 = 411d90d1ede070d874b1d5039b0ba0a08764eb49 (2026-11-18).
+# v3.7.3 = 00e868c00da11670d4c3cbc24b2adf4d30088db3 (2026-12-05).
 
 [package]
 name = "cadex-memory"
@@ -19,14 +19,14 @@ name = "cadex-memory"
 path = "src/main.rs"
 
 [dependencies]
-ai-memory-core = { git = "https://github.com/akitaonrails/ai-memory", rev = "411d90d1ede070d874b1d5039b0ba0a08764eb49" }
-ai-memory-store = { git = "https://github.com/akitaonrails/ai-memory", rev = "411d90d1ede070d874b1d5039b0ba0a08764eb49" }
-ai-memory-wiki = { git = "https://github.com/akitaonrails/ai-memory", rev = "411d90d1ede070d874b1d5039b0ba0a08764eb49" }
-ai-memory-consolidate = { git = "https://github.com/akitaonrails/ai-memory", rev = "411d90d1ede070d874b1d5039b0ba0a08764eb49" }
-ai-memory-hooks = { git = "https://github.com/akitaonrails/ai-memory", rev = "411d90d1ede070d874b1d5039b0ba0a08764eb49" }
-ai-memory-mcp = { git = "https://github.com/akitaonrails/ai-memory", rev = "411d90d1ede070d874b1d5039b0ba0a08764eb49" }
-ai-memory-llm = { git = "https://github.com/akitaonrails/ai-memory", rev = "411d90d1ede070d874b1d5039b0ba0a08764eb49" }
-ai-memory-workstream = { git = "https://github.com/akitaonrails/ai-memory", rev = "411d90d1ede070d874b1d5039b0ba0a08764eb49" }
+ai-memory-core = { git = "https://github.com/akitaonrails/ai-memory", rev = "00e868c00da11670d4c3cbc24b2adf4d30088db3" }
+ai-memory-store = { git = "https://github.com/akitaonrails/ai-memory", rev = "00e868c00da11670d4c3cbc24b2adf4d30088db3" }
+ai-memory-wiki = { git = "https://github.com/akitaonrails/ai-memory", rev = "00e868c00da11670d4c3cbc24b2adf4d30088db3" }
+ai-memory-consolidate = { git = "https://github.com/akitaonrails/ai-memory", rev = "00e868c00da11670d4c3cbc24b2adf4d30088db3" }
+ai-memory-hooks = { git = "https://github.com/akitaonrails/ai-memory", rev = "00e868c00da11670d4c3cbc24b2adf4d30088db3" }
+ai-memory-mcp = { git = "https://github.com/akitaonrails/ai-memory", rev = "00e868c00da11670d4c3cbc24b2adf4d30088db3" }
+ai-memory-llm = { git = "https://github.com/akitaonrails/ai-memory", rev = "00e868c00da11670d4c3cbc24b2adf4d30088db3" }
+ai-memory-workstream = { git = "https://github.com/akitaonrails/ai-memory", rev = "00e868c00da11670d4c3cbc24b2adf4d30088db3" }
 anyhow = "1"
 async-trait = "0.1"
 axum = "0.8"
@@ -71,18 +71,13 @@ tracing-subscriber = { version = "0.3", features = ["env-filter", "fmt", "json"]
 uuid = { version = "1", features = ["v4"] }
 
 
-# Upstream's own patch (its Cargo.toml, 2026-11-15): candle needs zip 8.x and
-# 8.6.0 has GHSA-m665-v7pm-7grj; patches only apply from the root workspace.
-[patch.crates-io]
-zip = { git = "https://github.com/zip-rs/zip2", rev = "507c5c76ddd4cde767e64832fc6f848c51a99e44" }
-
 # Never in the engine's binary: its docs and translations cost 4.3 MB of the
 # release build (plan 40 B, 2026-11-19), so the panel's JSON is Cadex's own
 # (src/page/panel/). Here for examples/web_reference.rs (the reference panel
 # over a copy of a memory folder) and for the parity tests, which mount
 # upstream's real panel and API next to the engine (tests/panel_api.rs).
 [dev-dependencies]
-ai-memory-web = { git = "https://github.com/akitaonrails/ai-memory", rev = "411d90d1ede070d874b1d5039b0ba0a08764eb49" }
+ai-memory-web = { git = "https://github.com/akitaonrails/ai-memory", rev = "00e868c00da11670d4c3cbc24b2adf4d30088db3" }
 
 [workspace]
 

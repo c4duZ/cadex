@@ -7,7 +7,10 @@
 //! Copied from upstream's `crates/ai-memory-cli/src/marker.rs` at
 //! fa0ec25dbe987b7574a7487ecf92f0873040c2f2 (MIT, Fábio Akita), compared again
 //! at 411d90d1ede070d874b1d5039b0ba0a08764eb49 (v3.5.0: the two `[retrieval]`
-//! keys made boundaries, 2026-11-19), whose crate
+//! keys made boundaries, 2026-11-19) and at
+//! 00e868c00da11670d4c3cbc24b2adf4d30088db3 (v3.7.3: `select`,
+//! `attach_direct_launches` and `lease_idle_secs` made boundaries,
+//! 2026-12-06), whose crate
 //! Cadex does not build: `find_marker_matching`, `checkout_root`,
 //! `absolute_normalized`, `lexically_normalize`, `declares_more_than_capture`
 //! and the line parsers, unchanged but for `pub(crate)` and the cut parts:
@@ -83,9 +86,9 @@ fn find_marker_matching<T>(
 /// Whether the text declares any key the hook forwards; a stray key under
 /// any table counts, which can only make a marker a boundary (upstream).
 fn declares_more_than_capture(text: &str) -> bool {
-    const QUOTED_KEYS: [&str; 6] =
-        ["workspace", "project", "project_strategy", "drop_subagent_captures", "identity", "identity_style"];
-    const FLAG_KEYS: [&str; 11] = [
+    const QUOTED_KEYS: [&str; 7] =
+        ["workspace", "project", "project_strategy", "drop_subagent_captures", "identity", "identity_style", "select"];
+    const FLAG_KEYS: [&str; 13] = [
         "default_global",
         "inject_on_session_start",
         "inject_on_subagent_start",
@@ -96,6 +99,10 @@ fn declares_more_than_capture(text: &str) -> bool {
         "inbox_notice_on_prompt",
         "default_result_limit",
         "min_relevance",
+        // `[workstream]` attach (v3.7.x, #2113): a boundary, though Cadex
+        // never sends `ws_attach` (marker_query.rs).
+        "attach_direct_launches",
+        "lease_idle_secs",
         "server",
     ];
     QUOTED_KEYS.iter().any(|key| parse_key_in(text, key).is_some())
@@ -232,4 +239,17 @@ pub(crate) fn read_capture_config(marker: &Path) -> Result<CaptureConfig, String
             .collect::<Result<Vec<_>, _>>()?,
     };
     Ok(CaptureConfig { ignore_paths })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::declares_more_than_capture;
+
+    #[test]
+    fn a_workstream_table_is_a_boundary_as_in_upstream_3_7() {
+        assert!(!declares_more_than_capture("[capture]\nexclude = [\"*.env\"]\n"));
+        assert!(declares_more_than_capture("[workstream]\nattach_direct_launches = true\n"));
+        assert!(declares_more_than_capture("[workstream]\nlease_idle_secs = 600\n"));
+        assert!(declares_more_than_capture("[workstream]\nselect = \"latest\"\n"));
+    }
 }

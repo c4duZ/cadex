@@ -3,7 +3,7 @@
 //! folder flags, the `--yolo` gate with its offer and checklist, and the
 //! line that repeats the choices next time.
 //!
-//! Copied from ai-memory v3.4.7 (fa0ec25; compared at v3.5.0, 411d90d, on 2026-11-19: the jail launch now names the harness, jail_exec.rs), crates/ai-memory-cli/src/commands/
+//! Copied from ai-memory v3.4.7 (fa0ec25; compared at v3.5.0, 411d90d, on 2026-11-19: the jail launch now names the harness, jail_exec.rs; unchanged at v3.7.3, 00e868c), crates/ai-memory-cli/src/commands/
 //! run.rs: `JailMode`, `JailPlan`, `jail_decision`, `NextRun`, `JailInputs`,
 //! `NEXT_RUN_ENV`, `folder_rules`, `folders_need_a_jail`,
 //! `validate_flag_folders`, `next_run_command`, `print_next_run_hint`,
