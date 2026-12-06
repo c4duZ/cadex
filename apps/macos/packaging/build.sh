@@ -93,7 +93,9 @@ for slice in arm64 x86_64; do
     arch -"$slice" "$APP/Contents/Helpers/cadex-memory" --socket "$SMOKE/m-$slice.sock" \
         --data-dir "$SMOKE/memory-$slice" --no-embeddings 2>/dev/null & engine=$!
     ok=""
-    for _ in $(seq 1 50); do
+    # Up to 30 s: Rosetta translates the fresh 28 MB x86_64 binary on its first run, measured at 10 s
+    # (2026-12-06), the old limit, and the 3.1.16 release failed here twice; a translated one is ready in ~1.5 s.
+    for _ in $(seq 1 150); do
         [ "$(curl -s --unix-socket "$SMOKE/m-$slice.sock" http://localhost/healthz 2>/dev/null)" = ok ] && { ok=1; break; }
         sleep 0.2
     done
