@@ -48,19 +48,28 @@ extension TerminalView {
         return field.rows.contains(cell.row) ? cell : nil
     }
 
-    /// Claude's caret to `target` by its arrow keys, looked at again after each round (at most three).
-    func placeClaudeCaret(at target: InputField.Cell, round: Int = 0) {
-        guard round < 3, let session, let screen = writtenScreen(), let field = screen.claudeInput(),
-              field.rows.contains(target.row), let frame = session.currentFrame()?.pointee else { return }
-        let caret = InputField.Cell(row: Int(frame.cursor_y), col: Int(frame.cursor_x))
-        guard field.rows.contains(caret.row) else { return }
+    /// Claude's caret to `target` by its arrow keys, then a watch until it stops moving and, if it
+    /// stopped off the cell, a small correction (TerminalCaretWatch.swift).
+    func placeClaudeCaret(at target: InputField.Cell) {
+        mouse.caretPlacement &+= 1
+        guard let (screen, field, caret) = claudeCaret(), field.rows.contains(target.row) else { return }
         let steps = screen.caretSteps(in: field, from: caret, to: target)
         guard steps != 0 else { return }
+        sendCaretSteps(steps)
+        watchClaudeCaret(target, placement: mouse.caretPlacement, last: caret)
+    }
+
+    /// The screen, Claude's input box and the caret in it; nil when the caret is out of the box.
+    func claudeCaret() -> (WrittenScreen, InputField, InputField.Cell)? {
+        guard let session, let screen = writtenScreen(), let field = screen.claudeInput(),
+              let frame = session.currentFrame()?.pointee else { return nil }
+        let caret = InputField.Cell(row: Int(frame.cursor_y), col: Int(frame.cursor_x))
+        return field.rows.contains(caret.row) ? (screen, field, caret) : nil
+    }
+
+    /// Arrow presses to Claude: right when positive.
+    func sendCaretSteps(_ steps: Int) {
         let key = UInt16(steps < 0 ? CADEX_KEY_LEFT : CADEX_KEY_RIGHT)
-        for _ in 0..<abs(steps) { session.key(key, mods: 0) }
-        // Claude draws the moved caret a moment later; one look then, and a correction if needed.
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.12) { [weak self] in
-            self?.placeClaudeCaret(at: target, round: round + 1)
-        }
+        for _ in 0..<abs(steps) { session?.key(key, mods: 0) }
     }
 }

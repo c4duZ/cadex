@@ -39,6 +39,8 @@ private func screen(_ lines: [String], cols: Int = 30, input: (row: Int, from: I
         // A click past a row's text goes to its end; on the "❯ " to the text's start.
         expect(s.caretSteps(in: field, from: .init(row: 1, col: 2), to: .init(row: 1, col: 28)) == 13)
         expect(s.caretSteps(in: field, from: .init(row: 1, col: 15), to: .init(row: 1, col: 0)) == -13)
+        // A correction moves at most one arrow per row break: more means the caret was read halfway.
+        expect(InputField.caretCorrectionLimit(field) == 3, "\(InputField.caretCorrectionLimit(field))")
     }),
     ("the shell's input: the marked cells on the cursor's row, not the prompt", {
         let s = screen(["~/cadex % ls -la", "x"], input: (row: 0, from: 10))

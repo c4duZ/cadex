@@ -341,6 +341,7 @@ public final class TerminalView: NSView {
         if previewOffer?.isRestart == true { offerRestart(false) }
         restartBlink()
         hideImageHover()
+        mouse.caretPlacement &+= 1  // a correction after a click would move the caret off what is typed now
         // A dead key is waiting (´ before e): the input system decides what
         // Backspace, Escape or the next letter do with it.
         if hasMarkedText() {

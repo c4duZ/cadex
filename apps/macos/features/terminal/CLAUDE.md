@@ -37,7 +37,9 @@
   pasta no Finder; arrastar em cima de um link seleciona (o dono, 2026-11-30).
 - Clique na caixa do Claude (`TerminalCaret.swift`): o Claude Code não pede o mouse, então o clique
   no texto da caixa vira setas para a esquerda ou a direita, contadas do cursor do terminal (onde o
-  Claude deixa o dele) até a célula (`caretSteps`, puro e testado), conferidas e corrigidas até três vezes.
+  Claude deixa o dele) até a célula (`caretSteps`, puro e testado), conferidas quando o cursor para de andar e corrigidas no máximo duas vezes, nunca mais que uma
+  seta por linha (`TerminalCaretWatch.swift`: olhar após 0,12 s pegava o cursor no meio do caminho
+  em texto longo e o jogava pro começo, o dono, 2026-12-03); clique novo ou tecla cancela.
 - Imagem colada: `TerminalPastedImages.swift` liga a etiqueta `[Image #N]` que o agente mostra ao
   PNG da colagem (a primeira etiqueta nova em até 30 s; regra pura em `PastedImageTags.swift`,
   testada). Passar o mouse mostra `PastedImageHover.swift`; clique sem modificador abre pelo

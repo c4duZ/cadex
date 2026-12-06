@@ -22,6 +22,9 @@ struct MouseState {
     var pressedLink: TerminalSession.Link?
     /// A plain click on Claude's input text: its caret goes there on release (TerminalCaret.swift).
     var pressedCaret: InputField.Cell?
+    /// Counts the clicks that moved Claude's caret: a newer one, or a key, ends the older one's
+    /// watch and correction (TerminalCaretWatch.swift).
+    var caretPlacement = 0
     var trackingArea: NSTrackingArea?
 }
 
