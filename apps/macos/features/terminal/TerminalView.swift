@@ -392,7 +392,8 @@ public final class TerminalView: NSView {
     /// ⌘C: only the selection, and only when there is one; without it the
     /// clipboard keeps what it had (docs/spec/terminal.md).
     func copySelection() {
-        guard let text = session?.selectedText() else { return }
+        // An agent's paragraph copies as one line, as it was written (agent_copy.zig, 2026-12-03).
+        guard let text = session?.selectedText(agent: agentStatus != nil) else { return }
         NSPasteboard.general.clearContents()
         NSPasteboard.general.setString(text, forType: .string)
     }

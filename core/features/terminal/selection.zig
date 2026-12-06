@@ -72,7 +72,8 @@ pub const Selector = struct {
             .word_boundary_codepoints = &word_boundaries,
             .behaviors = &behaviors,
         });
-        try screen.select(selection);
+        const word = if (clicks == 2) (if (selection) |w| trimWord(screen, w) else null) else selection;
+        try screen.select(word);
     }
 
     pub fn drag(self: *Selector, terminal: *vt.Terminal, p: Pointer) !Autoscroll {
@@ -117,6 +118,24 @@ pub const Selector = struct {
     }
 };
 
+/// Punctuation a double click leaves off a word's ends, as TextEdit and Google Docs do: "isso." selects
+/// "isso" (the owner, 2026-12-03: the copy from a terminal should feel like an editor's). Kept inside
+/// the word: "arquivo.txt", "~/a/b", "x-y". Not a boundary, so a path or URL stays one word.
+const word_trailing = [_]u21{ '.', '!', '?', '\'', '"', '`', '…', '*' };
+const word_leading = [_]u21{ '\'', '"', '`', '*' };
+
+fn trimWord(screen: *vt.Screen, word: vt.Selection) vt.Selection {
+    var start = word.topLeft(screen);
+    var end = word.bottomRight(screen);
+    while (!start.eql(end) and isIn(&word_trailing, end)) end = end.leftWrap(1) orelse break;
+    while (!start.eql(end) and isIn(&word_leading, start)) start = start.rightWrap(1) orelse break;
+    return vt.Selection.init(start, end, false);
+}
+
+fn isIn(set: []const u21, pin: vt.Pin) bool {
+    return std.mem.indexOfScalar(u21, set, pin.rowAndCell().cell.codepoint()) != null;
+}
+
 pub fn selectAll(terminal: *vt.Terminal) !void {
     const screen = terminal.screens.active;
     try screen.select(screen.selectAll());
@@ -137,6 +156,14 @@ pub fn selectedText(terminal: *vt.Terminal, gpa: std.mem.Allocator) !?[:0]const 
     const screen = terminal.screens.active;
     const selection = screen.selection orelse return null;
     return try screen.selectionString(gpa, .{ .sel = selection, .trim = true });
+}
+
+/// The column the selection starts at, from the top-left: the copy of an agent's text needs it to
+/// measure the first row (`agent_copy.zig`).
+pub fn selectedStartCol(terminal: *const vt.Terminal) usize {
+    const screen = terminal.screens.active;
+    const sel = screen.selection orelse return 0;
+    return sel.topLeft(screen).x;
 }
 
 fn viewportPin(terminal: *const vt.Terminal, p: Pointer) ?vt.Pin {

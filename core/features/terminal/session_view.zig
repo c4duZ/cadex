@@ -6,6 +6,7 @@ const std = @import("std");
 const session = @import("session.zig");
 const Session = session.Session;
 const selection = @import("selection.zig");
+const agent_copy = @import("agent_copy.zig");
 const search = @import("search.zig");
 const links = @import("links.zig");
 const pty = @import("pty.zig");
@@ -80,11 +81,16 @@ pub fn hasSelection(s: *Session) bool {
     return selection.hasSelection(&s.model.terminal);
 }
 
-/// The selected text, or null without a selection. Caller frees.
-pub fn copySelection(s: *Session, gpa: std.mem.Allocator) !?[:0]const u8 {
+/// The selected text, or null without a selection. `agent`: the app sees an agent running in the
+/// pane, whose own wraps are undone (`agent_copy.zig`). Caller frees.
+pub fn copySelection(s: *Session, gpa: std.mem.Allocator, agent: bool) !?[:0]const u8 {
     s.lock();
     defer s.unlock();
-    return selection.selectedText(&s.model.terminal, gpa);
+    const terminal = &s.model.terminal;
+    const text = try selection.selectedText(terminal, gpa) orelse return null;
+    if (!agent) return text;
+    defer gpa.free(text);
+    return try agent_copy.unwrap(gpa, text, selection.selectedStartCol(terminal), terminal.cols);
 }
 
 // ---- Find ----

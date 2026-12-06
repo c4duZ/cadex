@@ -29,6 +29,7 @@ test {
     _ = @import("input.zig");
     _ = @import("selection.zig");
     _ = @import("selection_test.zig");
+    _ = @import("agent_copy_test.zig");
     _ = @import("paste.zig");
     _ = @import("link_detect.zig");
     _ = @import("links.zig");

@@ -115,12 +115,22 @@ pub export fn cadex_terminal_has_selection(session: ?*Session) callconv(.c) bool
 /// The selected text, not NUL-terminated. Free with cadex_free. No selection
 /// (or an empty one): *out is NULL and *out_len is 0.
 pub export fn cadex_terminal_copy_selection(session: ?*Session, out: ?*?[*]u8, out_len: ?*usize) callconv(.c) status.Code {
+    return copySelection(session, out, out_len, false);
+}
+
+/// The selection as an agent wrote it: its own wraps joined (`agent_copy.zig`). The app calls it
+/// while it sees an agent in the pane; the core's last OSC 7501 outlives the agent.
+pub export fn cadex_terminal_copy_agent_selection(session: ?*Session, out: ?*?[*]u8, out_len: ?*usize) callconv(.c) status.Code {
+    return copySelection(session, out, out_len, true);
+}
+
+fn copySelection(session: ?*Session, out: ?*?[*]u8, out_len: ?*usize, agent: bool) status.Code {
     const s = session orelse return status.invalid_argument;
     const ptr = out orelse return status.invalid_argument;
     const len = out_len orelse return status.invalid_argument;
     ptr.* = null;
     len.* = 0;
-    const text = (view.copySelection(s, gpa) catch |err| return status.fromError(err)) orelse return status.ok;
+    const text = (view.copySelection(s, gpa, agent) catch |err| return status.fromError(err)) orelse return status.ok;
     if (text.len == 0) {
         gpa.free(text);
         return status.ok;

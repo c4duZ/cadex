@@ -367,6 +367,12 @@ bool cadex_terminal_has_selection(cadex_terminal *terminal);
  * the selection and scrolls to the bottom. */
 cadex_status cadex_terminal_copy_selection(cadex_terminal *terminal, uint8_t **out, size_t *out_len);
 
+/* The selection as an agent (Claude Code, Codex) wrote it, for a pane the app
+ * sees one running in: the rows it wrapped itself joined with a space, its
+ * real line breaks kept, its "⏺ "/"❯ " and common indent gone
+ * (core/features/terminal/agent_copy.zig). Same buffer rules as above. */
+cadex_status cadex_terminal_copy_agent_selection(cadex_terminal *terminal, uint8_t **out, size_t *out_len);
+
 /* -- Find (core/features/terminal/search.zig) -- */
 
 /* Starts finding text in the screen and the history (ASCII letters ignore

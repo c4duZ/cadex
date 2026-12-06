@@ -78,7 +78,7 @@ struct QuadBuilder {
         // The theme's selection color is opaque and drawn under the text;
         // without one, the text color at low opacity.
         let selectionColor = selection.map { rgba($0) } ?? rgba(frame.foreground, alpha: Self.selectionAlpha)
-        for index in 0..<(cols * rows) where cells[index].flags & UInt16(CADEX_CELL_SELECTED) != 0 {
+        for index in Self.paintedSelection(cells, text: frame.text, cols: cols, rows: rows, skipIndent: dress != nil) {
             solid(origin(index), SIMD2(cellW, cellH), selectionColor)
         }
         let matchFlags = UInt16(CADEX_CELL_MATCH | CADEX_CELL_MATCH_CURRENT)

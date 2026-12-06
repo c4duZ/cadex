@@ -178,11 +178,14 @@ extension TerminalSession {
     }
 
     /// The selected text, or nil without a selection.
-    func selectedText() -> String? {
+    /// The selected text; `agent`: an agent runs in the pane, so its own wraps are joined
+    /// (cadex_terminal_copy_agent_selection).
+    func selectedText(agent: Bool = false) -> String? {
         guard let handle else { return nil }
         var bytes: UnsafeMutablePointer<UInt8>?
         var length = 0
-        guard cadex_terminal_copy_selection(handle, &bytes, &length) == CADEX_OK, let bytes else { return nil }
+        let copy = agent ? cadex_terminal_copy_agent_selection : cadex_terminal_copy_selection
+        guard copy(handle, &bytes, &length) == CADEX_OK, let bytes else { return nil }
         defer { cadex_free(bytes) }
         return String(decoding: UnsafeBufferPointer(start: bytes, count: length), as: UTF8.self)
     }

@@ -78,7 +78,14 @@ do dia a dia, mais simples por dentro e com o texto nítido.
 - Programas de tela cheia (vim, htop, less) recebem a rolagem como o programa espera.
 
 ### Seleção e copiar
-- Arrastar seleciona; duplo clique seleciona a palavra.
+- Arrastar seleciona; duplo clique seleciona a palavra, sem a pontuação das pontas, como num editor:
+  "isso." seleciona "isso", e "arquivo.txt", "~/a/b" e "x-y" continuam inteiros (2026-12-03).
+- O destaque da seleção fica sobre o texto: não passa do fim do texto de cada linha e, num painel
+  com agente, não pinta o recuo antes dele, para mostrar o que o ⌘C copia. Uma linha vazia
+  selecionada mostra uma célula (a quebra de linha).
+- Clique direito abre o menu Copiar, Colar, Selecionar tudo, Buscar e Limpar o terminal; sem nada
+  selecionado, seleciona antes a palavra sob o ponteiro (como o TextEdit). Um programa que pediu o
+  mouse recebe o clique direito.
 - O que você está escrevendo funciona como numa caixa de texto (o dono, 2026-11-18): no prompt do
   shell (o que vem depois do prompt, pela marca OSC 133 B da integração do zsh) e na caixa de
   entrada do Claude Code. ⌘A seleciona só esse texto; um segundo ⌘A seleciona tudo. Duplo clique
@@ -88,6 +95,14 @@ do dia a dia, mais simples por dentro e com o texto nítido.
   no shell, Ctrl+E e Ctrl+U; no Claude, um clique logo depois do texto (o cursor vai ao fim),
   Ctrl+E e um Backspace por caractere.
 - ⌘C copia a seleção. Sem seleção, ⌘C não faz nada (Ctrl+C continua sendo o interromper do shell).
+- Num painel com um agente (Claude Code, Codex), copiar devolve o texto como ele foi escrito, não
+  como a tela o mostra: o agente quebra cada parágrafo na largura do painel com quebras de linha de
+  verdade, e uma linha só na tela vira uma linha só copiada (o dono, 2026-12-03). Uma quebra vale
+  como do agente quando a primeira palavra da linha de baixo não cabia na de cima; a quebra que o
+  dono escreveu (Enter, Shift+Enter) fica. Saem também o "⏺ " das respostas, o "❯ " do pedido e o
+  recuo comum às linhas; regras, quadros, tabelas e itens de lista nunca se juntam. Um link partido
+  no meio volta inteiro. Linhas quebradas numa largura mais estreita que a de agora (antes de
+  alargar a janela) ficam como estão.
 - No Windows, além do Ctrl+Shift+C (o ⌘C), Ctrl+C com texto selecionado copia, como no Windows
   Terminal; sem seleção, Ctrl+C é o interromper do shell.
 - O segundo ⌘A (ou o primeiro, sem nada escrito) seleciona todo o conteúdo do painel, inclusive o
@@ -355,6 +370,8 @@ célula fotografada (cor do texto, do fundo, negrito), nos temas "dark", "light"
 - [x] Com "copiar ao selecionar" desligado e qualquer coisa copiada, passar o mouse e selecionar
       texto no terminal não muda a área de transferência; ⌘V ainda cola o que estava lá.
 - [x] Com "copiar ao selecionar" ligado, terminar uma seleção copia o texto dela.
+- [ ] Num painel do Claude, copiar um parágrafo de uma resposta cola numa linha só, sem o "⏺ " e
+      sem o recuo; uma lista cola um item por linha (regra testada em `agent_copy_test.zig`).
 - [x] ⌘K com o foco no terminal abre a paleta e não envia nada ao shell.
 - [ ] No zsh e no bash, ⌥← ⌥→ ⌘← ⌘→ ⌥⌫ ⌘⌫ movem e apagam como descrito em Teclado.
 - [ ] Em tela Retina, o texto em SF Mono 13 pt sai nítido (comparado lado a lado com o Terminal do

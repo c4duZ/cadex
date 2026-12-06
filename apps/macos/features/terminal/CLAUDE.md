@@ -85,6 +85,9 @@
   com foco responde, junto com copy:, paste: e selectAll: dos comandos de edição. O
   `performKeyEquivalent` só trata a edição estilo Mac (⌘← ⌘→ ⌘⌫ ⌘⌦), que é entrada para o shell.
 - Ações do terminal (limpar, buscar, copiar, colar) registradas como comandos.
+- Clique direito (`TerminalContextMenu.swift`): o menu Copiar, Colar, Selecionar tudo, Buscar e
+  Limpar, como no TextEdit, cada linha rodando o comando pelo id (`runCommand`); sem nada
+  selecionado, seleciona a palavra sob o ponteiro antes. Programa que pediu o mouse recebe o clique.
 - GPU compartilhada (`TerminalGPU.swift`): uma fila de comandos e um pipeline por device para o app,
   e um atlas de glifos por fonte e escala, dividido pelos terminais com a mesma fonte e solto quando
   nenhum usa. O `TerminalView` (sessão, teclado, mouse, seleção, busca) desenha numa

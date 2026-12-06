@@ -37,6 +37,10 @@
 - `selection.zig`: seleção pelo SelectionGesture da libghostty (clique, arrasto com autoscroll,
   Shift+clique, tudo) e o texto selecionado, sem espaços no fim e com linhas quebradas por largura
   juntas. O app conta os cliques (clickCount); o gesto nunca conta sozinho. Mora no `model.zig`.
+- `agent_copy.zig`: a cópia num painel com agente (`cadex_terminal_copy_agent_selection`, que o app
+  chama enquanto vê um agente; o OSC 7501 do núcleo fica depois que ele sai): desfaz as quebras que
+  o próprio Claude Code põe em cada linha (a palavra seguinte não cabia), tira "⏺ ", "❯ " e o recuo
+  comum (o dono, 2026-12-03). Puro, testado em `agent_copy_test.zig`.
 - `paste.zig`: colagem codificada para o programa (bracketed paste; sem ele, \n vira Enter; bytes
   de controle viram espaço), se a colagem é segura e o escape de caminhos para o shell (aspas
   simples quando precisa). O que colar (arquivos, imagem, texto) é decisão do app.

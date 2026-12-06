@@ -52,6 +52,19 @@ test "double click selects a word, triple click the line" {
     try expectSelected(model, null);
 }
 
+test "a double click leaves the punctuation at a word's ends, as an editor does" {
+    const model = try Model.create(testing.io, testing.allocator, .{ .cols = 40, .rows = 4 });
+    defer model.destroy();
+    model.feed("Feito. Veja \"arquivo.txt\" agora!");
+
+    try click(model, at(2, 0, .left), 2);
+    try expectSelected(model, "Feito");
+    try click(model, at(15, 0, .left), 2);
+    try expectSelected(model, "arquivo.txt");
+    try click(model, at(30, 0, .left), 2);
+    try expectSelected(model, "agora");
+}
+
 test "dragging selects from cell to cell" {
     const model = try Model.create(testing.io, testing.allocator, .{ .cols = 20, .rows = 4 });
     defer model.destroy();
