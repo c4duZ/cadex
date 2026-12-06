@@ -283,9 +283,13 @@ de leitura (só enquanto aparece) passam a valer para o lugar novo.
 - Sessão aberta fora do Cadex mostra o cartão sem Permitir e Negar (não tem o hook do kit).
 
 ### Hibernação (plano 19)
-- Sessão que terminou, sem foco e parada há agents.hibernateAfterMinutes (padrão 30; 0 desliga) é
+- Sessão que terminou, sem foco e parada há agents.hibernateAfterMinutes (0, o padrão desde 2026-12-06, desliga; era 30 e o
+  dono via o Claude fechar sozinho) é
   encerrada; o Cadex guarda o id, a pasta, a conta, o comando e o token. A aba fica com ☾ e
   "Hibernando" na dica.
+- A pasta é a em que a conversa começou (o primeiro `cwd` do arquivo dela), não a última para onde o
+  agente deu `cd` (o CwdChanged): voltar numa subpasta ou worktree fazia o /resume listar outras
+  conversas (o dono, 2026-12-06).
 - Abrir a aba ou a worktree relança na mesma pasta e conta `claude --resume <id>`, pelo kit e com o
   mesmo token, sem prompt. agents.hibernate hiberna na hora.
 - Agente que saiu mostra "Restart" (agents.restart), que relança igual.

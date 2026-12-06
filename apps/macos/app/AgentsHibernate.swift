@@ -30,6 +30,11 @@ extension AppDelegate {
     /// kit session's), typed once the new shell is ready; a hibernated one stays so until its
     /// terminal is opened; one whose shell the daemon kept runs on, only known again.
     func restoreAgent(_ terminal: TerminalView, _ agent: TabsSnapshot.PaneAgent, running: Bool) {
+        // The folder the conversation began in, not one an agent's `cd` left in projects.json.
+        let transcript = AgentHibernation.findTranscript(sessionID: agent.sessionID, configDir: agent.configDir)
+        let folder = transcript.flatMap(AgentHibernation.launchFolder) ?? agent.folder
+        let agent = TabsSnapshot.PaneAgent(sessionID: agent.sessionID, folder: folder, configDir: agent.configDir,
+                                           kitSession: agent.kitSession, hibernated: agent.hibernated)
         terminal.agentResume = TerminalAgentResume(sessionID: agent.sessionID, folder: agent.folder, configDir: agent.configDir, kitSession: agent.kitSession)
         offerRestartOnEnd(terminal)
         guard !running else { return }
@@ -73,7 +78,7 @@ extension AppDelegate {
         let old = terminal.agentResume
         if let id = event.sessionID, !id.isEmpty {
             let configDir = event.transcriptPath.map { AgentHibernation.configDir(transcript: $0) } ?? old?.configDir
-            terminal.agentResume = TerminalAgentResume(sessionID: id, folder: event.cwd ?? old?.folder ?? terminal.currentDirectory ?? NSHomeDirectory(),
+            terminal.agentResume = TerminalAgentResume(sessionID: id, folder: launchFolder(event, old: old, terminal: terminal),
                                                        configDir: configDir, kitSession: event.kitSession ?? old?.kitSession)
         }
         // A new conversation in this pane goes into projects.json now, not only on quitting: a crash
@@ -88,6 +93,17 @@ extension AppDelegate {
                 terminal.offerRestart(true)
             }
         }
+    }
+
+    /// Where the conversation comes back: the folder it began in, never the one an agent's `cd`
+    /// moved to (CwdChanged and every later hook carry that one; the owner, 2026-12-06). The same
+    /// conversation keeps its folder; a new one takes its file's first folder, or the launch's at
+    /// "startup", or, after /clear or /resume in the same Claude, the folder the pane already had.
+    private func launchFolder(_ event: AgentHookEvent, old: TerminalAgentResume?, terminal: TerminalView) -> String {
+        if let old, old.sessionID == event.sessionID { return old.folder }
+        if let first = event.transcriptPath.flatMap(AgentHibernation.launchFolder) { return first }
+        if event.source != "startup", let old { return old.folder }
+        return event.cwd ?? old?.folder ?? terminal.currentDirectory ?? NSHomeDirectory()
     }
 
     private var hibernateMinutes: Int { settings.store.settings.agents.hibernateAfterMinutes }

@@ -23,6 +23,19 @@ let hibernationChecks: [(name: String, body: Checks.Body)] = [
         expect(AgentHibernation.configDir(transcript: "/Users/me/.claude/projects/-w/abc.jsonl", home: "/Users/me") == nil)
         expect(AgentHibernation.configDir(transcript: "/nowhere.jsonl", home: "/Users/me") == nil)
     }),
+    ("the conversation comes back where it began, not where the agent cd'ed to (2026-12-06)", {
+        let home = NSTemporaryDirectory() + "cadex-hib-\(UUID().uuidString)"
+        defer { try? FileManager.default.removeItem(atPath: home) }
+        let dir = home + "/.claude-work/projects/-w-app"
+        try FileManager.default.createDirectory(atPath: dir, withIntermediateDirectories: true)
+        let lines = [#"{"type":"file-history-snapshot"}"#, #"{"type":"user","cwd":"/w/app"}"#, #"{"type":"user","cwd":"/w/app/backend"}"#]
+        try lines.joined(separator: "\n").write(toFile: dir + "/abc.jsonl", atomically: true, encoding: .utf8)
+        let found = AgentHibernation.findTranscript(sessionID: "abc", configDir: home + "/.claude-work")
+        expect(found == dir + "/abc.jsonl", "\(String(describing: found))")
+        expect(AgentHibernation.launchFolder(transcript: dir + "/abc.jsonl") == "/w/app")
+        expect(AgentHibernation.findTranscript(sessionID: "nope", configDir: home + "/.claude-work") == nil)
+        expect(AgentHibernation.launchFolder(transcript: home + "/missing.jsonl") == nil)
+    }),
     ("the resume goes into the folder and keeps the session kit's token", {
         let folder = NSTemporaryDirectory() + "cadex-hib-\(UUID().uuidString)"
         defer { try? FileManager.default.removeItem(atPath: folder) }

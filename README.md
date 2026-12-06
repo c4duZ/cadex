@@ -60,8 +60,8 @@ um pedido, abre o agente com o seu texto ([ADR 0019](docs/adr/0019-agents-observ
 - **Uma tarefa, uma worktree:** "New Task" (`⌘N`) cria o branch e a worktree, copia o `.env` e afins
   (`.worktreeinclude`), roda os hooks de preparo e abre o agente nela.
 - **O Claude volta ao reabrir:** fechar o Cadex ou reiniciar o Mac traz cada aba com o Claude que
-  rodava nela, na mesma conversa, conta e flags. Agentes parados há 30 minutos hibernam e voltam
-  quando você abre a aba.
+  rodava nela, na mesma conversa, conta e na pasta em que começou. Hibernar agentes parados é
+  opcional (agents.hibernateAfterMinutes).
 - **Contas e uso:** várias contas do Claude Code e do Codex, com o uso da sessão e da semana de cada
   uma na barra de status, sem ler login nem token ([ADR 0021](docs/adr/0021-cadex-managed-accounts.md)).
   Trocar a conta de um Claude leva a mesma conversa; o histórico junta as conversas de todas as contas.
