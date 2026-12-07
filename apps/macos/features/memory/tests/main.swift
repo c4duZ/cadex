@@ -121,7 +121,12 @@ let featureTests: [(name: String, body: Checks.Body)] = [
         expect(MemoryAgent.write(config, folder: dir))
         let read = (try? JSONSerialization.jsonObject(with: Data(contentsOf: URL(fileURLWithPath: dir + "/agent.json")))) as? [String: Any] ?? [:]
         expect(read["enabled"] as? Bool == false && read["config_dir"] is NSNull && read["claude"] as? String == "/b/claude", "\(read)")
-        expect((read["project_accounts"] as? [String: String])?["/r"] == "/U/.claude-work")
+        expect((read["project_accounts"] as? [String: String])?["/r"] == "/U/.claude-work" && read["daily_budget_usd"] as? Double == 1)
+        var uncapped = config
+        uncapped.dailyBudgetUsd = 0
+        expect(MemoryAgent.write(uncapped, folder: dir))
+        let none = (try? JSONSerialization.jsonObject(with: Data(contentsOf: URL(fileURLWithPath: dir + "/agent.json")))) as? [String: Any] ?? [:]
+        expect(none["daily_budget_usd"] is NSNull, "no daily cap is null, not a zero cap: \(none)")
         expect(((try? fm.attributesOfItem(atPath: dir + "/agent.json"))?[.posixPermissions] as? Int) == 0o600)
         let token = MemoryAgent.appToken(tokens: dir + "/tokens")
         expect(token?.count == 64 && MemoryAgent.appToken(tokens: dir + "/tokens") == token, "made once, then reused")

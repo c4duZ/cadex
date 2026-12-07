@@ -37,7 +37,9 @@ fora. A ADR 0021 ampliou o que o Cadex abre, sempre digitando um comando numa ab
 - **Desligado por padrão** (memory.backgroundAgent). Ligado, roda só por evento (sessão parada,
   depois de compactar, a cada N sessões, computador parado para o dream, que para quando o dono
   volta), nunca por relógio.
-- **Teto de gasto:** memory.dailyBudgetUsd por dia, e o `--max-budget-usd` em cada chamada. Fila no
+- **Teto de gasto:** memory.dailyBudgetUsd por dia, e o `--max-budget-usd` em cada chamada. Desde
+  2026-12-07 o teto por dia é opcional e vem desligado (o gasto é uso do plano; o de US$ 0,80
+  parava o agente antes do meio-dia); o de cada chamada continua. Fila no
   `cadex-memory`, um trabalho por vez, cada um registrado com custo e versão do Claude Code.
 - **Propostas passam pelo dono.** O que o auto-improve propõe (regras, armadilhas) vai para aprovação
   na página Memory (memory.requireApproval, ligada).

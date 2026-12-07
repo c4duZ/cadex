@@ -197,7 +197,12 @@ pub(crate) async fn build(args: &Args, cancel: &CancellationToken) -> Result<Eng
     let mut server = AiMemoryServer::new(store.reader.clone(), store.writer.clone(), ws, proj)
         .with_wiki(wiki.clone())
         .with_active_project(active_project.clone())
-        .with_sanitizer(Sanitizer::builtin());
+        .with_sanitizer(Sanitizer::builtin())
+        // Upstream's `[retrieval] record_history`, off by default there: the
+        // panel's session view reads it (page/panel/session.rs) and showed an
+        // empty list, and without it no one could tell whether the agents'
+        // searches find anything (2026-12-07). Upstream's retention per session.
+        .with_retrieval_history_recording(true, None);
     if let Some(e) = embedder.clone() {
         server = server.with_embedder(e);
     }

@@ -28,7 +28,7 @@ Ajustar o Cadex num lugar só: a janela de configurações (⌘,) e o arquivo qu
     conta tem a sua; ver `memory.md`), a consolidação na sessão (`memory.consolidateInSession`,
     ligada) e o marco do contexto (`memory.consolidateAtContext`, 70%, de 10 a 95); o agente de
     memória de fundo (`memory.backgroundAgent`, desligado), o teto dele por dia
-    (`memory.dailyBudgetUsd`, US$ 1,00, de 0 a 20) e se as propostas esperam aprovação
+    (`memory.dailyBudgetUsd`, 0 é sem teto e é o padrão, até 20) e se as propostas esperam aprovação
     (`memory.requireApproval`, ligada). Tarefas: a pasta das tarefas (`worktrees.root`, vazio é ao lado de cada repositório; ver
     `worktrees.md`). Manter acordado: como liga e desliga, o modo
     (`power.mode`), manter a tela acesa, ligar ao abrir (`power.onAtLaunch`) e a tampa fechada

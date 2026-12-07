@@ -81,7 +81,8 @@ public enum MemoryStatusText {
     public static func agent(_ status: MemoryAgentStatus?) -> String {
         guard let status, status.running else { return T("Memory agent: no answer (the engine is down)", "Agente de memória: sem resposta (o engine está parado)") }
         guard status.enabled else { return T("Memory agent: off", "Agente de memória: desligado") }
-        let spent = "US$ " + usd(status.spentTodayUsd) + " / " + String(format: "%.2f", status.dailyBudgetUsd)
+        let spent = status.dailyBudgetUsd > 0 ? "US$ " + usd(status.spentTodayUsd) + " / " + String(format: "%.2f", status.dailyBudgetUsd)
+            : "US$ " + usd(status.spentTodayUsd) + T(", no cap", ", sem teto")
         let state = status.paused ? T("paused", "pausado") : T("on", "ligado")
         return T("Memory agent: \(state) · today \(spent)", "Agente de memória: \(state) · hoje \(spent)")
     }

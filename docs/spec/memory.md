@@ -282,8 +282,17 @@ agente recebe ao começar (`docs/adr/0028-project-memory.md`, plano `docs/plans/
     conferidos;
   - a linha do auto-improve no registro nomeia a sessão revisada (`session`) e a que terminou e
     disparou a revisão (`trigger`).
-- Teto por dia (memory.dailyBudgetUsd, US$ 1,00): passou, nada mais roda no dia; cada trabalho fica
-  registrado com custo e versão do Claude Code. Propostas esperam aprovação na página Memory
+- Teto por dia (memory.dailyBudgetUsd): sem teto por padrão (0), porque o agente gasta o uso do
+  plano e não dinheiro, e o teto de US$ 0,80 parava o agente antes do meio-dia (284 de 521 chamadas
+  puladas, 2026-12-07); com um valor, passou, nada mais roda no dia. Cada chamada mantém o seu
+  `--max-budget-usd`, e cada trabalho fica registrado com custo e versão do Claude Code.
+- O prompt da consolidação vai até ~45 mil tokens na conta do ai-memory (~108 mil caracteres), não
+  os 100 mil padrão dele: em português e código os prompts chegavam a 150 mil tokens reais, e acima
+  de ~95 mil o custo por token do Haiku quintuplicava (US$ 0,14 por página contra 0,02). O que fica
+  de fora é o fim bruto do registro (arquivos escritos inteiros, saídas de comando).
+- As buscas dos agentes (`memory_query`) ficam registradas por sessão (o `[retrieval] record_history`
+  do ai-memory, ligado pelo Cadex), para a tela da sessão no painel mostrar o que foi buscado e
+  achado. Propostas esperam aprovação na página Memory
   (memory.requireApproval: desligada por padrão pela ADR 0037, como no ai-memory, e as propostas
   entram registradas, com desfazer; ligada, esperam aprovação). "Pause or Resume the Memory Agent" (memory.pause-agent) segura a
   fila; "Reorganize Memory Now" (memory.run-dream) pede um dream.

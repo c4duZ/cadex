@@ -105,9 +105,10 @@ pub(crate) fn spent_today(data_dir: &Path) -> f64 {
         + 0.0
 }
 
-/// Whether one more call at `call_budget` stays within `daily_budget`.
-pub(crate) fn fits(data_dir: &Path, call_budget: f64, daily_budget: f64) -> bool {
-    spent_today(data_dir) + call_budget <= daily_budget + 1e-9
+/// Whether one more call at `call_budget` stays within `daily_budget`; with
+/// no daily cap, always (each call still has its `--max-budget-usd`).
+pub(crate) fn fits(data_dir: &Path, call_budget: f64, daily_budget: Option<f64>) -> bool {
+    daily_budget.is_none_or(|daily| spent_today(data_dir) + call_budget <= daily + 1e-9)
 }
 
 /// The last `n` lines, newest last.
@@ -131,7 +132,8 @@ mod tests {
         append(tmp.path(), &Entry { at: now(), cost_usd: 0.5, ..Entry::default() });
         append(tmp.path(), &Entry { at: now(), cost_usd: 0.2, ..Entry::default() });
         assert!((spent_today(tmp.path()) - 0.7).abs() < 1e-9);
-        assert!(fits(tmp.path(), 0.3, 1.0) && !fits(tmp.path(), 0.31, 1.0));
+        assert!(fits(tmp.path(), 0.3, Some(1.0)) && !fits(tmp.path(), 0.31, Some(1.0)));
+        assert!(fits(tmp.path(), 5.0, None), "no daily cap: only the call's own");
         assert_eq!(recent(tmp.path(), 2).len(), 2);
         let mode = |p: &Path| std::fs::metadata(p).unwrap().permissions().mode() & 0o777;
         assert_eq!(mode(&tmp.path().join("agent")), 0o700);

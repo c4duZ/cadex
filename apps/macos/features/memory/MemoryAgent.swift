@@ -11,6 +11,7 @@ public enum MemoryAgent {
     /// What the owner set, as the engine reads it.
     public struct Config: Equatable, Sendable {
         public var enabled: Bool
+        /// The daily cap; 0 is none (null in agent.json; each call keeps its own).
         public var dailyBudgetUsd: Double
         public var requireApproval: Bool
         /// The default account's folder; nil for ~/.claude.
@@ -31,7 +32,7 @@ public enum MemoryAgent {
 
         /// The JSON the engine reads (core/features/memory/server, agent.json).
         public var json: [String: Any] {
-            ["enabled": enabled, "daily_budget_usd": dailyBudgetUsd, "require_approval": requireApproval,
+            ["enabled": enabled, "daily_budget_usd": dailyBudgetUsd > 0 ? dailyBudgetUsd as Any : NSNull(), "require_approval": requireApproval,
              "model": "haiku", "call_budget_usd": 0.25,
              "claude": claude.map { $0 as Any } ?? NSNull(), "config_dir": configDir.map { $0 as Any } ?? NSNull(),
              "project_accounts": projectAccounts]

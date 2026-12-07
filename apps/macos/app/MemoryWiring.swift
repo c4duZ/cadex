@@ -175,8 +175,8 @@ extension AppDelegate {
         let alert = NSAlert()
         alert.messageText = T("The memory agent is on", "O agente de memória está ligado")
         alert.informativeText = T(
-            "After your sessions, a short `claude -p` on your account organizes what the agents learned into the project's memory, up to US$ \(Self.money(memory.dailyBudgetUsd)) a day. It uses your plan's usage. You can turn it off here or later in Settings › Memory; an API key (apiKeyHelper) can pay for it instead.",
-            "Depois das suas sessões, um `claude -p` curto na sua conta organiza o que os agentes aprenderam na memória do projeto, até US$ \(Self.money(memory.dailyBudgetUsd)) por dia. Ele usa o uso do seu plano. Dá para desligar aqui ou depois em Configurações › Memória; uma chave de API (apiKeyHelper) pode pagar no lugar.")
+"After your sessions, a short `claude -p` on your account organizes what the agents learned into the project's memory\(memory.dailyBudgetUsd > 0 ? ", up to US$ \(Self.money(memory.dailyBudgetUsd)) a day" : ""). It uses your plan's usage. You can turn it off here or later in Settings › Memory; an API key (apiKeyHelper) can pay for it instead.",
+            "Depois das suas sessões, um `claude -p` curto na sua conta organiza o que os agentes aprenderam na memória do projeto\(memory.dailyBudgetUsd > 0 ? ", até US$ \(Self.money(memory.dailyBudgetUsd)) por dia" : ""). Ele usa o uso do seu plano. Dá para desligar aqui ou depois em Configurações › Memória; uma chave de API (apiKeyHelper) pode pagar no lugar.")
         alert.addButton(withTitle: T("Keep On", "Manter ligado"))
         alert.addButton(withTitle: T("Turn Off", "Desligar"))
         alert.beginSheetModal(for: window) { [weak self] response in

@@ -149,7 +149,7 @@ Type, default, allowed values or range, and what it does.
 - `memory.enabled` (bool, `true`), `memory.shareAcrossAccounts` (bool, `true`).
 - `memory.consolidateInSession` (bool, `true`), `memory.consolidateAtContext` (number 10–95, `70`).
 - `memory.backgroundAgent` (bool, `true`): the memory agent, a `claude -p` on the account.
-- `memory.dailyBudgetUsd` (number 0–50, `1`), `memory.requireApproval` (bool, `false`).
+- `memory.dailyBudgetUsd` (number 0–50, `0` = no daily cap; each call keeps its own), `memory.requireApproval` (bool, `false`).
 - `memory.agentNoticeShown` (bool): kept by Cadex; do not edit.
 
 ### orchestration (many agents)

@@ -74,6 +74,8 @@ func pageTests() -> [(name: String, body: Checks.Body)] { [
         ])
         expect(status.running && status.enabled && status.paused && status.proposalsPending == 2 && status.claudeVersion == "2.1.0")
         expect(MemoryStatusText.agent(status).contains("US$ 0.42 / 1.00"), MemoryStatusText.agent(status))
+        let uncapped = MemoryAgentStatus.parse(["enabled": true, "spent_today_usd": 0.42, "daily_budget_usd": NSNull()])
+        expect(MemoryStatusText.agent(uncapped).contains("US$ 0.42, no cap"), MemoryStatusText.agent(uncapped))
         expect(MemoryStatusText.queue(status) == ["dream · waiting"])
         let now = MemoryJSON.date("2026-11-16T12:00:00Z")!
         let recent = MemoryStatusText.recent(status, now: now)

@@ -29,9 +29,10 @@ enum MemoryRows {
                                "Ligado por padrão (é o que faz a diferença). O Cadex roda `claude -p` na sua conta, sem ferramentas e com teto por chamada e por dia, para consolidar sessões que terminaram sem marco e propor regras e lições. Os Termos de Consumidor da Anthropic (§3.7) restringem o uso automatizado de uma assinatura: uma chave de API configurada no Claude Code da conta (apiKeyHelper) é a alternativa; o Cadex nunca guarda nem lê a chave. Organizar o histórico com IA só roda no seu clique, mesmo com isto desligado."),
                              control: SettingsPage.toggle(m.backgroundAgent) { on in store.update { $0.memory.backgroundAgent = on } }),
             SettingsPage.row(T("Daily cap", "Teto por dia"),
-                             T("The most the memory agent may spend in a day, in US dollars of the account's usage.",
-                               "O máximo que o agente de memória pode gastar num dia, em dólares do uso da conta."),
-                             control: SettingsPage.number(m.dailyBudgetUsd, range: 0...20, step: 0.5, format: "US$ %.2f") { value in
+                             T("The most the memory agent may spend in a day, in US dollars of the account's usage. None by default: each call still has its own cap.",
+                               "O máximo que o agente de memória pode gastar num dia, em dólares do uso da conta. Sem teto por padrão: cada chamada continua com o seu."),
+                             control: SettingsPage.number(m.dailyBudgetUsd, range: 0...20, step: 0.5, format: "US$ %.2f",
+                                                          text: { $0 > 0 ? String(format: "US$ %.2f", $0) : T("No cap", "Sem teto") }) { value in
                                  store.update { $0.memory.dailyBudgetUsd = value }
                              }),
             SettingsPage.row(T("Proposals wait for approval", "Propostas esperam aprovação"),

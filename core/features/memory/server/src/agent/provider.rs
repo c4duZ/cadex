@@ -47,7 +47,7 @@ pub(crate) struct Label {
 
 pub(crate) struct ClaudeProvider {
     inv: Invocation,
-    daily_budget_usd: f64,
+    daily_budget_usd: Option<f64>,
     data_dir: PathBuf,
     label: Label,
     version: Option<String>,
@@ -60,7 +60,7 @@ pub(crate) struct ClaudeProvider {
 const PLAIN_SYSTEM: &str = "Answer the request in the message.";
 
 impl ClaudeProvider {
-    pub(crate) fn new(inv: Invocation, daily_budget_usd: f64, data_dir: PathBuf, label: Label, version: Option<String>) -> Self {
+    pub(crate) fn new(inv: Invocation, daily_budget_usd: Option<f64>, data_dir: PathBuf, label: Label, version: Option<String>) -> Self {
         Self { inv, daily_budget_usd, data_dir, label, version, spent: Mutex::new((0, 0.0)) }
     }
 

@@ -199,6 +199,15 @@ async fn has_work(step: &Step<'_>) -> bool {
     }
 }
 
+/// The consolidation prompt's ceiling, in upstream's estimated tokens (3 chars
+/// each, at its 0.8 margin: ~108k chars). Upstream's default, 100k, let
+/// prompts reach 140-155k real tokens: Portuguese and code run ~1.9 chars a
+/// token, not 3. Half the calls passed ~95k tokens, where Haiku's cost per
+/// token went up fivefold (US$ 0.22 to 1.04 a million, 172 calls measured on
+/// 2026-12-07), ~US$ 0.14 a page against ~0.02; what the cut drops is the raw
+/// tail (whole written files, command output) the page rarely keeps.
+const CONSOLIDATION_MAX_INPUT_TOKENS: usize = 45_000;
+
 /// Consolidate the job's session as upstream's SessionEnd worker does.
 async fn consolidate(step: &Step<'_>, kind: &'static str) {
     let Some(session) = step.job.session.as_deref() else { return };
@@ -211,6 +220,11 @@ async fn consolidate(step: &Step<'_>, kind: &'static str) {
         llm,
         ctx.default_scope.0,
         ctx.default_scope.1,
+    )
+    .with_prompt_limits(
+        CONSOLIDATION_MAX_INPUT_TOKENS,
+        ai_memory_consolidate::DEFAULT_CONSOLIDATION_MAX_OUTPUT_TOKENS,
+        ai_memory_consolidate::DEFAULT_CONSOLIDATION_INPUT_TOKEN_SAFETY_MARGIN,
     );
     // One local operator: Cadex's sessions carry no owner, so upstream's
     // `session_consolidation_actor` would give the anonymous actor too.

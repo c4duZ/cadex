@@ -36,7 +36,8 @@
     TCP, web, autenticação multiusuário (o `require_bearer` dele roda sem token, como anônimo) nem
     provedores; sem as rotas `/messages*` da 3.5.0 (só o comando `ai-memory message` as usa; as
     ferramentas `memory_message_*` do MCP seguem) e com o `[routing] brief_on_project_change`
-    desligado, o padrão do upstream. Do `HookState`: `record_tool_names` e `index_file_paths` ligados (o nome de cada
+    desligado, o padrão do upstream; o `[retrieval] record_history` ligado (desligado no upstream: a
+    tela da sessão no painel lê o histórico de buscas, que ficava vazio). Do `HookState`: `record_tool_names` e `index_file_paths` ligados (o nome de cada
     ferramenta, nunca os argumentos; o corpo guarda até 2.000 bytes do que ela devolveu, o padrão
     do upstream, que numa gravação do Claude traz o conteúdo do arquivo; e o caminho relativo ao checkout do arquivo que ela nomeou, para o handoff) e o `profile_notify` com o aviso de "um SessionEnd terminou" que o
     `server/src/handoff.rs` espera (o passo de perfil do agente de memória roda depois do SessionEnd,
@@ -167,7 +168,8 @@
       conta do projeto; nunca `--bare`, que pula o keychain do login); sem endereço de provedor.
     - `server/src/agent/provider.rs` (o `LlmProvider`, que confere o teto antes de cada chamada e
       registra depois), `server/src/agent/config.rs` (o agent.json que o app grava, lido a cada
-      trabalho; sem arquivo, desligado), `server/src/agent/ledger.rs` (`<data-dir>/agent/ledger.jsonl`,
+      trabalho; sem arquivo, desligado; `daily_budget_usd` nulo ou ausente é sem teto por dia, o
+      padrão desde 2026-12-07), `server/src/agent/ledger.rs` (`<data-dir>/agent/ledger.jsonl`,
       0600: tipo, projeto, custo, versão do Claude Code, modelo, `call` com o arquivo da chamada; no
       auto-improve, `session` é a sessão revisada e `trigger` a que terminou e disparou o trabalho,
       plano 35 G; o gasto do dia local), `server/src/agent/audit.rs` (plano 35 D: o pedido e a resposta de cada
@@ -177,7 +179,9 @@
       `server/src/agent/briefings.rs` (o middleware do `/handoff` com `session_id` e sem `claim=0`:
       guarda a resposta depois de respondê-la, numa thread à parte),
       `server/src/agent/queue.rs` (um trabalho por vez, sem repetir, pausa; segura o engine e o
-      reinício enquanto há trabalho), `server/src/agent/jobs.rs` (sessão sem prompt e sem ferramenta, pelo
+      reinício enquanto há trabalho), `server/src/agent/jobs.rs` (o consolidador com o prompt até 45 mil tokens na conta do
+      upstream, `CONSOLIDATION_MAX_INPUT_TOKENS`, e não os 100 mil padrão: acima de ~95 mil tokens
+      reais o Haiku cobrava 5× por token; sessão sem prompt e sem ferramenta, pelo
       `session_has_substantive_observation` do upstream, não roda nada, só uma linha sem custo no
       ledger: plano 35 C; no SessionEnd ao vivo: consolidar
       pelo caminho do worker do upstream, que pula a página que o Claude da sessão já consolidou

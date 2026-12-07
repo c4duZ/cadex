@@ -117,9 +117,11 @@ enum SettingsPage {
         return control
     }
 
+    /// `text`, when given, prints the value instead of `format` (0 as "No cap").
     static func number(_ value: Double, range: ClosedRange<Double>, step: Double, format: String,
-                       _ changed: @escaping (Double) -> Void) -> NSView {
-        let label = NSTextField(labelWithString: String(format: format, value))
+                       text: ((Double) -> String)? = nil, _ changed: @escaping (Double) -> Void) -> NSView {
+        let shown = text ?? { String(format: format, $0) }
+        let label = NSTextField(labelWithString: shown(value))
         label.font = UILooks.monospacedDigits(DesignTokens.FontSize.meta)
         label.textColor = SettingsColors.text
         let stepper = NSStepper()
@@ -128,7 +130,7 @@ enum SettingsPage {
         stepper.increment = step
         stepper.doubleValue = value
         stepper.target = ActionBox.keep(stepper) {
-            label.stringValue = String(format: format, stepper.doubleValue)
+            label.stringValue = shown(stepper.doubleValue)
             changed(stepper.doubleValue)
         }
         stepper.action = #selector(ActionBox.fire)

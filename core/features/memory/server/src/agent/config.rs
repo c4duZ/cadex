@@ -6,7 +6,11 @@
 //!
 //! A missing or unreadable file is the default: off. A value that makes no
 //! sense (a negative or non-finite budget) reads as a zero budget, so a bad
-//! file can only stop the agent, never let it spend more.
+//! file can only stop the agent, never let it spend more. No daily cap is
+//! `null` (or the key left out), the default since 2026-12-07: the agent
+//! spends the plan's usage, not money, and the owner saw days stop at noon
+//! with the cap at US$ 0.80 (284 of 521 calls skipped); each call keeps its
+//! `--max-budget-usd`.
 
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
@@ -19,8 +23,9 @@ use serde::Deserialize;
 pub(crate) struct Config {
     /// memory.backgroundAgent: the event-triggered jobs run only when on.
     pub(crate) enabled: bool,
-    /// memory.dailyBudgetUsd: the most the agent spends in a local day.
-    pub(crate) daily_budget_usd: f64,
+    /// memory.dailyBudgetUsd: the most the agent spends in a local day;
+    /// `None`, no cap.
+    pub(crate) daily_budget_usd: Option<f64>,
     /// memory.requireApproval: auto-improve stages its proposals for the
     /// owner instead of applying them.
     pub(crate) require_approval: bool,
@@ -41,7 +46,7 @@ impl Default for Config {
     fn default() -> Self {
         Self {
             enabled: false,
-            daily_budget_usd: 1.0,
+            daily_budget_usd: None,
             require_approval: true,
             model: "haiku".into(),
             call_budget_usd: 0.25,
@@ -71,7 +76,7 @@ pub(crate) fn read(data_dir: &Path) -> Config {
     let Ok(text) = std::fs::read_to_string(&path) else { return Config::default() };
     match serde_json::from_str::<Config>(&text) {
         Ok(mut config) => {
-            config.daily_budget_usd = sane(config.daily_budget_usd);
+            config.daily_budget_usd = config.daily_budget_usd.map(sane);
             config.call_budget_usd = sane(config.call_budget_usd);
             if config.model.trim().is_empty() {
                 config.model = Config::default().model;
@@ -133,7 +138,18 @@ mod tests {
         std::fs::write(file(tmp.path()), r#"{"enabled": true, "daily_budget_usd": -3, "call_budget_usd": 0.1}"#).unwrap();
         let config = read(tmp.path());
         assert!(config.enabled && config.require_approval);
-        assert_eq!((config.daily_budget_usd, config.call_budget_usd, config.model.as_str()), (0.0, 0.1, "haiku"));
+        assert_eq!((config.daily_budget_usd, config.call_budget_usd, config.model.as_str()), (Some(0.0), 0.1, "haiku"));
+    }
+
+    #[test]
+    fn a_null_or_missing_daily_budget_is_no_cap() {
+        let tmp = tempfile::tempdir().unwrap();
+        std::fs::write(file(tmp.path()), r#"{"enabled": true, "daily_budget_usd": null}"#).unwrap();
+        assert_eq!(read(tmp.path()).daily_budget_usd, None);
+        std::fs::write(file(tmp.path()), r#"{"enabled": true}"#).unwrap();
+        assert_eq!(read(tmp.path()).daily_budget_usd, None);
+        std::fs::write(file(tmp.path()), r#"{"enabled": true, "daily_budget_usd": 2}"#).unwrap();
+        assert_eq!(read(tmp.path()).daily_budget_usd, Some(2.0));
     }
 
     #[test]

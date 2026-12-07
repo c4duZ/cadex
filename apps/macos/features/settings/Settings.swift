@@ -268,7 +268,9 @@ public struct Settings: Equatable, Sendable {
         /// default; its daily cap and whether its proposals wait for the owner.
         /// On by default (ADR 0037, plan 32 C).
         public var backgroundAgent = true
-        public var dailyBudgetUsd = 1.0
+        /// 0: no daily cap, the default since 2026-12-07 (the agent spends the
+        /// plan's usage; a US$ 0.80 cap stopped it by noon, 284 of 521 calls).
+        public var dailyBudgetUsd = 0.0
         public var requireApproval = false
         /// The one-time notice that the memory agent is on, what it spends and how to turn it off
         /// was shown (ADR 0037 asks for it on the first opening; it did not exist: UX audit, 2026-11-18).
