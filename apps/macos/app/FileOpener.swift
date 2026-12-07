@@ -47,6 +47,12 @@ final class FileOpener {
     func open(_ given: String, line: Int? = nil, beside: Bool? = nil, from source: TabDocument? = nil) {
         guard let tabs = currentTabs() else { return }
         let path = Self.canonical(given)
+        // A file opened on purpose (a link, ⌘K, the SSH form's ~/.ssh/config) opens wherever it is:
+        // its folder joins the authorized ones, as on restoring (makeDocument). Outside them the
+        // editor showed only "The file is outside the open folder" (the owner, 2026-12-07: "isso
+        // aqui não deveria interferir em nada NUNCA"). The agent's requests are held to its task
+        // before they get here (AgentToolsWiring.agentPath).
+        _ = WorkspaceFolder.allow((path as NSString).deletingLastPathComponent)
         let document = tabs.document(identity: path) ?? makeFile(path)
         tabs.open(document, beside: beside ?? opensBeside(), keeping: source)
         if let line, let editor = document as? EditorDocument {

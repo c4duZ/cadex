@@ -52,6 +52,11 @@ explorer e da busca) e garantir que o app só mexe em arquivos dentro das pastas
   caminho real. Um link dentro do workspace que aponta para fora conta como fora.
 - Um caminho que ainda não existe (arquivo a criar) é aceito se a pasta que vai contê-lo, resolvida,
   está dentro de um diretório autorizado.
+- Um arquivo que o dono abre de propósito (link no terminal, ⌘K, ⌘P, o "Abrir o arquivo" do
+  formulário do SSH) abre onde estiver: a pasta dele entra na lista, como já entrava ao reabrir os
+  documentos salvos. Fora dela o editor só dizia "O arquivo está fora da pasta aberta" (o dono,
+  2026-12-07: "isso aqui não deveria interferir em nada NUNCA"). O pedido do agente continua preso à
+  tarefa dele.
 - A lista de autorizados dura enquanto o app está aberto. Trocar de workspace não tira a pasta
   anterior da lista nessa sessão.
 - **Várias janelas.** "Nova janela" (⇧⌘N; o ⌘N é Nova tarefa, plano 29) abre outra janela com um terminal na pasta do workspace
