@@ -92,7 +92,8 @@ projetos, as páginas, a busca, o grafo e a saúde do engine ([ADR 0028](docs/ad
 Tudo tem teto de gasto, de duração e de agentes, e o Cadex mostra antes o que vai rodar e onde.
 
 ### Outras máquinas (Mac)
-- **SSH:** os hosts do `~/.ssh/config`, se respondem, e um clique conecta numa aba.
+- **SSH:** os hosts do `~/.ssh/config`, se respondem, e um clique conecta numa aba; adicionar,
+  editar e remover um host por um formulário, sem abrir o arquivo (Mac).
 - **Tailscale** (opcional): as máquinas da sua tailnet, rodar uma tarefa em outra máquina, o Docker de
   outra máquina numa aba e um ambiente por tarefa (`.cadex/environment.toml`)
   ([ADR 0030](docs/adr/0030-installed-tailscale.md), [ADR 0031](docs/adr/0031-run-on-remote.md),

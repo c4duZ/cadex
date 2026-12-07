@@ -1,4 +1,5 @@
 import AppKit
+import Icons
 import Menus
 import Strings
 import UILooks
@@ -20,6 +21,9 @@ public final class SSHStrip: NSView {
 
     /// A host picked in the card: the app opens `ssh <alias>` in a tab.
     public var onConnect: ((String) -> Void)?
+    /// A host's pencil, and "Add Host…" (nil): the app opens the host form (docs/spec/ssh.md,
+    /// Editar os hosts). Without it the card has neither.
+    public var onEdit: ((String?) -> Void)?
     /// More of the card under the hosts, given by the app (the tailnet's
     /// machines, docs/spec/machines.md): its width and the two text colors.
     /// The ssh feature does not know what it is.
@@ -124,7 +128,8 @@ public final class SSHStrip: NSView {
             let name = NSTextField(labelWithString: host.alias)
             name.font = UILooks.font(12, weight: .medium)
             name.textColor = text
-            let address = small(host.hostName + (host.port == 22 ? "" : ":\(host.port)"))
+            let also = host.otherNames.isEmpty ? "" : T(" · also ", " · também ") + host.otherNames.joined(separator: ", ")
+            let address = small(host.hostName + (host.port == 22 ? "" : ":\(host.port)") + also)
             let names = NSStackView(views: [name, address])
             names.orientation = .vertical
             names.alignment = .leading
@@ -133,7 +138,9 @@ public final class SSHStrip: NSView {
             answer.font = UILooks.monospacedDigits(11)
             if case .down = reach { answer.textColor = Self.color(.down) }
             answer.setContentCompressionResistancePriority(.required, for: .horizontal)
-            let line = NSStackView(views: [mark, names, NSView(), answer])
+            var parts: [NSView] = [mark, names, NSView(), answer]
+            if onEdit != nil { parts.append(pencil(host.alias)) }
+            let line = NSStackView(views: parts)
             line.spacing = 8
             line.alignment = .centerY
             let row = HoverRow(line)
@@ -157,7 +164,20 @@ public final class SSHStrip: NSView {
         }
         let note = small(T("Click a host to connect", "Clique num host para conectar"))
         note.toolTip = T("Tested on open and every 10 min", "Testado ao abrir e a cada 10 min")
-        let footer = NSStackView(views: [note, NSView(), button])
+        var footerParts: [NSView] = [note, NSView()]
+        if onEdit != nil {
+            let add = NSTextField(labelWithString: T("Add Host…", "Adicionar host…"))
+            add.font = UILooks.font(11, weight: .medium)
+            add.textColor = text
+            let addButton = HoverRow(add)
+            addButton.setAccessibilityLabel(T("Add Host…", "Adicionar host…"))
+            addButton.onClick = { [weak self] in
+                self?.card?.close()
+                self?.onEdit?(nil)
+            }
+            footerParts.append(addButton)
+        }
+        let footer = NSStackView(views: footerParts + [button])
         footer.alignment = .centerY
         footer.widthAnchor.constraint(equalToConstant: UILooks.pt(272)).isActive = true
         rows.append(footer)
@@ -170,6 +190,20 @@ public final class SSHStrip: NSView {
         stack.setCustomSpacing(8, after: title)
         if extra != nil { stack.setCustomSpacing(14, after: footer) }
         return stack
+    }
+
+    /// The row's pencil: the host's form; the rest of the row still connects.
+    private func pencil(_ alias: String) -> NSView {
+        let image = NSImageView(image: Icon.pencilSimple.image(size: 12))
+        image.contentTintColor = secondary
+        let button = HoverRow(image, inset: 3)
+        button.setAccessibilityLabel(T("Edit ", "Editar ") + alias)
+        button.toolTip = T("Edit host", "Editar o host")
+        button.onClick = { [weak self] in
+            self?.card?.close()
+            self?.onEdit?(alias)
+        }
+        return button
     }
 
     private func small(_ text: String) -> NSTextField {

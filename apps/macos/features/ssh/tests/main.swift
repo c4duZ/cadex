@@ -38,17 +38,18 @@ func fakeHome() -> String {
     return home
 }
 
-let exitCode = await Checks.run([
+let configChecks: [(name: String, body: Checks.Body)] = [
     ("hosts with a fixed name, their address and port; patterns and Match are rules", {
         let home = fakeHome()
         defer { try? fm.removeItem(atPath: home) }
         let hosts = SSHConfig.hosts(at: home + "/.ssh/config", home: home)
-        expect(hosts.map(\.alias) == ["vps-a", "vps-b", "db", "inner", "work", "alias-%h"], "\(hosts.map(\.alias))")
+        expect(hosts.map(\.alias) == ["vps-a", "db", "inner", "work", "alias-%h"], "\(hosts.map(\.alias))")
+        expect(hosts[0].otherNames == ["vps-b"], "one machine, vps-b its alias")
         expect(hosts[0].hostName == "10.0.0.1" && hosts[0].port == 22)
-        expect(hosts[2].hostName == "db.example.com" && hosts[2].port == 2222, "Key=value works")
-        expect(hosts[3].proxy == "bastion", "through a proxy")
-        expect(hosts[4].hostName == "work.example.com", "an Include from ~/.ssh, and a loop read once")
-        expect(hosts[5].hostName == "alias-%h.example.com", "%h is the alias")
+        expect(hosts[1].hostName == "db.example.com" && hosts[1].port == 2222, "Key=value works")
+        expect(hosts[2].proxy == "bastion", "through a proxy")
+        expect(hosts[3].hostName == "work.example.com", "an Include from ~/.ssh, and a loop read once")
+        expect(hosts[4].hostName == "alias-%h.example.com", "%h is the alias")
     }),
     ("nobody watching: no test and no file watched; a test reaches each direct host", {
         let home = fakeHome()
@@ -62,10 +63,10 @@ let exitCode = await Checks.run([
         }
         expect(!controller.isRunning)
         let token = controller.watch {}
-        let done = await eventually { probed.count == 5 && controller.counts.tested == 5 }
+        let done = await eventually { probed.count == 4 && controller.counts.tested == 4 }
         expect(done, "\(probed) \(controller.reach)")
         expect(!probed.contains("inner") && controller.reach["inner"] == .proxied, "a proxied host is not tested")
-        expect(controller.counts.up == 4)
+        expect(controller.counts.up == 3)
         controller.pings = false
         probed = []
         controller.testNow()
@@ -133,7 +134,8 @@ let exitCode = await Checks.run([
         }
         controller.stop(token)
     }),
-])
+]
+let exitCode = await Checks.run(editChecks + configChecks)
 
 @MainActor func eventually(_ condition: () -> Bool) async -> Bool {
     for _ in 0..<60 {

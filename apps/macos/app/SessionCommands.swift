@@ -97,7 +97,10 @@ extension WindowSession {
         commands.register(boardCommands())
         commands.register(moveCommands())
         commands.register(drawerCommands())
-        commands.register(SSHCommands.all(palette: palette) { [weak self] alias in self?.connectSSH(alias) })
+        commands.register(SSHCommands.all(palette: palette, connect: { [weak self] alias in self?.connectSSH(alias) },
+                                          edit: { [weak self] alias in self?.editSSHHost(alias) },
+                                          remove: { [weak self] alias in self?.removeSSHHost(alias) },
+                                          openFile: { [weak self] path in self?.openSSHFile(path) }))
         commands.register(MachinesCommands.all(palette: palette) { [weak self] machine, ask in self?.connectMachine(machine, askUser: ask) })
         commands.register(DockerCommands.all(palette: palette, actions: dockerActions()))
         commands.register(muteMachineCommand(palette: palette))

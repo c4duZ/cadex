@@ -52,6 +52,15 @@ public final class SSHController {
         if watchers.isEmpty { restart() }
     }
 
+    /// The hosts in the file now, watched or not (⌘K, the host form).
+    public func readHosts() -> [SSHHost] { SSHConfig.hosts(at: config, home: home) }
+
+    /// The file changed by Cadex (the host form): read again and tested; a config made just now
+    /// gets its watch too.
+    public func reload() {
+        if watchers.isEmpty { hosts = SSHConfig.hosts(at: config, home: home) } else { restart() }
+    }
+
     /// ssh.test-again.
     public func testNow() {
         guard pings, !watchers.isEmpty else { return }

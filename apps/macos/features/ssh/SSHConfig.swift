@@ -3,12 +3,26 @@ import Foundation
 /// A server from ~/.ssh/config (docs/spec/ssh.md): a Host with a fixed
 /// name, where it really is, its port, and the proxy it is reached through.
 public struct SSHHost: Equatable, Sendable {
+    /// The block's first fixed name: the one shown and connected to.
     public let alias: String
     public let hostName: String
     public let port: UInt16
     /// ProxyJump or ProxyCommand: such a host is not tested straight (that
     /// would say "down" for one that works).
     public let proxy: String?
+    /// The block's other fixed names, the same machine ("Host vps-fba bkdg-vps": bkdg-vps).
+    public let otherNames: [String]
+    /// The file the block is in: ~/.ssh/config or one it includes.
+    public let file: String
+
+    public init(alias: String, hostName: String, port: UInt16, proxy: String?, otherNames: [String] = [], file: String = "") {
+        self.alias = alias
+        self.hostName = hostName
+        self.port = port
+        self.proxy = proxy
+        self.otherNames = otherNames
+        self.file = file
+    }
 }
 
 /// Reads ~/.ssh/config and what it includes. Pure on text, so the rules
@@ -26,7 +40,7 @@ public enum SSHConfig {
         var hosts: [SSHHost] = []
         var block = Block()
         func flush() {
-            hosts += block.hosts()
+            hosts += block.hosts(file: path)
             block = Block()
         }
         for raw in text.split(whereSeparator: \.isNewline) {
@@ -83,13 +97,15 @@ public enum SSHConfig {
         var port: UInt16?
         var proxy: String?
 
-        /// A server per fixed name; *, ? and !negated names are rules.
-        func hosts() -> [SSHHost] {
-            aliases.filter { !$0.contains("*") && !$0.contains("?") && !$0.hasPrefix("!") }.map { alias in
-                // %h is the alias itself.
-                let name = (hostName ?? alias).replacingOccurrences(of: "%h", with: alias)
-                return SSHHost(alias: alias, hostName: name, port: port ?? 22, proxy: proxy)
-            }
+        /// One server per block, named by its first fixed name, the others its aliases (each name
+        /// was a server of its own until 2026-12-07, and an alias looked like another machine, the
+        /// owner); *, ? and !negated names are rules.
+        func hosts(file: String) -> [SSHHost] {
+            let fixed = aliases.filter { !$0.contains("*") && !$0.contains("?") && !$0.hasPrefix("!") }
+            guard let alias = fixed.first else { return [] }
+            // %h is the name itself.
+            let name = (hostName ?? alias).replacingOccurrences(of: "%h", with: alias)
+            return [SSHHost(alias: alias, hostName: name, port: port ?? 22, proxy: proxy, otherNames: Array(fixed.dropFirst()), file: file)]
         }
     }
 }

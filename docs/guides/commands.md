@@ -265,7 +265,11 @@ tema, por conta, por item da barra de status) e não estão aqui: o ⌘K os most
 | `sidebar.show-files` | Show Files in the Sidebar | `cmd+shift+2` |
 | `sidebar.show-work` | Show Work in the Sidebar | `cmd+shift+1` |
 | `sidebar.switch-view` | Switch Between Work and Files | `cmd+e` |
+| `ssh.add-host` | Add SSH Host… |  |
 | `ssh.connect` | Connect with SSH |  |
+| `ssh.edit-host` | Edit SSH Host… |  |
+| `ssh.open-config` | Open ~/.ssh/config |  |
+| `ssh.remove-host` | Remove SSH Host… |  |
 | `ssh.test-again` | Test SSH Hosts Again |  |
 | `statusBar.activity-monitor` | Open Activity Monitor |  |
 | `statusBar.customize` | Customize Status Bar |  |
