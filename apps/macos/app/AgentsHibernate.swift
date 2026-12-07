@@ -43,8 +43,8 @@ extension AppDelegate {
             return
         }
         // A pane that showed a background session (opened there by /resume) gets that session back.
-        let transcript = AgentAttachedJob.transcript(sessionID: agent.sessionID, folder: agent.folder, configDir: agent.configDir)
-        if let job = AgentAttachedJob.job(transcript: transcript) {
+        let attached = AgentAttachedJob.transcript(sessionID: agent.sessionID, folder: agent.folder, configDir: agent.configDir)
+        if let job = AgentAttachedJob.job(transcript: attached) {
             return terminal.typeWhenReady(AgentAttachedJob.attachCommand(job: job, folder: agent.folder, configDir: agent.configDir) + "\n")
         }
         // " clear && ": the long command the shell echoes does not stay above the conversation (the
