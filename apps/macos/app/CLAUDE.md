@@ -449,7 +449,12 @@
   linha de título), sem a camada "NSOpaqueBackstop" que ele põe atrás da linha numa janela não opaca
   (a faixa escura), e ignora o mouse fora dos três botões (ela cobre a barra e engolia os cliques); a
   barra segue o lugar da linha de título a cada movimento (avisos de janela, do contêiner e do
-  `setRevealAmount:` de um acessório vazio). A barra de ferramentas visível mantém a
+  `setRevealAmount:` de um acessório vazio). Nada disso é feito uma vez só: o macOS refaz a janela
+  de título (outro Space, o Mac acordando, outra tela) e a faixa escura voltava por cima da barra
+  (o dono, 3.1.15 e 3.1.16); `heal()` confere a janela de título, a transparência e a camada escura a
+  cada um desses avisos, a cada movimento da linha e a cada 2 s, e registra no log do sistema cada
+  conserto ("FullScreenRow:"). O acesso privado à janela de título fica em `FullScreenTitle.swift`.
+  A barra de ferramentas visível mantém a
   linha na tela e os botões ficam à vista (`CadexWindowFrame.swift`: a moldura do AppKit com
   `_titlebarHeight`, `_shouldCenterTrafficLights` e `setButtonRevealAmount:`); a barra não recolhe
   mais (2026-12-03). O Esc não tira da

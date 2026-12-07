@@ -15,8 +15,12 @@ import AppKit
 final class FullScreenRow {
     private weak var workspace: WorkspaceView?
     private let accessory = RevealingAccessory()
-    private var observers: [NSObjectProtocol] = []
+    /// The title window's own (moves, the container's frame, key) and the system's (Spaces, wake,
+    /// screens): the first go each time AppKit gives the row another title window.
+    private var titleObservers: [NSObjectProtocol] = []
+    private var systemObservers: [(NotificationCenter, NSObjectProtocol)] = []
     private var pointerWatch: Any?
+    private var healTimer: Timer?
     private weak var titleWindow: NSWindow?
     /// The transition is over and the bar follows the title area.
     private(set) var isActive = false
@@ -36,8 +40,10 @@ final class FullScreenRow {
         accessory.automaticallyAdjustsSize = false
         accessory.fullScreenMinHeight = 0
         accessory.onReveal = { [weak self] in self?.follow() }
+        // Every move of the accessory to a window, not only the first: AppKit may give the full screen
+        // another title window later, opaque again over the bar (heal).
         view.onWindow = { [weak self, weak workspace] in
-            guard let self, let window = workspace?.window, self.transitionDone, !self.isActive else { return }
+            guard let self, let window = workspace?.window, self.transitionDone else { return }
             self.activate(window)
         }
     }
@@ -46,7 +52,7 @@ final class FullScreenRow {
     /// shows an opaque stand-in), no separator line, the row as tall as the bar.
     func willEnter(_ window: NSWindow) {
         transitionDone = false
-        Self.setTransparency(window, false)
+        FullScreenTitle.setTransparency(window, false)
         window.titlebarSeparatorStyle = .none
         CadexWindowFrame.fullScreenRowHeight = TitleBarView.height
         if !window.titlebarAccessoryViewControllers.contains(accessory) { window.addTitlebarAccessoryViewController(accessory) }
@@ -60,34 +66,93 @@ final class FullScreenRow {
         activate(window)
     }
 
-    /// The title window see-through, its moves followed, the owner's mode.
+    /// The title window see-through, its moves followed, the owner's mode; with the row already
+    /// active, a title window AppKit swapped in is taken over the same way.
     private func activate(_ window: NSWindow) {
-        guard !isActive, let titleWindow = accessory.view.window, titleWindow !== window,
-              String(describing: type(of: titleWindow)) == "NSToolbarFullScreenWindow" else { return }
-        titleWindow.isOpaque = false
-        titleWindow.backgroundColor = .clear
+        guard let found = accessory.view.window, found !== window,
+              String(describing: type(of: found)) == "NSToolbarFullScreenWindow" else { return }
+        if found !== titleWindow {
+            if titleWindow != nil { NSLog("FullScreenRow: o macOS trocou a janela de título; a nova fica transparente") }
+            bind(found, of: window)
+        }
+        guard !isActive else { return heal() }
+        watchPointer(window)
+        watchSystem(window)
+        isActive = true
+        apply()
+    }
+
+    /// `found` see-through and followed: its moves, the container sliding inside it, a click keying it.
+    private func bind(_ found: NSWindow, of window: NSWindow) {
+        titleObservers.forEach(NotificationCenter.default.removeObserver)
+        titleObservers = []
+        found.isOpaque = false
+        found.backgroundColor = .clear
         let center = NotificationCenter.default
         for name in [NSWindow.didMoveNotification, NSWindow.didResizeNotification] {
-            observers.append(center.addObserver(forName: name, object: titleWindow, queue: .main) { [weak self] _ in
+            titleObservers.append(center.addObserver(forName: name, object: found, queue: .main) { [weak self] _ in
                 MainActor.assumeIsolated { self?.follow() }
             })
         }
         // With a notch, AppKit slides the container inside the title window instead of moving it.
-        if let container = Self.container(of: window) {
+        if let container = FullScreenTitle.container(of: window) {
             container.postsFrameChangedNotifications = true
-            observers.append(center.addObserver(forName: NSView.frameDidChangeNotification, object: container, queue: .main) { [weak self] _ in
+            titleObservers.append(center.addObserver(forName: NSView.frameDidChangeNotification, object: container, queue: .main) { [weak self] _ in
                 MainActor.assumeIsolated { self?.follow() }
             })
         }
         // A click there keys the title window; the keys belong to the app's.
-        observers.append(center.addObserver(forName: NSWindow.didBecomeKeyNotification, object: titleWindow, queue: .main) { [weak window] _ in
+        titleObservers.append(center.addObserver(forName: NSWindow.didBecomeKeyNotification, object: found, queue: .main) { [weak window] _ in
             MainActor.assumeIsolated { window?.makeKey() }
         })
-        Self.setTransparency(window, true)
-        self.titleWindow = titleWindow
-        watchPointer(window, titleWindow: titleWindow)
-        isActive = true
-        apply()
+        FullScreenTitle.setTransparency(window, true)
+        found.ignoresMouseEvents = true
+        titleWindow = found
+        if isActive { follow() }
+    }
+
+    /// The dark band came back over the bar many times after the transition (the owner's prints,
+    /// 2026-12-06 and 12-07, on 3.1.15 and 3.1.16): set once at entering, the title window's
+    /// see-through and the hidden backstop did not survive AppKit redoing its title window (a Space,
+    /// the Mac waking, another screen). Checked again at each of those, each move of the title area
+    /// and every 2 s; each fix goes to the log ("FullScreenRow:"), to tell which one it was.
+    func heal() {
+        guard isActive, let window = workspace?.window else { return }
+        if let found = accessory.view.window, found !== window, found !== titleWindow,
+           String(describing: type(of: found)) == "NSToolbarFullScreenWindow" {
+            NSLog("FullScreenRow: o macOS trocou a janela de título; a nova fica transparente")
+            return bind(found, of: window)
+        }
+        if let titleWindow, titleWindow.isOpaque || titleWindow.backgroundColor != .clear {
+            NSLog("FullScreenRow: a janela de título ficou opaca de novo")
+            titleWindow.isOpaque = false
+            titleWindow.backgroundColor = .clear
+            FullScreenTitle.setTransparency(window, true)
+        }
+        if FullScreenTitle.hideOpaqueBackstop(window) {
+            NSLog("FullScreenRow: a faixa escura do macOS (NSOpaqueBackstop) voltou; escondida")
+            FullScreenTitle.setTransparency(window, true)
+        }
+    }
+
+    /// Where AppKit redoes the title window: a heal one turn later, when it is done.
+    private func watchSystem(_ window: NSWindow) {
+        let later: @Sendable (Notification) -> Void = { [weak self] _ in
+            DispatchQueue.main.async { MainActor.assumeIsolated { self?.heal() } }
+        }
+        let shared = NSWorkspace.shared.notificationCenter, center = NotificationCenter.default
+        for name in [NSWorkspace.activeSpaceDidChangeNotification, NSWorkspace.didWakeNotification, NSWorkspace.screensDidWakeNotification] {
+            systemObservers.append((shared, shared.addObserver(forName: name, object: nil, queue: .main, using: later)))
+        }
+        systemObservers.append((center, center.addObserver(forName: NSApplication.didChangeScreenParametersNotification, object: nil, queue: .main, using: later)))
+        systemObservers.append((center, center.addObserver(forName: NSApplication.didBecomeActiveNotification, object: nil, queue: .main, using: later)))
+        for name in [NSWindow.didChangeScreenNotification, NSWindow.didBecomeKeyNotification, NSWindow.didChangeOcclusionStateNotification] {
+            systemObservers.append((center, center.addObserver(forName: name, object: window, queue: .main, using: later)))
+        }
+        // What no notice tells: a check of three properties and a few layers.
+        healTimer = Timer.scheduledTimer(withTimeInterval: 2, repeats: true) { [weak self] _ in
+            MainActor.assumeIsolated { self?.heal() }
+        }
     }
 
     /// The owner's mode, at once: open, the toolbar shown, the buttons kept, the center under the bar;
@@ -103,6 +168,8 @@ final class FullScreenRow {
         workspace.titleBar.alphaValue = collapsed ? 0 : 1
         if collapsed { CadexWindowFrame.setButtons(of: window, alpha: 0) } else { CadexWindowFrame.showButtons(of: window) }
         follow()
+        // The toolbar shown or hidden makes AppKit redo the title row.
+        DispatchQueue.main.async { [weak self] in self?.heal() }
     }
 
     /// The bar where AppKit's title area is: open, never above the top; up, wherever it slides.
@@ -117,7 +184,7 @@ final class FullScreenRow {
         }
         isOverTerminals = collapsed ? top > -TitleBarView.height : top > 0
         workspace.showTopGround()
-        if let window = workspace.window { Self.hideOpaqueBackstop(window) }
+        heal()
     }
 
     /// Leaving, at the start of the transition: the bar back in its place as the window has it.
@@ -128,11 +195,16 @@ final class FullScreenRow {
         emptyUntilHidden = false
         isOverTerminals = false
         CadexWindowFrame.alwaysShowButtons = false
-        observers.forEach(NotificationCenter.default.removeObserver)
-        observers = []
+        titleObservers.forEach(NotificationCenter.default.removeObserver)
+        titleObservers = []
+        systemObservers.forEach { $0.0.removeObserver($0.1) }
+        systemObservers = []
+        healTimer?.invalidate()
+        healTimer = nil
         if let pointerWatch { NSEvent.removeMonitor(pointerWatch) }
         pointerWatch = nil
         titleWindow?.ignoresMouseEvents = false
+        titleWindow = nil
         accessory.removeFromParent()
         window.titlebarSeparatorStyle = .automatic
         let collapsed = workspace.topBarCollapsed
@@ -144,77 +216,35 @@ final class FullScreenRow {
     }
 
     func didExit(_ window: NSWindow) {
-        Self.setTransparency(window, false)
+        FullScreenTitle.setTransparency(window, false)
         CadexWindowFrame.showButtons(of: window)
     }
 
     /// The title window covers the bar (80 pt tall in full screen) and took every click there: the bar's
     /// buttons did nothing (tried with the pointer, 2026-11-30). It lets the mouse through except over
-    /// its close, minimize and zoom, where the pointer turns it back on.
-    private func watchPointer(_ window: NSWindow, titleWindow: NSWindow) {
+    /// its close, minimize and zoom, where the pointer turns it back on. The title window of the
+    /// moment, which AppKit may swap (heal).
+    private func watchPointer(_ window: NSWindow) {
         window.acceptsMouseMovedEvents = true
-        titleWindow.acceptsMouseMovedEvents = true
-        titleWindow.ignoresMouseEvents = true
-        pointerWatch = NSEvent.addLocalMonitorForEvents(matching: [.mouseMoved, .mouseEntered, .mouseExited]) { [weak self, weak window, weak titleWindow] event in
+        pointerWatch = NSEvent.addLocalMonitorForEvents(matching: [.mouseMoved, .mouseEntered, .mouseExited]) { [weak self, weak window] event in
             MainActor.assumeIsolated {
-                guard let window, let titleWindow, self?.isActive == true else { return }
-                let overButtons = Self.buttonsArea(of: window).contains(NSEvent.mouseLocation)
+                guard let self, let window, let titleWindow = self.titleWindow, self.isActive else { return }
+                titleWindow.acceptsMouseMovedEvents = true
+                let overButtons = FullScreenTitle.buttonsArea(of: window).contains(NSEvent.mouseLocation)
                 if titleWindow.ignoresMouseEvents == overButtons { titleWindow.ignoresMouseEvents = !overButtons }
             }
             return event
         }
     }
 
-    /// The close, minimize and zoom on screen, with some room around them.
-    private static func buttonsArea(of window: NSWindow) -> NSRect {
-        let frames = [NSWindow.ButtonType.closeButton, .miniaturizeButton, .zoomButton].compactMap { kind -> NSRect? in
-            guard let button = window.standardWindowButton(kind), let host = button.window else { return nil }
-            return host.convertToScreen(button.convert(button.bounds, to: nil))
-        }
-        guard let first = frames.first else { return .zero }
-        return frames.dropFirst().reduce(first) { $0.union($1) }.insetBy(dx: -8, dy: -8)
-    }
-
     /// AppKit's title container in the app's content coordinates, top-left origin.
     private func titleAreaFrame() -> NSRect? {
-        guard let workspace, let window = workspace.window, let container = Self.container(of: window),
+        guard let workspace, let window = workspace.window, let container = FullScreenTitle.container(of: window),
               let titleWindow = container.window, titleWindow !== window else { return nil }
         var frame = titleWindow.convertToScreen(container.convert(container.bounds, to: nil))
         frame = workspace.convert(window.convertFromScreen(frame), from: nil)
         if !workspace.isFlipped { frame.origin.y = workspace.bounds.height - frame.maxY }
         return frame
-    }
-
-    /// Behind the title row of a window that is not opaque (Cadex's glass), AppKit's title window
-    /// shows a layer of its own, "NSOpaqueBackstop", a solid #1E1E1E as wide as the screen: the dark
-    /// band over the bar, found by comparing the title window's layers with an opaque window's in a
-    /// prototype (2026-11-30; there it stays hidden). AppKit may show it again: each step hides it.
-    static func hideOpaqueBackstop(_ window: NSWindow) {
-        guard let titleWindow = window.standardWindowButton(.closeButton)?.window, titleWindow !== window,
-              let root = titleWindow.contentView?.superview?.layer else { return }
-        func hide(_ layer: CALayer, depth: Int) {
-            if layer.name == "NSOpaqueBackstop" { layer.isHidden = true }
-            guard depth < 4 else { return }
-            layer.sublayers?.forEach { hide($0, depth: depth + 1) }
-        }
-        hide(root, depth: 0)
-    }
-
-    static func container(of window: NSWindow) -> NSView? {
-        guard let containerClass = NSClassFromString("NSTitlebarContainerView") else { return nil }
-        var view: NSView? = window.standardWindowButton(.closeButton)
-        while let current = view, !current.isKind(of: containerClass) { view = current.superview }
-        return view
-    }
-
-    private static func setTransparency(_ window: NSWindow, _ allowed: Bool) {
-        let selector = NSSelectorFromString("setTransparencyAllowedInFullScreen:")
-        guard let container = container(of: window), container.responds(to: selector),
-              let method = class_getInstanceMethod(type(of: container), selector) else { return }
-        typealias SetAllowed = @convention(c) (AnyObject, Selector, Bool) -> Void
-        unsafeBitCast(method_getImplementation(method), to: SetAllowed.self)(container, selector, allowed)
-        let update = NSSelectorFromString("_updateSectionTransparency")
-        for view in container.subviews where view.responds(to: update) { view.perform(update) }
     }
 }
 

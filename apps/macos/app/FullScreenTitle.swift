@@ -1,0 +1,56 @@
+import AppKit
+
+/// AppKit's title window in the system's full screen, reached through private API, each piece looked
+/// up first (`WorkspaceFullScreenRow.swift`): the title container, its transparency, the dark
+/// backstop behind it and where the close, minimize and zoom are.
+@MainActor
+enum FullScreenTitle {
+    /// The close, minimize and zoom on screen, with some room around them.
+    static func buttonsArea(of window: NSWindow) -> NSRect {
+        let frames = [NSWindow.ButtonType.closeButton, .miniaturizeButton, .zoomButton].compactMap { kind -> NSRect? in
+            guard let button = window.standardWindowButton(kind), let host = button.window else { return nil }
+            return host.convertToScreen(button.convert(button.bounds, to: nil))
+        }
+        guard let first = frames.first else { return .zero }
+        return frames.dropFirst().reduce(first) { $0.union($1) }.insetBy(dx: -8, dy: -8)
+    }
+
+    /// Behind the title row of a window that is not opaque (Cadex's glass), AppKit's title window
+    /// shows a layer of its own, "NSOpaqueBackstop", a solid #1E1E1E as wide as the screen: the dark
+    /// band over the bar, found by comparing the title window's layers with an opaque window's in a
+    /// prototype (2026-11-30; there it stays hidden). AppKit may show it again: each step hides it.
+    /// True when it found one shown.
+    @discardableResult
+    static func hideOpaqueBackstop(_ window: NSWindow) -> Bool {
+        guard let titleWindow = window.standardWindowButton(.closeButton)?.window, titleWindow !== window,
+              let root = titleWindow.contentView?.superview?.layer else { return false }
+        var found = false
+        func hide(_ layer: CALayer, depth: Int) {
+            if layer.name == "NSOpaqueBackstop", !layer.isHidden {
+                layer.isHidden = true
+                found = true
+            }
+            guard depth < 4 else { return }
+            layer.sublayers?.forEach { hide($0, depth: depth + 1) }
+        }
+        hide(root, depth: 0)
+        return found
+    }
+
+    static func container(of window: NSWindow) -> NSView? {
+        guard let containerClass = NSClassFromString("NSTitlebarContainerView") else { return nil }
+        var view: NSView? = window.standardWindowButton(.closeButton)
+        while let current = view, !current.isKind(of: containerClass) { view = current.superview }
+        return view
+    }
+
+    static func setTransparency(_ window: NSWindow, _ allowed: Bool) {
+        let selector = NSSelectorFromString("setTransparencyAllowedInFullScreen:")
+        guard let container = container(of: window), container.responds(to: selector),
+              let method = class_getInstanceMethod(type(of: container), selector) else { return }
+        typealias SetAllowed = @convention(c) (AnyObject, Selector, Bool) -> Void
+        unsafeBitCast(method_getImplementation(method), to: SetAllowed.self)(container, selector, allowed)
+        let update = NSSelectorFromString("_updateSectionTransparency")
+        for view in container.subviews where view.responds(to: update) { view.perform(update) }
+    }
+}
