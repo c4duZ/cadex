@@ -6,6 +6,7 @@ import AppKit
 import Settings
 import Machines
 import Orchestration
+import Preview
 import SSH
 import Tabs
 import Terminal
@@ -128,6 +129,7 @@ final class SettingsBridge {
         if plain { preferences.minimumContrast = max(preferences.minimumContrast, Theme.highContrastText) }
         TerminalPreferences.current = preferences
         TabsController.mosaic = store.settings.terminal.newPane != "beside"
+        PreviewSize.defaultSize = PreviewSize(rawValue: store.settings.preview.defaultSize) ?? .fit
     }
 
     /// The window's looks from the settings; none of them in high contrast (no transparency).

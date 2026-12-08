@@ -204,15 +204,16 @@ tema, por conta, por item da barra de status) e não estão aqui: o ⌘K os most
 | `preview.add-note` | Add a Note to the Page |  |
 | `preview.agent` | Show the Agent's Preview |  |
 | `preview.back` | Go Back in Preview |  |
+| `preview.browser-size` | Show the Page at Browser Size (1920 × 1080) |  |
 | `preview.clear-notes` | Clear the Page's Notes |  |
 | `preview.close-page` | Close the Page in Preview |  |
-| `preview.desktop-width` | Show the Page at Desktop Width |  |
+| `preview.fit-size` | Show the Page at the Pane's Size |  |
 | `preview.forward` | Go Forward in Preview |  |
 | `preview.new-page` | New Page in Preview |  |
 | `preview.next-page` | Next Page in Preview |  |
 | `preview.open` | Open Web Preview | `cmd+shift+p` |
 | `preview.open-in-tab` | Open Web Preview in New Tab |  |
-| `preview.phone-width` | Show the Page at Phone Width |  |
+| `preview.phone-size` | Show the Page at Phone Size (390 × 844) |  |
 | `preview.pick-element` | Pick Element in Preview | `cmd+shift+c` |
 | `preview.previous-page` | Previous Page in Preview |  |
 | `preview.reload` | Reload Preview | `cmd+r` |

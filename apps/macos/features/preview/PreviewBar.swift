@@ -99,8 +99,6 @@ enum PreviewBar {
         failed ? DesignTokens.Color.stateFailed : loading ? DesignTokens.Color.stateIdle : DesignTokens.Color.stateDone
     }
 
-    /// The width a phone gives a page.
-    static let phoneWidth: CGFloat = 390 // token-exempt: the iPhone's width in points, not a design value
 }
 
 extension PreviewDocument {
@@ -109,7 +107,7 @@ extension PreviewDocument {
         let reload = PreviewBar.icon(.arrowClockwise, T("Reload", "Recarregar"))
         for (button, selector) in [(back, #selector(backPressed)), (forward, #selector(forwardPressed)),
                                    (reload, #selector(reloadPressed)), (pick, #selector(pickPressed)),
-                                   (desktop, #selector(desktopPressed)), (phone, #selector(phonePressed)),
+                                   (browser, #selector(browserPressed)), (phone, #selector(phonePressed)),
                                    (more, #selector(morePressed))] {
             button.target = self
             button.action = selector
@@ -141,11 +139,13 @@ extension PreviewDocument {
             v.translatesAutoresizingMaskIntoConstraints = false
             view.addSubview(v)
         }
-        let fullWidth = [web.leadingAnchor.constraint(equalTo: view.leadingAnchor), web.trailingAnchor.constraint(equalTo: view.trailingAnchor)]
-        let phoneWidth = [web.centerXAnchor.constraint(equalTo: view.centerXAnchor),
-                          web.widthAnchor.constraint(equalToConstant: PreviewBar.phoneWidth)]
-        sizes = (fullWidth, phoneWidth)
-        NSLayoutConstraint.activate(fullWidth + [
+        view.addLayoutGuide(stage)
+        sizes = ([web.leadingAnchor.constraint(equalTo: stage.leadingAnchor), web.trailingAnchor.constraint(equalTo: stage.trailingAnchor),
+                  web.topAnchor.constraint(equalTo: stage.topAnchor), web.bottomAnchor.constraint(equalTo: stage.bottomAnchor)],
+                 [web.centerXAnchor.constraint(equalTo: stage.centerXAnchor), web.centerYAnchor.constraint(equalTo: stage.centerYAnchor),
+                  web.widthAnchor.constraint(equalToConstant: 0), web.heightAnchor.constraint(equalToConstant: 0)])
+        (view as? PreviewRootView)?.onLayout = { [weak self] in self?.fitPage() }
+        NSLayoutConstraint.activate([
             bar.topAnchor.constraint(equalTo: view.topAnchor),
             bar.leadingAnchor.constraint(equalTo: view.leadingAnchor),
             bar.trailingAnchor.constraint(equalTo: view.trailingAnchor),
@@ -158,25 +158,42 @@ extension PreviewDocument {
             progress.leadingAnchor.constraint(equalTo: view.leadingAnchor),
             progress.trailingAnchor.constraint(equalTo: view.trailingAnchor),
             progress.heightAnchor.constraint(equalToConstant: DesignTokens.Stroke.glyph),
-            web.topAnchor.constraint(equalTo: progress.bottomAnchor),
-            web.bottomAnchor.constraint(equalTo: view.bottomAnchor),
+            stage.topAnchor.constraint(equalTo: progress.bottomAnchor),
+            stage.bottomAnchor.constraint(equalTo: view.bottomAnchor),
+            stage.leadingAnchor.constraint(equalTo: view.leadingAnchor),
+            stage.trailingAnchor.constraint(equalTo: view.trailingAnchor),
             overlay.topAnchor.constraint(equalTo: web.topAnchor),
             overlay.leadingAnchor.constraint(equalTo: web.leadingAnchor),
             overlay.trailingAnchor.constraint(equalTo: web.trailingAnchor),
             overlay.bottomAnchor.constraint(equalTo: web.bottomAnchor),
-            start.topAnchor.constraint(equalTo: web.topAnchor), start.bottomAnchor.constraint(equalTo: web.bottomAnchor),
+            start.topAnchor.constraint(equalTo: stage.topAnchor), start.bottomAnchor.constraint(equalTo: stage.bottomAnchor),
             start.leadingAnchor.constraint(equalTo: view.leadingAnchor), start.trailingAnchor.constraint(equalTo: view.trailingAnchor),
         ])
         showSize()
         showDot(loading: false, failed: false)
     }
 
-    /// The page as a desktop or a phone shows it (the mockup's sizes).
+    /// The page at its size: filling the pane, or fixed in its middle (PreviewSize). The toggle
+    /// that is on is lit.
     func showSize() {
-        NSLayoutConstraint.deactivate(phoneSized ? sizes.full : sizes.phone)
-        NSLayoutConstraint.activate(phoneSized ? sizes.phone : sizes.full)
-        desktop.contentTintColor = phoneSized ? DesignTokens.Color.textTertiary : DesignTokens.Color.textPrimary
-        phone.contentTintColor = phoneSized ? DesignTokens.Color.textPrimary : DesignTokens.Color.textTertiary
+        let fixed = size.canvas != nil
+        NSLayoutConstraint.deactivate(fixed ? sizes.fill : sizes.fixed)
+        NSLayoutConstraint.activate(fixed ? sizes.fixed : sizes.fill)
+        browser.contentTintColor = size == .browser ? DesignTokens.Color.textPrimary : DesignTokens.Color.textTertiary
+        phone.contentTintColor = size == .phone ? DesignTokens.Color.textPrimary : DesignTokens.Color.textTertiary
+        fitPage()
+        view.needsLayout = true
+    }
+
+    /// A fixed size follows the pane: the page shrunk to fit it, laid out at its own size by the
+    /// page's zoom (a 1920 page in a 900 pt pane still sees 1920 CSS pixels). At each layout.
+    func fitPage() {
+        let placed = size.place(in: stage.frame)
+        if size.canvas != nil, placed.frame.width > 0 {
+            if sizes.fixed[2].constant != placed.frame.width { sizes.fixed[2].constant = placed.frame.width }
+            if sizes.fixed[3].constant != placed.frame.height { sizes.fixed[3].constant = placed.frame.height }
+        }
+        if web.pageZoom != placed.zoom { web.pageZoom = placed.zoom }
     }
 
     func showDot(loading: Bool, failed: Bool) {
@@ -190,8 +207,8 @@ extension PreviewDocument {
     }
 
     func showHasPage(_ has: Bool) {
-        for button in [pick, desktop, phone] { button.isEnabled = has }
-        for button in [desktop, phone] { button.alphaValue = has ? 1 : 0.4 }
+        for button in [pick, browser, phone] { button.isEnabled = has }
+        for button in [browser, phone] { button.alphaValue = has ? 1 : 0.4 }
         PreviewBar.pickChip(pick, picking: picker.isPicking, available: has, compact: barFit != .full)
         if !has { dot.layer?.backgroundColor = DesignTokens.Color.stateIdle.cgColor }
     }
@@ -199,12 +216,19 @@ extension PreviewDocument {
     @objc func backPressed() { goBack() }
     @objc func forwardPressed() { goForward() }
     @objc func reloadPressed() { reload() }
-    @objc func desktopPressed() { if runCommand?("preview.desktop-width") != true { setPhoneSized(false) } }
-    @objc func phonePressed() { if runCommand?("preview.phone-width") != true { setPhoneSized(true) } }
+    /// The toggles: on again, back to the pane's size.
+    @objc func browserPressed() { toggle(.browser) }
+    @objc func phonePressed() { toggle(.phone) }
 
-    /// The page at a phone's width or the pane's (preview.phone-width, preview.desktop-width).
-    public func setPhoneSized(_ phone: Bool) {
-        phoneSized = phone
+    private func toggle(_ chosen: PreviewSize) {
+        let next = size == chosen ? PreviewSize.fit : chosen
+        if runCommand?(next.command) != true { setSize(next) }
+    }
+
+    /// The page at the pane's, a phone's or a browser's size (preview.fit-size, preview.phone-size,
+    /// preview.browser-size).
+    public func setSize(_ chosen: PreviewSize) {
+        size = chosen
         showSize()
     }
     @objc func pickPressed() {

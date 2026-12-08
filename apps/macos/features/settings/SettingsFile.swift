@@ -79,6 +79,7 @@ public enum SettingsFile {
         if let v = reader.section(root, "preview") {
             settings.preview.pickTarget = reader.choice(v, "preview.pickTarget", Settings.pickTargets) ?? settings.preview.pickTarget
             settings.preview.pickScreenshot = reader.bool(v, "preview.pickScreenshot") ?? settings.preview.pickScreenshot
+            settings.preview.defaultSize = reader.choice(v, "preview.defaultSize", Settings.previewSizes) ?? settings.preview.defaultSize
         }
         if let p = reader.section(root, "power") {
             settings.power.mode = reader.choice(p, "power.mode", Settings.keepAwakeModes) ?? settings.power.mode
@@ -295,7 +296,7 @@ public enum SettingsFile {
             "tabs": ["documentSide": s.tabs.documentSide],
             "explorer": ["showHidden": s.explorer.showHidden, "followTerminal": s.explorer.followTerminal],
             "markdown": ["openAs": s.markdown.openAs],
-            "preview": ["pickTarget": s.preview.pickTarget, "pickScreenshot": s.preview.pickScreenshot],
+            "preview": ["pickTarget": s.preview.pickTarget, "pickScreenshot": s.preview.pickScreenshot, "defaultSize": s.preview.defaultSize],
             "power": ["mode": s.power.mode, "onAtLaunch": s.power.onAtLaunch, "keepDisplayOn": s.power.keepDisplayOn],
             "inspector": ["visible": s.inspector.visible, "tab": s.inspector.tab, "width": s.inspector.width, "order": s.inspector.order],
             "statusBar": ["left": s.statusBar.left, "right": s.statusBar.right],

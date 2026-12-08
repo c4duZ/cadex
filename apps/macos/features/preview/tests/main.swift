@@ -88,6 +88,19 @@ document.getElementById('vue').__vueParentComponent = { type: { __file: '/w/app/
 
 let agentExit = await Checks.run(agentChecks)
 let exitCode = await Checks.run([
+    ("the page's sizes: fit fills the pane; phone and browser keep theirs, shrunk to fit, centered, never grown", {
+        let pane = CGRect(x: 0, y: 30, width: 960, height: 700)
+        let fit = PreviewSize.fit.place(in: pane)
+        expect(fit.frame == pane && fit.zoom == 1, "\(fit)")
+        let browser = PreviewSize.browser.place(in: pane)
+        expect(browser.frame.width == 960 && browser.frame.height == 540 && browser.zoom == 0.5, "\(browser)")
+        expect(browser.frame.minY == 30 + 80 && browser.frame.minX == 0, "centered with bars above and below: \(browser.frame)")
+        let phone = PreviewSize.phone.place(in: CGRect(x: 0, y: 0, width: 1200, height: 1000))
+        expect(phone.frame.size == CGSize(width: 390, height: 844) && phone.zoom == 1 && phone.frame.minX == 405, "room to spare: 1:1, \(phone)")
+        let short = PreviewSize.phone.place(in: CGRect(x: 0, y: 0, width: 800, height: 422))
+        expect(short.frame.height == 422 && short.frame.width == 195 && short.zoom == 0.5, "a short pane shrinks it: \(short)")
+        expect(PreviewSize.browser.command == "preview.browser-size" && PreviewSize(rawValue: "phone") == .phone)
+    }),
     ("a pick as a file the agent reads: its @ mention, named by the selector's end, the user's alone", {
         let element = PickedElement(page: "http://x", selector: "main > div.cart button.pay", text: "Pay", html: "<button>", box: .zero, viewport: .zero)
         expect(PickFiles.name(of: element) == "button.pay")

@@ -14,8 +14,19 @@ Ver no Cadex a página do servidor que um agente subiu no terminal (`npm run dev
 - A barra estreita cede nesta ordem (o dono, 2026-12-03): primeiro "Pick element" fica só com a mira;
   depois a mira, desktop, celular e o que o app acrescenta (o globo da tailnet) vão para um "…", cujo menu
   tem os mesmos itens; só então o endereço encolhe abaixo da largura confortável (240 pt, o token
-  preview.url.roomyWidth). Os botões do app são desenhados como os da barra. "Mostrar a página na
-  largura de desktop" e "… de celular" são comandos (preview.desktop-width, preview.phone-width).
+  preview.url.roomyWidth). Os botões do app são desenhados como os da barra.
+- **Tamanhos** (o dono, 2026-12-08): a página aparece em um de três tamanhos.
+  1. **Painel** (o padrão): a página ocupa o painel e acompanha a janela.
+  2. **Celular**, 390 × 844.
+  3. **Navegador**, 1920 × 1080, seja qual for o tamanho do terminal ao lado.
+  Celular e navegador mantêm o tamanho: a página é montada nele (ela vê 1920 pixels CSS de largura) e,
+  num painel menor, encolhe pelo zoom da página até caber, centrada, com faixas em volta; num painel
+  maior, fica em 1:1 no meio, sem crescer. Os dois são botões da barra que ligam e desligam (o monitor e o
+  celular): ligar um desliga o outro, e apertar o ligado volta ao tamanho do painel. No "…" da barra
+  estreita, o ligado diz "Ligado". Cada tamanho é um comando (preview.fit-size, preview.phone-size,
+  preview.browser-size). O tamanho em que o preview abre vem de `preview.defaultSize` ("fit",
+  "phone" ou "browser"), em Configurações › Geral › Preview web. Seletor de elemento, notas e o agente
+  continuam acertando o lugar com a página encolhida (as caixas da página passam pelo zoom).
 - Páginas (`docs/adr/0041-preview-pages-per-agent.md`, o dono, 2026-12-03): o preview de uma aba
   tem páginas, como as abas de um navegador: a do dono e uma por terminal cujo agente usa o
   navegador. A faixa das páginas fica sempre em cima da barra, como num navegador (o dono não via onde

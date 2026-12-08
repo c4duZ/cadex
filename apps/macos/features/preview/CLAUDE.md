@@ -16,7 +16,9 @@
   PreviewOne e PreviewMany, components.preview) é o cabeçalho do painel (`barIsHeader`: o painel
   não põe outro): voltar, avançar, recarregar pequenos, o endereço na caixa com o ponto da página
   (verde carregada, cinza carregando, vermelho com falha), "Pick element" em azul, os tamanhos
-  (desktop e celular, 390 pt centrado) e o que o app acrescenta; título da página na aba; progresso
+  (`PreviewSize.swift`, puro e testado: o do painel, celular 390 × 844 e navegador 1920 × 1080, os dois
+  últimos fixos, encolhidos pelo pageZoom até caber e centrados; dois botões que ligam e desligam;
+  o primeiro tamanho vem de PreviewSize.defaultSize, que o app liga a preview.defaultSize) e o que o app acrescenta; título da página na aba; progresso
   fino. Sem página (`PreviewStart.swift`, o dono em 2026-11-18: a aba vazia era cinza com o ponto
   verde): "Open a page" e os servidores locais que respondem nas portas de sempre (`LocalServers`,
   um connect de 100 ms por porta fora da linha principal; 5000 e 7000 fora, são do AirPlay), um botão
@@ -37,7 +39,7 @@
   aba; preview em branco é sempre aba nova.
 - A oferta do terminal abre o preview ao lado dele (plano 28 fase E, `../../app/ProjectsWiring.swift`).
 - Comandos em `PreviewCommands.swift`: preview.open (⇧⌘P, onde a configuração diz; era ⇧⌘H, que o boringNotch pega no sistema todo, o dono em 2026-12-03), preview.open-in-tab, preview.reload (⌘R), preview.back,
-  preview.forward, preview.desktop-width, preview.phone-width. A oferta "Abrir no preview" é da feature terminal (`../terminal/TerminalOffer.swift`)
+  preview.forward, preview.fit-size, preview.phone-size, preview.browser-size. A oferta "Abrir no preview" é da feature terminal (`../terminal/TerminalOffer.swift`)
   e chega aqui pelo app (`onOpenPreview` das abas).
 - Escolher elemento (plano 16): `PreviewPicker.swift` liga e desliga o modo, cuida do hover (uma
   pergunta por vez, no máximo a cada 30 ms), da seleção com ⇧ (marcados em verde, enviados ao
@@ -96,9 +98,9 @@
   e os itens do menu; plano 23: compartilhar na tailnet, que roda machines.share-port pelo id),
   desenhados como os ícones da barra; o preview não sabe o que são. `currentURL` é a página mostrada.
 - A barra estreita (`PreviewBarFit.swift`, puro e testado; o dono, 2026-12-03): sem as palavras do
-  "Pick element", depois a mira, desktop, celular e os extras num "…" (o menu com os mesmos itens), só
-  então o endereço encolhe abaixo de preview.url.roomyWidth. Desktop e celular rodam
-  preview.desktop-width e preview.phone-width.
+  "Pick element", depois a mira, navegador, celular e os extras num "…" (o menu com os mesmos itens), só
+  então o endereço encolhe abaixo de preview.url.roomyWidth. Os botões de tamanho rodam
+  preview.browser-size ou preview.phone-size, e preview.fit-size quando o ligado é apertado de novo.
 - Botão só de ícone: título vazio e `.imageOnly`. O `NSButton(image:)` vem com o título "Button", que
   o macOS 27 desenhava truncado por cima do ícone ("B‹." na barra, 2026-12-03).
 

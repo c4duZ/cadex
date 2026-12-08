@@ -13,7 +13,7 @@ import Strings
 /// (PreviewPicker, docs/adr/0018-element-picker.md).
 @MainActor
 public final class PreviewDocument: NSObject, TabDocument, WKNavigationDelegate, WKUIDelegate, NSTextFieldDelegate {
-    public let view = NSView()
+    public let view: NSView = PreviewRootView()
     public var onChange: (() -> Void)?
     let web: PickingWebView
     let address = NSTextField()
@@ -21,11 +21,17 @@ public final class PreviewDocument: NSObject, TabDocument, WKNavigationDelegate,
     let pick = NSButton(title: "", target: nil, action: nil)
     /// The page's dot in the address box (PreviewBar.swift).
     let dot = NSView()
-    /// The page's sizes (the mockup's desktop and phone), and which one shows.
-    let desktop = PreviewBar.icon(.monitor, T("Desktop width", "Largura de desktop"))
-    let phone = PreviewBar.icon(.deviceMobile, T("Phone width", "Largura de celular"))
-    var phoneSized = false
-    var sizes: (full: [NSLayoutConstraint], phone: [NSLayoutConstraint]) = ([], [])
+    /// The page's sizes, two toggles (PreviewSize; the owner, 2026-12-08): on, the page at a
+    /// browser's or a phone's size; both off, the pane's.
+    let browser = PreviewBar.icon(.monitor, PreviewSize.browser.title)
+    let phone = PreviewBar.icon(.deviceMobile, PreviewSize.phone.title)
+    /// The size shown, from preview.defaultSize at opening.
+    var size = PreviewSize.defaultSize
+    /// The page filling the pane, or at a fixed size in the middle of `stage` (sizes.fixed: center,
+    /// width and height, the last two set from the stage at each layout).
+    var sizes: (fill: [NSLayoutConstraint], fixed: [NSLayoutConstraint]) = ([], [])
+    /// The room under the bar the page has.
+    let stage = NSLayoutGuide()
     lazy var picker = PreviewPicker(web: web, overlay: overlay)
     /// Runs a command by id: the bar's pick button fires preview.pick-element.
     public var runCommand: ((String) -> Bool)?
@@ -36,7 +42,7 @@ public final class PreviewDocument: NSObject, TabDocument, WKNavigationDelegate,
     /// The app's controls for this page, asked once.
     lazy var extras: [PreviewBarExtra] = Self.barExtras?(self) ?? []
     /// The sizes and the app's controls, at the bar's end until it is narrow.
-    lazy var tools: [NSButton] = [desktop, phone] + extras.enumerated().map { makeExtraButton($1, at: $0) }
+    lazy var tools: [NSButton] = [browser, phone] + extras.enumerated().map { makeExtraButton($1, at: $0) }
     /// "…": the tools' menu when the bar has no room for them.
     lazy var more = PreviewBar.icon(.dotsThree, T("More", "Mais"))
     var barFit = PreviewBarFit.full

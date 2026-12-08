@@ -88,6 +88,7 @@ Type, default, allowed values or range, and what it does.
 - `markdown.openAs` (`"source"` | `"rendered"`, `"source"`).
 - `preview.pickTarget` (`"terminal"` | `"clipboard"`, `"terminal"`): where a picked page element goes.
 - `preview.pickScreenshot` (bool, `true`): a PNG of the picked element goes with it.
+- `preview.defaultSize` (`"fit"`, `"phone"` or `"browser"`; `"fit"`): the size a preview opens at: the pane's, a phone's (390 × 844) or a browser's (1920 × 1080); the last two keep their size, shrunk to fit the pane.
 
 ### power (keep the Mac awake)
 - `power.mode` (`"always"` | `"running"`, `"always"`): while on, always, or only while a terminal runs a program.

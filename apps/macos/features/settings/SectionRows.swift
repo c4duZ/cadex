@@ -55,6 +55,15 @@ enum SectionRows {
                                "Arquivos e pastas cujo nome começa com ponto, apagados. O ⇧⌘. também troca."),
                              control: SettingsPage.toggle(e.showHidden) { on in store.update { $0.explorer.showHidden = on } }),
             SettingsPage.section(T("Web preview", "Preview web")),
+            SettingsPage.row(T("Page size when it opens", "Tamanho da página ao abrir"),
+                             T("The pane's size follows the window. Phone (390 × 844) and browser (1920 × 1080) keep their size, shrunk to fit the pane. The bar's two buttons switch.",
+                               "O do painel acompanha a janela. Celular (390 × 844) e navegador (1920 × 1080) mantêm o tamanho, encolhidos para caber no painel. Os dois botões da barra trocam."),
+                             control: SettingsPage.popup([(T("The pane's", "O do painel"), "fit"),
+                                                          (T("Phone, 390 × 844", "Celular, 390 × 844"), "phone"),
+                                                          (T("Browser, 1920 × 1080", "Navegador, 1920 × 1080"), "browser")],
+                                                         selected: store.settings.preview.defaultSize) { value in
+                                 store.update { $0.preview.defaultSize = value }
+                             }),
             SettingsPage.row(T("Picked element goes to", "Elemento escolhido vai para"),
                              T("In the web preview, ⌘⇧C picks an element of the page. It is pasted into the agent running in a terminal, without Enter, or copied. ⌥+click copies either way.",
                                "No preview web, ⌘⇧C escolhe um elemento da página. Ele é colado no agente que roda num terminal, sem Enter, ou copiado. ⌥+clique copia de qualquer jeito."),

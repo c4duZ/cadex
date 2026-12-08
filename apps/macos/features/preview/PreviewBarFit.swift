@@ -78,10 +78,12 @@ extension PreviewDocument {
         let picking = picker.isPicking
         let pickEntry = MenuEntry(picking ? T("Stop Picking", "Parar de escolher") : T("Pick element", "Escolher elemento"),
                                   icon: .crosshair, shortcut: "⌘⇧C", isEnabled: pick.isEnabled) { [weak self] in self?.pickPressed() }
-        let sizes = [
-            MenuEntry(T("Desktop width", "Largura de desktop"), icon: .monitor) { [weak self] in self?.desktopPressed() },
-            MenuEntry(T("Phone width", "Largura de celular"), icon: .deviceMobile) { [weak self] in self?.phonePressed() },
+        var sizes = [
+            MenuEntry(PreviewSize.browser.title, icon: .monitor) { [weak self] in self?.browserPressed() },
+            MenuEntry(PreviewSize.phone.title, icon: .deviceMobile) { [weak self] in self?.phonePressed() },
         ]
+        // The toggle that is on says so (choosing it again goes back to the pane's size).
+        for (index, each) in [PreviewSize.browser, .phone].enumerated() where size == each { sizes[index].detail = T("On", "Ligado") }
         PopupMenu.show(MenuEntry.tidy([pickEntry, .separator] + sizes + extras.flatMap { [.separator] + $0.entries() }), below: more)
     }
 
