@@ -1,7 +1,7 @@
 //! A minimal HTTP/1.1 client over memory.sock: one request per connection
 //! (`Connection: close`), the session token in `X-Cadex-Token`, and a
 //! deadline on the whole exchange, because a hook must never hold the
-//! session (200 ms for an event, 1 s for SessionStart; plan 22, phase C).
+//! session (200 ms for an event, 4 s for SessionStart; plan 22, phase C).
 
 const std = @import("std");
 const clock = @import("../../shared/clock.zig");

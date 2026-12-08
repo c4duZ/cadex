@@ -1,7 +1,7 @@
 //! `cadex memory-hook <event>`: the memory's hook in the sessions Cadex
 //! opens (plan 22, phase C). It reads the hook's JSON and posts it to the
 //! engine on memory.sock with the session's token. SessionStart starts the
-//! engine if it is down, waits for it at most 1 s, and prints the briefing
+//! engine if it is down, waits for it at most 4 s, and prints the briefing
 //! as `additionalContext`; every other event gets 200 ms, and if the engine
 //! does not take it, the event goes to the queue (spool.zig) and the hook
 //! leaves. Nothing here makes the session fail: no token, no engine or any
@@ -24,7 +24,12 @@ const fs = @import("../../shared/fs.zig");
 extern "c" fn getppid() c_int;
 
 /// SessionStart's whole budget (start the engine, post, fetch the briefing).
-pub const start_budget_ms = 1000;
+/// Was 1 s: the first briefing after the engine sat idle took 1.7 to 2.8 s
+/// (measured 2026-12-08, the model not loaded: the store's first reads), and
+/// the hook ran out of time and printed nothing, so sessions began without
+/// it, silently (the owner, 2026-12-08). Under the kit's 5 s hook timeout
+/// (MemoryKit.swift), which Claude Code would kill it at.
+pub const start_budget_ms = 4000;
 /// Any other event's: past this the event waits in the queue.
 pub const event_budget_ms = 200;
 /// A hook that fetches something back for the session (the "reload context"

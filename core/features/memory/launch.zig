@@ -4,7 +4,7 @@
 //! session (SETSID) with no descriptor of ours and its output to /dev/null,
 //! and poll the socket every 20 ms until the deadline. Only SessionStart
 //! does this (plan 22: "nunca espera o engine fora do SessionStart"), within
-//! its 1 s. The hook exits right after, so launchd adopts and reaps the
+//! its 4 s. The hook exits right after, so launchd adopts and reaps the
 //! engine; no reaper thread is needed here.
 
 const std = @import("std");

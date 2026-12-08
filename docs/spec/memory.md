@@ -174,7 +174,9 @@ agente recebe ao começar (`docs/adr/0028-project-memory.md`, plano `docs/plans/
   páginas não vai: seriam só os títulos das páginas mudadas por último, sob um rodapé que cita
   páginas que não existem (no bkdg-center, títulos como "s" e "pode fazer."). O handoff, o retrato
   da sessão cortada e o perfil continuam. Diferença do ai-memory, com esse motivo (plano 35 E).
-- Se o processo da memória não responde em 1 s, a sessão segue sem briefing.
+- Se o processo da memória não responde em 4 s, a sessão segue sem briefing. Era 1 s: o primeiro
+  briefing depois de o engine ficar parado levava 1,7 a 2,8 s, e a sessão começava sem ele, calada
+  (o dono, 2026-12-08). O Claude Code dá 5 s ao gancho (o kit).
 - Numa pasta que o Claude ainda não conhece, o briefing chega depois que o dono aceita a confiança
   da pasta.
 - Depois de compactar (manual ou automático), a sessão não recebe o briefing de novo nem pega um

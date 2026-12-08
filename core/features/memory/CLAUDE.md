@@ -419,7 +419,7 @@
     e sem ela tudo cai na workspace `default`). Uma sessão com a marca `<memória>/paused/<id>`
     (o app a deixa ao pausar a memória da conversa, plano 35 I) não manda nem imprime nada, em
     nenhum evento. SessionStart: sobe o engine se
-    preciso, manda o evento e pede o briefing, tudo em 1 s, e imprime o `additionalContext`. Os
+    preciso, manda o evento e pede o briefing, tudo em 4 s (era 1 s; o primeiro briefing depois de o engine ficar parado levava até 2,8 s e a sessão começava sem ele, 2026-12-08), e imprime o `additionalContext`. Os
     outros eventos: 200 ms e, sem resposta (ou com 5xx), vão para a fila. Sempre sai 0.
   - `events.zig`: o nome do evento do Claude Code no do engine (o `HookEvent::parse` do upstream;
     o StopFailure, turno cortado por erro da API, vai como `stop`, como o plugin do upstream manda, e
