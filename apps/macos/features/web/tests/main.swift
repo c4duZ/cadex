@@ -2,6 +2,7 @@ import AppKit
 import CoreImage
 import Checks
 import CommandPalette
+import CryptoKit
 import Darwin
 @testable import Web
 
@@ -195,7 +196,7 @@ let exitCode = await Checks.run([
     }),
     ("the page's files: tokens and the home screen are served", {
         let folder = WebServer.findPage()
-        for name in ["index.html", "app.js", "home.js", "term.js", "keys.js", "viewer.js", "app.css", "tokens.css"] {
+        for name in ["index.html", "app.js", "home.js", "term.js", "keys.js", "viewer.js", "push.js", "sw.js", "manifest.webmanifest", "icon-180.png", "icon-192.png", "icon-512.png", "app.css", "tokens.css"] {
             expect(folder.map { FileManager.default.fileExists(atPath: $0.appendingPathComponent(name).path) } == true)
         }
         expect(WebServer.files["/tokens.css"] != nil && WebServer.files["/home.js"] != nil)
@@ -314,6 +315,68 @@ let exitCode = await Checks.run([
         let ends = pair()
         mirror.received(["type": "open", "terminal": "7", "col": 3, "row": 4], from: WebConnection(fd: ends.server))
         expect(sent.first?["type"] as? String == "opened" && sent.first?["at"] as? String == "7 3 4")
+        close(ends.server); close(ends.phone)
+    }),
+    ("a notice is encrypted exactly as RFC 8291's example (Appendix A)", {
+        let subscription = WebPush.Subscription(endpoint: "https://push.example.net/push/JzLQ3raZJfFBR0aqvOMsLrt54w4rJUsV",
+                                                p256dh: "BCVxsr7N_eNgVRqvHtD0zTZsEc6-VV-JvLexhqUzORcxaOzi6-AYWXvTBHm4bjyPjs7Vd8pZGH6SRpkNtoIAiw4",
+                                                auth: "BTBZMqHH6r4Tts7J_aSIgg")
+        let sender = try! P256.KeyAgreement.PrivateKey(rawRepresentation: Data(base64URL: "yfWPiYE-n46HLnH0KqZOF1fJJU3MYrct3AELtAQ-oRw")!)
+        let body = try? WebPush.encrypt(Data("When I grow up, I want to be a watermelon".utf8), for: subscription,
+                                        salt: Data(base64URL: "DGv6ra1nlYgDCS1FRnbzlw")!, sender: sender)
+        expect(body?.base64URL == "DGv6ra1nlYgDCS1FRnbzlwAAEABBBP4z9KsN6nGRTbVYI_c7VJSPQTBtkgcy27mlmlMoZIIgDll6e3vCYLocInmYWAmS6TlzAC8wEqKK6PBru3jl7A_yl95bQpu6cVPTpK4Mqgkf1CXztLVBSt2Ks3oZwbuwXPXLWyouBWLVWGNWQexSgSxsj_Qulcy4a-fN",
+               body?.base64URL ?? "nil")
+    }),
+    ("the VAPID token: ES256 over the push service's origin, verifiable with the Mac's public key", {
+        let key = P256.Signing.PrivateKey()
+        let token = try! WebPush.token(audience: "https://web.push.apple.com", key: key, now: Date(timeIntervalSince1970: 1_000))
+        let parts = token.split(separator: ".").map(String.init)
+        expect(parts.count == 3)
+        let claims = (try? JSONSerialization.jsonObject(with: Data(base64URL: parts[1])!)) as? [String: Any]
+        expect(claims?["aud"] as? String == "https://web.push.apple.com" && claims?["exp"] as? Int == 1_000 + 43_200)
+        let signature = try? P256.Signing.ECDSASignature(rawRepresentation: Data(base64URL: parts[2])!)
+        expect(signature.map { key.publicKey.isValidSignature($0, for: Data((parts[0] + "." + parts[1]).utf8)) } == true)
+        let request = try? WebPush.request(Data("{}".utf8), to: .init(endpoint: "https://web.push.apple.com/abc",
+            p256dh: P256.KeyAgreement.PrivateKey().publicKey.x963Representation.base64URL, auth: Data(count: 16).base64URL), key: key)
+        expect(request?.value(forHTTPHeaderField: "Content-Encoding") == "aes128gcm")
+        expect(request?.value(forHTTPHeaderField: "Authorization")?.hasPrefix("vapid t=") == true)
+        expect((try? WebPush.request(Data(), to: .init(endpoint: "http://x/y", p256dh: "", auth: ""), key: key)) == nil)
+    }),
+    ("the push file: one key made once, a subscription per address, only the owner reads it", {
+        let path = FileManager.default.temporaryDirectory.appendingPathComponent("cadex-web-push-\(getpid()).json").path
+        try? FileManager.default.removeItem(atPath: path)
+        let store = WebPushStore(path: path)
+        let first = store.publicKey
+        expect(first.count > 80 && store.publicKey == first && WebPushStore(path: path).publicKey == first)
+        store.add(.init(endpoint: "https://web.push.apple.com/a", p256dh: "k", auth: "s"))
+        store.add(.init(endpoint: "https://web.push.apple.com/a", p256dh: "k2", auth: "s2"))
+        store.add(.init(endpoint: "https://web.push.apple.com/b", p256dh: "k", auth: "s"))
+        expect(store.subscriptions.map(\.p256dh) == ["k2", "k"])
+        store.remove(endpoint: "https://web.push.apple.com/a")
+        expect(store.subscriptions.map(\.endpoint) == ["https://web.push.apple.com/b"])
+        let mode = (try? FileManager.default.attributesOfItem(atPath: path)[.posixPermissions]) as? Int
+        expect(mode == 0o600, "\(String(describing: mode))")
+        try? FileManager.default.removeItem(atPath: path)
+    }),
+    ("through tailscale serve only the owner's login gets in; the tailnet listener needs none", {
+        let server = WebServer()
+        server.ownerLogin = "dono@example.com"
+        let request = { (login: String?) -> WebHTTP.Request in
+            WebHTTP.parse("GET / HTTP/1.1\r\nHost: mac.ts.net:8443\r\n" + (login.map { "Tailscale-User-Login: \($0)\r\n" } ?? "") + "\r\n")!
+        }
+        expect(server.allowed(request("dono@example.com"), viaServe: true) && server.allowed(request("Dono@Example.com"), viaServe: true))
+        expect(!server.allowed(request("outro@example.com"), viaServe: true) && !server.allowed(request(nil), viaServe: true))
+        expect(server.allowed(request(nil), viaServe: false))
+    }),
+    ("a phone's push subscription reaches the app; one without https is dropped", { @MainActor in
+        let publisher = WebPublisher()
+        var got: [String] = []
+        publisher.subscribe = { got.append($0.endpoint) }
+        let ends = pair()
+        let phone = WebConnection(fd: ends.server)
+        publisher.received(["type": "push-subscribe", "endpoint": "https://web.push.apple.com/x", "p256dh": "k", "auth": "a"], from: phone)
+        publisher.received(["type": "push-subscribe", "endpoint": "http://evil/x", "p256dh": "k", "auth": "a"], from: phone)
+        expect(got == ["https://web.push.apple.com/x"])
         close(ends.server); close(ends.phone)
     }),
 ])

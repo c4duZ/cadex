@@ -17,6 +17,8 @@ public final class WebPublisher {
     public var home: (() -> WebHome)?
     /// Runs an allowed command for a project's folder; the answer goes back to the page.
     public var run: ((_ command: String, _ project: String) -> [String: Any])?
+    /// A phone said yes to notices (the page's push subscription).
+    public var subscribe: ((WebPush.Subscription) -> Void)?
     /// To every phone, and to one (tests put fakes).
     var broadcast: ([String: Any]) -> Void = { WebServer.shared.broadcast($0) }
     var phones: () -> Int = { WebServer.shared.count }
@@ -68,6 +70,13 @@ public final class WebPublisher {
     }
 
     func received(_ message: [String: Any], from connection: WebConnection) {
+        if message["type"] as? String == "push-subscribe" {
+            guard let endpoint = message["endpoint"] as? String, endpoint.hasPrefix("https://"),
+                  let p256dh = message["p256dh"] as? String, let auth = message["auth"] as? String else { return }
+            subscribe?(WebPush.Subscription(endpoint: endpoint, p256dh: p256dh, auth: auth))
+            connection.send(["type": "push-ok"])
+            return
+        }
         guard message["type"] as? String == "run" else { WebMirror.shared.received(message, from: connection); return }
         connection.send(answer(message))
         tick()

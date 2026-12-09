@@ -67,6 +67,8 @@ function received(message) {
       // A new Cadex on the Mac speaks a newer page: take it.
       if (message.version !== PAGE_VERSION) { location.reload(); return; }
       state.mac = message.mac || "";
+      state.pushKey = message.push || "";
+      pushOnHello();
       $("mac").textContent = state.mac;
       document.title = "Cadex · " + state.mac;
       if (term.id) { if (state.view !== "viewer") show("term"); sendView(true); } else showStatus("Conectado ao " + state.mac, "");
@@ -82,6 +84,8 @@ function received(message) {
       break;
     case "home":
       drawHome(message);
+      break;
+    case "push-ok":
       break;
     case "ran":
       ran(message);

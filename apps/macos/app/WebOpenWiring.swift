@@ -73,7 +73,7 @@ enum WebForwards {
         if let open = listeners[local] { return open.port }
         guard !WebWiring.ip.isEmpty else { return nil }
         let used = Set(listeners.values.map(\.port))
-        for port in WebForward.ports where !used.contains(port) {
+        for port in WebForward.ports(after: WebWiring.port) where !used.contains(port) {
             let listener = TailnetListener()
             listener.onAccepted = { WebForward.join($0, toLocal: local) }
             if listener.start(ip: WebWiring.ip, owner: WebWiring.owner, port: port) {

@@ -166,7 +166,19 @@ Type, default, allowed values or range, and what it does.
 - `machines.acceptRemote` (bool, `false`): listen on the tailnet for the owner's other devices.
 - `machines.users` (object, `{}`): the ssh user per MagicDNS name.
 - `web.enabled` (bool, `false`): serve the Cadex Web, the page for the owner's phone, on this Mac's
-  tailnet address (port 47102, the owner's devices only); needs `machines.tailscale`.
+  tailnet address (the owner's devices only); needs `machines.tailscale`.
+- `web.port` (number 1024–65000, `47102`): the page's port on the tailnet address. The HTTPS side uses
+  the next port on 127.0.0.1, and the local servers opened from the phone (`localhost:3000`) the 20
+  ports from `web.port + 8`. Pick a port with the 28 after it free.
+- `web.https` (bool, `false`): also serve the page in HTTPS at `https://<this Mac>.<tailnet>.ts.net:<web.httpsPort>/`,
+  through the owner's `tailscale serve`; needed for the phone's notices (a page on the iPhone's home
+  screen, in HTTPS). Serve must be on for the tailnet once: the owner opens the link
+  `tailscale serve` prints ("Serve is not enabled on your tailnet. To enable, visit: …") or the
+  Tailscale admin console; an agent cannot do that for them. Cadex turns its own serve on and off and
+  never touches the owner's other serve ports.
+- `web.httpsPort` (number, `8443`): the HTTPS port on the .ts.net name; another serve already on it
+  stops the HTTPS with a message. Changing `web.port` or `web.httpsPort` changes the address: the page
+  must be added to the phone's home screen again (and notices allowed again).
 
 ### shortcuts
 An object from a key combination to a command id; `null` turns a default shortcut off.

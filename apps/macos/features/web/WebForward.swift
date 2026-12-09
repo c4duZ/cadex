@@ -8,8 +8,12 @@ import Foundation
 /// the way the preview reaches it. Bytes only: HTTP, its WebSocket (a dev
 /// server's reload) and anything else pass as they are.
 public enum WebForward {
-    /// The tailnet ports a local server may get, one each, from the first free.
-    public static let ports: ClosedRange<UInt16> = 47_110...47_129
+    /// The tailnet ports a local server may get, one each, from the first free: the 20 after
+    /// `page + 7` (47110 to 47129 with the page on 47102), so web.port moves them along.
+    public static func ports(after page: UInt16) -> ClosedRange<UInt16> {
+        let first = page &+ 8
+        return first...(first &+ 19)
+    }
 
     /// `client` (a phone, already let in) joined to `port` on this Mac; returns at once.
     public static func join(_ client: Int32, toLocal port: UInt16) {

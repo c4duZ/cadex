@@ -246,6 +246,13 @@ public struct Settings: Equatable, Sendable {
     public struct Web: Equatable, Sendable {
         /// Serve it on this Mac's tailnet address, for the owner's devices only. Off: nothing listens.
         public var enabled = false
+        /// The page's port on the tailnet address; the HTTPS side uses the next one on 127.0.0.1 and
+        /// the local servers opened from the phone the 20 after `port + 7`.
+        public var port = 47_102
+        /// Also in HTTPS, by the owner's `tailscale serve` (ADR 0044): what the phone's notices need.
+        public var https = false
+        /// The HTTPS port on this Mac's .ts.net name (8443 leaves 443 to the shares).
+        public var httpsPort = 8443
     }
 
     /// The review tab (docs/spec/review.md, plan 21).
@@ -342,6 +349,9 @@ public struct Settings: Equatable, Sendable {
     static let fullScreenModes = ["auto", "system", "cadex"]
     static let paneBorders = ["line", "glow"]
     static let webBrowsers = ["cadex", "chrome", "chromeAndPlaywright", "none"]
+    /// web.port: above the reserved ports, with room for the 28 after it (ADR 0044).
+    public static let webPortRange: ClosedRange<Double> = 1024...65_000
+    public static let webHTTPSPortRange: ClosedRange<Double> = 1...65_535
     /// The opacity theme.toggle-translucent turns on when the window is solid: the slider's floor,
     /// the strong glass as the owner uses it (2026-11-27; 80% looked milky, 2026-11-18).
     public static let translucentOpacity = 0.1

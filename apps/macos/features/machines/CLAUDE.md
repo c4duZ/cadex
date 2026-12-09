@@ -57,8 +57,9 @@
   `tailscale serve status --json` já usa, a primeira livre de 443, 8443 e 10000, os argumentos de
   `serve`/`funnel --bg --yes --https=<porta>` e de `--https=<porta> off`, o endereço, a permissão do
   Funnel no Self do status, a porta de uma página local; e `TailnetShares`, o que o Cadex ligou, no
-  shares.json dele), `MachinesShare.swift` (`share` e `stopSharing` pelo CLI do dono, nunca
-  `serve reset`, nunca a porta que o dono serve) e `ShareCommands.swift` (machines.share-port,
+  shares.json dele, ou o de CADEX_SHARES_FILE numa instância de teste), `MachinesShare.swift`
+  (`share` e `stopSharing` pelo CLI do dono, nunca `serve reset`, nunca a porta que o dono serve;
+  `serve(localPort:httpsPort:)` numa porta exata, para o HTTPS do Cadex Web, ADR 0044) e `ShareCommands.swift` (machines.share-port,
   machines.share-public, que o app confirma, e machines.stop-sharing com a lista no ⌘K).
 - Arquivos para o telefone (plano 39 E, `../../../../docs/plans/39-terminals-from-the-phone.md`):
   `FileShareStore.swift` (cada arquivo por um token aleatório no link, por uma hora; o mesmo arquivo

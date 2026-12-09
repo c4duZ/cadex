@@ -11,6 +11,10 @@ public final class WebServer: @unchecked Sendable {
     /// What the page and the app agree on; the page reloads on a new one.
     public static let version = 1
 
+    /// This Mac's VAPID public key for the page's notices (set by the app; empty: no notices).
+    public var pushKey: (@Sendable () -> String)?
+    /// The tailnet login of this Mac's owner: the only one let in through `tailscale serve`.
+    public var ownerLogin = ""
     /// This Mac's name, for the page's title (set by the app).
     public var macName = Host.current().localizedName ?? "Mac"
     /// A message from a phone (a JSON object with "type"), off the main thread.
@@ -41,9 +45,17 @@ public final class WebServer: @unchecked Sendable {
         return connections.count
     }
 
-    /// A connection the listener let in; this owns `fd` from here.
-    public func accept(_ fd: Int32) {
-        queue.async { [self] in serve(fd) }
+    /// A connection the listener let in; this owns `fd` from here. `viaServe`: it came through
+    /// the loopback port of `tailscale serve`, so the request must carry the owner's login.
+    public func accept(_ fd: Int32, viaServe: Bool = false) {
+        queue.async { [self] in serve(fd, viaServe: viaServe) }
+    }
+
+    /// Through `tailscale serve`: the owner's login, set by Tailscale, or nothing gets in.
+    func allowed(_ request: WebHTTP.Request, viaServe: Bool) -> Bool {
+        guard viaServe else { return true }
+        guard !ownerLogin.isEmpty, let login = request.header("tailscale-user-login") else { return false }
+        return login.caseInsensitiveCompare(ownerLogin) == .orderedSame
     }
 
     /// To every phone.
@@ -62,12 +74,17 @@ public final class WebServer: @unchecked Sendable {
         for connection in all { connection.close(1001) }
     }
 
-    func serve(_ fd: Int32) {
+    func serve(_ fd: Int32, viaServe: Bool = false) {
         var on: Int32 = 1
         setsockopt(fd, SOL_SOCKET, SO_NOSIGPIPE, &on, socklen_t(MemoryLayout<Int32>.size))
         var timeout = timeval(tv_sec: 5, tv_usec: 0)
         setsockopt(fd, SOL_SOCKET, SO_RCVTIMEO, &timeout, socklen_t(MemoryLayout<timeval>.size))
         guard let (head, rest) = WebHTTP.readHead(fd), let request = WebHTTP.parse(head) else { Darwin.close(fd); return }
+        guard allowed(request, viaServe: viaServe) else {
+            WebHTTP.reply(fd, 403, "text/plain", Data("Only this Mac's owner, by Tailscale.".utf8))
+            Darwin.close(fd)
+            return
+        }
         if request.isUpgrade { return upgrade(fd, request, pending: rest) }
         defer { Darwin.close(fd) }
         guard request.method == "GET" || request.method == "HEAD" else {
@@ -89,6 +106,12 @@ public final class WebServer: @unchecked Sendable {
         "/term.js": ("term.js", "text/javascript; charset=utf-8"),
         "/keys.js": ("keys.js", "text/javascript; charset=utf-8"),
         "/viewer.js": ("viewer.js", "text/javascript; charset=utf-8"),
+        "/push.js": ("push.js", "text/javascript; charset=utf-8"),
+        "/sw.js": ("sw.js", "text/javascript; charset=utf-8"),
+        "/manifest.webmanifest": ("manifest.webmanifest", "application/manifest+json"),
+        "/icon-180.png": ("icon-180.png", "image/png"),
+        "/icon-192.png": ("icon-192.png", "image/png"),
+        "/icon-512.png": ("icon-512.png", "image/png"),
     ]
 
     func file(_ path: String) -> (Data, String)? {
@@ -108,7 +131,9 @@ public final class WebServer: @unchecked Sendable {
         lock.lock()
         connections[connection.id] = connection
         lock.unlock()
-        connection.send(["type": "hello", "mac": macName, "version": Self.version])
+        var hello: [String: Any] = ["type": "hello", "mac": macName, "version": Self.version]
+        if let key = pushKey?(), !key.isEmpty { hello["push"] = key }
+        connection.send(hello)
         onConnect?(connection)
         connection.run(pending: pending) { data in self.received(data, from: connection) }
         lock.lock()

@@ -214,3 +214,12 @@ body.keyboard .keys { padding-bottom: 6px; background: var(--bg-segment); }
 .viewer-frame { flex: 1; width: 100%; border: 0; background: #fff; }
 .viewer-media { max-width: 100%; margin: auto; display: block; }
 .viewer-audio { width: calc(100% - 32px); margin: 24px 16px; }
+
+/* Notices (plan 41 F): what the owner can do about them here, on top of Projetos. */
+.push-card {
+  display: flex; flex-direction: column; gap: 4px; align-items: flex-start;
+  margin: 12px 12px 0; padding: 12px 14px;
+  border-radius: var(--radius-card); border: 0.5px solid var(--line-default); background: var(--bg-card);
+}
+.push-card span { color: var(--text-secondary); font-size: var(--font-size-body); }
+.push-card .new { margin-top: 6px; }

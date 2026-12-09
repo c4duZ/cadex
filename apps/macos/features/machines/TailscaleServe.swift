@@ -8,6 +8,12 @@ public struct TailnetShare: Codable, Equatable, Sendable {
     /// The local server's port.
     public var localPort: Int
     public var isPublic: Bool
+
+    public init(httpsPort: Int, localPort: Int, isPublic: Bool) {
+        self.httpsPort = httpsPort
+        self.localPort = localPort
+        self.isPublic = isPublic
+    }
 }
 
 /// Sharing a local server of this Mac (docs/spec/machines.md, "Compartilhar
@@ -69,7 +75,9 @@ public final class TailnetShares: @unchecked Sendable {
     let path: String
     private let lock = NSLock()
 
-    public init(path: String = NSHomeDirectory() + "/Library/Application Support/Cadex/shares.json") {
+    /// CADEX_SHARES_FILE: a test Cadex keeps its own, so it never writes the owner's.
+    public init(path: String = ProcessInfo.processInfo.environment["CADEX_SHARES_FILE"]
+                    ?? NSHomeDirectory() + "/Library/Application Support/Cadex/shares.json") {
         self.path = path
     }
 

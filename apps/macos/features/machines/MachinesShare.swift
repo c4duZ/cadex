@@ -23,6 +23,28 @@ extension MachinesController {
         return .success(TailscaleServe.url(dnsName: me.dnsName, httpsPort: https))
     }
 
+    /// Serves `localPort` on exactly `httpsPort` of this Mac's tailnet name, for the Cadex Web's
+    /// HTTPS (ADR 0044); the address, or why not. A port the owner serves is not taken; one Cadex
+    /// itself serves (a relaunch, the same setting) is served again.
+    public func serve(localPort: Int, httpsPort: Int) async -> Result<String, DockerError> {
+        guard isEnabled, let cli = daemon.cli() else { return .failure(.message("Tailscale is not running.")) }
+        if status == nil { await withCheckedContinuation { done in refresh { done.resume() } } }
+        guard let me = status?.machines.first(where: \.isSelf), !me.dnsName.isEmpty else {
+            return .failure(.message("This Mac has no MagicDNS name on the tailnet (turn MagicDNS on in the admin console)."))
+        }
+        let runner = shareRunner
+        let used = await Task.detached { runner(cli, ["serve", "status", "--json"]).map(TailscaleServe.usedPorts) ?? [] }.value
+        if used.contains(httpsPort), !shares.all.contains(where: { $0.httpsPort == httpsPort }) {
+            return .failure(.message("Port \(httpsPort) is already served by something else; pick another in web.httpsPort."))
+        }
+        let share = TailnetShare(httpsPort: httpsPort, localPort: localPort, isPublic: false)
+        guard await Task.detached(operation: { runner(cli, TailscaleServe.shareArguments(share)) }).value != nil else {
+            return .failure(.message("tailscale serve did not start: Serve may be off for the tailnet (the Tailscale admin console turns it on)."))
+        }
+        shares.add(share)
+        return .success(TailscaleServe.url(dnsName: me.dnsName, httpsPort: httpsPort))
+    }
+
     /// Turns off what Cadex turned on at that port; nil when done.
     public func stopSharing(_ share: TailnetShare) async -> String? {
         guard let cli = daemon.cli() else { return "Tailscale is not running." }

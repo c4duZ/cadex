@@ -26,6 +26,8 @@ function drawHome(home) {
   if (term.id) { drawTermState(); drawBar(); }
   const root = $("home");
   root.replaceChildren();
+  const card = pushCard();
+  if (card) root.append(card);
   if (home.waiting.length) {
     root.append(el("h2", "group-title", "Esperando você"));
     for (const item of home.waiting) {
@@ -38,7 +40,8 @@ function drawHome(home) {
   root.append(el("h2", "group-title", "Projetos"));
   for (const project of home.projects) root.append(drawProject(project));
   if (!home.projects.length) root.append(el("p", "nothing", "Nenhum projeto aberto no Mac."));
-  if (state.view !== "term") show("home");
+  if (state.openAfterHome && openById(state.openAfterHome)) { state.openAfterHome = null; return; }
+  if (state.view !== "term" && state.view !== "viewer") show("home");
 }
 
 function drawProject(project) {

@@ -42,6 +42,13 @@
   porta do endereço da tailnet (`ports`, 47110 a 47129, só para os aparelhos do dono) e cada conexão
   é ligada byte a byte ao servidor local (127.0.0.1, senão ::1). `localPort` diz se um endereço é
   deste Mac.
+- `WebLoopback.swift`: o lado HTTPS (ADR 0044): uma porta só em 127.0.0.1 para o `tailscale serve`
+  do dono, que repassa o HTTPS do telefone com o `Tailscale-User-Login`; o `WebServer` recusa (403)
+  o que chega por ela sem o login do dono (`ownerLogin`, `allowed`).
+- `WebPush.swift`: puro. O aviso cifrado só para aquele telefone (RFC 8291, aes128gcm, conferido
+  byte a byte com o exemplo do RFC), o token VAPID (RFC 8292, ES256) e o POST para o endereço de
+  push que o telefone deu. `WebPushStore.swift`: a chave do Mac e as inscrições no web-push.json
+  (0600); `WebPushSender` manda a todos e esquece o endereço que o serviço diz 404 ou 410.
 - `WebAddress.swift`: o endereço (`http://<nome>:47102/`) e o QR code pelo CoreImage.
 - `WebCommands.swift`: web.toggle e web.show-address (só com o Cadex Web ligado); o app diz se está
   ligado e faz o trabalho.
@@ -52,7 +59,10 @@
   apagar e digitar; a fileira de teclas, que vira 1 2 3 ↑ ↓ Enter quando o agente espera) e
   `page/viewer.js` (o que um toque num link abre: o arquivo pelo servidor de arquivos, com Abrir e
   Baixar; o servidor local pela porta do Mac; um endereço da internet no Safari, aberto no próprio
-  toque) e `page/tokens.css` (gerado por
+  toque), `page/push.js` (o botão Ativar avisos, só em HTTPS e aberto pela Tela de Início; a
+  inscrição vai ao Mac a cada conexão; um aviso tocado abre o terminal dele), `page/sw.js` (o service
+  worker: mostra o aviso e, no toque, abre a página no terminal), `page/manifest.webmanifest` e os
+  ícones (gerados por `../../../../tools/design/web_icons.swift`) e `page/tokens.css` (gerado por
   `../../../../tools/design/build_tokens.py`, não editar). Uma conexão que religa sozinha ao voltar do fundo
   e ao trocar de rede (ping, e sem pong em 3 s abre outra). No app empacotado os arquivos vão soltos
   em Contents/Resources/web-page (`../../packaging/build.sh`).
@@ -62,8 +72,9 @@
   lateral mostra e roda os comandos pelo mesmo caminho do `cadex attach`;
   `../../app/WebTerminalWiring.swift` acha o terminal pela chave; `../../app/WebOpenWiring.swift`
   acha os links como o ⌘+clique, compartilha o arquivo tocado pelo `cadex share` e abre as portas
-  dos servidores locais, até o Cadex Web desligar.
-- Status: fases A a E (2026-12-09).
+  dos servidores locais, até o Cadex Web desligar; `../../app/WebPushWiring.swift` manda os avisos
+  (pede permissão, pergunta, terminou, falhou) com web.https ligado.
+- Status: fases A a F (2026-12-09).
 
 ## Como validar
 - `make macos-test` (`tests/main.swift`): a chave do RFC, os tamanhos dos quadros, máscara,
@@ -72,6 +83,7 @@
   ligar, a mensagem `home`, só os comandos permitidos, mandar só quando mudou, a tela inteira e
   depois só as linhas mudadas, o tamanho do telefone (o menor de dois, o dele de volta), o que se
   digita chegando ao terminal, o endereço local reconhecido, os bytes até um servidor local e o 502
-  sem ninguém, os links só das linhas mudadas, a resposta ao toque.
+  sem ninguém, os links só das linhas mudadas, a resposta ao toque, o aviso cifrado igual ao exemplo
+  do RFC 8291, o token VAPID verificável, o arquivo de push (0600), só o login do dono pelo Serve.
 - No iPhone, com o Tailscale: o QR code abre a página e ela diz "Conectado ao <Mac>"; bloquear e
   desbloquear religa.

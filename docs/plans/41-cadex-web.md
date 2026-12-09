@@ -94,12 +94,29 @@ gente vai desenhar ela"). Decisão em `docs/adr/0043-cadex-web-on-the-tailnet.md
   telefone, e o Cadex reaberto não conseguia nenhum dos dois; o filho do forkpty agora fecha tudo
   acima do 2 (`core/features/terminal/pty_posix.zig`). Ficou: o texto e o Markdown mostram o
   cabeçalho da página do servidor de arquivos dentro da tela; Baixar, Abrir e o PDF no iPhone.
-- [ ] F. App e avisos: o manifesto e o ícone para a tela de início; web.https pelo `tailscale serve`
+- [x] F. App e avisos: o manifesto e o ícone para a tela de início; web.https pelo `tailscale serve`
   (o certificado do nome .ts.net); os avisos de quando um agente espera ou termina por Web Push,
   cifrados (RFC 8291) e assinados com uma chave VAPID gerada no Mac, entregues pelos servidores de
   push da Apple, que não leem o texto. O primeiro serviço de fora que o Cadex usa: ADR antes do código.
-- [ ] G. Fechar: o guia `docs/guides/phone.md` reescrito para a página (o SSH numa seção no fim); a
-  linha no README em "Outras máquinas"; `docs/CONTEXT.md` com o termo Cadex Web; um caso no `make
+  Decidido em `docs/adr/0044-cadex-web-https-and-push.md` (2026-12-09): o Serve repassa a uma porta
+  só em 127.0.0.1 que exige o `Tailscale-User-Login` do dono; web.port e web.httpsPort mudam as
+  portas. O dono ligou o Serve na tailnet em 2026-12-09.
+  Feito (2026-12-09): `apps/macos/features/web/WebLoopback.swift`, `apps/macos/features/web/WebPush.swift`,
+  `apps/macos/features/web/WebPushStore.swift`, `apps/macos/app/WebPushWiring.swift`, `apps/macos/features/web/page/push.js`,
+  `apps/macos/features/web/page/sw.js`, o manifesto e os ícones; web.port, web.https e web.httpsPort,
+  com a linha HTTPS e avisos em Configurações › Celular; o guia do telefone e o do agente já dizem
+  como ligar o Serve e mudar as portas. Conferido numa instância de teste: o HTTPS em
+  `https://<Mac>.ts.net:8443/` com o WebSocket passando pelo Serve; a porta local sem o login dá 403;
+  o aviso cifrado sai igual ao exemplo do RFC 8291. Não conferido: o aviso chegando ao iPhone pelos
+  servidores da Apple e a página na Tela de Início, que pedem o telefone.
+- [ ] G. Fechar: o guia `docs/guides/phone.md` reescrito para a página (o SSH numa seção no fim),
+  com o passo a passo do telefone: ligar o Serve na tailnet (o link que o Tailscale dá, uma vez, no
+  painel dele), ligar o HTTPS, pôr na tela de início, aceitar os avisos, e mudar as portas
+  (web.port, web.httpsPort; mudou, põe na tela de início de novo); o mesmo, em inglês e do jeito
+  de quem edita o arquivo, no guia que o Claude da pessoa lê
+  (`core/features/agent-tools/guides/settings.md`) (o dono, 2026-12-09: "lembra de documentar isso no
+  tutorial ... e na documentação que o Claude da pessoa vai poder acessar"); a linha no README em
+  "Outras máquinas"; `docs/CONTEXT.md` com o termo Cadex Web; um caso no `make
   perf` com a página aberta num terminal jorrando e outro com ela fechada; o dono usa pelo iPhone um
   dia e marca os critérios da spec.
 

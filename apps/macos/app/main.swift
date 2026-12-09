@@ -102,6 +102,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         startWebHome()
         startWebTerminal()
         startWebOpen()
+        startWebPush()
         startComputerUse()
         let main = WindowSession(app: self, folder: WorkspaceFolder(), isMain: true)
         sessions.append(main)

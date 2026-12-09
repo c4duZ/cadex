@@ -83,7 +83,8 @@ final class SettingsBridge {
         SSHController.shared.pings = settings.ssh.ping
         MachinesController.shared.isEnabled = settings.machines.tailscale
         MachinesController.shared.acceptRemote = settings.machines.acceptRemote
-        WebWiring.apply(enabled: settings.web.enabled && settings.machines.tailscale)
+        WebWiring.apply(.init(enabled: settings.web.enabled && settings.machines.tailscale, port: settings.web.port,
+                              https: settings.web.https, httpsPort: settings.web.httpsPort))
         Self.applyOrchestration(settings.orchestration)
         AgentsController.shared.names = settings.agents.accountNames.reduce(into: [:]) { $0[Self.expand($1.key)] = $1.value }
         AgentsController.shared.hidden = Set(settings.agents.hiddenAccounts.map(Self.expand))

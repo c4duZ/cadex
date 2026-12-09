@@ -1,10 +1,60 @@
 # Os terminais do Cadex pelo telefone
 
+O jeito principal é o **Cadex Web**: uma página que o Cadex serve na sua tailnet e o iPhone abre
+como um app, sem SSH nem app de terminal (`docs/spec/web.md`, `docs/adr/0043-cadex-web-on-the-tailnet.md`,
+`docs/adr/0044-cadex-web-https-and-push.md`). O SSH, mais abaixo, segue funcionando.
+
+## O Cadex Web
+
+### Uma vez
+1. **No Mac:** o Tailscale ligado e com login. No Cadex, Configurações › Celular › **Cadex Web**:
+   ligado.
+2. **No iPhone:** o app do Tailscale, com a mesma conta, ligado.
+3. **Para os avisos (HTTPS):**
+   - Ligue o **Serve** na sua tailnet, uma vez: no painel do Tailscale, ou pelo link que o Tailscale
+     mostra quando o Serve está desligado ("Serve is not enabled on your tailnet. To enable,
+     visit: …"). Sem isso o HTTPS não sobe e o Cadex diz por quê.
+   - No Cadex, Configurações › Celular › **HTTPS e avisos**: ligado. O Cadex liga o `tailscale serve`
+     dele em `https://<este Mac>.<sua tailnet>.ts.net:8443/` e só mexe nessa porta.
+4. **Abra no iPhone:** ⌘K › Mostrar o endereço do Cadex Web, e aponte a câmera para o QR code (com o
+   HTTPS ligado, o código já é o endereço HTTPS).
+5. **No Safari do iPhone:** Compartilhar › **Adicionar à Tela de Início**. Abra o Cadex pelo ícone e
+   toque em **Ativar avisos** (o iPhone só pergunta a partir de um toque).
+
+### No dia a dia
+- Os projetos com os terminais abertos no Mac; quem espera você em âmbar, em cima.
+- Toque num terminal para ver e digitar: ele fica na largura do telefone enquanto você olha e volta
+  ao tamanho no Mac quando você sai. Tocar na tela abre o teclado; a fileira de teclas tem Esc, Tab,
+  Ctrl, as setas e ^C, e vira 1 2 3 ↑ ↓ Enter quando o agente espera.
+- Caminhos e endereços sublinhados abrem num toque: arquivo numa tela com Abrir e Baixar,
+  `localhost:3000` passando pelo Mac, endereço da internet no Safari.
+- Avisos quando um agente pede permissão, pergunta algo, termina ou falha; tocar abre o terminal dele.
+
+### Mudar as portas
+No `settings.json` do Cadex (ou pedindo ao agente, que edita o arquivo):
+- `web.port` (47102): a porta da página na tailnet. O Cadex usa também a seguinte (o lado HTTPS, só
+  no 127.0.0.1) e as 20 a partir de `web.port + 8` (os servidores locais abertos do telefone).
+- `web.httpsPort` (8443): a porta HTTPS no nome .ts.net. Se outro `tailscale serve` já usa essa porta,
+  o Cadex não toma: avisa e pede outra.
+- **Mudou alguma porta, o endereço mudou:** apague o ícone antigo, adicione de novo à Tela de Início e
+  ative os avisos de novo.
+
+### Quando algo não vai
+- **A página não abre:** o Tailscale ligado nos dois aparelhos, com a mesma conta; o Cadex aberto no
+  Mac; o Mac acordado (Configurações › Energia mantém acordado).
+- **HTTPS não sobe:** o Serve desligado na tailnet (passo 3), ou a porta HTTPS ocupada (mude
+  `web.httpsPort`).
+- **Sem o botão de avisos:** a página aberta pelo Safari e não pelo ícone da Tela de Início, ou pelo
+  endereço HTTP; os avisos só existem no ícone, em HTTPS.
+- **Avisos negados:** Ajustes › Notificações › Cadex no iPhone.
+
+## Pelo SSH
+
 Do iPhone, por SSH no Mac pela sua tailnet: entrar nas abas abertas no Cadex, abrir abas novas
 que aparecem no Mac e ver no Safari o que o agente gerou. Plano 39
 (`docs/plans/39-terminals-from-the-phone.md`).
 
-## Uma vez, no Mac
+### Uma vez, no Mac
 
 1. **No Cadex**, em Configurações:
    - Terminal → **Manter os terminais quando o Cadex fecha**: ligado. Sem isso as abas não moram no
@@ -27,7 +77,7 @@ que aparecem no Mac e ver no Safari o que o agente gerou. Plano 39
 5. **Tailscale** já roda no Mac. Anote o nome dele na tailnet (`tailscale status`, a primeira linha)
    ou o endereço 100.x (`tailscale ip -4`).
 
-## Uma vez, no iPhone
+### Uma vez, no iPhone
 
 1. **Tailscale** da App Store, entrando com a mesma conta do Mac.
 2. Um app de terminal: **Termius** (grátis, tecla Ctrl na barra) ou **Blink Shell** (mosh nativo).
@@ -35,7 +85,7 @@ que aparecem no Mac e ver no Safari o que o agente gerou. Plano 39
    Para não digitar senha: gere uma chave no app e cole a pública no Mac, numa linha de
    `~/.ssh/authorized_keys`. Com mosh instalado, marque Mosh no host.
 
-## No dia a dia
+### No dia a dia
 
 Conecte no Mac e digite `cadex`:
 
@@ -70,12 +120,12 @@ Os comandos diretos, para atalhos do app:
 que ele rode `cadex share <arquivo>`; toque no link. A página mostra o arquivo e tem Baixar; Word,
 Excel e PowerPoint abrem pelo Abrir. Só os seus aparelhos da tailnet abrem o link.
 
-## Enquanto o telefone está numa aba
+### Enquanto o telefone está numa aba
 
 - A tela fica do tamanho do telefone também no Mac (o menor dos dois), e volta quando você sai.
 - O Cadex fechado: `cadex new` o abre; `cadex attach` só vê as abas que ficaram rodando.
 
-## Quando algo não vai
+### Quando algo não vai
 
 | O `cadex` diz | O que fazer |
 |---|---|

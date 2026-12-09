@@ -192,6 +192,9 @@ public enum SettingsFile {
         }
         if let s = reader.section(root, "web") {
             settings.web.enabled = reader.bool(s, "web.enabled") ?? settings.web.enabled
+            if let port = reader.number(s, "web.port") { settings.web.port = Int(port.clamped(to: Settings.webPortRange)) }
+            settings.web.https = reader.bool(s, "web.https") ?? settings.web.https
+            if let port = reader.number(s, "web.httpsPort") { settings.web.httpsPort = Int(port.clamped(to: Settings.webHTTPSPortRange)) }
         }
         if let s = reader.section(root, "statusBar") {
             settings.statusBar.left = reader.strings(s, "statusBar.left") ?? settings.statusBar.left
@@ -305,7 +308,7 @@ public enum SettingsFile {
             "statusBar": ["left": s.statusBar.left, "right": s.statusBar.right],
             "ssh": ["ping": s.ssh.ping],
             "machines": ["tailscale": s.machines.tailscale, "acceptRemote": s.machines.acceptRemote, "users": s.machines.users],
-            "web": ["enabled": s.web.enabled],
+            "web": ["enabled": s.web.enabled, "port": s.web.port, "https": s.web.https, "httpsPort": s.web.httpsPort],
             "review": ["authorship": s.review.authorship],
             "orchestration": ["enabled": s.orchestration.enabled, "automations": s.orchestration.automations,
                               "maxAgents": s.orchestration.maxAgents, "maxDepth": s.orchestration.maxDepth,
