@@ -19,6 +19,9 @@ enum WebWiring {
     private(set) static var enabled = false
     /// This Mac's name on the tailnet (MagicDNS, else the 100.x); empty while not listening.
     private(set) static var host = ""
+    /// This Mac's 100.x and its tailnet user, for the local servers' ports (WebOpenWiring.swift).
+    private(set) static var ip = ""
+    private(set) static var owner = ""
     private static var retry: Timer?
     static let retryEvery: TimeInterval = 30
 
@@ -33,6 +36,8 @@ enum WebWiring {
         retry = nil
         listener.stop()
         host = ""
+        ip = ""
+        WebForwards.stopAll()
         WebServer.shared.closeAll()
     }
 
@@ -45,6 +50,8 @@ enum WebWiring {
                 return done?(false) ?? ()
             }
             host = me.address
+            ip = me.ip
+            owner = me.ownerID
             retry?.invalidate()
             retry = nil
             done?(true)

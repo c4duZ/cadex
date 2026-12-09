@@ -77,8 +77,10 @@ function ran(message) {
   const pending = state.pendingRun;
   state.pendingRun = null;
   if (pending) pending.button.disabled = false;
-  if (message.ok) toast((pending && pending.claude ? "Claude aberto" : "Terminal aberto") + " no Mac" + (pending ? ", em " + pending.name : ""));
-  else toast("Não abriu: " + (message.error || "erro no Mac"));
+  if (!message.ok) return toast("Não abriu: " + (message.error || "erro no Mac"));
+  // The new tab, entered at once: it is what the owner asked for.
+  if (message.terminal && pending) openTerminal({ id: message.terminal, name: pending.claude ? "claude" : "Terminal" }, pending.name);
+  else toast((pending && pending.claude ? "Claude aberto" : "Terminal aberto") + " no Mac");
 }
 
 function toast(words) {

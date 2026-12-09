@@ -27,9 +27,11 @@ extension AppDelegate {
     }
 
     static func webScreen(_ screen: TerminalScreen) -> WebScreen {
-        WebScreen(cols: screen.cols, rows: screen.rows,
-                  lines: screen.lines.map { $0.map { WebScreen.Run(text: $0.text, fg: $0.fg, bg: $0.bg, style: $0.style) } },
-                  background: screen.background, foreground: screen.foreground,
-                  cursorX: screen.cursor?.x, cursorY: screen.cursor?.y, atBottom: screen.atBottom)
+        var web = WebScreen(cols: screen.cols, rows: screen.rows,
+                            lines: screen.lines.map { $0.map { WebScreen.Run(text: $0.text, fg: $0.fg, bg: $0.bg, style: $0.style) } },
+                            background: screen.background, foreground: screen.foreground,
+                            cursorX: screen.cursor?.x, cursorY: screen.cursor?.y, atBottom: screen.atBottom)
+        web.linkStarts = screen.linkStarts
+        return web
     }
 }

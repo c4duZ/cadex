@@ -80,10 +80,20 @@ gente vai desenhar ela"). Decisão em `docs/adr/0043-cadex-web-on-the-tailnet.md
   terminal volta ao dele (54 × 240); no Claude, o `/model` abre, a ↑ da fileira move o ❯ e o Esc sai
   ("Kept model"). Não conferido: o histórico rolado pelo dedo, o corretor e o ditado, e a largura
   de telefone (o preview do Cadex não deixa o agente pôr no tamanho de celular); tudo isso no iPhone.
-- [ ] E. Abrir o que o terminal mostra: caminhos e endereços tocáveis na tela; o arquivo numa tela
+- [x] E. Abrir o que o terminal mostra: caminhos e endereços tocáveis na tela; o arquivo numa tela
   da página pelo que o `FileSharePage` já faz (HTML com a pasta dele, imagem, PDF, vídeo, Markdown,
   Office pelo Quick Look) e Baixar (`Content-Disposition`, para os Arquivos do iOS); um endereço
   local pelo Mac, como o preview; um de fora no Safari.
+  Feito (2026-12-09): `apps/macos/features/web/WebForward.swift`, `apps/macos/app/WebOpenWiring.swift`,
+  `apps/macos/features/web/page/viewer.js`; os links vêm do mesmo `cadex_terminal_link_at` do
+  ⌘+clique, só nas linhas que mudaram, e a página sabe no próprio toque se é link (o iPhone só abre
+  o teclado dentro do toque). Novo terminal e Novo Claude agora entram na aba aberta. Conferido numa
+  instância de teste: um HTML abre com o CSS da pasta, um texto pela página do servidor de arquivos,
+  `localhost:3000` pela porta 47110 (que só responde na tailnet). Achado no caminho: um servidor de
+  dev aberto num terminal sem o daemon herdava o socket do app, a porta 47102 e a conexão do
+  telefone, e o Cadex reaberto não conseguia nenhum dos dois; o filho do forkpty agora fecha tudo
+  acima do 2 (`core/features/terminal/pty_posix.zig`). Ficou: o texto e o Markdown mostram o
+  cabeçalho da página do servidor de arquivos dentro da tela; Baixar, Abrir e o PDF no iPhone.
 - [ ] F. App e avisos: o manifesto e o ícone para a tela de início; web.https pelo `tailscale serve`
   (o certificado do nome .ts.net); os avisos de quando um agente espera ou termina por Web Push,
   cifrados (RFC 8291) e assinados com uma chave VAPID gerada no Mac, entregues pelos servidores de

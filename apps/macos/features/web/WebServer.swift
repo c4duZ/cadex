@@ -88,6 +88,7 @@ public final class WebServer: @unchecked Sendable {
         "/home.js": ("home.js", "text/javascript; charset=utf-8"),
         "/term.js": ("term.js", "text/javascript; charset=utf-8"),
         "/keys.js": ("keys.js", "text/javascript; charset=utf-8"),
+        "/viewer.js": ("viewer.js", "text/javascript; charset=utf-8"),
     ]
 
     func file(_ path: String) -> (Data, String)? {

@@ -14,14 +14,14 @@ function $(id) { return document.getElementById(id); }
 
 // One of the page's screens: "status", "home" or "term".
 function show(view) {
-  for (const name of ["status", "home", "term"]) $(name).hidden = name !== view;
+  for (const name of ["status", "home", "term", "viewer"]) $(name).hidden = name !== view;
   state.view = view;
   document.body.classList.toggle("in-term", view === "term");
 }
 
 function showStatus(title, detail) {
   // A terminal open stays on screen while the socket comes back; only the dot says so.
-  if (state.view === "term" && term.id) return;
+  if ((state.view === "term" || state.view === "viewer") && term.id) return;
   show("status");
   $("status-title").textContent = title;
   $("status-detail").textContent = detail || "";
@@ -69,10 +69,13 @@ function received(message) {
       state.mac = message.mac || "";
       $("mac").textContent = state.mac;
       document.title = "Cadex · " + state.mac;
-      if (term.id) { show("term"); sendView(true); } else showStatus("Conectado ao " + state.mac, "");
+      if (term.id) { if (state.view !== "viewer") show("term"); sendView(true); } else showStatus("Conectado ao " + state.mac, "");
       break;
     case "screen":
       drawScreen(message);
+      break;
+    case "opened":
+      opened(message);
       break;
     case "gone":
       if (message.terminal === term.id) { closeTerminal(); toast("O terminal fechou no Mac"); }

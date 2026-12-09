@@ -5,7 +5,7 @@
 // Dragging the screen scrolls the history; "↓ fim" goes back to the end.
 "use strict";
 
-const term = { id: null, name: "", project: "", lines: [], bg: 0, fg: 0, charW: 8, lineH: 17, sizeTimer: null, cols: 0, rows: 0, drag: null };
+const term = { id: null, name: "", project: "", lines: [], links: [], bg: 0, fg: 0, charW: 8, lineH: 17, sizeTimer: null, cols: 0, rows: 0, drag: null };
 
 function hex(color) { return "#" + color.toString(16).padStart(6, "0"); }
 
@@ -91,6 +91,7 @@ function drawScreen(message) {
   screen.style.color = hex(message.fg);
   if (message.full) {
     term.lines = [];
+    term.links = [];
     screen.querySelectorAll(".line").forEach((node) => node.remove());
     for (let row = 0; row < message.rows; row++) {
       const line = el("div", "line");
@@ -101,13 +102,50 @@ function drawScreen(message) {
   for (const [index, runs] of Object.entries(message.lines)) {
     const line = term.lines[Number(index)];
     if (line) line.replaceChildren(...runs.map(drawRun));
+    term.links[Number(index)] = (message.links || {})[index] || [];
   }
+  drawLinks();
   const cursor = $("cursor");
   if (message.cursor) {
     cursor.hidden = false;
     cursor.style.transform = "translate(" + message.cursor[0] * term.charW + "px," + message.cursor[1] * term.lineH + "px)";
   } else cursor.hidden = true;
   $("to-end").hidden = message.bottom;
+}
+
+// Each link underlined where its columns are, over the text: the columns are the Mac's, and a wide
+// character in the line would move a link drawn inside the text.
+function drawLinks() {
+  const layer = $("links");
+  layer.replaceChildren();
+  term.links.forEach((links, row) => {
+    for (const [start, end, , target] of links || []) {
+      // A button over the text, so VoiceOver finds it; the tap itself is the screen's (tapped).
+      const mark = el("button", "link-mark");
+      mark.type = "button";
+      mark.setAttribute("aria-label", "Abrir " + target);
+      const last = Math.min(end, term.cols - 1);
+      mark.style.transform = "translate(" + start * term.charW + "px," + row * term.lineH + "px)";
+      mark.style.width = (last - start + 1) * term.charW + "px";
+      layer.append(mark);
+    }
+  });
+}
+
+// The cell under a point of the screen, and the link on it.
+function linkAt(x, y) {
+  const box = $("screen").getBoundingClientRect();
+  const style = getComputedStyle($("screen"));
+  const col = Math.floor((x - box.left - parseFloat(style.paddingLeft)) / term.charW);
+  const row = Math.floor((y - box.top - parseFloat(style.paddingTop)) / term.lineH);
+  const link = (term.links[row] || []).find(([start, end]) => col >= start && col <= end);
+  return link ? { col, row, kind: link[2], target: link[3] } : null;
+}
+
+// A tap: a link opens, anywhere else the keyboard comes up.
+function tapped(x, y) {
+  const link = linkAt(x, y);
+  if (link) openLink(link); else showKeyboard();
 }
 
 // [text, fg, bg, style]: -1 is the screen's own color; style bits 1 bold, 2 italic, 4 faint,
@@ -125,7 +163,10 @@ function drawRun(run) {
 }
 
 // Dragging scrolls the history by whole rows; a touch that does not move opens the keyboard.
-function startDrag(event) { term.drag = { y: event.touches[0].clientY, moved: false, rest: 0 }; }
+function startDrag(event) {
+  const touch = event.touches[0];
+  term.drag = { y: touch.clientY, x0: touch.clientX, y0: touch.clientY, moved: false, rest: 0 };
+}
 
 function moveDrag(event) {
   if (!term.drag) return;
@@ -144,7 +185,7 @@ function moveDrag(event) {
 function endDrag() {
   const drag = term.drag;
   term.drag = null;
-  if (drag && !drag.moved) showKeyboard();
+  if (drag && !drag.moved) tapped(drag.x0, drag.y0);
 }
 
 function setupTerminal() {
@@ -152,7 +193,7 @@ function setupTerminal() {
   screen.addEventListener("touchstart", startDrag, { passive: true });
   screen.addEventListener("touchmove", moveDrag, { passive: false });
   screen.addEventListener("touchend", endDrag);
-  screen.addEventListener("click", (event) => { if (!("ontouchstart" in window)) showKeyboard(); });
+  screen.addEventListener("click", (event) => { if (!("ontouchstart" in window)) tapped(event.clientX, event.clientY); });
   screen.addEventListener("wheel", (event) => {
     event.preventDefault();
     const rows = Math.round(event.deltaY / term.lineH);
@@ -160,7 +201,9 @@ function setupTerminal() {
   }, { passive: false });
   $("to-end").addEventListener("click", () => send({ type: "scroll", terminal: term.id }));
   $("back").addEventListener("click", () => history.back());
-  window.addEventListener("popstate", () => { if (term.id) closeTerminal(); });
+  window.addEventListener("popstate", () => {
+    if (state.view === "viewer") closeViewer(); else if (term.id) closeTerminal();
+  });
   // With the iPhone's keyboard open the visual viewport is the part above it: the terminal and
   // its row of keys sit there, and the Mac gets the rows that still fit.
   const resized = () => {

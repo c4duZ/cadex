@@ -182,7 +182,8 @@
   roda), que fica enquanto o terminal está na pasta daquele projeto.
 - `TerminalPhone.swift` (plano 41 D): o terminal no Cadex Web. `setPhoneSize` dá ao terminal o
   tamanho que o telefone pediu enquanto ele olha (o `gridSize` da aba devolve esse) e
-  `clearPhoneSize` devolve o dela; `phoneScreen` é a tela em linhas de trechos com a mesma cor e
+  `clearPhoneSize` devolve o dela; `phoneLinks` acha os links de uma linha (o núcleo perguntado só
+  onde um link pode começar, `linkStarts`) e `phoneLink` o do toque; `phoneScreen` é a tela em linhas de trechos com a mesma cor e
   estilo (sem o meio de um caractere largo, sem os brancos do fim, branco sem fundo junto do trecho
   de antes); `phoneType`, `phoneKey`, `phoneControl` e `phoneScroll` entram como o teclado e a roda
   do Mac.

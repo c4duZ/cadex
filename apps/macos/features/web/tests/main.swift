@@ -195,7 +195,7 @@ let exitCode = await Checks.run([
     }),
     ("the page's files: tokens and the home screen are served", {
         let folder = WebServer.findPage()
-        for name in ["index.html", "app.js", "home.js", "term.js", "keys.js", "app.css", "tokens.css"] {
+        for name in ["index.html", "app.js", "home.js", "term.js", "keys.js", "viewer.js", "app.css", "tokens.css"] {
             expect(folder.map { FileManager.default.fileExists(atPath: $0.appendingPathComponent(name).path) } == true)
         }
         expect(WebServer.files["/tokens.css"] != nil && WebServer.files["/home.js"] != nil)
@@ -253,6 +253,67 @@ let exitCode = await Checks.run([
         mirror.received(["type": "text", "terminal": "7", "text": String(repeating: "x", count: 5000)], from: phone)
         expect(mirror.received(["type": "rm", "terminal": "7"], from: phone) == false)
         expect(got == ["text 7 ls", "key 7 tab true", "ctrl 7 c", "scroll 7 -3", "scroll 7 end"])
+        close(ends.server); close(ends.phone)
+    }),
+    ("a local address: localhost, 127.0.0.1 and ::1 with a port; anything else is not the Mac's", {
+        expect(WebForward.localPort("localhost:3000")! == (3000, "/"))
+        expect(WebForward.localPort("http://127.0.0.1:5173/app?x=1")! == (5173, "/app?x=1"))
+        expect(WebForward.localPort("http://[::1]:8080/a")! == (8080, "/a"))
+        expect(WebForward.localPort("https://example.com:3000") == nil && WebForward.localPort("http://localhost") == nil)
+    }),
+    ("a phone joined to a local server: its bytes there, the answer back; nothing there is a 502", {
+        // A local server on a free port that answers what it reads, upper-cased.
+        let listener = socket(AF_INET, SOCK_STREAM, 0)
+        var address = sockaddr_in()
+        address.sin_family = sa_family_t(AF_INET)
+        address.sin_addr.s_addr = inet_addr("127.0.0.1")
+        _ = withUnsafePointer(to: &address) { $0.withMemoryRebound(to: sockaddr.self, capacity: 1) { bind(listener, $0, socklen_t(MemoryLayout<sockaddr_in>.size)) } }
+        listen(listener, 1)
+        var length = socklen_t(MemoryLayout<sockaddr_in>.size)
+        _ = withUnsafeMutablePointer(to: &address) { $0.withMemoryRebound(to: sockaddr.self, capacity: 1) { getsockname(listener, $0, &length) } }
+        let port = UInt16(bigEndian: address.sin_port)
+        DispatchQueue.global().async {
+            let client = accept(listener, nil, nil)
+            var buffer = [UInt8](repeating: 0, count: 64)
+            let count = read(client, &buffer, 64)
+            let answer = String(decoding: buffer.prefix(max(count, 0)), as: UTF8.self).uppercased()
+            _ = answer.withCString { write(client, $0, strlen($0)) }
+            close(client)
+        }
+        let phone = pair()
+        WebForward.join(phone.server, toLocal: port)
+        _ = "get /".withCString { write(phone.phone, $0, 5) }
+        expect(String(decoding: readSome(phone.phone), as: UTF8.self) == "GET /")
+        close(phone.phone)
+        close(listener)
+        let nobody = pair()
+        WebForward.join(nobody.server, toLocal: port)
+        expect(String(decoding: readSome(nobody.phone), as: UTF8.self).hasPrefix("HTTP/1.1 502"))
+        close(nobody.phone)
+    }),
+    ("the screen's links go with their lines, asked only for the lines that changed", {
+        var asked: [Int] = []
+        let links: (Int, [Int]) -> [[Any]] = { row, starts in asked.append(row); return row == 1 ? [[2, 9, "path", "/p/a.html"]] : [] }
+        var screen = WebScreen(cols: 20, rows: 2, lines: [[], [WebScreen.Run(text: "  a.html", fg: nil, bg: nil, style: 0)]],
+                               background: 0, foreground: 1, cursorX: nil, cursorY: nil, atBottom: true)
+        screen.linkStarts = [[], [2]]
+        let first = screen.message(terminal: "7", before: nil, links: links)
+        let found = (first?["links"] as? [String: Any])?["1"] as? [[Any]]
+        expect(found?.first?[3] as? String == "/p/a.html" && asked == [1])
+        var next = screen
+        next.lines[0] = [WebScreen.Run(text: "x", fg: nil, bg: nil, style: 0)]
+        asked = []
+        _ = next.message(terminal: "7", before: screen, links: links)
+        expect(asked.isEmpty)
+    }),
+    ("a tapped link: the app's answer goes back to that phone as opened", { @MainActor in
+        let mirror = WebMirror()
+        var sent: [[String: Any]] = []
+        mirror.send = { _, message in sent.append(message) }
+        mirror.open = { terminal, col, row, reply in reply(["ok": true, "kind": "local", "url": "http://100.1.2.3:47110/", "at": "\(terminal) \(col) \(row)"]) }
+        let ends = pair()
+        mirror.received(["type": "open", "terminal": "7", "col": 3, "row": 4], from: WebConnection(fd: ends.server))
+        expect(sent.first?["type"] as? String == "opened" && sent.first?["at"] as? String == "7 3 4")
         close(ends.server); close(ends.phone)
     }),
 ])

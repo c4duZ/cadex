@@ -26,6 +26,8 @@ public struct WebScreen: Equatable, Sendable {
     public var cols: Int
     public var rows: Int
     public var lines: [[Run]]
+    /// Per line, where a link may start (the terminal's guess); the app turns them into links.
+    public var linkStarts: [[Int]] = []
     public var background: UInt32
     public var foreground: UInt32
     public var cursorX: Int?
@@ -45,17 +47,27 @@ public struct WebScreen: Equatable, Sendable {
     }
 
     /// The `screen` message: every line when there is no `before` or the size changed, else
-    /// only the lines that differ; nil when nothing did.
-    public func message(terminal: String, before: WebScreen?) -> [String: Any]? {
+    /// only the lines that differ; nil when nothing did. `links` gives a changed line's links
+    /// ([start, end, kind, target], the columns), asked only for those lines.
+    public func message(terminal: String, before: WebScreen?, links: ((Int, [Int]) -> [[Any]])? = nil) -> [String: Any]? {
         if let before, before == self { return nil }
         let full = before == nil || before?.rows != rows || before?.cols != cols || before?.lines.count != lines.count
         var changed: [String: Any] = [:]
-        for (index, line) in lines.enumerated() where full || before?.lines[index] != line {
+        var found: [String: Any] = [:]
+        for (index, line) in lines.enumerated() where full || before?.lines[index] != line || before?.linkStarts[safe: index] != linkStarts[safe: index] {
             changed[String(index)] = line.map(\.json)
+            if let links, let starts = linkStarts[safe: index], !starts.isEmpty {
+                let here = links(index, starts)
+                if !here.isEmpty { found[String(index)] = here }
+            }
         }
         var out: [String: Any] = ["type": "screen", "terminal": terminal, "cols": cols, "rows": rows, "full": full,
-                                  "bg": Int(background), "fg": Int(foreground), "bottom": atBottom, "lines": changed]
+                                  "bg": Int(background), "fg": Int(foreground), "bottom": atBottom, "lines": changed, "links": found]
         if let cursorX, let cursorY { out["cursor"] = [cursorX, cursorY] }
         return out
     }
+}
+
+extension Array {
+    subscript(safe index: Int) -> Element? { indices.contains(index) ? self[index] : nil }
 }

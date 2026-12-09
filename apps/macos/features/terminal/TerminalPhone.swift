@@ -20,6 +20,9 @@ public struct TerminalScreen: Equatable, Sendable {
     public var cols: Int
     public var rows: Int
     public var lines: [[Run]]
+    /// Per line, the columns where a link may start (after a blank or an opening mark): the
+    /// core is asked only there (phoneLinks), not at every cell.
+    public var linkStarts: [[Int]] = []
     public var background: UInt32
     public var foreground: UInt32
     /// The cursor's cell, nil when hidden or off screen.
@@ -28,9 +31,19 @@ public struct TerminalScreen: Equatable, Sendable {
     public var atBottom: Bool
 
     public static func == (a: TerminalScreen, b: TerminalScreen) -> Bool {
-        a.cols == b.cols && a.rows == b.rows && a.lines == b.lines && a.background == b.background
+        a.cols == b.cols && a.rows == b.rows && a.lines == b.lines && a.linkStarts == b.linkStarts && a.background == b.background
             && a.foreground == b.foreground && a.cursor?.x == b.cursor?.x && a.cursor?.y == b.cursor?.y && a.atBottom == b.atBottom
     }
+}
+
+/// A link on one row of the screen, as ⌘+click finds it (the core's link_at).
+public struct TerminalPhoneLink: Equatable, Sendable {
+    public enum Kind: String, Sendable { case url, path }
+    public var start: Int
+    public var end: Int
+    public var kind: Kind
+    /// The URL, or the absolute path of an existing file or folder.
+    public var target: String
 }
 
 /// A key the page sends, as the Mac's keyboard would.
@@ -65,15 +78,20 @@ extension TerminalView {
     static func screen(_ frame: cadex_terminal_frame) -> TerminalScreen {
         let cols = Int(frame.cols), rows = Int(frame.rows)
         var lines: [[TerminalScreen.Run]] = []
+        var starts: [[Int]] = []
         lines.reserveCapacity(rows)
         for row in 0..<rows {
             var runs: [TerminalScreen.Run] = []
+            var rowStarts: [Int] = []
+            var before = " "
             for col in 0..<cols {
                 guard let cell = frame.cells?[row * cols + col] else { continue }
                 let flags = UInt32(cell.flags)
                 if flags & UInt32(CADEX_CELL_SPACER) != 0 { continue }
                 let text = cell.text_len == 0 || frame.text == nil ? " "
                     : String(decoding: UnsafeBufferPointer(start: frame.text! + Int(cell.text_offset), count: Int(cell.text_len)), as: UTF8.self)
+                if text != " ", Self.linkMarks.contains(before) { rowStarts.append(col) }
+                before = text
                 let fg = cell.fg == frame.foreground ? nil : cell.fg
                 let bg = flags & UInt32(CADEX_CELL_HAS_BACKGROUND) != 0 ? cell.bg : nil
                 let style = Self.style(flags)
@@ -93,11 +111,35 @@ extension TerminalView {
                 if last.text.isEmpty { runs.removeLast() } else { runs[runs.count - 1] = last }
             }
             lines.append(runs)
+            starts.append(rowStarts)
         }
         let atBottom = frame.scroll_offset + UInt32(frame.rows) >= frame.scroll_total
         let cursor = frame.cursor_visible && atBottom && Int(frame.cursor_y) < rows ? (Int(frame.cursor_x), Int(frame.cursor_y)) : nil
-        return TerminalScreen(cols: cols, rows: rows, lines: lines, background: frame.background,
+        return TerminalScreen(cols: cols, rows: rows, lines: lines, linkStarts: starts, background: frame.background,
                               foreground: frame.foreground, cursor: cursor, atBottom: atBottom)
+    }
+
+    /// What may come right before a link: a blank or an opening mark ("(https://…", "file:src/a.ts").
+    static let linkMarks: Set<String> = [" ", "(", "[", "{", "<", "\"", "'", "`", "=", ":", ","]
+
+    /// The links on `row`, the core asked at each of `starts` not already inside a link found.
+    /// A link wrapped onto the next row is cut at this row's end; the next row finds its part.
+    public func phoneLinks(row: Int, starts: [Int]) -> [TerminalPhoneLink] {
+        guard let session else { return [] }
+        var found: [TerminalPhoneLink] = []
+        for col in starts where col > (found.last?.end ?? -1) {
+            guard let link = session.link(atCol: col, row: row) else { continue }
+            let start = link.start.row < row ? 0 : link.start.col
+            let end = link.end.row > row ? 9_999 : link.end.col
+            found.append(TerminalPhoneLink(start: start, end: end, kind: link.kind == .url ? .url : .path, target: link.target))
+        }
+        return found
+    }
+
+    /// The link at a cell, for the page's tap (the screen may have moved since it was sent).
+    public func phoneLink(col: Int, row: Int) -> TerminalPhoneLink? {
+        guard let link = session?.link(atCol: col, row: row) else { return nil }
+        return TerminalPhoneLink(start: link.start.col, end: link.end.col, kind: link.kind == .url ? .url : .path, target: link.target)
     }
 
     static func style(_ flags: UInt32) -> UInt8 {

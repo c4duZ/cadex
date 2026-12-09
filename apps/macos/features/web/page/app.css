@@ -197,3 +197,20 @@ body.keyboard .keys { padding-bottom: 6px; background: var(--bg-segment); }
   position: fixed; left: 0; bottom: 0; width: 1px; height: 1px;
   opacity: 0; border: 0; padding: 0; resize: none; font-size: 16px;
 }
+
+/* Links on the terminal (plan 41 E): a line under each, over the text. */
+.links { position: absolute; top: 8px; left: 10px; right: 10px; bottom: 8px; pointer-events: none; }
+.link-mark {
+  position: absolute; left: 0; top: 0; height: calc(13px * 1.3); padding: 0;
+  border: 0; border-bottom: 1px solid var(--accent-link); background: transparent; pointer-events: auto;
+}
+
+/* What a tap opened: the file, a local server, full height under its header. */
+.viewer { position: fixed; inset: 0; display: flex; flex-direction: column; background: var(--bg-window); }
+.viewer .term-title { flex: 1; }
+.viewer-actions { display: flex; gap: 6px; }
+.viewer-actions .new { display: inline-flex; align-items: center; text-decoration: none; }
+.viewer-body { flex: 1; min-height: 0; overflow: auto; -webkit-overflow-scrolling: touch; display: flex; flex-direction: column; }
+.viewer-frame { flex: 1; width: 100%; border: 0; background: #fff; }
+.viewer-media { max-width: 100%; margin: auto; display: block; }
+.viewer-audio { width: calc(100% - 32px); margin: 24px 16px; }

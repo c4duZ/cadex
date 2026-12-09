@@ -21,6 +21,10 @@ public final class WebMirror {
     public var key: ((_ terminal: String, _ key: String, _ shift: Bool) -> Void)?
     public var control: ((_ terminal: String, _ letter: Character) -> Void)?
     public var scroll: ((_ terminal: String, _ rows: Int?) -> Void)?
+    /// A changed line's links: [start, end, "url" or "path", target].
+    public var links: ((_ terminal: String, _ row: Int, _ starts: [Int]) -> [[Any]])?
+    /// A tapped link opened for the phone: the answer (`opened`) goes back to that phone.
+    public var open: ((_ terminal: String, _ col: Int, _ row: Int, _ reply: @escaping @MainActor ([String: Any]) -> Void) -> Void)?
 
     struct Viewer {
         let connection: WebConnection
@@ -52,6 +56,14 @@ public final class WebMirror {
         case "ctrl":
             if let letter = (message["letter"] as? String)?.first { control?(terminal, letter) }
         case "scroll": scroll?(terminal, message["rows"] as? Int)
+        case "open":
+            guard let col = message["col"] as? Int, let row = message["row"] as? Int else { return false }
+            let send = self.send
+            open?(terminal, col, row) { answer in
+                var answer = answer
+                answer["type"] = "opened"
+                send(connection, answer)
+            }
         default: return false
         }
         tick()
@@ -95,7 +107,9 @@ public final class WebMirror {
                 viewers[id] = nil
                 continue
             }
-            guard let message = now.message(terminal: viewer.terminal, before: viewer.last) else { continue }
+            let terminal = viewer.terminal
+            let links = self.links.map { find in { row, starts in find(terminal, row, starts) } }
+            guard let message = now.message(terminal: terminal, before: viewer.last, links: links) else { continue }
             viewers[id]?.last = now
             send(viewer.connection, message)
         }
