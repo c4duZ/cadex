@@ -23,9 +23,22 @@
     <p class="detail" id="status-detail"></p>
   </section>
   <section class="home" id="home" hidden></section>
+  <section class="term" id="term" hidden>
+    <header class="term-head">
+      <button class="back" id="back" type="button" aria-label="Voltar aos projetos">‹</button>
+      <div class="term-title"><span id="term-name"></span><span class="term-sub" id="term-sub"></span></div>
+    </header>
+    <div class="screen" id="screen"><span class="cursor" id="cursor" hidden></span></div>
+    <button class="to-end" id="to-end" type="button" hidden>↓ fim</button>
+    <div class="keys" id="keys"></div>
+    <textarea class="typing" id="typing" aria-label="Digitar no terminal" autocapitalize="none" autocomplete="off" rows="1"></textarea>
+  </section>
 </main>
 <p class="toast" id="toast" role="status" hidden></p>
 <script src="/app.js"></script>
 <script src="/home.js"></script>
+<script src="/term.js"></script>
+<script src="/keys.js"></script>
+<script>setupTerminal(); setupKeys(); connect();</script>
 </body>
 </html>

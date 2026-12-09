@@ -124,3 +124,76 @@ html, body {
   border: 0.5px solid var(--line-popover);
   box-shadow: 0 8px 24px var(--shadow-50);
 }
+
+[hidden] { display: none !important; }
+button.terminal { width: 100%; border: 0; border-top: 0.5px solid var(--line-subtle); background: none; color: inherit; font: inherit; text-align: left; }
+button.terminal:active { background: var(--bg-selected); }
+
+/* One terminal (plan 41 D): the page's whole height, the keyboard's top when it is open
+   (body's height follows the visual viewport). */
+body.in-term { overflow: hidden; }
+body.in-term > .bar { display: none; }
+.term { position: fixed; top: 0; left: 0; right: 0; height: 100dvh; display: flex; flex-direction: column; background: var(--bg-window); }
+
+.term-head {
+  display: flex; align-items: center; gap: 4px;
+  padding: calc(env(safe-area-inset-top) + 4px) 12px 6px 4px;
+  background: var(--bg-chrome);
+  border-bottom: 0.5px solid var(--line-default);
+}
+.back { width: 44px; height: 44px; border: 0; background: none; color: var(--text-primary); font-size: 30px; line-height: 1; }
+.term-title { display: flex; flex-direction: column; min-width: 0; }
+.term-title > span:first-child { font-weight: var(--font-weight-semibold); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.term-sub { font-size: var(--font-size-meta); color: var(--text-secondary); }
+.term-sub[data-state="needs"] { color: var(--text-amber-note); }
+.term-sub[data-state="working"] { color: var(--accent-live-text); }
+
+.screen {
+  position: relative; flex: 1; min-height: 0; overflow: hidden;
+  padding: 8px 10px;
+  font: 13px/1.3 "SF Mono", ui-monospace, Menlo, monospace;
+  color: var(--text-terminal);
+  white-space: pre;
+  touch-action: none;
+  -webkit-user-select: none; user-select: none;
+}
+.line { height: calc(13px * 1.3); overflow: hidden; }
+.probe { position: absolute; visibility: hidden; white-space: pre; }
+.cursor {
+  position: absolute; top: 8px; left: 10px;
+  width: 0.6em; height: calc(13px * 1.3);
+  background: var(--text-primary); opacity: 0.7; pointer-events: none;
+}
+.to-end {
+  position: absolute; right: 14px; bottom: 110px;
+  padding: 8px 14px; border-radius: 18px;
+  border: 0.5px solid var(--line-popover); background: var(--bg-raised); color: var(--text-primary);
+  font: inherit; font-size: var(--font-size-body); box-shadow: 0 6px 18px var(--shadow-45);
+}
+
+.keys {
+  display: flex; flex-direction: column; gap: 6px;
+  padding: 8px 8px calc(env(safe-area-inset-bottom) + 8px);
+  background: var(--bg-chrome); border-top: 0.5px solid var(--line-default);
+}
+body.keyboard .keys { padding-bottom: 6px; background: var(--bg-segment); }
+.key-row { display: flex; gap: 5px; }
+.key {
+  flex: 1; min-width: 0; height: 40px;
+  border-radius: var(--radius-control); border: 0.5px solid var(--line-control);
+  background: var(--bg-button); color: var(--text-primary);
+  font: inherit; font-size: var(--font-size-body);
+  -webkit-user-select: none; user-select: none; touch-action: manipulation;
+}
+.key:active { background: var(--bg-selected); }
+.key.big { height: 48px; font-size: 17px; }
+.key.go { flex: 1.4; background: var(--state-working); border-color: transparent; color: var(--text-on-accent); font-size: 15px; }
+.key.stop { color: var(--state-failed); }
+.key.toggle.on { background: var(--state-working); color: var(--text-on-accent); }
+.key.icon svg { width: 20px; height: 20px; vertical-align: middle; }
+
+/* The field the iPhone's keyboard types into: on the page so it can take the focus, never seen. */
+.typing {
+  position: fixed; left: 0; bottom: 0; width: 1px; height: 1px;
+  opacity: 0; border: 0; padding: 0; resize: none; font-size: 16px;
+}

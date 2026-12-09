@@ -22,6 +22,8 @@ function ago(seconds) {
 }
 
 function drawHome(home) {
+  state.home = home;
+  if (term.id) { drawTermState(); drawBar(); }
   const root = $("home");
   root.replaceChildren();
   if (home.waiting.length) {
@@ -36,8 +38,7 @@ function drawHome(home) {
   root.append(el("h2", "group-title", "Projetos"));
   for (const project of home.projects) root.append(drawProject(project));
   if (!home.projects.length) root.append(el("p", "nothing", "Nenhum projeto aberto no Mac."));
-  $("status").hidden = true;
-  root.hidden = false;
+  if (state.view !== "term") show("home");
 }
 
 function drawProject(project) {
@@ -47,7 +48,9 @@ function drawProject(project) {
               newButton("+ Terminal", "project.new-terminal", project), newButton("+ Claude", "project.new-claude", project));
   box.append(head);
   for (const terminal of project.terminals) {
-    const row = el("div", "terminal");
+    const row = el("button", "terminal");
+    row.type = "button";
+    row.addEventListener("click", () => openTerminal(terminal, project.name));
     const dot = el("span", "dot");
     if (terminal.state) dot.dataset.state = terminal.state;
     dot.setAttribute("aria-label", STATE_WORDS[terminal.state] || "shell");

@@ -31,24 +31,36 @@
 - `WebPublisher.swift`: manda a `home` a cada telefone que entra e, só com telefone conectado,
   confere a cada 1 s e manda quando mudou. O `run` da página passa por `allowed`
   (project.new-terminal e project.new-claude); o resto é recusado.
+- `WebScreen.swift`: puro. A tela de um terminal em linhas de trechos e a mensagem `screen`: inteira
+  na primeira vez e quando o tamanho muda, depois só as linhas que mudaram.
+- `WebMirror.swift`: o terminal que cada telefone olha. `view` dá ao terminal o tamanho do telefone (o
+  menor, com dois), `leave` e a conexão que cai devolvem o dele; 10 vezes por segundo, só com
+  telefone olhando, manda as linhas que mudaram; `text` (até 4 KB), `key`, `ctrl` e `scroll` vão ao
+  terminal.
 - `WebAddress.swift`: o endereço (`http://<nome>:47102/`) e o QR code pelo CoreImage.
 - `WebCommands.swift`: web.toggle e web.show-address (só com o Cadex Web ligado); o app diz se está
   ligado e faz o trabalho.
 - `page/`: `page/index.html`, `page/app.css`, `page/app.js` (a conexão), `page/home.js` (a tela
-  Projetos; nome sempre como texto, nunca HTML) e `page/tokens.css` (gerado por
+  Projetos; nome sempre como texto, nunca HTML), `page/term.js` (a tela do terminal: mede quantas
+  colunas e linhas cabem a 13 px e manda ao Mac, arrastar rola o histórico) e `page/keys.js` (digitar
+  direto: um campo invisível guarda a palavra para o corretor e o ditado, e cada mudança vira
+  apagar e digitar; a fileira de teclas, que vira 1 2 3 ↑ ↓ Enter quando o agente espera) e `page/tokens.css` (gerado por
   `../../../../tools/design/build_tokens.py`, não editar). Uma conexão que religa sozinha ao voltar do fundo
   e ao trocar de rede (ping, e sem pong em 3 s abre outra). No app empacotado os arquivos vão soltos
   em Contents/Resources/web-page (`../../packaging/build.sh`).
 - O app (`../../app/WebWiring.swift`) liga o listener no 100.x deste Mac quando web.enabled e
   machines.tailscale estão ligados, tenta de novo a cada 30 s enquanto não acha a tailnet, e mostra
   o endereço com o QR code. `../../app/WebHomeWiring.swift` monta a `WebHome` do que a barra
-  lateral mostra e roda os comandos pelo mesmo caminho do `cadex attach`.
-- Status: fases A e B (2026-12-09); o desenho do terminal escolhido (fase C) está na spec.
+  lateral mostra e roda os comandos pelo mesmo caminho do `cadex attach`;
+  `../../app/WebTerminalWiring.swift` acha o terminal pela chave.
+- Status: fases A a D (2026-12-09).
 
 ## Como validar
 - `make macos-test` (`tests/main.swift`): a chave do RFC, os tamanhos dos quadros, máscara,
   pedaço, grande demais, a Origin de outro site recusada, a página servida e nada mais do disco, o
   `hello` e o `pong` por um par de sockets, 1009 acima de 1 MB, o QR code, o comando que espera
-  ligar, a mensagem `home`, só os comandos permitidos, mandar só quando mudou.
+  ligar, a mensagem `home`, só os comandos permitidos, mandar só quando mudou, a tela inteira e
+  depois só as linhas mudadas, o tamanho do telefone (o menor de dois, o dele de volta), o que se
+  digita chegando ao terminal.
 - No iPhone, com o Tailscale: o QR code abre a página e ela diz "Conectado ao <Mac>"; bloquear e
   desbloquear religa.

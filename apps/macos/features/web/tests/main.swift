@@ -195,10 +195,65 @@ let exitCode = await Checks.run([
     }),
     ("the page's files: tokens and the home screen are served", {
         let folder = WebServer.findPage()
-        for name in ["index.html", "app.js", "home.js", "app.css", "tokens.css"] {
+        for name in ["index.html", "app.js", "home.js", "term.js", "keys.js", "app.css", "tokens.css"] {
             expect(folder.map { FileManager.default.fileExists(atPath: $0.appendingPathComponent(name).path) } == true)
         }
         expect(WebServer.files["/tokens.css"] != nil && WebServer.files["/home.js"] != nil)
+        expect(WebServer.files["/term.js"] != nil && WebServer.files["/keys.js"] != nil)
+    }),
+    ("the screen goes whole the first time and after a resize, then only the changed lines", {
+        func screen(_ lines: [String], cols: Int = 40) -> WebScreen {
+            WebScreen(cols: cols, rows: lines.count, lines: lines.map { [WebScreen.Run(text: $0, fg: nil, bg: 0x202020, style: 1)] },
+                      background: 0x0C0D0F, foreground: 0xC9CCD1, cursorX: 2, cursorY: 1, atBottom: true)
+        }
+        let first = screen(["$ ls", "a b", ""])
+        let whole = first.message(terminal: "7", before: nil)
+        expect(whole?["full"] as? Bool == true && (whole?["lines"] as? [String: Any])?.count == 3)
+        let run = ((whole?["lines"] as? [String: Any])?["0"] as? [[Any]])?.first
+        expect(run?[0] as? String == "$ ls" && run?[1] as? Int == -1 && run?[2] as? Int == 0x202020 && run?[3] as? Int == 1)
+        expect(first.message(terminal: "7", before: first) == nil)
+        let next = screen(["$ ls", "a b", "$ "])
+        let diff = next.message(terminal: "7", before: first)
+        expect(diff?["full"] as? Bool == false && (diff?["lines"] as? [String: Any])?.keys.sorted() == ["2"])
+        expect(screen(["$ ls", "a b", "$ "], cols: 44).message(terminal: "7", before: next)?["full"] as? Bool == true)
+    }),
+    ("a phone on a terminal: the size, the smallest of two, its own back when they leave", { @MainActor in
+        let mirror = WebMirror()
+        var sizes: [String] = []
+        mirror.resize = { terminal, cols, rows in sizes.append("\(terminal) \(cols)x\(rows)") }
+        mirror.release = { terminal in sizes.append("\(terminal) back") }
+        mirror.screen = { _ in WebScreen(cols: 44, rows: 3, lines: [[], [], []], background: 0, foreground: 1, cursorX: nil, cursorY: nil, atBottom: true) }
+        var sent: [[String: Any]] = []
+        mirror.send = { _, message in sent.append(message) }
+        let (a, b) = (pair(), pair())
+        let one = WebConnection(fd: a.server), two = WebConnection(fd: b.server)
+        mirror.received(["type": "view", "terminal": "7", "cols": 44, "rows": 30], from: one)
+        mirror.received(["type": "view", "terminal": "7", "cols": 40, "rows": 35], from: two)
+        expect(sizes == ["7 44x30", "7 40x30"])
+        expect(sent.filter { $0["type"] as? String == "screen" }.count == 2)
+        mirror.leave(two.id)
+        mirror.received(["type": "leave"], from: one)
+        expect(sizes.suffix(2) == ["7 44x30", "7 back"] && mirror.viewers.isEmpty)
+        for fd in [a.server, a.phone, b.server, b.phone] { close(fd) }
+    }),
+    ("what the phone types reaches the terminal; too long or unknown is dropped", { @MainActor in
+        let mirror = WebMirror()
+        var got: [String] = []
+        mirror.type = { got.append("text \($0) \($1)") }
+        mirror.key = { got.append("key \($0) \($1) \($2)") }
+        mirror.control = { got.append("ctrl \($0) \($1)") }
+        mirror.scroll = { got.append("scroll \($0) \($1.map(String.init) ?? "end")") }
+        let ends = pair()
+        let phone = WebConnection(fd: ends.server)
+        mirror.received(["type": "text", "terminal": "7", "text": "ls"], from: phone)
+        mirror.received(["type": "key", "terminal": "7", "key": "tab", "shift": true], from: phone)
+        mirror.received(["type": "ctrl", "terminal": "7", "letter": "c"], from: phone)
+        mirror.received(["type": "scroll", "terminal": "7", "rows": -3], from: phone)
+        mirror.received(["type": "scroll", "terminal": "7"], from: phone)
+        mirror.received(["type": "text", "terminal": "7", "text": String(repeating: "x", count: 5000)], from: phone)
+        expect(mirror.received(["type": "rm", "terminal": "7"], from: phone) == false)
+        expect(got == ["text 7 ls", "key 7 tab true", "ctrl 7 c", "scroll 7 -3", "scroll 7 end"])
+        close(ends.server); close(ends.phone)
     }),
 ])
 exit(exitCode)

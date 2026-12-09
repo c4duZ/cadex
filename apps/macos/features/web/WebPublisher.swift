@@ -31,8 +31,11 @@ public final class WebPublisher {
         server.onConnect = { connection in
             Task { @MainActor in WebPublisher.shared.connected(connection) }
         }
-        server.onDisconnect = {
-            Task { @MainActor in WebPublisher.shared.disconnected() }
+        server.onDisconnect = { connection in
+            Task { @MainActor in
+                WebMirror.shared.leave(connection.id)
+                WebPublisher.shared.disconnected()
+            }
         }
         server.onMessage = { connection, message in
             nonisolated(unsafe) let message = message
@@ -45,8 +48,8 @@ public final class WebPublisher {
         last = now
         connection.send(now.message())
         guard timer == nil else { return }
-        timer = Timer.scheduledTimer(withTimeInterval: Self.every, repeats: true) { _ in
-            MainActor.assumeIsolated { WebPublisher.shared.tick() }
+        timer = Timer.scheduledTimer(withTimeInterval: Self.every, repeats: true) { [weak self] _ in
+            MainActor.assumeIsolated { self?.tick() }
         }
     }
 
@@ -65,7 +68,7 @@ public final class WebPublisher {
     }
 
     func received(_ message: [String: Any], from connection: WebConnection) {
-        guard message["type"] as? String == "run" else { return }
+        guard message["type"] as? String == "run" else { WebMirror.shared.received(message, from: connection); return }
         connection.send(answer(message))
         tick()
     }

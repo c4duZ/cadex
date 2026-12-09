@@ -1,0 +1,104 @@
+import Foundation
+
+/// The terminal each phone looks at (plan 41 D, docs/spec/web.md, Um
+/// terminal). A phone says which terminal and how many columns and rows fit;
+/// the terminal takes that size (the smallest, when two phones look) and
+/// gives it back when the last one leaves. Ten times a second, and only while
+/// a phone looks, the screen is read and the changed lines sent. What the
+/// phone types goes to the terminal as the Mac's keyboard would send it.
+@MainActor
+public final class WebMirror {
+    public static let shared = WebMirror()
+    /// At most ten screens a second (the plan's ceiling), so a terminal pouring out output
+    /// costs the phone and the Mac a fixed amount.
+    static let every: TimeInterval = 0.1
+
+    /// The app's side, by the terminal's key.
+    public var screen: ((String) -> WebScreen?)?
+    public var resize: ((_ terminal: String, _ cols: Int, _ rows: Int) -> Void)?
+    public var release: ((String) -> Void)?
+    public var type: ((_ terminal: String, _ text: String) -> Void)?
+    public var key: ((_ terminal: String, _ key: String, _ shift: Bool) -> Void)?
+    public var control: ((_ terminal: String, _ letter: Character) -> Void)?
+    public var scroll: ((_ terminal: String, _ rows: Int?) -> Void)?
+
+    struct Viewer {
+        let connection: WebConnection
+        var terminal: String
+        var cols: Int
+        var rows: Int
+        var last: WebScreen?
+    }
+
+    private(set) var viewers: [UUID: Viewer] = [:]
+    private var timer: Timer?
+    /// Sends to a phone (tests put a fake).
+    var send: (WebConnection, [String: Any]) -> Void = { $0.send($1) }
+
+    init() {}
+
+    /// A phone's message about a terminal; false: not one of these.
+    @discardableResult
+    func received(_ message: [String: Any], from connection: WebConnection) -> Bool {
+        guard let type = message["type"] as? String else { return false }
+        if type == "leave" { leave(connection.id); return true }
+        guard let terminal = message["terminal"] as? String, !terminal.isEmpty else { return false }
+        switch type {
+        case "view": view(terminal, cols: message["cols"] as? Int ?? 0, rows: message["rows"] as? Int ?? 0, by: connection)
+        case "text":
+            if let text = message["text"] as? String, text.utf8.count <= 4096 { self.type?(terminal, text) }
+        case "key":
+            if let name = message["key"] as? String { key?(terminal, name, message["shift"] as? Bool ?? false) }
+        case "ctrl":
+            if let letter = (message["letter"] as? String)?.first { control?(terminal, letter) }
+        case "scroll": scroll?(terminal, message["rows"] as? Int)
+        default: return false
+        }
+        tick()
+        return true
+    }
+
+    func view(_ terminal: String, cols: Int, rows: Int, by connection: WebConnection) {
+        let before = viewers[connection.id]
+        viewers[connection.id] = Viewer(connection: connection, terminal: terminal, cols: cols, rows: rows,
+                                        last: before?.terminal == terminal ? before?.last : nil)
+        if let before, before.terminal != terminal { applySize(before.terminal) }
+        applySize(terminal)
+        startTimer()
+    }
+
+    func leave(_ id: UUID) {
+        guard let gone = viewers.removeValue(forKey: id) else { return }
+        applySize(gone.terminal)
+        if viewers.isEmpty { timer?.invalidate(); timer = nil }
+    }
+
+    /// The smallest size of the phones on `terminal`, or its own back when none looks.
+    func applySize(_ terminal: String) {
+        let on = viewers.values.filter { $0.terminal == terminal && $0.cols > 0 && $0.rows > 0 }
+        guard let cols = on.map(\.cols).min(), let rows = on.map(\.rows).min() else { return release?(terminal) ?? () }
+        resize?(terminal, cols, rows)
+    }
+
+    private func startTimer() {
+        guard timer == nil else { return }
+        timer = Timer.scheduledTimer(withTimeInterval: Self.every, repeats: true) { [weak self] _ in
+            MainActor.assumeIsolated { self?.tick() }
+        }
+    }
+
+    /// Each phone gets its terminal's changed lines; a terminal that closed is said so.
+    func tick() {
+        for (id, viewer) in viewers {
+            guard let now = screen?(viewer.terminal) else {
+                send(viewer.connection, ["type": "gone", "terminal": viewer.terminal])
+                viewers[id] = nil
+                continue
+            }
+            guard let message = now.message(terminal: viewer.terminal, before: viewer.last) else { continue }
+            viewers[id]?.last = now
+            send(viewer.connection, message)
+        }
+        if viewers.isEmpty { timer?.invalidate(); timer = nil }
+    }
+}

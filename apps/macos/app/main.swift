@@ -100,6 +100,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         startTypedClaude()
         startRemoteTerminals()
         startWebHome()
+        startWebTerminal()
         startComputerUse()
         let main = WindowSession(app: self, folder: WorkspaceFolder(), isMain: true)
         sessions.append(main)

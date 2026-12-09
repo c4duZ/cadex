@@ -48,6 +48,8 @@ public final class TerminalView: NSView {
     /// Opaque unless a background image shows through (applyAppearance).
     private var canvasOpaque = true
     private var lastSize: (cols: UInt16, rows: UInt16) = (0, 0)
+    /// The size a phone asked for while it looks at this terminal (TerminalPhone.swift).
+    var phoneSize: (cols: UInt16, rows: UInt16)?
     /// The pending size of an agent's terminal while the window is resized (resizeSession).
     private var resizeSettle: Timer?
     var markedText = NSAttributedString()
@@ -301,6 +303,7 @@ public final class TerminalView: NSView {
     }
 
     private func gridSize() -> (cols: UInt16, rows: UInt16) {
+        if let phoneSize { return phoneSize }
         guard let m = renderer?.metrics else { return (80, 24) }
         let pad = Self.paddingPoints * 2 * scale
         let cols = Int((bounds.width * scale - pad) / CGFloat(m.width))
@@ -308,7 +311,7 @@ public final class TerminalView: NSView {
         return (UInt16(clamping: max(cols, 1)), UInt16(clamping: max(rows, 1)))
     }
 
-    private func resizeSession() {
+    func resizeSession() {
         guard session != nil, renderer != nil else { return }
         let size = gridSize()
         if size == lastSize { return }

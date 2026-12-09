@@ -68,11 +68,18 @@ gente vai desenhar ela"). Decisão em `docs/adr/0043-cadex-web-on-the-tailnet.md
   Feito (2026-12-09): as telas em https://claude.ai/artifact/Mx5xgMqJr8XrJ8KmRakvFU; o dono escolheu
   a largura do telefone (o terminal muda de tamanho enquanto a página o mostra) e digitar direto no
   terminal, sem campo à parte ("a gente não consegue desenhar o clique igual a gente faz por aqui?").
-- [ ] D. O terminal ao vivo, no desenho escolhido: o terminal olhado muda para o tamanho do
+- [x] D. O terminal ao vivo, no desenho escolhido: o terminal olhado muda para o tamanho do
   telefone (`cadex_terminal_resize`, e no daemon o menor dos clientes) e volta ao sair; o app manda a tela (texto e cores, de
   `cadex_terminal_update_frame`) só do terminal olhado, só quando muda, no máximo 10 por segundo; o
   histórico sob pedido; o que se digita no telefone vai pela mesma entrada do teclado do Mac.
   Conferido com o Claude de verdade (o /model e os menus por setas) e com um shell.
+  Feito (2026-12-09): `apps/macos/features/terminal/TerminalPhone.swift`, `WebScreen` e `WebMirror` na web,
+  `apps/macos/app/WebTerminalWiring.swift`, `apps/macos/features/web/page/term.js` e
+  `apps/macos/features/web/page/keys.js`. Conferido numa instância de teste pela tailnet: num shell, o
+  que se digita roda e a saída chega; `stty size` diz o tamanho da página (46 × 195) e, ao voltar, o
+  terminal volta ao dele (54 × 240); no Claude, o `/model` abre, a ↑ da fileira move o ❯ e o Esc sai
+  ("Kept model"). Não conferido: o histórico rolado pelo dedo, o corretor e o ditado, e a largura
+  de telefone (o preview do Cadex não deixa o agente pôr no tamanho de celular); tudo isso no iPhone.
 - [ ] E. Abrir o que o terminal mostra: caminhos e endereços tocáveis na tela; o arquivo numa tela
   da página pelo que o `FileSharePage` já faz (HTML com a pasta dele, imagem, PDF, vídeo, Markdown,
   Office pelo Quick Look) e Baixar (`Content-Disposition`, para os Arquivos do iOS); um endereço

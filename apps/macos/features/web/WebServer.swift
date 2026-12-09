@@ -17,7 +17,7 @@ public final class WebServer: @unchecked Sendable {
     public var onMessage: (@Sendable (WebConnection, [String: Any]) -> Void)?
     /// A phone connected (after its hello), and one left; off the main thread.
     public var onConnect: (@Sendable (WebConnection) -> Void)?
-    public var onDisconnect: (@Sendable () -> Void)?
+    public var onDisconnect: (@Sendable (WebConnection) -> Void)?
     /// The folder with the page's files (tests put another).
     var pageFolder: URL? = WebServer.findPage()
 
@@ -86,6 +86,8 @@ public final class WebServer: @unchecked Sendable {
         "/app.js": ("app.js", "text/javascript; charset=utf-8"),
         "/tokens.css": ("tokens.css", "text/css; charset=utf-8"),
         "/home.js": ("home.js", "text/javascript; charset=utf-8"),
+        "/term.js": ("term.js", "text/javascript; charset=utf-8"),
+        "/keys.js": ("keys.js", "text/javascript; charset=utf-8"),
     ]
 
     func file(_ path: String) -> (Data, String)? {
@@ -111,7 +113,7 @@ public final class WebServer: @unchecked Sendable {
         lock.lock()
         connections[connection.id] = nil
         lock.unlock()
-        onDisconnect?()
+        onDisconnect?(connection)
         Darwin.close(fd)
     }
 
