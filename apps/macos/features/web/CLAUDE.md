@@ -74,7 +74,7 @@
   acha os links como o ⌘+clique, compartilha o arquivo tocado pelo `cadex share` e abre as portas
   dos servidores locais, até o Cadex Web desligar; `../../app/WebPushWiring.swift` manda os avisos
   (pede permissão, pergunta, terminou, falhou) com web.https ligado.
-- Status: fases A a F (2026-12-09).
+- Status: fases A a G (2026-12-09); falta o dia de uso no iPhone.
 
 ## Como validar
 - `make macos-test` (`tests/main.swift`): a chave do RFC, os tamanhos dos quadros, máscara,

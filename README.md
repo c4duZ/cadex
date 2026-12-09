@@ -98,9 +98,13 @@ Tudo tem teto de gasto, de duração e de agentes, e o Cadex mostra antes o que 
   outra máquina numa aba e um ambiente por tarefa (`.cadex/environment.toml`)
   ([ADR 0030](docs/adr/0030-installed-tailscale.md), [ADR 0031](docs/adr/0031-run-on-remote.md),
   [ADR 0032](docs/adr/0032-workspace-recipes.md)).
+- **Cadex Web** (desligado por padrão): uma página para o celular pela sua tailnet, posta na Tela de
+  Início como um app: os projetos e os terminais, ver e digitar neles (o Claude na largura do
+  telefone, com os menus por setas), abrir arquivos e `localhost` do Mac, e avisos quando um agente
+  espera ou termina; sem SSH nem app de terminal no celular ([ADR 0043](docs/adr/0043-cadex-web-on-the-tailnet.md),
+  [ADR 0044](docs/adr/0044-cadex-web-https-and-push.md), [guia do celular](docs/guides/phone.md)).
 - **Terminais que sobrevivem ao app** (desligado por padrão): os terminais seguem rodando com o Cadex
-  fechado, e o celular entra neles por SSH ([ADR 0022](docs/adr/0022-terminal-daemon.md),
-  [guia do celular](docs/guides/phone.md)).
+  fechado, e o celular também entra neles por SSH ([ADR 0022](docs/adr/0022-terminal-daemon.md)).
 
 ### Do seu jeito
 - **Temas:** centenas, com busca e importação; claro e escuro, cor de destaque, alto contraste,

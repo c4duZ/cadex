@@ -119,6 +119,11 @@ gente vai desenhar ela"). Decisão em `docs/adr/0043-cadex-web-on-the-tailnet.md
   "Outras máquinas"; `docs/CONTEXT.md` com o termo Cadex Web; um caso no `make
   perf` com a página aberta num terminal jorrando e outro com ela fechada; o dono usa pelo iPhone um
   dia e marca os critérios da spec.
+  Feito (2026-12-09), menos o dia no iPhone: o guia do telefone começa pelo Cadex Web (o SSH numa
+  seção no fim); a linha no README e o termo no CONTEXT; `tools/perf/plan41.py` no `make perf` (com o
+  Cadex Web ligado e sem telefone, 72 a 75 MB e 0,1 a 0,2 % de CPU, como o parado; um telefone num
+  terminal jorrando, 9,4 a 9,7 telas por segundo, 138 a 143 MB e 145 a 151 % de CPU contra 146 a 148 %
+  do mesmo jorro sem telefone). Falta o dono usar pelo iPhone um dia e marcar os critérios da spec.
 
 Ordem: A a G. Depois da D o dono já usa o principal (ver e digitar nos terminais).
 

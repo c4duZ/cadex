@@ -28,6 +28,7 @@ import plan22
 import plan23
 import plan24
 import plan27
+import plan41
 from plan22_engine import engine_running
 
 # The settings file's version (Settings.currentVersion): a file without one reads as version 1 and
@@ -418,6 +419,8 @@ def main():
              ("plan 24: races and runs off", lambda: plan24.off_scenario(sys.modules[__name__])),
              ("plan 24: a race of 3 and a run of 5 with fake agents, 6 working at once", lambda: plan24.on_scenario(sys.modules[__name__])),
              ("plan 27: the work's tree, 8 projects with 6 tasks each", lambda: plan27.tree_scenario(sys.modules[__name__])),
+             ("plan 41: the Cadex Web on, no phone", lambda: plan41.closed_scenario(sys.modules[__name__])),
+             ("plan 41: a phone on a terminal that floods", lambda: plan41.open_scenario(sys.modules[__name__])),
              ("flooding with minimum contrast and ligatures", lambda: scenario(
                  "reading", "flood", ROOT, measure_reading_flood,
                  settings={"terminal": {"minimumContrast": 7, "fontFeatures": ["calt", "liga"]}}))]
