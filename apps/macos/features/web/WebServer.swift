@@ -15,6 +15,9 @@ public final class WebServer: @unchecked Sendable {
     public var macName = Host.current().localizedName ?? "Mac"
     /// A message from a phone (a JSON object with "type"), off the main thread.
     public var onMessage: (@Sendable (WebConnection, [String: Any]) -> Void)?
+    /// A phone connected (after its hello), and one left; off the main thread.
+    public var onConnect: (@Sendable (WebConnection) -> Void)?
+    public var onDisconnect: (@Sendable () -> Void)?
     /// The folder with the page's files (tests put another).
     var pageFolder: URL? = WebServer.findPage()
 
@@ -81,6 +84,8 @@ public final class WebServer: @unchecked Sendable {
         "/": ("index.html", "text/html; charset=utf-8"),
         "/app.css": ("app.css", "text/css; charset=utf-8"),
         "/app.js": ("app.js", "text/javascript; charset=utf-8"),
+        "/tokens.css": ("tokens.css", "text/css; charset=utf-8"),
+        "/home.js": ("home.js", "text/javascript; charset=utf-8"),
     ]
 
     func file(_ path: String) -> (Data, String)? {
@@ -101,10 +106,12 @@ public final class WebServer: @unchecked Sendable {
         connections[connection.id] = connection
         lock.unlock()
         connection.send(["type": "hello", "mac": macName, "version": Self.version])
+        onConnect?(connection)
         connection.run(pending: pending) { data in self.received(data, from: connection) }
         lock.lock()
         connections[connection.id] = nil
         lock.unlock()
+        onDisconnect?()
         Darwin.close(fd)
     }
 

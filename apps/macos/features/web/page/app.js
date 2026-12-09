@@ -14,6 +14,7 @@ function $(id) { return document.getElementById(id); }
 
 function showStatus(title, detail) {
   $("status").hidden = false;
+  $("home").hidden = true;
   $("status-title").textContent = title;
   $("status-detail").textContent = detail || "";
 }
@@ -60,7 +61,13 @@ function received(message) {
       state.mac = message.mac || "";
       $("mac").textContent = state.mac;
       document.title = "Cadex · " + state.mac;
-      showStatus("Conectado ao " + state.mac, "Os projetos e as abas aparecem aqui na próxima fase.");
+      showStatus("Conectado ao " + state.mac, "");
+      break;
+    case "home":
+      drawHome(message);
+      break;
+    case "ran":
+      ran(message);
       break;
     case "pong":
       state.lastPong = Date.now();

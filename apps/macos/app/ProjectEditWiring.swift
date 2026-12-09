@@ -4,6 +4,7 @@ import Icons
 import Menus
 import Projects
 import Strings
+import Terminal
 import Themes
 
 /// Editing a project (plan 36 phase B; docs/adr/0038-rail-and-side-column.md): the "Edit project"
@@ -30,8 +31,7 @@ extension WindowSession {
                     keywords: ["project", "terminal", "new", "projeto", "novo"], category: .tabs,
                     action: .run { [weak self] in
                         guard let self, let folder = self.takeProjectTarget() else { return }
-                        self.pickProject(folder)
-                        self.projects?.active?.newTab(cwd: folder)
+                        self.newProjectTab(folder)
                     }),
             // The `claude` the owner would type, in a new tab there: the kit, the project's
             // account and memory come as for a typed one (plan 39 C: `cadex new <project> claude`).
@@ -39,10 +39,7 @@ extension WindowSession {
                     keywords: ["project", "claude", "agent", "new", "session", "projeto", "agente", "novo", "sessão"], category: .tabs,
                     action: .run { [weak self] in
                         guard let self, let folder = self.takeProjectTarget() else { return }
-                        self.pickProject(folder)
-                        guard let tabs = self.projects?.active else { return }
-                        tabs.newTab(cwd: folder)
-                        tabs.activeTerminal?.typeWhenReady("claude\n")
+                        self.newProjectTab(folder)?.typeWhenReady("claude\n")
                     }),
             Command(id: "project.pin", title: T("Pin or Unpin the Project", "Fixar ou soltar o projeto"),
                     keywords: ["project", "pin", "unpin", "keep", "rail", "projeto", "fixar", "soltar", "trilho"], category: .tabs,
@@ -166,5 +163,17 @@ extension WindowSession {
         look.image = name
         projects.setLook(look, for: folder)
         refreshTree()
+    }
+
+    /// A new tab in the project's folder, the project brought forward. A project with nothing open
+    /// opens its first terminal when brought forward, and that one is the new tab: one tap on
+    /// Novo terminal in an empty project opened two (the phone's page, 2026-12-09; the menu too).
+    @discardableResult
+    func newProjectTab(_ folder: String) -> TerminalView? {
+        let before = projects?.projects.first { $0.folder == folder }?.tabs.allTerminals.count ?? 0
+        pickProject(folder)
+        guard let tabs = projects?.active else { return nil }
+        if before > 0 || tabs.allTerminals.isEmpty { tabs.newTab(cwd: folder) }
+        return tabs.activeTerminal
     }
 }

@@ -156,5 +156,49 @@ let exitCode = await Checks.run([
         if case .run(let run) = commands["web.toggle"]?.action { run() }
         expect(toggled == 1)
     }),
+    ("the home message: projects, terminals, who waits; empty fields left out", {
+        let home = WebHome(projects: [WebProject(id: "/p/cadex", name: "cadex", terminals: [
+            WebTerminal(id: "7", name: "claude", state: "needs", waiting: "wants to run git push"),
+            WebTerminal(id: "8", name: "macos"),
+        ])], waiting: [WebWaiting(terminal: "7", who: "claude", project: "cadex", ask: "wants to run git push", since: 100.4)])
+        let message = home.message()
+        let data = try? JSONSerialization.data(withJSONObject: message)
+        expect(data != nil)
+        let terminals = (message["projects"] as? [[String: Any]])?.first?["terminals"] as? [[String: Any]]
+        expect(terminals?.count == 2 && terminals?[0]["state"] as? String == "needs")
+        expect(terminals?[1]["state"] == nil && terminals?[1]["note"] == nil)
+        let waiting = (message["waiting"] as? [[String: Any]])?.first
+        expect(waiting?["terminal"] as? String == "7" && waiting?["since"] as? Double == 100)
+    }),
+    ("the page may run only the allowed commands, with a project", { @MainActor in
+        let publisher = WebPublisher()
+        var asked: [String] = []
+        publisher.run = { command, project in asked.append(command + " " + project); return ["ok": true] }
+        let refused = publisher.answer(["type": "run", "command": "web.toggle", "project": "/p"])
+        expect(refused["ok"] as? Bool == false && refused["type"] as? String == "ran")
+        expect(publisher.answer(["type": "run", "command": "project.new-claude"])["ok"] as? Bool == false)
+        let ran = publisher.answer(["type": "run", "command": "project.new-terminal", "project": "/p"])
+        expect(ran["ok"] as? Bool == true && ran["type"] as? String == "ran" && asked == ["project.new-terminal /p"])
+    }),
+    ("the home goes out only when it changed", { @MainActor in
+        let publisher = WebPublisher()
+        var home = WebHome(projects: [WebProject(id: "/p", name: "p", terminals: [])])
+        var sent = 0
+        publisher.home = { home }
+        publisher.broadcast = { _ in sent += 1 }
+        publisher.tick()
+        publisher.tick()
+        expect(sent == 1)
+        home.projects[0].terminals.append(WebTerminal(id: "1", name: "zsh"))
+        publisher.tick()
+        expect(sent == 2)
+    }),
+    ("the page's files: tokens and the home screen are served", {
+        let folder = WebServer.findPage()
+        for name in ["index.html", "app.js", "home.js", "app.css", "tokens.css"] {
+            expect(folder.map { FileManager.default.fileExists(atPath: $0.appendingPathComponent(name).path) } == true)
+        }
+        expect(WebServer.files["/tokens.css"] != nil && WebServer.files["/home.js"] != nil)
+    }),
 ])
 exit(exitCode)

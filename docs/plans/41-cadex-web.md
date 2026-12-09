@@ -1,18 +1,23 @@
-# Plano 41 — O Cadex Web: o Cadex no navegador do telefone
+# Plano 41 — O Cadex Web: os terminais do Cadex no navegador do telefone
 
-Uma página que o app do Mac serve na tailnet do dono e que o telefone abre como um app: os projetos,
-os terminais, as conversas dos agentes, responder, abrir sessões e baixar o que o agente gerou. O
-dono, 2026-12-09: "o terminal não funcionou. Não posso ter que fazer nada via terminal. É ridículo
-fazer via terminal pelo telefone. É muito difícil. Foi impossível de baixar"; o que não deu foi montar o Termius, o SSH e o
-terminal: "não tem aplicativo bom para isso no iOS". Decisão em
-`docs/adr/0043-cadex-web-on-the-tailnet.md`; comportamento em `docs/spec/web.md`.
+Uma página que o app do Mac serve na tailnet do dono e que o telefone abre como um app: os projetos
+com os terminais abertos, a tela de cada terminal ao vivo para ver e digitar, terminais novos, o que
+o terminal mostra (HTML, imagem, PDF) aberto e baixado, e aviso no telefone quando um agente espera.
+O dono, 2026-12-09: "o terminal não funcionou. Não posso ter que fazer nada via terminal. É ridículo
+fazer via terminal pelo telefone. É muito difícil. Foi impossível de baixar"; o que não deu foi
+montar o Termius, o SSH e o terminal: "não tem aplicativo bom para isso no iOS". E o escopo: "é só
+essa gestão do terminal… não precisa gerenciar o projeto, gerenciar a memória"; a Conversa
+redesenhada saiu ("prefiro manter a visualização de terminal, mas a gente tem que pensar bem como a
+gente vai desenhar ela"). Decisão em `docs/adr/0043-cadex-web-on-the-tailnet.md`; comportamento em
+`docs/spec/web.md`.
 
 ## O que eu quero
 - No telefone, só o Tailscale e um ícone na tela de início. Nada de SSH, chave, app de terminal ou
   comando.
-- Ver o que os agentes mandam como conversa, responder com um toque e escrever numa caixa de texto.
-- A tela do terminal quando precisar, sem mudar a aba no Mac.
-- Abrir e baixar o que o agente gerou.
+- Os projetos com os terminais abertos, o estado de cada um, e abrir terminal ou Claude novo.
+- Fazer pelo telefone tudo o que se faz no terminal do Mac, com um desenho pensado para o telefone.
+- Abrir o que o terminal mostra (HTML pelo preview, imagens, PDF) e baixar.
+- Aviso no telefone quando um agente espera ou termina, com a página fechada.
 - Cada fase conferida no iPhone de verdade pelo dono antes da próxima (o plano 39 fechou sem o
   telefone de verdade e não funcionou).
 
@@ -20,6 +25,7 @@ terminal: "não tem aplicativo bom para isso no iOS". Decisão em
 - Nada escutando fora da tailnet, nem aparelho de outro usuário entrando.
 - Framework, biblioteca ou emulador de terminal na página: HTML, CSS e JavaScript escritos do zero.
 - Ação na página que não seja um comando registrado rodado pelo id.
+- Gestão de projeto, de memória, uma lista de comandos ou uma árvore de arquivos na página.
 - Custo no Mac com a página fechada.
 - Mexer na interface do Mac além da folha do endereço e da opção nas Configurações.
 - Arquivo acima de 500 linhas (a página vai em vários arquivos pequenos).
@@ -40,42 +46,54 @@ terminal: "não tem aplicativo bom para isso no iOS". Decisão em
   `pong`, outra Origin leva 403, e por 127.0.0.1 e pelo IP do Wi-Fi ninguém responde. Falta o dono
   abrir pelo QR code no iPhone (a folha não foi vista: a janela de teste abriu noutro Space; o QR
   code é lido de volta nos testes).
-- [ ] B. O início: o app manda pelo WebSocket os projetos, as abas e o estado de cada agente, e as
-  mudanças assim que acontecem (as mesmas fontes do `remoteTerminals()` em
-  `apps/macos/app/RemoteTerminalsWiring.swift` e da fila "Precisa de você", sem o filtro do
-  keepSessions). A página: a fila em cima, os projetos e as abas, Novo terminal e Novo Claude. O
-  visual do tema Cadex Night e os ícones Phosphor pela mesma fonte do app.
-- [ ] C. A Conversa: o caminho do log de cada aba vem dos hooks; o app lê com o leitor incremental
-  da feature agents (`AgentTranscript`), manda as últimas 200 entradas ao abrir, as anteriores sob
-  pedido e as novas ao serem gravadas. As respostas em Markdown viram HTML no app (a feature
-  markdown). O estado ao vivo pelo OSC 7501. Testes com logs gravados de versões do Claude Code.
-- [ ] D. Responder e escrever: o cartão de permissão e as opções de pergunta rodam agents.approve,
-  agents.deny e agents.answer com a sessão como alvo (sem o seletor que o ⌘K abre); a caixa de texto
-  digita na aba pelo caminho das palavras do dono (ADR 0036). Conferido com o Claude de verdade num
-  projeto de teste.
-- [ ] E. A Tela: o app manda as linhas da tela (texto e cores, de `cadex_terminal_update_frame`)
-  só da aba olhada, só quando muda, no máximo 10 por segundo; o histórico sob pedido. A barra de
-  teclas (Esc, Tab, Ctrl+C, setas, Enter) manda pela mesma entrada do teclado do Mac.
-- [ ] F. Os comandos e os arquivos: a lista dos comandos seguros para o telefone (marcados no
-  registro, recusados no app se fora dela), com busca; Arquivos com a árvore, os arquivos que os
-  agentes mexeram hoje, a visualização pelo que o `FileSharePage` já faz e o Baixar (`Content-Disposition`, para salvar nos Arquivos do iOS).
-- [ ] G. Ficar ligada: religar sozinha ao voltar do fundo e ao trocar de rede, retomando a aba e a
-  posição; o manifesto e o ícone para a tela de início; web.https pelo `tailscale serve`. O guia
-  `docs/guides/phone.md` reescrito para a página (o SSH vai para uma seção no fim); a linha no README
-  em "Outras máquinas"; `docs/CONTEXT.md` com o termo Cadex Web.
-- [ ] H. O peso: um caso no `make perf` com a página aberta num terminal jorrando e outro com ela
-  fechada; o dono usa pelo iPhone um dia e marca os critérios da spec.
+- [x] B. Os projetos: o app manda pelo WebSocket os projetos e os terminais abertos em cada um, com
+  o estado e há quanto tempo mudou, e as mudanças assim que acontecem (a mesma fonte da barra lateral
+  do Mac, `sidebarModel()` em `apps/macos/app/RailWiring.swift`, da janela principal; sem o filtro do
+  keepSessions). A página: os que esperam você em cima, os projetos com os terminais, Novo terminal
+  e Novo Claude (project.new-terminal e project.new-claude, os dois únicos comandos que a página roda
+  nesta fase, recusados no app fora da lista). As cores e medidas do tema Cadex Night geradas do
+  `docs/design/work-frame/tokens.json` (`tools/design/build_tokens.py` escreve o tokens.css da
+  página) e os ícones Phosphor pela mesma fonte do app.
+  Feito (2026-12-09): `WebHome`, `WebPublisher` (1 s, só com telefone conectado, manda só o que mudou),
+  `apps/macos/app/WebHomeWiring.swift`, `apps/macos/features/web/page/home.js`, o tokens.css servido. Conferido numa instância de teste
+  pela tailnet: os projetos na ordem do Mac, "+ Terminal" abre a aba e a lista se atualiza. Achado:
+  Novo terminal num projeto vazio abria dois (abrir o projeto já cria o primeiro), também no menu do
+  Mac; conserto em `newProjectTab`. Ficou para a fase D: há quanto tempo o estado mudou e os ícones
+  Phosphor (a página ainda não tem ícone). Falta conferir no iPhone.
+- [x] C. O desenho do terminal no telefone, antes do código: uma proposta com alternativas, em
+  telas, para a largura (o terminal do Mac tem 120 colunas e o telefone cabe umas 45 legíveis), o
+  teclado do iPhone (as teclas que ele não tem: Esc, Tab, Ctrl, setas, ⇧Tab), digitar uma linha com
+  corretor e ditado ou tecla a tecla, rolar o histórico, voltar ao fim, copiar, e trocar entre os
+  terminais. O dono escolhe; a escolha entra na spec, Um terminal.
+  Feito (2026-12-09): as telas em https://claude.ai/artifact/Mx5xgMqJr8XrJ8KmRakvFU; o dono escolheu
+  a largura do telefone (o terminal muda de tamanho enquanto a página o mostra) e digitar direto no
+  terminal, sem campo à parte ("a gente não consegue desenhar o clique igual a gente faz por aqui?").
+- [ ] D. O terminal ao vivo, no desenho escolhido: o terminal olhado muda para o tamanho do
+  telefone (`cadex_terminal_resize`, e no daemon o menor dos clientes) e volta ao sair; o app manda a tela (texto e cores, de
+  `cadex_terminal_update_frame`) só do terminal olhado, só quando muda, no máximo 10 por segundo; o
+  histórico sob pedido; o que se digita no telefone vai pela mesma entrada do teclado do Mac.
+  Conferido com o Claude de verdade (o /model e os menus por setas) e com um shell.
+- [ ] E. Abrir o que o terminal mostra: caminhos e endereços tocáveis na tela; o arquivo numa tela
+  da página pelo que o `FileSharePage` já faz (HTML com a pasta dele, imagem, PDF, vídeo, Markdown,
+  Office pelo Quick Look) e Baixar (`Content-Disposition`, para os Arquivos do iOS); um endereço
+  local pelo Mac, como o preview; um de fora no Safari.
+- [ ] F. App e avisos: o manifesto e o ícone para a tela de início; web.https pelo `tailscale serve`
+  (o certificado do nome .ts.net); os avisos de quando um agente espera ou termina por Web Push,
+  cifrados (RFC 8291) e assinados com uma chave VAPID gerada no Mac, entregues pelos servidores de
+  push da Apple, que não leem o texto. O primeiro serviço de fora que o Cadex usa: ADR antes do código.
+- [ ] G. Fechar: o guia `docs/guides/phone.md` reescrito para a página (o SSH numa seção no fim); a
+  linha no README em "Outras máquinas"; `docs/CONTEXT.md` com o termo Cadex Web; um caso no `make
+  perf` com a página aberta num terminal jorrando e outro com ela fechada; o dono usa pelo iPhone um
+  dia e marca os critérios da spec.
 
-Ordem: A a H. Depois da D o dono já usa o principal (ver e responder os agentes); a E e a F
-podem trocar de ordem.
+Ordem: A a G. Depois da D o dono já usa o principal (ver e digitar nos terminais).
 
-Fica para depois: a Conversa do Codex; notificação no telefone quando um agente para (web push com
-a página instalada, pelos servidores da Apple; pede ADR); mandar imagem do telefone.
+Fica para depois: mandar imagem do telefone; uma conversa redesenhada, se fizer falta.
 
 ## Como validar
 - `make check` ao fim de cada fase.
 - A: `curl` pelo IP da tailnet responde, por 127.0.0.1 e pelo IP do Wi-Fi não.
-- B a F: o servidor contra uma instância de teste do app, com um cliente WebSocket de teste; a
-  página aberta no navegador do Cadex (browser_*) para os prints.
-- D, E, F, G: o dono no iPhone, pela tailnet, antes de fechar a fase.
-- E e H: `make perf`, porque mexe no terminal.
+- B, D, E, F: o servidor contra uma instância de teste do app, com um cliente WebSocket de teste;
+  a página aberta no navegador do Cadex (browser_*) para os prints.
+- B, D, E, F: o dono no iPhone, pela tailnet, antes de fechar a fase.
+- D e G: `make perf`, porque mexe no terminal.

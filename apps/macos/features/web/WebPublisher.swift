@@ -1,0 +1,85 @@
+import Foundation
+
+/// Keeps the phones' Projetos screen in step with the Mac (plan 41 B): a new
+/// phone gets the screen at once; while any phone is connected, the app's
+/// state is read once a second and sent only when it changed (the spec asks
+/// a state change on the page within 1 s). With no phone, nothing runs.
+/// The page's requests to run a command are checked against a short list.
+@MainActor
+public final class WebPublisher {
+    public static let shared = WebPublisher()
+
+    /// The commands the page may run, by id (ADR 0005); anything else is refused here.
+    public static let allowed: Set<String> = ["project.new-terminal", "project.new-claude"]
+    static let every: TimeInterval = 1
+
+    /// The screen as the Mac shows it now (set by the app).
+    public var home: (() -> WebHome)?
+    /// Runs an allowed command for a project's folder; the answer goes back to the page.
+    public var run: ((_ command: String, _ project: String) -> [String: Any])?
+    /// To every phone, and to one (tests put fakes).
+    var broadcast: ([String: Any]) -> Void = { WebServer.shared.broadcast($0) }
+    var phones: () -> Int = { WebServer.shared.count }
+
+    private var last: WebHome?
+    private var timer: Timer?
+
+    init() {}
+
+    /// Wires the server's connections to this (once, by the app).
+    public func attach(to server: WebServer = .shared) {
+        server.onConnect = { connection in
+            Task { @MainActor in WebPublisher.shared.connected(connection) }
+        }
+        server.onDisconnect = {
+            Task { @MainActor in WebPublisher.shared.disconnected() }
+        }
+        server.onMessage = { connection, message in
+            nonisolated(unsafe) let message = message
+            Task { @MainActor in WebPublisher.shared.received(message, from: connection) }
+        }
+    }
+
+    func connected(_ connection: WebConnection) {
+        let now = home?() ?? WebHome()
+        last = now
+        connection.send(now.message())
+        guard timer == nil else { return }
+        timer = Timer.scheduledTimer(withTimeInterval: Self.every, repeats: true) { _ in
+            MainActor.assumeIsolated { WebPublisher.shared.tick() }
+        }
+    }
+
+    func disconnected() {
+        guard phones() == 0 else { return }
+        timer?.invalidate()
+        timer = nil
+        last = nil
+    }
+
+    /// Sends the screen if it changed since the last one sent.
+    func tick() {
+        guard let now = home?(), now != last else { return }
+        last = now
+        broadcast(now.message())
+    }
+
+    func received(_ message: [String: Any], from connection: WebConnection) {
+        guard message["type"] as? String == "run" else { return }
+        connection.send(answer(message))
+        tick()
+    }
+
+    /// The answer to a "run" message: refused unless allowed and with a project.
+    func answer(_ message: [String: Any]) -> [String: Any] {
+        guard let command = message["command"] as? String, Self.allowed.contains(command) else {
+            return ["type": "ran", "ok": false, "error": "not allowed from the phone"]
+        }
+        guard let project = message["project"] as? String, !project.isEmpty else {
+            return ["type": "ran", "ok": false, "error": "no project"]
+        }
+        var reply = run?(command, project) ?? ["ok": false, "error": "Cadex is closing"]
+        reply["type"] = "ran"
+        return reply
+    }
+}

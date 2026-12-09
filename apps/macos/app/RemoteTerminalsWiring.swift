@@ -33,7 +33,8 @@ extension AppDelegate {
 
     /// The project named `project` (its name, any case, or its folder) gets a new tab by
     /// project.new-terminal or project.new-claude; the answer is its daemon session's id.
-    func newRemoteTerminal(_ project: String, claude: Bool) -> [String: Any] {
+    /// The phone's page (plan 41) does not join by the daemon: `needsKept` false.
+    func newRemoteTerminal(_ project: String, claude: Bool, needsKept: Bool = true) -> [String: Any] {
         guard let window = sessions.first, let projects = window.projects else { return ["ok": false, "error": "no Cadex window"] }
         let wanted = project.lowercased()
         guard let found = projects.projects.first(where: { $0.name.lowercased() == wanted || $0.folder == project })
@@ -43,6 +44,7 @@ extension AppDelegate {
         window.projectTarget = found.folder
         guard window.commands.run(claude ? "project.new-claude" : "project.new-terminal"),
               let terminal = found.tabs.activeTerminal else { return ["ok": false, "error": "the tab did not open"] }
+        if !needsKept { return ["ok": true, "terminal": Self.key(terminal), "project": found.name] }
         guard let id = terminal.keptID else {
             return ["ok": false, "error": "opened in Cadex, but Terminal > Keep sessions is off, so it cannot be shared"]
         }
