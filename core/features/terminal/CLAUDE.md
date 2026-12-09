@@ -83,8 +83,9 @@
   página, porque a libghostty descarta páginas inteiras). Digitar ou colar limpa a seleção e volta
   ao fim (`session.zig:returnToInput`).
 - `pty.zig`: a interface do PTY, um `Child` com os mesmos métodos nos dois sistemas.
-  `pty_posix.zig`: forkpty + execve; o filho só faz chdir e execve (depois do fork, só chamadas
-  seguras); espera, desliga (SIGHUP) e mata o filho. `pty_windows.zig`: ConPTY, shell (pwsh, senão
+  `pty_posix.zig`: forkpty + execve; o filho só fecha os descritores acima do 2, faz chdir e execve
+  (depois do fork, só chamadas seguras; sem o fechamento, um servidor de dev aberto no terminal
+  segurava o socket do app e a porta do Cadex Web, 2026-12-09); espera, desliga (SIGHUP) e mata o filho. `pty_windows.zig`: ConPTY, shell (pwsh, senão
   Windows PowerShell) num Job Object; uma thread espera o processo e fecha o console, porque o
   ConPTY não fecha a saída sozinho quando o shell sai.
 - `shell_env.zig`: shell, argv de login e ambiente (TERM=xterm-256color, TERM_PROGRAM=Cadex; sem

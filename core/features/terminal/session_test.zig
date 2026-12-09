@@ -201,3 +201,23 @@ test "a program's desktop notification (OSC 777 and OSC 9) reaches the app" {
     while (Got.count.load(.acquire) < 2 and waited < 5000) : (waited += 20) clock.sleepMs(20);
     try testing.expectEqualStrings("tests ok", std.mem.sliceTo(&Got.body, 0));
 }
+
+test "the shell keeps none of the app's descriptors, only its pty" {
+    quietLogs();
+    // A pipe opened the plain way (no close-on-exec), as the app's sockets were: a dev server
+    // started in the terminal held the app's socket and the Cadex Web's port (2026-12-09).
+    var fds: [2]std.c.fd_t = undefined;
+    try testing.expect(std.c.pipe(&fds) == 0);
+    defer _ = std.c.close(fds[0]);
+    defer _ = std.c.close(fds[1]);
+    const session = try Session.open(testing.allocator, .{
+        .size = .{ .cols = 80, .rows = 24 },
+        .shell = "/bin/sh",
+    });
+    defer session.close();
+
+    var line: [96]u8 = undefined;
+    const command = try std.fmt.bufPrint(&line, "test -e /dev/fd/{d} && echo kept-$((1+1)) || echo gone-$((2+2))\n", .{fds[1]});
+    try session.write(command);
+    try waitForText(session, "gone-4");
+}

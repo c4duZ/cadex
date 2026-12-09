@@ -15,6 +15,7 @@ extern "c" fn forkpty(amaster: *c_int, name: ?[*]u8, termp: ?*const anyopaque, w
 extern "c" fn ioctl(fd: c_int, request: c_ulong, ...) c_int;
 extern "c" fn tcgetpgrp(fd: c_int) c.pid_t;
 extern "c" fn fcntl(fd: c_int, cmd: c_int, ...) c_int;
+extern "c" fn getdtablesize() c_int;
 extern "c" fn proc_pidinfo(pid: c_int, flavor: c_int, arg: u64, buffer: ?*anyopaque, size: c_int) c_int;
 
 /// <sys/proc_info.h>: PROC_PIDVNODEPATHINFO and struct proc_vnodepathinfo,
@@ -166,6 +167,25 @@ pub fn homeDirectory(buf: []u8) ?[]const u8 {
 
 pub const SpawnError = error{ForkFailed};
 
+/// The highest descriptor closed in a new shell when the open ones could not be listed: the app's
+/// limit, capped (a GUI app starts at 256; from a terminal with a raised limit, 1048576).
+const max_inherited_fd: c_int = 65_536;
+
+/// One entry of PROC_PIDLISTFDS (sys/proc_info.h: proc_fd, proc_fdtype).
+const ProcFdInfo = extern struct { fd: i32, kind: u32 };
+const proc_pidlistfds: c_int = 1;
+/// Room for the descriptors a new shell must not keep, on the stack: closing every number up to
+/// the limit took 56 ms per shell at a limit of 1048576 (measured 2026-12-09); the app has ~50 open.
+const max_listed_fds = 1024;
+
+/// This process's open descriptors, or null when they do not fit (then every number is closed).
+fn listOpenFds(buffer: *[max_listed_fds]ProcFdInfo) ?[]const ProcFdInfo {
+    const size: c_int = @intCast(@sizeOf(@TypeOf(buffer.*)));
+    const got = proc_pidinfo(c.getpid(), proc_pidlistfds, 0, buffer, size);
+    if (got <= 0 or got >= size) return null;
+    return buffer[0..@as(usize, @intCast(got)) / @sizeOf(ProcFdInfo)];
+}
+
 /// Starts `shell_path` as a login shell on a new pty. Everything the child
 /// needs is prepared by the caller before the fork: after fork() in a
 /// threaded process only async-signal-safe calls are allowed, so the child
@@ -179,11 +199,28 @@ fn spawn(
 ) SpawnError!Child {
     var fd: c_int = undefined;
     const ws = winsize(size);
+    // Listed before the fork: the child may only make async-signal-safe calls.
+    var open_fds: [max_listed_fds]ProcFdInfo = undefined;
+    const listed = listOpenFds(&open_fds);
     const pid = forkpty(&fd, null, null, &ws);
     if (pid < 0) return error.ForkFailed;
     if (pid == 0) {
-        // A missing cwd is not fatal: the shell starts in the inherited dir.
+        // A missing cwd is not fatal: the shell starts in the inherited dir. First: the app reads
+        // the new shell's folder right after the spawn (a tab saved at once), and the closes below
+        // take a moment.
         if (cwd) |dir| _ = c.chdir(dir);
+        // Only the pty (0, 1, 2) goes to the shell. Every other descriptor the app had open went
+        // with it: a dev server started in the terminal kept the app's socket, the Cadex Web's
+        // port and a phone's connection, and Cadex, reopened, found its socket in use and the
+        // port taken (plan 41 E, 2026-12-09). close is async-signal-safe.
+        if (listed) |fds| {
+            for (fds) |info| if (info.fd > 2) {
+                _ = c.close(info.fd);
+            };
+        } else {
+            var other: c_int = 3;
+            while (other < @min(getdtablesize(), max_inherited_fd)) : (other += 1) _ = c.close(other);
+        }
         _ = c.execve(shell_path, argv, envp);
         c._exit(127);
     }
