@@ -118,6 +118,9 @@ do dia a dia, mais simples por dentro e com o texto nítido.
   (editor ou mídia, como pelo explorer) e uma pasta no Finder. Mostrar o arquivo no Finder trazia o
   Finder para a frente e tirava o Cadex da tela cheia (o dono, 2026-12-03). O link vem antes da seleção: para selecionar texto em cima de um link, arraste; o
   clique abre ao soltar, se o botão não foi arrastado (o dono, 2026-11-30).
+- O link só abre no terminal que já está em foco: o clique que traz outro terminal para o foco só o
+  foca, mesmo em cima de um link ou de uma imagem colada (o dono, 2026-12-09: clicar num terminal
+  qualquer para ir até ele abria uma pasta).
 
 ### Clique na caixa do Claude
 - Um clique no texto da caixa de entrada do Claude Code leva o cursor dele até lá; depois do fim de

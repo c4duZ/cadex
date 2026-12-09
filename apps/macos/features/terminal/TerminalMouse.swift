@@ -49,16 +49,20 @@ extension TerminalView {
     }
 
     public override func mouseDown(with event: NSEvent) {
+        // A click that brings this terminal into focus only focuses it: a link or pasted image under
+        // the pointer opens only in the terminal already in use (the owner, 2026-12-09: clicking a
+        // random terminal to switch to it opened a folder in Finder).
+        let wasFocused = window?.isKeyWindow == true && window?.firstResponder === self
         window?.makeFirstResponder(self)
         returnToPinnedFoot(event)
         let location = written(event)
-        if event.modifierFlags.contains(.command), openLink(at: location) { return }
+        if wasFocused, event.modifierFlags.contains(.command), openLink(at: location) { return }
         let plain = event.modifierFlags.intersection([.command, .shift, .option, .control]).isEmpty
-        if plain, event.clickCount == 1, openPastedImage(at: location) { return }
+        if wasFocused, plain, event.clickCount == 1, openPastedImage(at: location) { return }
         // A plain click on a link opens it, on a letter of Claude's input puts the caret there; both on
         // release, so a press that drags still selects (the owner, 2026-11-30: the link comes first,
         // selecting over one is a drag).
-        mouse.pressedLink = plain && event.clickCount == 1 ? linkUnder(location) : nil
+        mouse.pressedLink = wasFocused && plain && event.clickCount == 1 ? linkUnder(location) : nil
         mouse.pressedCaret = plain && event.clickCount == 1 && mouse.pressedLink == nil ? caretTarget(at: location) : nil
         // A double click on blank or a triple click: the typed text or the paragraph, here and not in
         // the program (Claude selects a line, and cannot delete what it selected).
