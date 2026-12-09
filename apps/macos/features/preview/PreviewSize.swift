@@ -46,11 +46,15 @@ public enum PreviewSize: String, CaseIterable, Sendable {
 }
 
 /// The preview's view, telling the page when the pane's size changed (the fixed sizes follow it).
+/// Before the layout pass, so the page's size is in the pass that places it: set after it, from
+/// the stage's frame, the size was the pane's before the resize and the corrected one waited for a
+/// second pass that did not always come (the owner's print, 2026-12-09: the 1920 × 1080 page
+/// stayed small and off center in a pane that had grown).
 final class PreviewRootView: NSView {
     var onLayout: (() -> Void)?
 
     override func layout() {
-        super.layout()
         onLayout?()
+        super.layout()
     }
 }

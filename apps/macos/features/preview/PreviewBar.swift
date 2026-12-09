@@ -188,7 +188,11 @@ extension PreviewDocument {
     /// A fixed size follows the pane: the page shrunk to fit it, laid out at its own size by the
     /// page's zoom (a 1920 page in a 900 pt pane still sees 1920 CSS pixels). At each layout.
     func fitPage() {
-        let placed = size.place(in: stage.frame)
+        // The stage is the view under the bar, its line and the progress line (layoutBar), from the
+        // view's own bounds: the stage's frame is only set by the layout pass this runs before.
+        let top = UILooks.rowHeight(PreviewBar.B.Bar.height) + DesignTokens.Stroke.hairline + DesignTokens.Stroke.glyph
+        let area = CGRect(x: 0, y: 0, width: view.bounds.width, height: max(0, view.bounds.height - top))
+        let placed = size.place(in: area)
         if size.canvas != nil, placed.frame.width > 0 {
             if sizes.fixed[2].constant != placed.frame.width { sizes.fixed[2].constant = placed.frame.width }
             if sizes.fixed[3].constant != placed.frame.height { sizes.fixed[3].constant = placed.frame.height }

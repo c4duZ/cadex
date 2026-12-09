@@ -101,6 +101,22 @@ let exitCode = await Checks.run([
         expect(short.frame.height == 422 && short.frame.width == 195 && short.zoom == 0.5, "a short pane shrinks it: \(short)")
         expect(PreviewSize.browser.command == "preview.browser-size" && PreviewSize(rawValue: "phone") == .phone)
     }),
+    ("a fixed size follows a pane that grew in the same layout pass: sized and centered, no second pass", {
+        let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 1100, height: 700), styleMask: [.titled], backing: .buffered, defer: false)
+        let doc = PreviewDocument(url: "")
+        doc.view.frame = window.contentView!.bounds
+        doc.view.autoresizingMask = [.width, .height]
+        window.contentView!.addSubview(doc.view)
+        doc.setSize(.browser)
+        doc.view.layoutSubtreeIfNeeded()
+        window.setContentSize(NSSize(width: 1400, height: 900))
+        doc.view.layoutSubtreeIfNeeded()
+        let stage = doc.stage.frame, frame = doc.web.frame
+        let placed = PreviewSize.browser.place(in: stage)
+        expect(frame.size == placed.frame.size && abs(frame.midX - stage.midX) <= 1 && abs(frame.midY - stage.midY) <= 1,
+               "stage \(stage), page \(frame), wanted \(placed.frame)")
+        expect(doc.web.pageZoom == placed.zoom, "zoom \(doc.web.pageZoom), wanted \(placed.zoom)")
+    }),
     ("a pick as a file the agent reads: its @ mention, named by the selector's end, the user's alone", {
         let element = PickedElement(page: "http://x", selector: "main > div.cart button.pay", text: "Pay", html: "<button>", box: .zero, viewport: .zero)
         expect(PickFiles.name(of: element) == "button.pay")
