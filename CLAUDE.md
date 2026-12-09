@@ -39,6 +39,7 @@ Workspace de desenvolvimento centrado no terminal, nativo e escrito do zero.
 | orchestration | não | sim | vários agentes de uma vez: a mesma tarefa em N agentes, execuções com tarefas despachadas, automações agendadas |
 | review | não | sim | comentários na revisão de uma tarefa, mandados ao agente dela num texto só |
 | computer-use | não | sim | o agente opera outros apps do Mac pela acessibilidade, com permissão do dono por app |
+| web | não | sim | o Cadex Web: a página do telefone pela tailnet, com projetos, abas, conversa dos agentes, comandos e arquivos (plano 41) |
 | ssh | não | sim | os hosts do ~/.ssh/config, se respondem, e conectar numa aba |
 | machines | não | sim | as máquinas da tailnet pelo Tailscale do dono: online, caminho, latência, conectar; depois "Rodar em", Docker e compartilhar |
 | projects | não | sim | o projeto: a pasta de um repositório com as abas abertas nela, restaurado entre sessões (o que eram os spaces, plano 27) |
