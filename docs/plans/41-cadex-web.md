@@ -25,12 +25,21 @@ terminal: "não tem aplicativo bom para isso no iOS". Decisão em
 - Arquivo acima de 500 linhas (a página vai em vários arquivos pequenos).
 
 ## Como eu quero
-- [ ] A. A feature `web` no app (a pasta apps/macos/features/web/, com `CLAUDE.md` e testes; a linha na
+- [x] A. A feature `web` no app (a pasta apps/macos/features/web/, com `CLAUDE.md` e testes; a linha na
   tabela da raiz já entrou com a spec): o servidor HTTP com WebSocket na porta 47102, sobre o
   `TailnetListener` da feature machines (o mesmo da 47101, subido para `apps/macos/shared/` se as
   duas features o usarem), WhoIs para cada conexão, a página estática embutida. Os comandos
   web.toggle, web.show-address (o endereço e o QR code, pelo CoreImage) e a opção web.enabled.
   Testes: 127.0.0.1 e o IP do Wi-Fi não respondem; o aperto do WebSocket; mensagem grande cortada.
+  Feito (2026-12-09): `apps/macos/features/web/` (o fio do WebSocket, o HTTP, a conexão, o servidor,
+  o endereço e o QR code, os comandos, a página com a conexão que religa), `apps/macos/app/WebWiring.swift`,
+  web.enabled na seção Celular das Configurações, e a Origin conferida (outra página aberta no
+  telefone do dono passaria pelo WhoIs). O listener ficou na machines com o `init` público, sem subir
+  para shared: só o app o usa fora dela. Conferido numa instância de teste com o Tailscale deste Mac:
+  a página por `http://<100.x>:47102/` diz "Conectado ao <Mac>", o WebSocket dá o `hello` e o
+  `pong`, outra Origin leva 403, e por 127.0.0.1 e pelo IP do Wi-Fi ninguém responde. Falta o dono
+  abrir pelo QR code no iPhone (a folha não foi vista: a janela de teste abriu noutro Space; o QR
+  code é lido de volta nos testes).
 - [ ] B. O início: o app manda pelo WebSocket os projetos, as abas e o estado de cada agente, e as
   mudanças assim que acontecem (as mesmas fontes do `remoteTerminals()` em
   `apps/macos/app/RemoteTerminalsWiring.swift` e da fila "Precisa de você", sem o filtro do

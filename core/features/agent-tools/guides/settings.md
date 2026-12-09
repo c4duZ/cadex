@@ -165,6 +165,8 @@ Type, default, allowed values or range, and what it does.
 - `machines.tailscale` (bool, `true`): read the owner's Tailscale.
 - `machines.acceptRemote` (bool, `false`): listen on the tailnet for the owner's other devices.
 - `machines.users` (object, `{}`): the ssh user per MagicDNS name.
+- `web.enabled` (bool, `false`): serve the Cadex Web, the page for the owner's phone, on this Mac's
+  tailnet address (port 47102, the owner's devices only); needs `machines.tailscale`.
 
 ### shortcuts
 An object from a key combination to a command id; `null` turns a default shortcut off.
@@ -242,7 +244,7 @@ authkey_env = "TS_AUTHKEY"      # the variable's name; never write a key here
 
 ## Do not
 - Turn on what spends money, opens the network or acts without the owner (`computerUse.enabled`,
-  `machines.acceptRemote`, `agents.launchSkipPermissions`, `orchestration.*`, an automation's
+  `machines.acceptRemote`, `web.enabled`, `agents.launchSkipPermissions`, `orchestration.*`, an automation's
   `enabled`, `useSubscription`) unless the owner asked for it in so many words.
 - Write a key, token or password in any of these files.
 - Edit the app's state files (the "no" rows above).

@@ -302,6 +302,8 @@ tema, por conta, por item da barra de status) e não estão aqui: o ⌘K os most
 | `view.board` | Show the Board |  |
 | `view.jump` | Jump to a Task… | `cmd+j` |
 | `view.toggle-sidebar` | Show or Hide the Sidebar | `cmd+b` |
+| `web.show-address` | Show the Cadex Web Address |  |
+| `web.toggle` | Turn the Cadex Web On or Off |  |
 | `window.new` | New Window | `cmd+shift+n` |
 | `window.toggle-full-screen` | Enter or Leave Full Screen | `ctrl+cmd+f` |
 | `workspace.open-folder` | Open Folder… | `cmd+o` |

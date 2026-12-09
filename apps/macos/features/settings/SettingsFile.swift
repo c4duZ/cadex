@@ -190,6 +190,9 @@ public enum SettingsFile {
                 else { reader.problems.append("machines.users: esperava um usuário por máquina") }
             }
         }
+        if let s = reader.section(root, "web") {
+            settings.web.enabled = reader.bool(s, "web.enabled") ?? settings.web.enabled
+        }
         if let s = reader.section(root, "statusBar") {
             settings.statusBar.left = reader.strings(s, "statusBar.left") ?? settings.statusBar.left
             settings.statusBar.right = reader.strings(s, "statusBar.right") ?? settings.statusBar.right
@@ -302,6 +305,7 @@ public enum SettingsFile {
             "statusBar": ["left": s.statusBar.left, "right": s.statusBar.right],
             "ssh": ["ping": s.ssh.ping],
             "machines": ["tailscale": s.machines.tailscale, "acceptRemote": s.machines.acceptRemote, "users": s.machines.users],
+            "web": ["enabled": s.web.enabled],
             "review": ["authorship": s.review.authorship],
             "orchestration": ["enabled": s.orchestration.enabled, "automations": s.orchestration.automations,
                               "maxAgents": s.orchestration.maxAgents, "maxDepth": s.orchestration.maxDepth,

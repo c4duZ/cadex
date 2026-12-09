@@ -110,6 +110,8 @@ cp "$MACOS/shared/icons/Resources/Phosphor-Fill.ttf" "$APP/Contents/Resources/"
 cp "$MACOS/features/themes/Resources/catalog.json" "$APP/Contents/Resources/"
 cp -R "$MACOS/shared/icons/Resources/FileIcons" "$APP/Contents/Resources/"
 cp -R "$MACOS/shared/icons/Resources/ProviderLogos" "$APP/Contents/Resources/"
+# The Cadex Web's page (WebServer.findPage looks here first).
+cp -R "$MACOS/features/web/page" "$APP/Contents/Resources/web-page"
 # The skills plugin the session kit passes by --plugin-dir (plan 20, ADR 0024).
 cp -R "$MACOS/features/agent-tools/plugin" "$APP/Contents/Resources/agent-plugin"
 # ai-memory's own skills for the memory's tools (plan 22 phase D), from the

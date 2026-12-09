@@ -7,7 +7,7 @@ import Strings
 @MainActor
 enum PhoneRows {
     static func make(_ store: SettingsStore) -> [NSView] {
-        [
+        webRows(store) + [
             SettingsPage.note(T("From your phone's terminal app (Termius, Blink), over SSH through your tailnet: join the tabs open in Cadex as they are, open a terminal or Claude in a project (the tab shows on the Mac too), and open in Safari what the agent made. It is the same session: the same Claude, account and memory.",
                                 "Pelo app de terminal do celular (Termius, Blink), por SSH pela sua tailnet: entrar nas abas abertas no Cadex como estão, abrir um terminal ou o Claude num projeto (a aba aparece no Mac também) e abrir no Safari o que o agente fez. É a mesma sessão: o mesmo Claude, a conta e a memória.")),
             SettingsPage.section(T("On this Mac, once", "Neste Mac, uma vez")),
@@ -48,6 +48,18 @@ enum PhoneRows {
                              control: SettingsPage.button(T("Open the Guide", "Abrir o guia")) {
                                  if let url = URL(string: "https://github.com/c4duZ/cadex/blob/main/docs/guides/phone.md") { NSWorkspace.shared.open(url) }
                              }),
+        ]
+    }
+
+    /// The Cadex Web (plan 41): the page the phone opens, no terminal on the phone; the SSH way stays below.
+    static func webRows(_ store: SettingsStore) -> [NSView] {
+        [
+            SettingsPage.section(T("Cadex Web", "Cadex Web")),
+            SettingsPage.row(T("Cadex Web", "Cadex Web"),
+                             T("A page for your phone on your tailnet: your projects and tabs, and more in the next versions. Only your own devices, checked by Tailscale; nothing on the local network or the internet. ⌘K › Show the Cadex Web Address gives the link and a QR code for the phone's camera.",
+                               "Uma página para o celular na sua tailnet: os seus projetos e abas, e mais nas próximas versões. Só os seus aparelhos, conferidos pelo Tailscale; nada na rede local nem na internet. ⌘K › Mostrar o endereço do Cadex Web dá o link e um QR code para a câmera do celular."),
+                             control: SettingsPage.toggle(store.settings.web.enabled) { on in store.update { $0.web.enabled = on } }),
+            SettingsPage.section(T("By SSH", "Por SSH")),
         ]
     }
 

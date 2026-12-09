@@ -22,7 +22,7 @@ extension MachinesController {
     }
 
     /// This Mac on the tailnet: the reading the card made, else one now.
-    func selfOnTailnet(_ done: @escaping @MainActor (Machine?) -> Void) {
+    public func selfOnTailnet(_ done: @escaping @MainActor (Machine?) -> Void) {
         if let me = status?.machines.first(where: \.isSelf), status?.isRunning == true { return done(me) }
         guard let endpoint = daemon.find() else { return done(nil) }
         let read = self.read

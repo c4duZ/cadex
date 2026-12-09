@@ -105,6 +105,7 @@ extension WindowSession {
         commands.register(DockerCommands.all(palette: palette, actions: dockerActions()))
         commands.register(muteMachineCommand(palette: palette))
         commands.register(ShareCommands.all(palette: palette, actions: shareActions()))
+        commands.register(webCommands())
         commands.register(StatusBarCommands.all({ [weak self] in self?.workspace?.statusBar }, palette: palette,
                                                 customize: { [weak self] in self?.openCustomize("statusBar") }))
         makeProjects(palette: palette)

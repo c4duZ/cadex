@@ -1,0 +1,95 @@
+// The Cadex Web's page (docs/spec/web.md, plan 41). One WebSocket to the
+// Mac at the address the page came from; it reconnects by itself when the
+// phone comes back from the background or changes network, and pings every
+// 20 s so the Mac knows a phone that left (it lets go after a minute).
+"use strict";
+
+const PAGE_VERSION = 1;
+const PING_EVERY = 20000;
+const RETRY_MAX = 10000;
+
+const state = { socket: null, retry: 500, pingTimer: null, retryTimer: null, mac: "", lastPong: 0 };
+
+function $(id) { return document.getElementById(id); }
+
+function showStatus(title, detail) {
+  $("status").hidden = false;
+  $("status-title").textContent = title;
+  $("status-detail").textContent = detail || "";
+}
+
+function setLink(value) { $("link").dataset.state = value; }
+
+function connect() {
+  clearTimeout(state.retryTimer);
+  if (state.socket && state.socket.readyState <= 1) return;
+  setLink("connecting");
+  const scheme = location.protocol === "https:" ? "wss:" : "ws:";
+  const socket = new WebSocket(scheme + "//" + location.host + "/ws");
+  state.socket = socket;
+  socket.onopen = () => {
+    state.retry = 500;
+    setLink("open");
+    clearInterval(state.pingTimer);
+    state.pingTimer = setInterval(() => send({ type: "ping" }), PING_EVERY);
+  };
+  socket.onmessage = (event) => {
+    let message;
+    try { message = JSON.parse(event.data); } catch (_) { return; }
+    received(message);
+  };
+  socket.onclose = () => {
+    clearInterval(state.pingTimer);
+    if (state.socket !== socket) return;
+    setLink("closed");
+    showStatus("Sem conexão com o Mac", "O Cadex fechado, o Mac dormindo ou o Tailscale desligado. Tentando de novo…");
+    state.retryTimer = setTimeout(connect, state.retry);
+    state.retry = Math.min(state.retry * 2, RETRY_MAX);
+  };
+}
+
+function send(message) {
+  if (state.socket && state.socket.readyState === 1) state.socket.send(JSON.stringify(message));
+}
+
+function received(message) {
+  switch (message.type) {
+    case "hello":
+      // A new Cadex on the Mac speaks a newer page: take it.
+      if (message.version !== PAGE_VERSION) { location.reload(); return; }
+      state.mac = message.mac || "";
+      $("mac").textContent = state.mac;
+      document.title = "Cadex · " + state.mac;
+      showStatus("Conectado ao " + state.mac, "Os projetos e as abas aparecem aqui na próxima fase.");
+      break;
+    case "pong":
+      state.lastPong = Date.now();
+      break;
+  }
+}
+
+// iOS freezes a page in the background and its socket dies quietly: coming
+// back, check at once instead of waiting for the next ping.
+// A socket iOS killed can still say OPEN: ping, and with no pong in 3 s
+// drop it and open another.
+function checkAlive() {
+  const socket = state.socket;
+  if (!socket || socket.readyState > 1) return connect();
+  if (socket.readyState === 0) return;
+  const asked = Date.now();
+  send({ type: "ping" });
+  setTimeout(() => {
+    if (state.socket === socket && state.lastPong < asked) {
+      state.socket = null;
+      socket.close();
+      connect();
+    }
+  }, 3000);
+}
+
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "visible") checkAlive();
+});
+window.addEventListener("online", checkAlive);
+
+connect();

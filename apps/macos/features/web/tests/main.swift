@@ -1,0 +1,160 @@
+import AppKit
+import CoreImage
+import Checks
+import CommandPalette
+import Darwin
+@testable import Web
+
+// Tests of the Cadex Web (plan 41 A). Run with `make macos-test`.
+
+/// A masked frame as a browser sends it.
+func clientFrame(_ opcode: UInt8, _ payload: Data, fin: Bool = true, masked: Bool = true) -> Data {
+    var out = Data([(fin ? 0x80 : 0) | opcode])
+    let mask: [UInt8] = [0x12, 0x34, 0x56, 0x78]
+    let bit: UInt8 = masked ? 0x80 : 0
+    if payload.count < 126 { out.append(bit | UInt8(payload.count)) } else {
+        out.append(bit | 126)
+        out.append(contentsOf: [UInt8(payload.count >> 8), UInt8(payload.count & 0xFF)])
+    }
+    if masked { out.append(contentsOf: mask) }
+    out.append(contentsOf: payload.enumerated().map { masked ? $0.element ^ mask[$0.offset & 3] : $0.element })
+    return out
+}
+
+/// The server on one end of a socket pair, the test on the other.
+func pair() -> (server: Int32, phone: Int32) {
+    var fds: [Int32] = [0, 0]
+    socketpair(AF_UNIX, SOCK_STREAM, 0, &fds)
+    var timeout = timeval(tv_sec: 3, tv_usec: 0)
+    setsockopt(fds[1], SOL_SOCKET, SO_RCVTIMEO, &timeout, socklen_t(MemoryLayout<timeval>.size))
+    return (fds[0], fds[1])
+}
+
+func readSome(_ fd: Int32, until marker: Data? = nil) -> Data {
+    var data = Data()
+    var buffer = [UInt8](repeating: 0, count: 65536)
+    while true {
+        let n = read(fd, &buffer, buffer.count)
+        if n <= 0 { break }
+        data.append(buffer, count: n)
+        if let marker, data.range(of: marker) != nil { break }
+    }
+    return data
+}
+
+func server() -> WebServer {
+    let folder = FileManager.default.temporaryDirectory.appendingPathComponent("cadex-web-test-\(getpid())")
+    try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+    try? Data("<p>page</p>".utf8).write(to: folder.appendingPathComponent("index.html"))
+    let server = WebServer()
+    server.pageFolder = folder
+    server.macName = "Test Mac"
+    return server
+}
+
+let upgradeHead = "GET /ws HTTP/1.1\r\nHost: mac.tail.ts.net:47102\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n"
+    + "Sec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==\r\nSec-WebSocket-Version: 13\r\n"
+
+let exitCode = await Checks.run([
+    ("the accept key is the RFC's own example", {
+        expect(WebSocketWire.acceptKey("dGhlIHNhbXBsZSBub25jZQ==") == "s3pPLMBiTxaQ9kYGzzhZRbK+xOo=")
+    }),
+    ("the server's frames: short, 16-bit and 64-bit lengths, never masked", {
+        expect(WebSocketWire.encode(.text, Data("hi".utf8)) == Data([0x81, 2]) + Data("hi".utf8))
+        let mid = WebSocketWire.encode(.text, Data(count: 300))
+        expect(mid.prefix(4) == Data([0x81, 126, 0x01, 0x2C]) && mid.count == 304)
+        let big = WebSocketWire.encode(.binary, Data(count: 70_000))
+        expect(big[1] == 127 && big.count == 70_010)
+    }),
+    ("a phone's frame: unmasked, needs more, too big, control too long", {
+        let frame = clientFrame(0x1, Data("hello".utf8))
+        expect(WebSocketWire.decode(frame, maxPayload: 100)
+            == .frame(.init(fin: true, opcode: .text, payload: Data("hello".utf8)), consumed: frame.count))
+        expect(WebSocketWire.decode(frame.prefix(5), maxPayload: 100) == .needMore)
+        expect(WebSocketWire.decode(clientFrame(0x1, Data("x".utf8), masked: false), maxPayload: 100) == .bad)
+        expect(WebSocketWire.decode(clientFrame(0x1, Data(count: 200)), maxPayload: 100) == .tooBig)
+        expect(WebSocketWire.decode(clientFrame(0x9, Data(count: 130)), maxPayload: 1000) == .bad)
+        expect(WebSocketWire.decode(Data([0x83, 0x80, 0, 0, 0, 0]), maxPayload: 10) == .bad)
+    }),
+    ("the request: the upgrade, and only the page's own origin", {
+        guard let request = WebHTTP.parse(upgradeHead + "Origin: http://mac.tail.ts.net:47102") else { return expect(false) }
+        expect(request.isUpgrade && WebHTTP.sameOrigin(request))
+        let other = WebHTTP.parse(upgradeHead + "Origin: https://evil.example")!
+        expect(!WebHTTP.sameOrigin(other))
+        expect(!WebHTTP.sameOrigin(WebHTTP.parse(upgradeHead)!))
+        expect(WebHTTP.parse("GET /x?y=1 HTTP/1.1")?.path == "/x")
+        expect(WebHTTP.parse("nonsense") == nil)
+    }),
+    ("the page is served; nothing else of the disk", {
+        let web = server()
+        let (s, phone) = pair()
+        DispatchQueue.global().async { web.serve(s) }
+        _ = Data("GET / HTTP/1.1\r\nHost: x\r\n\r\n".utf8).withUnsafeBytes { write(phone, $0.baseAddress, $0.count) }
+        let reply = String(decoding: readSome(phone), as: UTF8.self)
+        expect(reply.hasPrefix("HTTP/1.1 200") && reply.contains("<p>page</p>") && reply.contains("text/html"))
+        close(phone)
+        let (s2, phone2) = pair()
+        DispatchQueue.global().async { web.serve(s2) }
+        _ = Data("GET /../../etc/passwd HTTP/1.1\r\n\r\n".utf8).withUnsafeBytes { write(phone2, $0.baseAddress, $0.count) }
+        expect(String(decoding: readSome(phone2), as: UTF8.self).hasPrefix("HTTP/1.1 404"))
+        close(phone2)
+    }),
+    ("a phone connects: 101, hello with the Mac's name, ping answered, then it leaves", {
+        let web = server()
+        let (s, phone) = pair()
+        DispatchQueue.global().async { web.serve(s) }
+        let head = upgradeHead + "Origin: http://mac.tail.ts.net:47102\r\n\r\n"
+        _ = Data(head.utf8).withUnsafeBytes { write(phone, $0.baseAddress, $0.count) }
+        let first = readSome(phone, until: Data("Test Mac".utf8))
+        let text = String(decoding: first, as: UTF8.self)
+        expect(text.hasPrefix("HTTP/1.1 101") && text.contains("s3pPLMBiTxaQ9kYGzzhZRbK+xOo=") && text.contains("\"hello\""))
+        expect(web.count == 1)
+        let ping = clientFrame(0x1, Data(#"{"type":"ping"}"#.utf8))
+        _ = ping.withUnsafeBytes { write(phone, $0.baseAddress, $0.count) }
+        expect(String(decoding: readSome(phone, until: Data("pong".utf8)), as: UTF8.self).contains("pong"))
+        let bye = clientFrame(0x8, Data([0x03, 0xE8]))
+        _ = bye.withUnsafeBytes { write(phone, $0.baseAddress, $0.count) }
+        _ = readSome(phone)
+        try? await Task.sleep(nanoseconds: 50_000_000)
+        expect(web.count == 0)
+        close(phone)
+    }),
+    ("another site's page is refused; a message over 1 MB closes with 1009", {
+        let web = server()
+        let (s, phone) = pair()
+        DispatchQueue.global().async { web.serve(s) }
+        _ = Data((upgradeHead + "Origin: https://evil.example\r\n\r\n").utf8).withUnsafeBytes { write(phone, $0.baseAddress, $0.count) }
+        expect(String(decoding: readSome(phone), as: UTF8.self).hasPrefix("HTTP/1.1 403"))
+        close(phone)
+        let (s2, phone2) = pair()
+        DispatchQueue.global().async { web.serve(s2) }
+        _ = Data((upgradeHead + "Origin: http://mac.tail.ts.net:47102\r\n\r\n").utf8).withUnsafeBytes { write(phone2, $0.baseAddress, $0.count) }
+        _ = readSome(phone2, until: Data("Test Mac".utf8))
+        // The header of a 2 MB text frame is enough: it is refused before the payload.
+        let huge = Data([0x81, 0x80 | 127, 0, 0, 0, 0, 0, 0x20, 0, 0, 1, 2, 3, 4])
+        _ = huge.withUnsafeBytes { write(phone2, $0.baseAddress, $0.count) }
+        expect(readSome(phone2).suffix(4) == Data([0x88, 2, 0x03, 0xF1]))
+        close(phone2)
+    }),
+    ("the address and its QR code", {
+        expect(WebAddress.url(host: "mac.tail.ts.net") == "http://mac.tail.ts.net:47102/")
+        let image = WebAddress.qrImage("http://mac.tail.ts.net:47102/")
+        expect(image != nil && (image?.size.width ?? 0) >= 150)
+        // Read back as a camera would: the code says the address.
+        guard let tiff = image?.tiffRepresentation, let picture = CIImage(data: tiff),
+              let detector = CIDetector(ofType: CIDetectorTypeQRCode, context: nil, options: nil) else { return expect(false) }
+        let found = detector.features(in: picture).compactMap { ($0 as? CIQRCodeFeature)?.messageString }
+        expect(found == ["http://mac.tail.ts.net:47102/"])
+    }),
+    ("the address command waits for the Cadex Web on", {
+        var on = false
+        var toggled = 0
+        let commands = Dictionary(uniqueKeysWithValues: WebCommands.all(.init(isOn: { on }, toggle: { toggled += 1 }, showAddress: {})).map { ($0.id, $0) })
+        expect(commands["web.show-address"]?.unavailableReason() != nil)
+        on = true
+        expect(commands["web.show-address"]?.unavailableReason() == nil)
+        if case .run(let run) = commands["web.toggle"]?.action { run() }
+        expect(toggled == 1)
+    }),
+])
+exit(exitCode)

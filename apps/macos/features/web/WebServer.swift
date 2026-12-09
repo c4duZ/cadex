@@ -1,0 +1,118 @@
+import Darwin
+import Foundation
+
+/// The Cadex Web (docs/spec/web.md, plan 41 A): the page and its WebSocket.
+/// The app hands it each connection that came through the tailnet listener
+/// on port 47102 (this Mac's 100.x only, the owner's devices only by WhoIs);
+/// this serves the page's files and keeps the phones that opened /ws.
+public final class WebServer: @unchecked Sendable {
+    public static let shared = WebServer()
+    public static let port: UInt16 = 47_102
+    /// What the page and the app agree on; the page reloads on a new one.
+    public static let version = 1
+
+    /// This Mac's name, for the page's title (set by the app).
+    public var macName = Host.current().localizedName ?? "Mac"
+    /// A message from a phone (a JSON object with "type"), off the main thread.
+    public var onMessage: (@Sendable (WebConnection, [String: Any]) -> Void)?
+    /// The folder with the page's files (tests put another).
+    var pageFolder: URL? = WebServer.findPage()
+
+    private let queue = DispatchQueue(label: "cadex.web", qos: .userInitiated, attributes: .concurrent)
+    private let lock = NSLock()
+    private var connections: [UUID: WebConnection] = [:]
+
+    init() {}
+
+    /// The page's files: loose in Contents/Resources/web-page in Cadex.app
+    /// (the build copies them; Bundle.module looks at the .app's root, which
+    /// signing refuses), the package's resource in development.
+    static func findPage() -> URL? {
+        Bundle.main.url(forResource: "web-page", withExtension: nil) ?? Bundle.module.url(forResource: "page", withExtension: nil)
+    }
+
+    /// The phones connected now.
+    public var count: Int {
+        lock.lock()
+        defer { lock.unlock() }
+        return connections.count
+    }
+
+    /// A connection the listener let in; this owns `fd` from here.
+    public func accept(_ fd: Int32) {
+        queue.async { [self] in serve(fd) }
+    }
+
+    /// To every phone.
+    public func broadcast(_ object: [String: Any]) {
+        lock.lock()
+        let all = Array(connections.values)
+        lock.unlock()
+        for connection in all { connection.send(object) }
+    }
+
+    /// The Cadex Web turned off: every phone is told and let go.
+    public func closeAll() {
+        lock.lock()
+        let all = Array(connections.values)
+        lock.unlock()
+        for connection in all { connection.close(1001) }
+    }
+
+    func serve(_ fd: Int32) {
+        var on: Int32 = 1
+        setsockopt(fd, SOL_SOCKET, SO_NOSIGPIPE, &on, socklen_t(MemoryLayout<Int32>.size))
+        var timeout = timeval(tv_sec: 5, tv_usec: 0)
+        setsockopt(fd, SOL_SOCKET, SO_RCVTIMEO, &timeout, socklen_t(MemoryLayout<timeval>.size))
+        guard let (head, rest) = WebHTTP.readHead(fd), let request = WebHTTP.parse(head) else { Darwin.close(fd); return }
+        if request.isUpgrade { return upgrade(fd, request, pending: rest) }
+        defer { Darwin.close(fd) }
+        guard request.method == "GET" || request.method == "HEAD" else {
+            return WebHTTP.reply(fd, 405, "text/plain", Data("no".utf8))
+        }
+        guard let (data, type) = file(request.path) else {
+            return WebHTTP.reply(fd, 404, "text/plain", Data("not here".utf8), head: request.method == "HEAD")
+        }
+        WebHTTP.reply(fd, 200, type, data, head: request.method == "HEAD")
+    }
+
+    /// Only the page's own files, by a fixed list: nothing of the disk is reachable by a path.
+    static let files: [String: (name: String, type: String)] = [
+        "/": ("index.html", "text/html; charset=utf-8"),
+        "/app.css": ("app.css", "text/css; charset=utf-8"),
+        "/app.js": ("app.js", "text/javascript; charset=utf-8"),
+    ]
+
+    func file(_ path: String) -> (Data, String)? {
+        guard let entry = Self.files[path], let folder = pageFolder,
+              let data = try? Data(contentsOf: folder.appendingPathComponent(entry.name)) else { return nil }
+        return (data, entry.type)
+    }
+
+    private func upgrade(_ fd: Int32, _ request: WebHTTP.Request, pending: Data) {
+        guard WebHTTP.sameOrigin(request), let key = request.header("sec-websocket-key") else {
+            WebHTTP.reply(fd, 403, "text/plain", Data("no".utf8))
+            Darwin.close(fd)
+            return
+        }
+        guard WebHTTP.writeAll(fd, WebHTTP.upgradeReply(key: key)) else { Darwin.close(fd); return }
+        let connection = WebConnection(fd: fd)
+        lock.lock()
+        connections[connection.id] = connection
+        lock.unlock()
+        connection.send(["type": "hello", "mac": macName, "version": Self.version])
+        connection.run(pending: pending) { data in self.received(data, from: connection) }
+        lock.lock()
+        connections[connection.id] = nil
+        lock.unlock()
+        Darwin.close(fd)
+    }
+
+    /// The page's keep-alive is answered here; the rest goes to the app.
+    private func received(_ data: Data, from connection: WebConnection) {
+        guard let object = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any],
+              let type = object["type"] as? String else { return }
+        if type == "ping" { connection.send(["type": "pong"]); return }
+        onMessage?(connection, object)
+    }
+}

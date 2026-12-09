@@ -242,6 +242,12 @@ public struct Settings: Equatable, Sendable {
         public var users: [String: String] = [:]
     }
 
+    /// The Cadex Web (docs/spec/web.md, plan 41): the page for the phone on the tailnet.
+    public struct Web: Equatable, Sendable {
+        /// Serve it on this Mac's tailnet address, for the owner's devices only. Off: nothing listens.
+        public var enabled = false
+    }
+
     /// The review tab (docs/spec/review.md, plan 21).
     public struct Git: Equatable, Sendable {
         /// Unchanged lines kept around each change; the rest folds.
@@ -300,6 +306,7 @@ public struct Settings: Equatable, Sendable {
     public var agents = Agents()
     public var ssh = SSH()
     public var machines = Machines()
+    public var web = Web()
     public var git = Git()
     public var review = Review()
     public var memory = Memory()

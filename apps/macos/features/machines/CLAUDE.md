@@ -50,7 +50,9 @@
   deste Mac (nunca a todas as interfaces, só IPv4), ligado por machines.acceptRemote (desligada) e
   pelo controller quando a leitura dá o endereço e o dono deste Mac (`applyListener`); cada conexão
   passa pelo WhoIs da LocalAPI e só o aparelho do mesmo dono vai a `onAccepted` (o app entrega ao
-  servidor do app.sock); o resto é fechado sem resposta.
+  servidor do app.sock); o resto é fechado sem resposta. O `init` é público: o app abre outro na
+  porta do Cadex Web (47102, `../../app/WebWiring.swift`), com o `selfOnTailnet` (público) para o
+  endereço deste Mac.
 - Compartilhar um servidor deste Mac (fase G): `TailscaleServe.swift` (puro: as portas que o
   `tailscale serve status --json` já usa, a primeira livre de 443, 8443 e 10000, os argumentos de
   `serve`/`funnel --bg --yes --https=<porta>` e de `--https=<porta> off`, o endereço, a permissão do

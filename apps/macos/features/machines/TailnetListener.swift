@@ -31,6 +31,9 @@ public final class TailnetListener: @unchecked Sendable {
     private var owner = ""
     public private(set) var address = ""
 
+    /// Another listener on another port (the Cadex Web's, 47102, which the app starts).
+    public init() {}
+
     public var isListening: Bool {
         lock.lock()
         defer { lock.unlock() }

@@ -115,6 +115,10 @@ let package = Package(
         // The tailnet's machines, by the owner's own Tailscale (docs/spec/machines.md, ADR 0030).
         .target(name: "Machines", dependencies: ["CommandPalette", "Icons", "Menus", "Strings", "UILooks"], path: "features/machines",
                 exclude: ["CLAUDE.md", "tests"], swiftSettings: [.unsafeFlags(["-enable-testing"], .when(configuration: .debug))]),
+        // The Cadex Web: the page the phone opens on the tailnet (docs/spec/web.md, ADR 0043).
+        .target(name: "Web", dependencies: ["CommandPalette", "Strings"], path: "features/web",
+                exclude: ["CLAUDE.md", "tests"], resources: [.copy("page")],
+                swiftSettings: [.unsafeFlags(["-enable-testing"], .when(configuration: .debug))]),
         // Races, runs and automations: many agents at once (docs/spec/orchestration.md, ADR 0033).
         .target(name: "Orchestration", dependencies: ["CommandPalette", "Icons", "Menus", "SessionKit", "Strings", "Tabs", "StateGlyph", "UILooks"], path: "features/orchestration", exclude: ["CLAUDE.md", "tests"],
                 linkerSettings: [.linkedLibrary("sqlite3")]),
@@ -508,6 +512,8 @@ let package = Package(
                           linkerSettings: [.unsafeFlags(["-L", coreLibDir])]),
         .executableTarget(name: "MachinesTests", dependencies: ["Machines", "Checks"], path: "features/machines/tests",
                           linkerSettings: [.unsafeFlags(["-L", coreLibDir])]),
+        .executableTarget(name: "WebTests", dependencies: ["Web", "Checks", "CommandPalette"], path: "features/web/tests",
+                          linkerSettings: [.unsafeFlags(["-L", coreLibDir])]),
         .executableTarget(name: "OrchestrationTests", dependencies: ["Orchestration", "SessionKit", "Checks"], path: "features/orchestration/tests",
                           linkerSettings: [.unsafeFlags(["-L", coreLibDir])]),
         .executableTarget(name: "SessionKitTests", dependencies: ["SessionKit", "Checks"], path: "shared/session-kit/tests"),
@@ -515,7 +521,7 @@ let package = Package(
 
         .executableTarget(
             name: "Cadex",
-            dependencies: ["Terminal", "CommandPalette", "Shortcuts", "Tabs", "Themes", "StatusBar", "Sidebar", "Inspector", "Home", "Customize", "Agents", "AgentTools", "ComputerUse", "Memory", "Review", "SessionKit", "Worktrees", "SSH", "Machines", "Orchestration", "Icons", "Settings", "Explorer", "Search", "Editor", "Markdown", "MediaPreview", "Preview", "SourceControl", "GitHistory", "Projects", "Menus", "Power", "Strings", "Updates", "UILooks"],
+            dependencies: ["Terminal", "CommandPalette", "Shortcuts", "Tabs", "Themes", "StatusBar", "Sidebar", "Inspector", "Home", "Customize", "Agents", "AgentTools", "ComputerUse", "Memory", "Review", "SessionKit", "Worktrees", "SSH", "Machines", "Web", "Orchestration", "Icons", "Settings", "Explorer", "Search", "Editor", "Markdown", "MediaPreview", "Preview", "SourceControl", "GitHistory", "Projects", "Menus", "Power", "Strings", "Updates", "UILooks"],
             path: "app",
             exclude: ["CLAUDE.md"],
             linkerSettings: [.unsafeFlags(["-L", coreLibDir])]

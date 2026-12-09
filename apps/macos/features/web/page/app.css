@@ -1,0 +1,57 @@
+/* The Cadex Web (docs/spec/web.md). Colors from the Cadex Night tokens
+   (docs/design/work-frame/tokens.json); phase B generates them from there. */
+:root {
+  --bg-window: #0C0D0F;
+  --bg-chrome: #121316;
+  --line-default: #25282D;
+  --text-primary: #E7E8EA;
+  --text-secondary: #9BA0A8;
+  --text-muted: #8A9099;
+  --state-working: #5B9CF5;
+  --state-needs: #F2A93B;
+  --state-done: #3FB97A;
+  --state-failed: #EF5B5B;
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  height: 100%;
+  background: var(--bg-window);
+  color: var(--text-primary);
+  font: 15px/1.4 -apple-system, BlinkMacSystemFont, "SF Pro Text", sans-serif;
+  -webkit-text-size-adjust: 100%;
+}
+
+.bar {
+  position: sticky;
+  top: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: calc(env(safe-area-inset-top) + 10px) 16px 10px;
+  background: var(--bg-chrome);
+  border-bottom: 0.5px solid var(--line-default);
+}
+
+.mark { font-weight: 600; }
+.mac { color: var(--text-secondary); flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.link {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--text-muted);
+}
+.link[data-state="open"] { background: var(--state-done); }
+.link[data-state="connecting"] { background: var(--state-needs); }
+.link[data-state="closed"] { background: var(--state-failed); }
+
+.empty {
+  padding: 48px 24px;
+  text-align: center;
+}
+.empty .title { font-size: 17px; font-weight: 600; margin: 0 0 6px; }
+.empty .detail { color: var(--text-secondary); margin: 0; }

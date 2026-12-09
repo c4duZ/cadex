@@ -271,6 +271,11 @@
   aparece, com o cartão das máquinas (o ping só com ele aberto), e o
   machines.connect: aba nova com `ssh '<usuário>@<máquina>'`, o usuário pedido uma vez por máquina
   (o deste Mac sugerido; ⌥↩ pergunta de novo) e guardado em machines.users.
+- `WebWiring.swift` (plano 41 A, `../../../docs/spec/web.md`): o Cadex Web. Um `TailnetListener`
+  próprio na porta 47102, ligado no 100.x deste Mac com web.enabled e machines.tailscale (pelo
+  `SettingsBridge.swift`), cada conexão entregue ao `WebServer` da feature web; sem a tailnet, tenta
+  de novo a cada 30 s. web.toggle e web.show-address (`webCommands`): o endereço com o QR code numa
+  folha, com Copiar link, ou por que não há.
 - `EnvironmentWiring.swift` (plano 23, fase E): New Task num repositório com receita sobe o ambiente
   (os hooks de preparo antes, numa aba) em vez de abrir o agente no Mac; numa tarefa remota, pelo
   contexto do Docker da máquina; a máquina da receita vem escolhida no "Run on"; os quatro comandos;

@@ -12,11 +12,11 @@ import re
 import sys
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-PREFIXES = "tab|pane|explorer|workspace|search|editor|markdown|terminal|git|history|diff|preview|media|space|edit|palette|settings|app|window|view|theme|power|sidebar|statusBar|agents|ssh|worktrees|agent-tools|computer-use|review|memory|machines|orchestration"
+PREFIXES = "tab|pane|explorer|workspace|search|editor|markdown|terminal|git|history|diff|preview|media|space|edit|palette|settings|app|window|view|theme|power|sidebar|statusBar|agents|ssh|worktrees|agent-tools|computer-use|review|memory|machines|orchestration|web"
 LITERAL = re.compile(r'"((?:%s)\.[a-z0-9-]+)"' % PREFIXES)
 # Names of views and keys in the Mac's code, not commands (2026-10-20).
 # power.mode and statusBar.left/right are settings.json keys, read by name in SettingsFile.swift.
-NOT_COMMANDS = {"tabs.paneHeaders", "explorer.cell", "explorer.git-mark", "terminal.ansi", "terminal.cursor", "power.mode", "statusBar.left", "statusBar.right", "agents.sessions", "agents.accountNames", "agents.hiddenAccounts", "agents.accounts", "ssh.ping", "agents.hiddenLogins", "agents.launchSkipPermissions", "agents.activeAccount", "agents.projectAccounts", "agents.history", "agents.stateHooks", "agents.attention", "agents.dockBadge", "agents.mutedMachines", "worktrees.root", "worktrees.setupHooks", "history.jsonl", "review.authorship", "memory.enabled", "memory.shareAcrossAccounts", "memory.consolidateInSession", "memory.consolidateAtContext", "memory.backgroundAgent", "memory.dailyBudgetUsd", "memory.requireApproval", "machines.tailscale", "machines.users", "machines.acceptRemote", "orchestration.enabled", "orchestration.automations", "orchestration.maxAgents", "orchestration.maxDepth", "orchestration.heartbeatMinutes", "orchestration.keepAwakeDuringRuns", "orchestration.defaultBudgetUsd", "orchestration.defaultMaxMinutes"}
+NOT_COMMANDS = {"tabs.paneHeaders", "explorer.cell", "explorer.git-mark", "terminal.ansi", "terminal.cursor", "power.mode", "statusBar.left", "statusBar.right", "agents.sessions", "agents.accountNames", "agents.hiddenAccounts", "agents.accounts", "ssh.ping", "agents.hiddenLogins", "agents.launchSkipPermissions", "agents.activeAccount", "agents.projectAccounts", "agents.history", "agents.stateHooks", "agents.attention", "agents.dockBadge", "agents.mutedMachines", "worktrees.root", "worktrees.setupHooks", "history.jsonl", "review.authorship", "memory.enabled", "memory.shareAcrossAccounts", "memory.consolidateInSession", "memory.consolidateAtContext", "memory.backgroundAgent", "memory.dailyBudgetUsd", "memory.requireApproval", "machines.tailscale", "machines.users", "machines.acceptRemote", "web.enabled", "orchestration.enabled", "orchestration.automations", "orchestration.maxAgents", "orchestration.maxDepth", "orchestration.heartbeatMinutes", "orchestration.keepAwakeDuringRuns", "orchestration.defaultBudgetUsd", "orchestration.defaultMaxMinutes"}
 # Mac-only for now: the in-app updater (docs/adr/0016-in-app-updates.md) comes
 # to Windows later. Windows-only ones (workspace.environment) need no entry.
 # The pasted-image tags (docs/spec/terminal.md, Ver a imagem colada) also
@@ -61,6 +61,8 @@ MAC_ONLY = {"project.edit", "project.create", "project.new-terminal", "project.n
             "worktrees.new-task-on", "worktrees.open-remote-shell", "machines.docker-context", "machines.docker-ps",
             "worktrees.environment-up", "worktrees.environment-suspend", "worktrees.environment-resume", "worktrees.environment-destroy", "agents.mute-machine",
             "machines.share-port", "machines.stop-sharing", "machines.share-public",
+            # The Cadex Web (plan 41 A): the phone's page, served by the Mac app.
+            "web.toggle", "web.show-address",
             # Races (plan 24, phase C): the orchestration feature is Mac only for now.
             "orchestration.toggle", "worktrees.new-race", "orchestration.show-race", "orchestration.pick-winner",
             "orchestration.discard-race", "orchestration.delete-race-branches",

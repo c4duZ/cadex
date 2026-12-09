@@ -8,11 +8,13 @@ digitar nada num terminal (`docs/adr/0043-cadex-web-on-the-tailnet.md`, plano
 
 ## Comportamento
 ### Ligar e abrir
-- "Ligar o Cadex Web" (web.toggle) liga e desliga; nas Configurações, Geral › Cadex Web
-  (web.enabled, padrão desligado). Ligado, vale de novo ao abrir o Cadex.
+- "Ligar ou desligar o Cadex Web" (web.toggle) liga e desliga; nas Configurações, Celular › Cadex
+  Web (web.enabled, padrão desligado), acima do caminho por SSH. Ligado, vale de novo ao abrir o
+  Cadex. Precisa de Máquinas da tailnet (machines.tailscale) ligado.
 - "Mostrar o endereço do Cadex Web" (web.show-address) abre uma folha com o endereço
   (`http://<este-mac>:47102/`, ou o `https://<este-mac>.<tailnet>.ts.net/` com o HTTPS ligado),
-  copiar e um QR code para a câmera do telefone.
+  Copiar link e um QR code para a câmera do telefone. Sem a tailnet, a folha diz por quê, e o Cadex
+  tenta de novo a cada 30 s.
 - No telefone: o Tailscale na mesma conta, abrir o endereço, e no Safari "Adicionar à Tela de
   Início". Daí em diante, um ícone como de app, em tela cheia.
 - "Usar HTTPS no Cadex Web" (web.https) roda `tailscale serve` para a porta, como o
