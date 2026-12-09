@@ -92,7 +92,9 @@ run: app
 
 # The weight budget: the release app and the core's indexes through the
 # situations that once made Cadex heavy; fails over a limit (tools/perf/run.py).
-perf: package
+# Only this Mac's architecture: the numbers are measured here, and the Intel slices doubled the wait.
+perf:
+	@CADEX_ARCHS=$$(uname -m) apps/macos/packaging/build.sh
 	@python3 tools/perf/run.py
 
 # dist/Cadex.app, universal and signed ad hoc (apps/macos/packaging/build.sh).
