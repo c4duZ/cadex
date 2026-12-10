@@ -23,7 +23,7 @@ function ago(seconds) {
 
 function drawHome(home) {
   state.home = home;
-  if (term.id) { drawTermState(); drawBar(); }
+  if (term.id) drawTermState();
   const root = $("home");
   root.replaceChildren();
   const card = pushCard();

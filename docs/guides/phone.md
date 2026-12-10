@@ -24,8 +24,15 @@ como um app, sem SSH nem app de terminal (`docs/spec/web.md`, `docs/adr/0043-cad
 ### No dia a dia
 - Os projetos com os terminais abertos no Mac; quem espera você em âmbar, em cima.
 - Toque num terminal para ver e digitar: ele fica na largura do telefone enquanto você olha e volta
-  ao tamanho no Mac quando você sai. Tocar na tela abre o teclado; a fileira de teclas tem Esc, Tab,
-  Ctrl, as setas e ^C, e vira 1 2 3 ↑ ↓ Enter quando o agente espera.
+  ao tamanho no Mac quando você sai. Tocar na tela abre o teclado; o ✓ do iPhone fecha.
+- A fileira de baixo é sempre a mesma: **esc**, as quatro setas (segure para repetir), **⋯** e
+  **⏎**. O ⏎ azul é o único que envia; o retorno do teclado do iPhone só pula linha (no Claude, a
+  mensagem fica com várias linhas; num shell, roda o comando).
+- No **⋯**: Parar (dois ^C), ^D Sair, ^R Histórico, ^L Limpar, Ctrl + letra… (o próximo toque de
+  letra vai com Ctrl) e Colar (só pelo endereço HTTPS).
+  O teclado abre com um toque na tela e fecha pelo ✓ do iPhone.
+- Com o Claude no terminal, o botão ao lado do nome mostra o modo (Manual, Editar, Plano, Auto) e
+  troca para o próximo a cada toque (o Shift-Tab).
 - Caminhos e endereços sublinhados abrem num toque: arquivo numa tela com Abrir e Baixar,
   `localhost:3000` passando pelo Mac, endereço da internet no Safari.
 - Avisos quando um agente pede permissão, pergunta algo, termina ou falha; tocar abre o terminal dele.

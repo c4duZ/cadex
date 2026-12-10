@@ -22,7 +22,6 @@ function openTerminal(terminal, project) {
   if (location.hash !== "#t") history.pushState({ terminal: terminal.id }, "", "#t");
   measure();
   sendView(true);
-  drawBar();
 }
 
 function closeTerminal() {
@@ -33,13 +32,14 @@ function closeTerminal() {
   show("home");
 }
 
-// The state in the header and the bar's big answer keys, from the latest home.
+// The state in the header and the Modo chip, from the latest home.
 function drawTermState() {
   const found = findTerminal(term.id);
   const words = found && found.state ? STATE_WORDS[found.state] : "shell";
   $("term-sub").textContent = term.project + " · " + words + (term.cols ? " · " + term.cols + " col" : "");
   $("term-sub").dataset.state = (found && found.state) || "";
-  term.waiting = !!found && found.state === "needs";
+  term.agent = !!found && !!found.state;
+  drawMode();
 }
 
 function findTerminal(id) {
@@ -105,6 +105,7 @@ function drawScreen(message) {
     term.links[Number(index)] = (message.links || {})[index] || [];
   }
   drawLinks();
+  drawMode();
   const cursor = $("cursor");
   if (message.cursor) {
     cursor.hidden = false;
@@ -182,10 +183,15 @@ function moveDrag(event) {
   }
 }
 
-function endDrag() {
+// A tap cancels the mouse events iOS makes after it: their mousedown on the screen, which cannot
+// take the focus, took it from the field the tap had just focused, and the keyboard did not open
+// (the owner, 2026-12-10: only "Mostrar teclado" opened it).
+function endDrag(event) {
   const drag = term.drag;
   term.drag = null;
-  if (drag && !drag.moved) tapped(drag.x0, drag.y0);
+  if (!drag || drag.moved) return;
+  event.preventDefault();
+  tapped(drag.x0, drag.y0);
 }
 
 function setupTerminal() {
@@ -204,13 +210,5 @@ function setupTerminal() {
   window.addEventListener("popstate", () => {
     if (state.view === "viewer") closeViewer(); else if (term.id) closeTerminal();
   });
-  // With the iPhone's keyboard open the visual viewport is the part above it: the terminal and
-  // its row of keys sit there, and the Mac gets the rows that still fit.
-  const resized = () => {
-    const viewport = window.visualViewport;
-    $("term").style.height = viewport ? viewport.height + "px" : "";
-    $("term").style.top = viewport ? viewport.offsetTop + "px" : "0";
-    if (term.id) sendView(false);
-  };
-  (window.visualViewport || window).addEventListener("resize", resized);
+  // Where the terminal sits with the keyboard open or closed: placeTerminal in keys.js.
 }

@@ -165,32 +165,72 @@ body.in-term > .bar { display: none; }
   background: var(--text-primary); opacity: 0.7; pointer-events: none;
 }
 .to-end {
-  position: absolute; right: 14px; bottom: 110px;
+  position: absolute; right: 14px; bottom: calc(env(safe-area-inset-bottom) + 72px);
   padding: 8px 14px; border-radius: 18px;
   border: 0.5px solid var(--line-popover); background: var(--bg-raised); color: var(--text-primary);
   font: inherit; font-size: var(--font-size-body); box-shadow: 0 6px 18px var(--shadow-45);
 }
 
+/* The row of keys (the owner, 2026-12-10): one, the same with the keyboard open or closed.
+   Esc | four arrows | ⋯ ⏎, at least 44 pt each, and it fits 375 pt: 6 keys of 44, ⏎ of 58 and the
+   gaps make 354 of the 363 left inside the padding. */
 .keys {
-  display: flex; flex-direction: column; gap: 6px;
-  padding: 8px 8px calc(env(safe-area-inset-bottom) + 8px);
+  position: relative;
+  padding: 6px calc(env(safe-area-inset-right) + 6px) calc(env(safe-area-inset-bottom) + 6px) calc(env(safe-area-inset-left) + 6px);
   background: var(--bg-chrome); border-top: 0.5px solid var(--line-default);
 }
-body.keyboard .keys { padding-bottom: 6px; background: var(--bg-segment); }
-.key-row { display: flex; gap: 5px; }
+body.keyboard .keys { padding-bottom: 6px; }
+.key-row { display: flex; gap: 4px; }
 .key {
-  flex: 1; min-width: 0; height: 40px;
+  flex: 1 1 48px; min-width: 44px; height: 46px; padding: 0;
+  display: flex; align-items: center; justify-content: center;
   border-radius: var(--radius-control); border: 0.5px solid var(--line-control);
   background: var(--bg-button); color: var(--text-primary);
   font: inherit; font-size: var(--font-size-body);
-  -webkit-user-select: none; user-select: none; touch-action: manipulation;
 }
-.key:active { background: var(--bg-selected); }
-.key.big { height: 48px; font-size: 17px; }
-.key.go { flex: 1.4; background: var(--state-working); border-color: transparent; color: var(--text-on-accent); font-size: 15px; }
-.key.stop { color: var(--state-failed); }
-.key.toggle.on { background: var(--state-working); color: var(--text-on-accent); }
-.key.icon svg { width: 20px; height: 20px; vertical-align: middle; }
+.key, .ctrl-pill, .menu-item, .mode-chip {
+  touch-action: none; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.key.group { margin-left: 8px; }
+.key[data-key="more"] { flex-basis: 44px; }
+.key.go { flex: 1.3 1 64px; min-width: 58px; background: var(--state-working); border-color: transparent; color: var(--text-on-accent); }
+.key:active, .key.on { background: var(--bg-selected); }
+.key.go:active { filter: brightness(0.85); background: var(--state-working); }
+.key svg { width: 22px; height: 22px; }
+
+/* ⋯'s menu, above the row at its right; Ctrl armed, above it at the left. */
+.key-menu {
+  position: absolute; right: calc(env(safe-area-inset-right) + 6px); bottom: calc(100% + 6px);
+  display: flex; flex-direction: column; min-width: 210px; padding: 4px;
+  border-radius: var(--radius-card); border: 0.5px solid var(--line-popover);
+  background: var(--bg-raised); box-shadow: 0 8px 24px var(--shadow-50);
+}
+.menu-item {
+  min-height: 44px; padding: 0 12px; border: 0; border-radius: var(--radius-item);
+  background: none; color: var(--text-primary); font: inherit; text-align: left;
+}
+.menu-item:active { background: var(--bg-selected); }
+.menu-item:first-child { color: var(--accent-red-text); }
+.ctrl-pill {
+  position: absolute; left: calc(env(safe-area-inset-left) + 6px); bottom: calc(100% + 6px);
+  min-height: 44px; padding: 0 16px; border-radius: 22px;
+  border: 0; background: var(--state-working); color: var(--text-on-accent);
+  font: 600 15px/1 "SF Mono", ui-monospace, Menlo, monospace;
+}
+
+/* On a terminal, a notice goes under the header: at the bottom it would cover the row of keys,
+   and with the keyboard open it would be behind it. */
+body.in-term .toast { top: calc(env(safe-area-inset-top) + 64px); bottom: auto; }
+
+/* Modo: Shift-Tab for Claude Code, by the title; 44 pt to tap, a smaller pill to see. */
+.mode-chip { min-height: 44px; margin-left: 6px; padding: 0 4px; border: 0; background: none; flex: none; }
+.mode-chip span {
+  display: inline-block; padding: 4px 10px; border-radius: 12px;
+  border: 0.5px solid var(--line-control); background: var(--bg-button);
+  color: var(--accent-live-text); font-size: var(--font-size-meta); font-weight: var(--font-weight-semibold);
+}
+.mode-chip:active span { background: var(--bg-selected); }
 
 /* The field the iPhone's keyboard types into: on the page so it can take the focus, never seen. */
 .typing {

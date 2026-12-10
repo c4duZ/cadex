@@ -29,11 +29,16 @@
     <header class="term-head">
       <button class="back" id="back" type="button" aria-label="Voltar aos projetos">‹</button>
       <div class="term-title"><span id="term-name"></span><span class="term-sub" id="term-sub"></span></div>
+      <button class="mode-chip" id="mode" type="button" hidden><span>Modo</span></button>
     </header>
     <div class="screen" id="screen"><span class="cursor" id="cursor" hidden></span><div class="links" id="links"></div></div>
     <button class="to-end" id="to-end" type="button" hidden>↓ fim</button>
-    <div class="keys" id="keys"></div>
-    <textarea class="typing" id="typing" aria-label="Digitar no terminal" autocapitalize="none" autocomplete="off" rows="1"></textarea>
+    <div class="keys" id="keys">
+      <div class="key-menu" id="key-menu" role="menu" hidden></div>
+      <button class="ctrl-pill" id="ctrl-pill" type="button" aria-label="Cancelar o Ctrl" hidden>Ctrl + _</button>
+      <div class="key-row" id="key-row"></div>
+    </div>
+    <textarea class="typing" id="typing" aria-label="Digitar no terminal" autocapitalize="none" autocomplete="off" enterkeyhint="enter" rows="1"></textarea>
   </section>
   <section class="viewer" id="viewer" hidden>
     <header class="term-head">
@@ -49,6 +54,7 @@
 <script src="/home.js"></script>
 <script src="/term.js"></script>
 <script src="/keys.js"></script>
+<script src="/menu.js"></script>
 <script src="/viewer.js"></script>
 <script src="/push.js"></script>
 <script>setupTerminal(); setupKeys(); setupViewer(); terminalFromNotice(); connect();</script>

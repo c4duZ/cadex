@@ -54,9 +54,12 @@
   ligado e faz o trabalho.
 - `page/`: `page/index.html`, `page/app.css`, `page/app.js` (a conexão), `page/home.js` (a tela
   Projetos; nome sempre como texto, nunca HTML), `page/term.js` (a tela do terminal: mede quantas
-  colunas e linhas cabem a 13 px e manda ao Mac, arrastar rola o histórico) e `page/keys.js` (digitar
+  colunas e linhas cabem a 13 px e manda ao Mac, arrastar rola o histórico), `page/keys.js` (digitar
   direto: um campo invisível guarda a palavra para o corretor e o ditado, e cada mudança vira
-  apagar e digitar; a fileira de teclas, que vira 1 2 3 ↑ ↓ Enter quando o agente espera) e
+  apagar e digitar; o retorno do iPhone manda ^J, nova linha; a fileira única esc | ◀ ▲ ▼ ▶ | ⋯ ⏎,
+  montada uma vez, setas que repetem segurando, ⏎ o único envio; onde o terminal fica com o teclado
+  aberto ou fechado), `page/menu.js` (o menu do ⋯: Parar, ^D, ^R, ^L, Ctrl + letra e Colar; o teclado abre com um toque na tela;
+  o botão Modo, que manda Shift-Tab e lê o modo no rodapé do Claude) e
   `page/viewer.js` (o que um toque num link abre: o arquivo pelo servidor de arquivos, com Abrir e
   Baixar; o servidor local pela porta do Mac; um endereço da internet no Safari, aberto no próprio
   toque), `page/push.js` (o botão Ativar avisos, só em HTTPS e aberto pela Tela de Início; a

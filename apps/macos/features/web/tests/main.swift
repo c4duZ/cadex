@@ -196,11 +196,11 @@ let exitCode = await Checks.run([
     }),
     ("the page's files: tokens and the home screen are served", {
         let folder = WebServer.findPage()
-        for name in ["index.html", "app.js", "home.js", "term.js", "keys.js", "viewer.js", "push.js", "sw.js", "manifest.webmanifest", "icon-180.png", "icon-192.png", "icon-512.png", "app.css", "tokens.css"] {
+        for name in ["index.html", "app.js", "home.js", "term.js", "keys.js", "menu.js", "viewer.js", "push.js", "sw.js", "manifest.webmanifest", "icon-180.png", "icon-192.png", "icon-512.png", "app.css", "tokens.css"] {
             expect(folder.map { FileManager.default.fileExists(atPath: $0.appendingPathComponent(name).path) } == true)
         }
         expect(WebServer.files["/tokens.css"] != nil && WebServer.files["/home.js"] != nil)
-        expect(WebServer.files["/term.js"] != nil && WebServer.files["/keys.js"] != nil)
+        expect(WebServer.files["/term.js"] != nil && WebServer.files["/keys.js"] != nil && WebServer.files["/menu.js"] != nil)
     }),
     ("the screen goes whole the first time and after a resize, then only the changed lines", {
         func screen(_ lines: [String], cols: Int = 40) -> WebScreen {

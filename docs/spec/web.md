@@ -42,11 +42,26 @@ visualização de terminal").
   - **Digitar como no Mac:** tocar na tela do terminal abre o teclado do iPhone e o que se digita
     entra direto no terminal, com o cursor no prompt; não há campo de texto à parte. O corretor e o
     ditado valem: uma palavra corrigida pelo iPhone vira apagar e digitar a certa.
-  - **Uma fileira de teclas** encostada no teclado: Esc, Tab, Ctrl, as quatro setas, ^C e esconder
-    o teclado. Com o teclado fechado, a barra de baixo tem Esc, ⇧Tab, ↑, ↓, ^C e abrir o teclado.
-  - **Quando o agente espera você** (o estado "esperando" do terminal), a barra de baixo troca para
-    teclas grandes 1, 2, 3, ↑, ↓ e Enter, para responder o menu do próprio Claude (permissão,
-    /model, /resume, /config) com um toque.
+  - **Uma fileira de teclas, sempre a mesma** (o dono, 2026-12-10, depois de usar no iPhone: a
+    fileira que mudava com o teclado e com o agente fazia errar o toque): `esc` | ◀ ▲ ▼ ▶ | ⋯ ⏎, em
+    três grupos, cada tecla com 44 pt ou mais, cabendo num iPhone de 375 pt. Nenhuma tecla muda de
+    tamanho, lugar ou conjunto, com o teclado aberto ou fechado e o que quer que o agente faça; a
+    fileira fica colada em cima do teclado aberto e embaixo (área segura) com ele fechado.
+  - **As setas** são as teclas principais: as quatro sempre, do mesmo tamanho, e segurar repete
+    (depois de 400 ms, a cada 80 ms).
+  - **⏎ é o único jeito de enviar** (o Return), na cor de destaque. O retorno do teclado do iPhone
+    pula linha: manda ^J (LF), que no prompt do Claude Code é nova linha (conferido em 2026-12-10 no
+    Claude Code 2.1: duas linhas no prompt, nada enviado, e o ⏎ envia as duas) e num shell roda o
+    comando como o Enter.
+  - **⋯** abre um menu em cima da fileira, que fecha na escolha, num toque fora ou no Esc: Parar
+    (dois ^C a 150 ms, o que o Claude pede para parar ou sair), ^D Sair, ^R Histórico, ^L Limpar,
+    Ctrl + letra… (a próxima letra digitada vai com Ctrl; "Ctrl + _" na tela até a letra ou um
+    toque que cancela), Colar (a área de transferência do iPhone, que só se abre no endereço
+    HTTPS; recusada, uma linha diz). Não há Tab nem ^C na fileira; o teclado abre com um toque na
+    tela e fecha pelo ✓ do iPhone.
+  - **Modo:** com um agente no terminal (o estado dele na lista, ou o modo no rodapé do Claude), um
+    botão ao lado do nome manda o Shift-Tab, que troca o modo do Claude Code; ele mostra o modo lido
+    nas últimas linhas da tela (Manual, Editar, Plano, Auto) ou só "Modo".
   - Rolar para cima mostra o histórico, com "↓ fim" para voltar; segurar seleciona para copiar;
     caminhos e endereços são tocáveis; deslizar de lado vai ao terminal vizinho do projeto.
 
