@@ -66,6 +66,9 @@ function received(message) {
     case "hello":
       // A new Cadex on the Mac speaks a newer page: take it.
       if (message.version !== PAGE_VERSION) { location.reload(); return; }
+      // The same Cadex with other page files (a new build): take them too.
+      if (state.page && message.page !== state.page) { location.reload(); return; }
+      state.page = message.page;
       state.mac = message.mac || "";
       state.pushKey = message.push || "";
       pushOnHello();

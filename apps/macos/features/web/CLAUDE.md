@@ -24,7 +24,7 @@
 - `WebConnection.swift`: um telefone conectado. Lê numa thread própria; qualquer thread manda
   (`send`, JSON). Um minuto calado (a página pinga a cada 20 s) e a conexão fecha.
 - `WebServer.swift`: a porta de entrada (`shared`, porta 47102). `accept(fd)` serve a página
-  (a lista fixa `files`) ou abre o WebSocket, manda `hello` (o nome do Mac e a `version`) e
+  (a lista fixa `files`) ou abre o WebSocket, manda `hello` (o nome do Mac, a `version` e o `page`, o hash dos arquivos da página: a página aberta que religa num Cadex com outros arquivos se recarrega) e
   responde o `ping`; o resto vai a `onMessage`. `broadcast` e `closeAll`.
 - `WebHome.swift`: puro. A tela Projetos (projetos, terminais com o estado, quem espera você) e a
   mensagem `home` que a página desenha.

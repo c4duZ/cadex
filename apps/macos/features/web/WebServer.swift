@@ -1,3 +1,4 @@
+import CryptoKit
 import Darwin
 import Foundation
 
@@ -24,6 +25,25 @@ public final class WebServer: @unchecked Sendable {
     public var onDisconnect: (@Sendable (WebConnection) -> Void)?
     /// The folder with the page's files (tests put another).
     var pageFolder: URL? = WebServer.findPage()
+
+    /// The page's files hashed, sent in the hello: a page that reconnects to a Cadex with other
+    /// files reloads, since an open page (the Home Screen app kept in memory) went on with the old
+    /// ones after the Mac's Cadex changed (the owner, 2026-12-10).
+    var pageStamp: String {
+        lock.lock()
+        defer { lock.unlock() }
+        if let stamp = stampCache { return stamp }
+        guard let folder = pageFolder else { return "" }
+        var hash = SHA256()
+        for name in Set(Self.files.values.map(\.name)).sorted() {
+            hash.update(data: Data(name.utf8))
+            hash.update(data: (try? Data(contentsOf: folder.appendingPathComponent(name))) ?? Data())
+        }
+        let stamp = hash.finalize().prefix(8).map { String(format: "%02x", $0) }.joined()
+        stampCache = stamp
+        return stamp
+    }
+    private var stampCache: String?
 
     private let queue = DispatchQueue(label: "cadex.web", qos: .userInitiated, attributes: .concurrent)
     private let lock = NSLock()
@@ -132,7 +152,7 @@ public final class WebServer: @unchecked Sendable {
         lock.lock()
         connections[connection.id] = connection
         lock.unlock()
-        var hello: [String: Any] = ["type": "hello", "mac": macName, "version": Self.version]
+        var hello: [String: Any] = ["type": "hello", "mac": macName, "version": Self.version, "page": pageStamp]
         if let key = pushKey?(), !key.isEmpty { hello["push"] = key }
         connection.send(hello)
         onConnect?(connection)

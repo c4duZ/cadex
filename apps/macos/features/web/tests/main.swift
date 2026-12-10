@@ -108,7 +108,7 @@ let exitCode = await Checks.run([
         _ = Data(head.utf8).withUnsafeBytes { write(phone, $0.baseAddress, $0.count) }
         let first = readSome(phone, until: Data("Test Mac".utf8))
         let text = String(decoding: first, as: UTF8.self)
-        expect(text.hasPrefix("HTTP/1.1 101") && text.contains("s3pPLMBiTxaQ9kYGzzhZRbK+xOo=") && text.contains("\"hello\""))
+        expect(text.hasPrefix("HTTP/1.1 101") && text.contains("s3pPLMBiTxaQ9kYGzzhZRbK+xOo=") && text.contains("\"hello\"") && text.contains("\"page\""))
         expect(web.count == 1)
         let ping = clientFrame(0x1, Data(#"{"type":"ping"}"#.utf8))
         _ = ping.withUnsafeBytes { write(phone, $0.baseAddress, $0.count) }
