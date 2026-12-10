@@ -181,6 +181,67 @@ let exitCode = await Checks.run([
         let ran = publisher.answer(["type": "run", "command": "project.new-terminal", "project": "/p"])
         expect(ran["ok"] as? Bool == true && ran["type"] as? String == "ran" && asked == ["project.new-terminal /p"])
     }),
+    ("the home carries the accounts (id, name, usage, the session's and the week's windows) and each terminal's account, nothing else", {
+        let home = WebHome(projects: [WebProject(id: "/p", name: "p", terminals: [
+            WebTerminal(id: "7", name: "claude", state: "idle", account: "/h/.claude-work", claude: true),
+            WebTerminal(id: "8", name: "zsh"),
+        ])], accounts: [WebAccount(id: "/h/.claude", name: "Pessoal", used: 42,
+                                session: .init(used: 42, resets: Date(timeIntervalSince1970: 1_800_000_000)), week: .init(used: 12)),
+                     WebAccount(id: "/h/.claude-work", name: "Trabalho")])
+        let message = home.message()
+        expect((try? JSONSerialization.data(withJSONObject: message)) != nil)
+        let accounts = message["accounts"] as? [[String: Any]]
+        expect(accounts?.count == 2 && accounts?[0]["used"] as? Int == 42 && accounts?[1]["used"] == nil)
+        expect(accounts?.allSatisfy { Set($0.keys).isSubset(of: ["id", "name", "used", "session", "week"]) } == true)
+        let session = accounts?[0]["session"] as? [String: Any]
+        expect(session?["used"] as? Int == 42 && session?["resets"] as? Int == 1_800_000_000)
+        expect((accounts?[0]["week"] as? [String: Any])?.keys.sorted() == ["used"] && accounts?[1]["session"] == nil)
+        let terminals = (message["projects"] as? [[String: Any]])?.first?["terminals"] as? [[String: Any]]
+        expect(terminals?[0]["account"] as? String == "/h/.claude-work" && terminals?[0]["claude"] as? Bool == true)
+        expect(terminals?[1]["account"] == nil && terminals?[1]["claude"] == nil)
+    }),
+    ("the page may switch only a terminal it was shown to an account it was offered; a new terminal or the briefing only from a Claude", { @MainActor in
+        let publisher = WebPublisher()
+        publisher.home = { WebHome(projects: [WebProject(id: "/p", name: "p", terminals: [WebTerminal(id: "7", name: "claude", claude: true),
+                                                                                         WebTerminal(id: "8", name: "zsh")])],
+                                   accounts: [WebAccount(id: "/h/.claude-work", name: "Trabalho")]) }
+        var asked: [String] = []
+        publisher.switchAccount = { terminal, account, new, briefing in
+            asked.append(terminal + " " + account + (new ? " new" : "") + (briefing ? " briefing" : ""))
+            return ["ok": true, "text": "Continuando em Trabalho"]
+        }
+        let unknownTerminal = publisher.accountAnswer(["type": "account", "terminal": "9", "account": "/h/.claude-work"])
+        let unknownAccount = publisher.accountAnswer(["type": "account", "terminal": "7", "account": "/etc"])
+        let missing = publisher.accountAnswer(["type": "account", "terminal": "7"])
+        expect([unknownTerminal, unknownAccount, missing].allSatisfy { $0["ok"] as? Bool == false && $0["type"] as? String == "switched" })
+        expect(asked.isEmpty)
+        let done = publisher.accountAnswer(["type": "account", "terminal": "7", "account": "/h/.claude-work"])
+        expect(done["ok"] as? Bool == true && done["type"] as? String == "switched" && done["terminal"] as? String == "7")
+        expect(done["text"] as? String == "Continuando em Trabalho" && asked == ["7 /h/.claude-work"])
+        // "Terminal novo" only where a Claude runs: a plain shell has nothing to continue.
+        let shell = publisher.accountAnswer(["type": "account", "terminal": "8", "account": "/h/.claude-work", "new": true])
+        expect(shell["ok"] as? Bool == false && asked.count == 1)
+        let fresh = publisher.accountAnswer(["type": "account", "terminal": "7", "account": "/h/.claude-work", "new": true])
+        expect(fresh["ok"] as? Bool == true && asked.last == "7 /h/.claude-work new")
+        // With the briefing, a new conversation from the memory: also only where a Claude runs.
+        let shellBriefing = publisher.accountAnswer(["type": "account", "terminal": "8", "account": "/h/.claude-work", "carry": "briefing"])
+        expect(shellBriefing["ok"] as? Bool == false && asked.count == 2)
+        _ = publisher.accountAnswer(["type": "account", "terminal": "7", "account": "/h/.claude-work", "carry": "briefing"])
+        _ = publisher.accountAnswer(["type": "account", "terminal": "7", "account": "/h/.claude-work", "new": true, "carry": "briefing"])
+        expect(asked.suffix(2) == ["7 /h/.claude-work briefing", "7 /h/.claude-work new briefing"])
+    }),
+    ("an account message from the phone is answered and never run as a command", { @MainActor in
+        let publisher = WebPublisher()
+        var ran = 0
+        publisher.run = { _, _ in ran += 1; return ["ok": true] }
+        publisher.home = { WebHome() }
+        let ends = pair()
+        let phone = WebConnection(fd: ends.server)
+        publisher.received(["type": "account", "terminal": "7", "account": "x", "command": "project.new-terminal", "project": "/p"], from: phone)
+        let reply = String(decoding: readSome(ends.phone, until: Data("switched".utf8)), as: UTF8.self)
+        expect(reply.contains("switched") && ran == 0)
+        close(ends.server); close(ends.phone)
+    }),
     ("the home goes out only when it changed", { @MainActor in
         let publisher = WebPublisher()
         var home = WebHome(projects: [WebProject(id: "/p", name: "p", terminals: [])])
@@ -196,7 +257,7 @@ let exitCode = await Checks.run([
     }),
     ("the page's files: tokens and the home screen are served", {
         let folder = WebServer.findPage()
-        for name in ["index.html", "app.js", "home.js", "term.js", "keys.js", "menu.js", "viewer.js", "push.js", "sw.js", "manifest.webmanifest", "icon-180.png", "icon-192.png", "icon-512.png", "app.css", "tokens.css"] {
+        for name in ["index.html", "app.js", "home.js", "term.js", "keys.js", "menu.js", "account.js", "account.css", "viewer.js", "push.js", "sw.js", "manifest.webmanifest", "icon-180.png", "icon-192.png", "icon-512.png", "app.css", "tokens.css"] {
             expect(folder.map { FileManager.default.fileExists(atPath: $0.appendingPathComponent(name).path) } == true)
         }
         expect(WebServer.files["/tokens.css"] != nil && WebServer.files["/home.js"] != nil)

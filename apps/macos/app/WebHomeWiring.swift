@@ -22,16 +22,22 @@ extension AppDelegate {
 
     func webHome() -> WebHome {
         guard let window = sessions.first else { return WebHome() }
+        let terminals = webTerminalsByKey()
         let projects = window.sidebarModel().map { project in
             WebProject(id: project.id, name: project.name, terminals: project.places.map { place in
-                WebTerminal(id: String(place.id.dropFirst(WindowSession.terminalPlace.count)), name: place.name,
-                            state: place.state?.rawValue)
+                let key = String(place.id.dropFirst(WindowSession.terminalPlace.count))
+                // The account chip on the phone (WebAccountWiring.swift): the terminal's Claude's, else
+                // the next `claude`'s there, as the title bar says it for the focused terminal.
+                let found = terminals[key]
+                return WebTerminal(id: key, name: place.name, state: place.state?.rawValue,
+                                   account: found.flatMap { $0.window.accountDir(of: $0.terminal) },
+                                   claude: found.map { $0.window.claudeAccount(in: $0.terminal) != nil } ?? false)
             })
         }
         let waiting = WindowSession.queueRequests().map { request in
             WebWaiting(terminal: AgentAttention.shared.cards.first { $0.id == request.id }?.key, who: request.who,
                        project: request.project, ask: request.ask, since: request.since.timeIntervalSince1970)
         }
-        return WebHome(projects: projects, waiting: waiting)
+        return WebHome(projects: projects, waiting: waiting, accounts: webAccounts())
     }
 }

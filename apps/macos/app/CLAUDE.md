@@ -275,7 +275,11 @@
   próprio na porta 47102, ligado no 100.x deste Mac com web.enabled e machines.tailscale (pelo
   `SettingsBridge.swift`), cada conexão entregue ao `WebServer` da feature web; sem a tailnet, tenta
   de novo a cada 30 s. web.toggle e web.show-address (`webCommands`): o endereço com o QR code numa
-  folha, com Copiar link, ou por que não há.
+  folha, com Copiar link, ou por que não há. `WebAccountWiring.swift` (2026-12-10): a conta de cada
+  terminal na `home` (`accountDir(of:)`, o mesmo do `shownAccountDir`) e as contas com o uso; o
+  `account` da página troca a conta do terminal pela chave como o `chooseFromCard` (com Claude,
+  `switchAccount` sem foco; sem ele, `makeNextAccount`), ou, com `new`, abre um terminal no projeto
+  com o `goOnCommand` e deixa o de antes como está.
 - `EnvironmentWiring.swift` (plano 23, fase E): New Task num repositório com receita sobe o ambiente
   (os hooks de preparo antes, numa aba) em vez de abrir o agente no Mac; numa tarefa remota, pelo
   contexto do Docker da máquina; a máquina da receita vem escolhida no "Run on"; os quatro comandos;
@@ -425,7 +429,8 @@
   (`taskFolder(containing:)`, pelas worktrees que a árvore listou).
 - `AccountSwitchWiring.swift` (plano 33 E; `../../../docs/spec/agents.md`, Trocar de conta): `switchAccount` encerra o
   Claude do painel e, com o shell de volta, digita o "Continue in…" da outra conta no mesmo painel;
-  `switchOrLaunch` (o ⌘K com um Claude em foco), `chooseFromCard` (o clique no cartão de contas, o mesmo
+  `goOnCommand` (o comando que continua o Claude noutra conta, também o do terminal novo do Cadex
+  Web), `switchOrLaunch` (o ⌘K com um Claude em foco), `chooseFromCard` (o clique no cartão de contas, o mesmo
   que o ⌘K: mesma conversa com Claude no foco, a conta do próximo `claude` sem ele), a lista do cabeçalho e `refreshLimitCards`, o aviso de
   limite, refeito com os cabeçalhos.
 - `PaneHeaderWiring.swift` (plano 28 fase B): o que o cabeçalho de cada painel diz de um agente

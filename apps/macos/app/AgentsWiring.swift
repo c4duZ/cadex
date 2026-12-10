@@ -56,15 +56,18 @@ extension WindowSession {
     /// typed there opens in (the project's, the active one, the default: TypedClaudeWiring's
     /// newSessionAccount; the owner picks it in the title bar and types `claude`, 2026-11-18); nil
     /// with none.
-    func shownAccountDir() -> String? {
-        if let terminal = tabs?.activeTerminal, terminal.foregroundGroup > 0 {
+    func shownAccountDir() -> String? { accountDir(of: tabs?.activeTerminal) }
+
+    /// The same for any terminal (the Cadex Web's chip shows the one the phone looks at).
+    func accountDir(of terminal: TerminalView?) -> String? {
+        if let terminal, terminal.foregroundGroup > 0 {
             let group = terminal.foregroundGroup
             if let session = AgentsController.shared.sessions.first(where: { getpgid($0.pid) == group }) { return session.account.dir }
             var name = [CChar](repeating: 0, count: 64)
             proc_name(group, &name, UInt32(name.count))
             if String(cString: name) == "codex" { return NSHomeDirectory() + "/.codex" }
         }
-        let cwd = tabs?.activeTerminal?.currentDirectory ?? folder.root
+        let cwd = terminal?.currentDirectory ?? folder.root
         return app.newSessionAccount(cwd: cwd)?.dir
     }
 

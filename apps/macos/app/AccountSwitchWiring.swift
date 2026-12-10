@@ -22,18 +22,10 @@ extension WindowSession {
     }
 
     /// The Claude in `terminal` goes on in `account`; a terminal with no program types it at once.
-    func switchAccount(_ terminal: TerminalView, to account: AgentAccount, carry: AgentSwitch.Carry = .conversation) {
-        let command: String
-        if carry == .conversation, let carried = carryConversation(terminal, to: account) {
-            command = carried
-        } else if carry == .briefing, let briefed = briefedLaunch(terminal, to: account) {
-            command = briefed
-        } else if settings.store.settings.memory.enabled, let tools = SessionKit.shared.toolsPath {
-            command = AgentLaunch.continueCommand(for: account, tools: tools)
-        } else {
-            command = AgentLaunch.command(for: account, skipPermissions: settings.store.settings.agents.launchSkipPermissions,
-                                          cwd: terminal.currentDirectory)
-        }
+    /// `focus` false leaves the Mac's focus where it is: the Cadex Web switches the terminal the
+    /// phone looks at, which must not come forward on the Mac (the owner, 2026-12-10).
+    func switchAccount(_ terminal: TerminalView, to account: AgentAccount, carry: AgentSwitch.Carry = .conversation, focus: Bool = true) {
+        let command = goOnCommand(terminal, in: account, carry: carry)
         terminal.footCard = nil
         // Only the claude process: one started by `cadex continue` runs under the memory's launcher,
         // which a SIGTERM to the whole group killed before it closed its run, and the next launch
@@ -42,8 +34,21 @@ extension WindowSession {
         if let pid = claudePid(in: terminal) { kill(pid, SIGTERM) } else if terminal.foregroundGroup > 0 { kill(terminal.foregroundGroup, SIGTERM) }
         whenShellIsBack(terminal, tries: 50) { [weak self] in
             terminal.session?.write(command + "\n")
-            self?.tabs?.focus(terminal)
+            if focus { self?.tabs?.focus(terminal) }
         }
+    }
+
+    /// The command that goes on with `terminal`'s Claude in `account`: its conversation forked
+    /// there, or a new one with the briefing, or the memory's "Continue in…", or the agent plainly.
+    /// Also the Cadex Web's "Terminal novo", typed in a new tab while this one goes on.
+    func goOnCommand(_ terminal: TerminalView, in account: AgentAccount, carry: AgentSwitch.Carry = .conversation) -> String {
+        if carry == .conversation, let carried = carryConversation(terminal, to: account) { return carried }
+        if carry == .briefing, let briefed = briefedLaunch(terminal, to: account) { return briefed }
+        if settings.store.settings.memory.enabled, let tools = SessionKit.shared.toolsPath {
+            return AgentLaunch.continueCommand(for: account, tools: tools)
+        }
+        return AgentLaunch.command(for: account, skipPermissions: settings.store.settings.agents.launchSkipPermissions,
+                                   cwd: terminal.currentDirectory)
     }
 
     /// The usage card's click and agents.switch-account: with a Claude focused in another account,

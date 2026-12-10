@@ -28,6 +28,7 @@ function closeTerminal() {
   if (!term.id) return;
   term.id = null;
   hideKeyboard();
+  closeAccountSheet();
   send({ type: "leave" });
   show("home");
 }
@@ -40,6 +41,7 @@ function drawTermState() {
   $("term-sub").dataset.state = (found && found.state) || "";
   term.agent = !!found && !!found.state;
   drawMode();
+  drawAccount();
 }
 
 function findTerminal(id) {

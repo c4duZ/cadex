@@ -7,15 +7,18 @@ import Foundation
 public struct WebHome: Equatable, Sendable {
     public var projects: [WebProject]
     public var waiting: [WebWaiting]
+    /// The Claude accounts a terminal can switch to (WebAccounts.swift).
+    public var accounts: [WebAccount]
 
-    public init(projects: [WebProject] = [], waiting: [WebWaiting] = []) {
+    public init(projects: [WebProject] = [], waiting: [WebWaiting] = [], accounts: [WebAccount] = []) {
         self.projects = projects
         self.waiting = waiting
+        self.accounts = accounts
     }
 
     /// The `home` message the page draws.
     public func message() -> [String: Any] {
-        ["type": "home", "projects": projects.map(\.json), "waiting": waiting.map(\.json)]
+        ["type": "home", "projects": projects.map(\.json), "waiting": waiting.map(\.json), "accounts": accounts.map(\.json)]
     }
 }
 
@@ -46,8 +49,16 @@ public struct WebTerminal: Equatable, Sendable {
     public var waiting: String
     /// When the state last changed, in seconds since 1970; nil for a plain shell.
     public var since: Double?
+    /// The account its Claude runs in, else the one a `claude` typed there opens in (an id of
+    /// `WebHome.accounts`); nil when the Mac has none to say.
+    public var account: String?
+    /// A Claude runs in it now: choosing another account goes on with the same conversation.
+    public var claude: Bool
 
-    public init(id: String, name: String, state: String? = nil, note: String = "", waiting: String = "", since: Double? = nil) {
+    public init(id: String, name: String, state: String? = nil, note: String = "", waiting: String = "", since: Double? = nil,
+                account: String? = nil, claude: Bool = false) {
+        self.account = account
+        self.claude = claude
         self.id = id
         self.name = name
         self.state = state
@@ -62,6 +73,8 @@ public struct WebTerminal: Equatable, Sendable {
         if !note.isEmpty { out["note"] = note }
         if !waiting.isEmpty { out["waiting"] = waiting }
         if let since { out["since"] = since.rounded() }
+        if let account { out["account"] = account }
+        if claude { out["claude"] = true }
         return out
     }
 }

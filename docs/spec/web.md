@@ -7,7 +7,9 @@ terminal mostra (HTML, imagem, PDF), com aviso no telefone quando um agente espe
 (`docs/adr/0043-cadex-web-on-the-tailnet.md`, plano `docs/plans/41-cadex-web.md`). Pedido do dono
 em 2026-12-09. Só o terminal: nem gestão de projeto, nem de memória, nem uma conversa redesenhada
 (o dono, 2026-12-09: a Conversa perde o /model, o /resume e o /config; "prefiro manter a
-visualização de terminal").
+visualização de terminal"). A exceção é a conta do terminal: trocar e continuar noutra conta
+entraram em 2026-12-10 (o dono: "o que senti falta no celular é o botão de trocar a conta; é muito
+importante", e "o de continuar em outra conta também").
 
 ## Comportamento
 ### Ligar e abrir
@@ -62,6 +64,28 @@ visualização de terminal").
   - **Modo:** com um agente no terminal (o estado dele na lista, ou o modo no rodapé do Claude), um
     botão ao lado do nome manda o Shift-Tab, que troca o modo do Claude Code; ele mostra o modo lido
     nas últimas linhas da tela (Manual, Editar, Plano, Auto) ou só "Modo".
+  - **A conta** (o dono, 2026-12-10): ao lado do Modo, a conta do terminal (a do Claude que roda
+    nele, senão a em que um `claude` digitado ali abre, como a barra de cima do Mac diz do terminal
+    com foco) com o uso dela (âmbar de 70 %, vermelho de 90 %), quando o Mac já o leu. O toque abre
+    um modal no meio da tela com um cartão por conta do Claude do Mac: o nome, "Neste terminal" na
+    de agora, e duas barras, a da sessão de 5 horas e a da semana, cada uma com o uso e quando
+    reinicia ("reinicia em 2 h 10 min", "reinicia ter., 11:27"), verde, âmbar de 70 % e vermelha de
+    90 %. Um toque fora dele fecha; o toque em qualquer ponto do cartão escolhe a conta (o dono,
+    2026-12-10: "qualquer clique no card já tem que fazer essa parada"). Escolher uma faz o
+    mesmo que o clique no cartão de contas do Mac (`docs/spec/agents.md`, Trocar de conta), só que
+    neste terminal, e sem trazê-lo para a frente no Mac: com o Claude, ele encerra e a mesma
+    conversa continua na outra conta no mesmo terminal ("Continuando em <conta>"); sem ele, a conta
+    vira a do próximo `claude` ("O próximo claude vai em <conta>"). Com o Claude, cada conta tem
+    também **Terminal novo**, no canto do cartão: a conversa continua naquela conta num terminal novo do projeto (o
+    mesmo comando da troca: a conversa copiada com `--fork-session`, senão o "Continue in…" da
+    memória), este fica como está, e a página entra no novo. O modal fecha e um aviso diz o que
+    houve; um erro fica numa linha dentro dele. Com o Claude, o topo do modal escolhe como ele
+    continua (o dono, 2026-12-10): **Mesma conversa** (o padrão, o caminho acima) ou **Com
+    briefing**, uma conversa nova na outra conta que começa do briefing da memória, como a linha
+    "nova, com o briefing" da troca de conta no ⌘K do Mac; vale para o toque no cartão e para
+    Terminal novo. Com o Claude, o título do modal é "Continuar em outra conta"; sem ele, "Contas". Uma conta que precisa de login de novo é recusada
+    ("abra pelo Mac"). O Mac manda só nome, id, uso e reinício das duas janelas de cada conta, nunca login, token ou e-mail, e
+    a página só pode nomear um terminal e uma conta que ele mostrou.
   - Rolar para cima mostra o histórico, com "↓ fim" para voltar; segurar seleciona para copiar;
     caminhos e endereços são tocáveis; deslizar de lado vai ao terminal vizinho do projeto.
 
@@ -102,6 +126,8 @@ visualização de terminal").
 - Dois telefones (ou telefone e iPad) no mesmo terminal -> os dois veem e escrevem.
 - Arquivo enorme -> Baixar manda em partes; a visualização de texto mostra o começo e diz o tamanho.
 - Avisos negados no iOS -> a página segue sem eles e diz como ligar nos Ajustes.
+- Trocar a conta de um Claude que não encerra -> o Mac desiste em 10 s com um bipe, como no Mac; o
+  telefone já disse "Continuando em <conta>" e a tela mostra o Claude de antes.
 
 ## Critérios de aceite
 - [ ] Do iPhone, com só o Tailscale instalado, o QR code abre a página e "Adicionar à Tela de Início"
@@ -115,5 +141,8 @@ visualização de terminal").
 - [ ] Um `localhost:3000` tocado abre a página do servidor do Mac.
 - [ ] Com a página fechada, o iPhone avisa quando o Claude pede permissão, e o toque abre o terminal.
 - [ ] Pela rede local e por 127.0.0.1 a porta não responde; de um aparelho de outro usuário, fecha.
+- [ ] Num terminal com Claude, escolher outra conta pelo modal continua a mesma conversa nela no
+  mesmo terminal, sem mudar o foco do Mac; Terminal novo abre a conversa noutro terminal e a página
+  entra nele; sem Claude, a conta escolhida é a do próximo `claude`.
 - [ ] A página volta do fundo (bloquear e desbloquear o iPhone) e religa sozinha.
 - [ ] `make perf`: página aberta num terminal jorrando dentro do orçamento; página fechada, custo zero.

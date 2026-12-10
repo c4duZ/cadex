@@ -1,0 +1,83 @@
+/* The terminal's account: the chip in its header and the sheet of accounts (account.js). After
+   app.css, whose .new buttons it reuses. */
+
+/* The chip (the owner, 2026-12-10): its name and usage, as the Mac's top bar; a tap opens the
+   sheet. 44 pt to tap; the name cut so the title keeps room on a 375 pt phone. */
+.account-chip {
+  min-height: 44px; margin-left: 2px; padding: 0 2px; border: 0; background: none; flex: none;
+  display: flex; align-items: center; color: var(--text-secondary); font: inherit; font-size: var(--font-size-meta);
+}
+.account-chip .account-name { max-width: 92px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.account-chip .account-used:not(:empty) { margin-left: 5px; }
+.account-chip:active { opacity: 0.6; }
+.account-used { font-variant-numeric: tabular-nums; color: var(--text-tertiary); }
+.account-used[data-state="needs"] { color: var(--state-needs); }
+.account-used[data-state="failed"] { color: var(--state-failed); }
+
+/* The accounts, a modal in the middle of the dimmed page (the owner, 2026-12-10: "as a modal the
+   experience is better" than a sheet from the bottom); a tap outside it or Esc closes it. */
+.sheet-scrim {
+  position: fixed; inset: 0; z-index: 10; display: flex; align-items: center; justify-content: center;
+  padding: calc(env(safe-area-inset-top) + 16px) 16px calc(env(safe-area-inset-bottom) + 16px);
+  background: var(--scrim);
+}
+.sheet {
+  width: 100%; max-width: 420px; max-height: 100%; overflow-y: auto; padding: 16px;
+  border-radius: var(--radius-sheet); border: 0.5px solid var(--line-popover);
+  background: var(--bg-raised); box-shadow: 0 16px 48px var(--shadow-60);
+}
+.sheet-head { display: flex; align-items: center; justify-content: space-between; }
+.sheet-title { margin: 0; font-size: 17px; font-weight: var(--font-weight-semibold); color: var(--text-strong); }
+/* Mesma conversa | Com briefing: a segmented control, as iOS's. */
+.carry { display: flex; margin-top: 12px; padding: 2px; border-radius: var(--radius-item); background: var(--bg-segment); }
+.carry-option {
+  flex: 1; min-height: 36px; border: 0; border-radius: var(--radius-control); background: none;
+  color: var(--text-secondary); font: inherit; font-size: var(--font-size-body); font-weight: var(--font-weight-semibold);
+  -webkit-tap-highlight-color: transparent;
+}
+.carry-option[aria-checked="true"] { background: var(--bg-button); color: var(--text-primary); box-shadow: 0 1px 3px var(--shadow-40); }
+.sheet-detail { margin: 10px 0 12px; color: var(--text-secondary); font-size: var(--font-size-body); line-height: 1.4; }
+.sheet-error { margin: 10px 2px 0; color: var(--accent-red-text); font-size: var(--font-size-body); }
+
+/* One card per account: its name, the session's and the week's bars, what a tap does. */
+.account-list { display: flex; flex-direction: column; gap: 10px; }
+.account-card {
+  padding: 12px 14px 14px; border-radius: var(--radius-card);
+  border: 0.5px solid var(--line-default); background: var(--bg-card);
+}
+.account-card { cursor: pointer; -webkit-tap-highlight-color: transparent; transition: background 0.12s; }
+.account-card:active { background: var(--bg-selected); }
+.account-card.current { border-color: var(--line-selected); background: var(--tint-option-selected); }
+.account-card.busy { opacity: 0.55; }
+.account-top { display: flex; align-items: center; gap: 8px; min-height: 22px; }
+.account-top .account-name {
+  flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  font-size: 15px; font-weight: var(--font-weight-semibold); color: var(--text-primary);
+}
+.account-badge {
+  flex: none; padding: 2px 8px; border-radius: 999px; background: var(--accent-link-bg);
+  color: var(--accent-live-text); font-size: var(--font-size-caption); font-weight: var(--font-weight-semibold);
+}
+.account-badge[data-state="failed"] { background: var(--diff-del-bg); color: var(--accent-red-text); }
+.account-unknown { margin: 8px 0 0; color: var(--text-tertiary); font-size: var(--font-size-meta); }
+
+.meter { margin-top: 12px; }
+.meter-line { display: flex; align-items: baseline; gap: 6px; font-size: var(--font-size-meta); }
+.meter-label { color: var(--text-body); font-weight: var(--font-weight-semibold); }
+.meter-reset { flex: 1; color: var(--text-tertiary); }
+.meter-value { font-variant-numeric: tabular-nums; font-weight: var(--font-weight-semibold); color: var(--text-primary); }
+.meter-value[data-state="needs"] { color: var(--state-needs); }
+.meter-value[data-state="failed"] { color: var(--state-failed); }
+.meter-track { height: 6px; margin-top: 6px; border-radius: 3px; background: var(--bg-segment); overflow: hidden; }
+.meter-fill { height: 100%; border-radius: 3px; background: var(--state-done); transition: width 0.4s ease; }
+.meter-fill[data-state="needs"] { background: var(--state-needs); }
+.meter-fill[data-state="failed"] { background: var(--state-failed); }
+
+.account-fresh {
+  flex: none; min-height: 36px; margin: -8px -6px -8px 0; padding: 0 10px; border-radius: var(--radius-control);
+  border: 0.5px solid var(--line-control); background: var(--bg-button);
+  color: var(--text-primary); font: inherit; font-size: var(--font-size-meta); font-weight: var(--font-weight-semibold);
+  -webkit-tap-highlight-color: transparent;
+}
+.account-fresh:active { background: var(--bg-selected); }
+.account-fresh:disabled { opacity: 0.5; }

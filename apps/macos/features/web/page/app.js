@@ -69,6 +69,7 @@ function received(message) {
       // The same Cadex with other page files (a new build): take them too.
       if (state.page && message.page !== state.page) { location.reload(); return; }
       state.page = message.page;
+      account.pending = null;
       state.mac = message.mac || "";
       state.pushKey = message.push || "";
       pushOnHello();
@@ -92,6 +93,9 @@ function received(message) {
       break;
     case "ran":
       ran(message);
+      break;
+    case "switched":
+      switched(message);
       break;
     case "pong":
       state.lastPong = Date.now();

@@ -83,15 +83,20 @@ extension WindowSession {
     /// account takes the choice there, or the project's would still win.
     func chooseAccount(_ account: AgentAccount, carry: AgentSwitch.Carry = .conversation) {
         if let terminal = tabs?.activeTerminal, claudeAccount(in: terminal) != nil { return switchOrLaunch(account, carry: carry) }
-        let cwd = tabs?.activeTerminal?.currentDirectory ?? folder.root
+        makeNextAccount(account, cwd: tabs?.activeTerminal?.currentDirectory ?? folder.root)
+        refreshTitleAccount()
+        showFocusedAccount()
+    }
+
+    /// `account` becomes the one the next `claude` in `cwd` opens in: the project's when it has its
+    /// own, else the active one (also the Cadex Web's choice for a terminal with no Claude).
+    func makeNextAccount(_ account: AgentAccount, cwd: String) {
         let key = SettingsBridge.tilde(AgentProject.of(cwd).root)
         if settings.store.settings.agents.projectAccounts[key] != nil {
             settings.store.update { $0.agents.projectAccounts[key] = SettingsBridge.tilde(account.dir) }
         } else {
             setActiveAccount(account)
         }
-        refreshTitleAccount()
-        showFocusedAccount()
     }
 
     /// A click on an account in the accounts card (the top bar's and the status bar's), the same as

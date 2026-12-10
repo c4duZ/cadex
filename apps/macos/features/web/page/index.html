@@ -12,6 +12,7 @@
 <link rel="apple-touch-icon" href="/icon-180.png">
 <link rel="stylesheet" href="/tokens.css">
 <link rel="stylesheet" href="/app.css">
+<link rel="stylesheet" href="/account.css">
 </head>
 <body>
 <header class="bar">
@@ -30,6 +31,7 @@
       <button class="back" id="back" type="button" aria-label="Voltar aos projetos">‹</button>
       <div class="term-title"><span id="term-name"></span><span class="term-sub" id="term-sub"></span></div>
       <button class="mode-chip" id="mode" type="button" hidden><span>Modo</span></button>
+      <button class="account-chip" id="account" type="button" hidden><span class="account-name"></span><span class="account-used"></span></button>
     </header>
     <div class="screen" id="screen"><span class="cursor" id="cursor" hidden></span><div class="links" id="links"></div></div>
     <button class="to-end" id="to-end" type="button" hidden>↓ fim</button>
@@ -49,14 +51,26 @@
     <div class="viewer-body" id="viewer-body"></div>
   </section>
 </main>
+<div class="sheet-scrim" id="account-sheet" hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="account-title">
+    <div class="sheet-head">
+      <p class="sheet-title" id="account-title">Contas</p>
+    </div>
+    <div class="carry" id="account-carry" role="radiogroup" aria-label="Como continuar" hidden></div>
+    <p class="sheet-detail" id="account-detail"></p>
+    <div class="account-list" id="account-list"></div>
+    <p class="sheet-error" id="account-error" role="alert" hidden></p>
+  </div>
+</div>
 <p class="toast" id="toast" role="status" hidden></p>
 <script src="/app.js"></script>
 <script src="/home.js"></script>
 <script src="/term.js"></script>
 <script src="/keys.js"></script>
 <script src="/menu.js"></script>
+<script src="/account.js"></script>
 <script src="/viewer.js"></script>
 <script src="/push.js"></script>
-<script>setupTerminal(); setupKeys(); setupViewer(); terminalFromNotice(); connect();</script>
+<script>setupTerminal(); setupKeys(); setupViewer(); setupAccount(); terminalFromNotice(); connect();</script>
 </body>
 </html>

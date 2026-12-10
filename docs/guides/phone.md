@@ -33,6 +33,12 @@ como um app, sem SSH nem app de terminal (`docs/spec/web.md`, `docs/adr/0043-cad
   O teclado abre com um toque na tela e fecha pelo ✓ do iPhone.
 - Com o Claude no terminal, o botão ao lado do nome mostra o modo (Manual, Editar, Plano, Auto) e
   troca para o próximo a cada toque (o Shift-Tab).
+- Mais à direita, a conta do terminal com o uso dela. Toque para ver as contas do Mac, cada uma com
+  a barra da sessão de 5 horas e a da semana e quando reiniciam, e toque no cartão de outra: com o Claude rodando, ele continua na mesma conversa na conta escolhida, ali mesmo; sem
+  Claude, o próximo `claude` que você digitar ali abre nela. Com o Claude, **Terminal novo** no canto
+  de cada cartão continua a conversa nela num terminal novo do projeto e deixa este como está; a
+  página já entra no novo. No topo, escolha **Mesma conversa** ou **Com briefing** (uma conversa
+  nova que começa do resumo da memória).
 - Caminhos e endereços sublinhados abrem num toque: arquivo numa tela com Abrir e Baixar,
   `localhost:3000` passando pelo Mac, endereço da internet no Safari.
 - Avisos quando um agente pede permissão, pergunta algo, termina ou falha; tocar abre o terminal dele.

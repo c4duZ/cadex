@@ -13,7 +13,8 @@
 - Importar a feature machines (ou outra): o app liga o listener e entrega cada conexão a `accept`.
 - Framework, biblioteca ou emulador de terminal na página: HTML, CSS e JavaScript escritos do zero.
 - Servir arquivo do disco por caminho: a página são os arquivos de uma lista fixa.
-- Ação da página que não seja um comando registrado, rodado pelo id.
+- Ação da página que não seja um comando registrado, rodado pelo id. A exceção é trocar a conta de
+  um terminal (`account`), conferida contra a `home` que a página recebeu.
 
 ## Como eu quero
 - `WebSocketWire.swift`: puro. A chave do aperto (`acceptKey`), os quadros do servidor (sem
@@ -26,11 +27,18 @@
 - `WebServer.swift`: a porta de entrada (`shared`, porta 47102). `accept(fd)` serve a página
   (a lista fixa `files`) ou abre o WebSocket, manda `hello` (o nome do Mac, a `version` e o `page`, o hash dos arquivos da página: a página aberta que religa num Cadex com outros arquivos se recarrega) e
   responde o `ping`; o resto vai a `onMessage`. `broadcast` e `closeAll`.
-- `WebHome.swift`: puro. A tela Projetos (projetos, terminais com o estado, quem espera você) e a
-  mensagem `home` que a página desenha.
+- `WebHome.swift`: puro. A tela Projetos (projetos, terminais com o estado, a conta e se roda um
+  Claude, quem espera você, as contas) e a mensagem `home` que a página desenha.
+- `WebAccounts.swift`: as contas do Claude que a página oferece (`WebAccount`: id, nome, uso e as janelas
+  da sessão e da semana com o reinício; nunca login, token ou e-mail) e `accountAnswer`, o `{type: "account", terminal, account, new, carry}` da página:
+  só um terminal e uma conta que a última `home` mostrou, e `new` (continuar num terminal novo) e
+  `carry: "briefing"` (conversa nova do briefing da memória, em vez da mesma) só num terminal com
+  Claude; responde `switched` com o texto do aviso ou o erro, e `opened`, a chave do
+  terminal novo.
 - `WebPublisher.swift`: manda a `home` a cada telefone que entra e, só com telefone conectado,
   confere a cada 1 s e manda quando mudou. O `run` da página passa por `allowed`
-  (project.new-terminal e project.new-claude); o resto é recusado.
+  (project.new-terminal e project.new-claude); o resto é recusado. O `account` vai ao
+  `accountAnswer` e dele ao `switchAccount` do app.
 - `WebScreen.swift`: puro. A tela de um terminal em linhas de trechos e a mensagem `screen`: inteira
   na primeira vez e quando o tamanho muda, depois só as linhas que mudaram.
 - `WebMirror.swift`: o terminal que cada telefone olha. `view` dá ao terminal o tamanho do telefone (o
@@ -59,7 +67,10 @@
   apagar e digitar; o retorno do iPhone manda ^J, nova linha; a fileira única esc | ◀ ▲ ▼ ▶ | ⋯ ⏎,
   montada uma vez, setas que repetem segurando, ⏎ o único envio; onde o terminal fica com o teclado
   aberto ou fechado), `page/menu.js` (o menu do ⋯: Parar, ^D, ^R, ^L, Ctrl + letra e Colar; o teclado abre com um toque na tela;
-  o botão Modo, que manda Shift-Tab e lê o modo no rodapé do Claude) e
+  o botão Modo, que manda Shift-Tab e lê o modo no rodapé do Claude), `page/account.js` e
+  `page/account.css` (a conta do terminal no cabeçalho, com o uso, e o modal das contas: um cartão
+  por conta com as barras da sessão e da semana, Mesma conversa | Com briefing no topo com
+  Claude, o toque no cartão troca ali, "Terminal novo" no canto continua a conversa num terminal novo e entra nele; o aviso diz o que houve) e
   `page/viewer.js` (o que um toque num link abre: o arquivo pelo servidor de arquivos, com Abrir e
   Baixar; o servidor local pela porta do Mac; um endereço da internet no Safari, aberto no próprio
   toque), `page/push.js` (o botão Ativar avisos, só em HTTPS e aberto pela Tela de Início; a
@@ -73,17 +84,21 @@
   machines.tailscale estão ligados, tenta de novo a cada 30 s enquanto não acha a tailnet, e mostra
   o endereço com o QR code. `../../app/WebHomeWiring.swift` monta a `WebHome` do que a barra
   lateral mostra e roda os comandos pelo mesmo caminho do `cadex attach`;
-  `../../app/WebTerminalWiring.swift` acha o terminal pela chave; `../../app/WebOpenWiring.swift`
+  `../../app/WebTerminalWiring.swift` acha o terminal pela chave; `../../app/WebAccountWiring.swift`
+  troca a conta do terminal que o telefone olha pelo caminho do cartão de contas, sem trazê-lo para
+  a frente no Mac, ou continua o Claude dele num terminal novo do projeto; `../../app/WebOpenWiring.swift`
   acha os links como o ⌘+clique, compartilha o arquivo tocado pelo `cadex share` e abre as portas
   dos servidores locais, até o Cadex Web desligar; `../../app/WebPushWiring.swift` manda os avisos
   (pede permissão, pergunta, terminou, falhou) com web.https ligado.
-- Status: fases A a G (2026-12-09); falta o dia de uso no iPhone.
+- Status: fases A a G (2026-12-09); trocar de conta e continuar noutra conta (2026-12-10); falta o
+  dia de uso no iPhone.
 
 ## Como validar
 - `make macos-test` (`tests/main.swift`): a chave do RFC, os tamanhos dos quadros, máscara,
   pedaço, grande demais, a Origin de outro site recusada, a página servida e nada mais do disco, o
   `hello` e o `pong` por um par de sockets, 1009 acima de 1 MB, o QR code, o comando que espera
-  ligar, a mensagem `home`, só os comandos permitidos, mandar só quando mudou, a tela inteira e
+  ligar, a mensagem `home`, as contas só com id, nome, uso e as duas janelas, a troca de conta só para terminal e
+  conta mostrados (o terminal novo só com Claude) e nunca rodada como comando, só os comandos permitidos, mandar só quando mudou, a tela inteira e
   depois só as linhas mudadas, o tamanho do telefone (o menor de dois, o dele de volta), o que se
   digita chegando ao terminal, o endereço local reconhecido, os bytes até um servidor local e o 502
   sem ninguém, os links só das linhas mudadas, a resposta ao toque, o aviso cifrado igual ao exemplo

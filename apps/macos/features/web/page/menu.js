@@ -6,7 +6,8 @@
 // (Claude Code's mode) goes to a chip by the title, shown only with an agent.
 "use strict";
 
-// [label, what it does].
+// [label, what it does]. No "Continuar em outra conta" here: the account in the header already is
+// that with a Claude running (the owner, 2026-12-10).
 function menuItems() {
   return [
     ["Parar", stopAgent],
@@ -54,7 +55,8 @@ function openMenu() {
   const menu = $("key-menu");
   menu.replaceChildren();
   for (const [label, act] of menuItems()) {
-    const item = el("button", "menu-item", label);
+    // Parar in red: it ends the Claude's turn (or the Claude, at an empty prompt).
+    const item = el("button", act === stopAgent ? "menu-item stop" : "menu-item", label);
     item.type = "button";
     item.setAttribute("role", "menuitem");
     // pointerdown keeps the focus (and the keyboard) where it is; the click acts, so "Ctrl +

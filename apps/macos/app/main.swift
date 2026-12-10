@@ -101,6 +101,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         startRemoteTerminals()
         startWebHome()
         startWebTerminal()
+        startWebAccount()
         startWebOpen()
         startWebPush()
         startComputerUse()

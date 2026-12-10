@@ -4,7 +4,8 @@ import Foundation
 /// phone gets the screen at once; while any phone is connected, the app's
 /// state is read once a second and sent only when it changed (the spec asks
 /// a state change on the page within 1 s). With no phone, nothing runs.
-/// The page's requests to run a command are checked against a short list.
+/// The page's requests to run a command are checked against a short list; the
+/// only other change it may ask is a terminal's account (WebAccounts.swift).
 @MainActor
 public final class WebPublisher {
     public static let shared = WebPublisher()
@@ -17,6 +18,14 @@ public final class WebPublisher {
     public var home: (() -> WebHome)?
     /// Runs an allowed command for a project's folder; the answer goes back to the page.
     public var run: ((_ command: String, _ project: String) -> [String: Any])?
+    /// Switches a terminal (by key) to an account (by id), both checked against the home first
+    /// (accountAnswer); with `newTerminal`, its Claude goes on in a new terminal of the project
+    /// instead (the new one's key in `opened`); with `briefing`, a new conversation that starts from
+    /// the memory's briefing instead of the same one. The answer says what happened, for the notice.
+    public var switchAccount: ((_ terminal: String, _ account: String, _ newTerminal: Bool, _ briefing: Bool) -> [String: Any])?
+    /// True when the first phone connects, false when the last one leaves: the app reads what
+    /// the page needs (the agents' sessions, for each terminal's account) only meanwhile.
+    public var onPhones: ((Bool) -> Void)?
     /// A phone said yes to notices (the page's push subscription).
     public var subscribe: ((WebPush.Subscription) -> Void)?
     /// To every phone, and to one (tests put fakes).
@@ -50,6 +59,7 @@ public final class WebPublisher {
         last = now
         connection.send(now.message())
         guard timer == nil else { return }
+        onPhones?(true)
         timer = Timer.scheduledTimer(withTimeInterval: Self.every, repeats: true) { [weak self] _ in
             MainActor.assumeIsolated { self?.tick() }
         }
@@ -57,6 +67,7 @@ public final class WebPublisher {
 
     func disconnected() {
         guard phones() == 0 else { return }
+        if timer != nil { onPhones?(false) }
         timer?.invalidate()
         timer = nil
         last = nil
@@ -75,6 +86,11 @@ public final class WebPublisher {
                   let p256dh = message["p256dh"] as? String, let auth = message["auth"] as? String else { return }
             subscribe?(WebPush.Subscription(endpoint: endpoint, p256dh: p256dh, auth: auth))
             connection.send(["type": "push-ok"])
+            return
+        }
+        if message["type"] as? String == "account" {
+            connection.send(accountAnswer(message))
+            tick()
             return
         }
         guard message["type"] as? String == "run" else { WebMirror.shared.received(message, from: connection); return }

@@ -142,7 +142,7 @@ body.in-term > .bar { display: none; }
   border-bottom: 0.5px solid var(--line-default);
 }
 .back { width: 44px; height: 44px; border: 0; background: none; color: var(--text-primary); font-size: 30px; line-height: 1; }
-.term-title { display: flex; flex-direction: column; min-width: 0; }
+.term-title { display: flex; flex-direction: column; min-width: 0; flex: 1; }
 .term-title > span:first-child { font-weight: var(--font-weight-semibold); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .term-sub { font-size: var(--font-size-meta); color: var(--text-secondary); }
 .term-sub[data-state="needs"] { color: var(--text-amber-note); }
@@ -188,7 +188,7 @@ body.keyboard .keys { padding-bottom: 6px; }
   background: var(--bg-button); color: var(--text-primary);
   font: inherit; font-size: var(--font-size-body);
 }
-.key, .ctrl-pill, .menu-item, .mode-chip {
+.key, .ctrl-pill, .menu-item, .mode-chip, .account-chip {
   touch-action: none; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none;
   -webkit-tap-highlight-color: transparent;
 }
@@ -211,7 +211,7 @@ body.keyboard .keys { padding-bottom: 6px; }
   background: none; color: var(--text-primary); font: inherit; text-align: left;
 }
 .menu-item:active { background: var(--bg-selected); }
-.menu-item:first-child { color: var(--accent-red-text); }
+.menu-item.stop { color: var(--accent-red-text); }
 .ctrl-pill {
   position: absolute; left: calc(env(safe-area-inset-left) + 6px); bottom: calc(100% + 6px);
   min-height: 44px; padding: 0 16px; border-radius: 22px;
@@ -247,7 +247,6 @@ body.in-term .toast { top: calc(env(safe-area-inset-top) + 64px); bottom: auto; 
 
 /* What a tap opened: the file, a local server, full height under its header. */
 .viewer { position: fixed; inset: 0; display: flex; flex-direction: column; background: var(--bg-window); }
-.viewer .term-title { flex: 1; }
 .viewer-actions { display: flex; gap: 6px; }
 .viewer-actions .new { display: inline-flex; align-items: center; text-decoration: none; }
 .viewer-body { flex: 1; min-height: 0; overflow: auto; -webkit-overflow-scrolling: touch; display: flex; flex-direction: column; }
