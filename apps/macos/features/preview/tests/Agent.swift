@@ -154,7 +154,7 @@ let agentChecks: [(name: String, body: Checks.Body)] = [
         expect(picture != nil && picture != .ok(""), "\(String(describing: picture))")
         expect(doc.web.configuration.userContentController.userScripts.isEmpty, "no WKUserScript, with or without the agent")
     }),
-    ("the owner on another tab: the agent still reads, clicks and takes pictures, and the page leaves the backstage after each request", {
+    ("the owner on another tab: the agent still reads, clicks and takes pictures, and the page leaves the backstage when the requests stop", {
         let (window, doc) = try await agentWindow()
         defer { window.close() }
         // Another tab shown: the tabs take the preview out of the window (the owner, 2026-11-26).
@@ -163,11 +163,13 @@ let agentChecks: [(name: String, body: Checks.Body)] = [
             reply { done in PreviewAgentCommands.run(CommandRequest(arguments: arguments, folder: "/"), tab: { _ in doc }, open: { _ in nil }, reply: { done($0) }) }
         }
         guard case .ok(let text) = ask(["action": "snapshot"]), let pay = refOf(text, #"button "Pay""#) else { return expect(false, "no snapshot off screen") }
-        expect(doc.view.superview == nil, "given back after the snapshot")
+        // Kept in the backstage between requests: moving it on every one cost 7 to 12 % CPU (2026-12-09).
+        expect(doc.view.window === PreviewBackstage.window, "kept for the next request")
         expect(ask(["action": "click", "ref": pay]) == .ok("clicked @\(pay)"))
         expect(try await evaluate(doc.web, "document.getElementById('log').textContent", .page) as? String == "trusted=true", "a trusted click off screen")
         guard case .ok(let path) = ask(["action": "screenshot"]) else { return expect(false, "no picture off screen") }
         expect(FileManager.default.fileExists(atPath: path), path)
+        spin(timeout: PreviewBackstage.keepFor + 2) { doc.view.superview == nil }
         expect(doc.view.superview == nil && doc.view.window == nil, "the backstage keeps nothing")
     }),
     ("two agents in one preview, the owner on their own page: each agent reads, clicks and takes pictures on its page", {
@@ -198,6 +200,7 @@ let agentChecks: [(name: String, body: Checks.Body)] = [
             expect(try await evaluate(page.web, "document.getElementById('log').textContent", .page) as? String == "trusted=true", "\(name): a trusted click")
             guard case .ok(let path) = ask(page, ["action": "screenshot"]) else { return expect(false, "no picture for \(name)") }
             expect(FileManager.default.fileExists(atPath: path), path)
+            spin(timeout: PreviewBackstage.keepFor + 2) { page.view.superview == nil }
             expect(page.view.superview == nil, "\(name)'s page out of the window again")
         }
         expect(deck.current === owner && owner.view.superview != nil, "the owner kept their page")
@@ -210,12 +213,14 @@ let agentChecks: [(name: String, body: Checks.Body)] = [
         let pane = doc.view.superview
         guard case .ok(let text) = reply({ done in PreviewAgentCommands.run(CommandRequest(arguments: ["action": "snapshot"], folder: "/"), tab: { _ in doc }, open: { _ in nil }, reply: { done($0) }) }),
               let pay = refOf(text, #"button "Pay""#) else { return expect(false, "no snapshot with the window off screen") }
-        expect(doc.view.superview === pane && doc.view.window === window, "back in its pane")
+        expect(doc.view.window === PreviewBackstage.window, "kept in the backstage for the next request")
         expect(reply({ done in PreviewAgentCommands.run(CommandRequest(arguments: ["action": "click", "ref": pay], folder: "/"), tab: { _ in doc }, open: { _ in nil }, reply: { done($0) }) }) == .ok("clicked @\(pay)"))
         guard case .ok(let path) = reply({ done in PreviewAgentCommands.run(CommandRequest(arguments: ["action": "screenshot"], folder: "/"), tab: { _ in doc }, open: { _ in nil }, reply: { done($0) }) }) else {
             return expect(false, "no picture with the window off screen")
         }
         expect(FileManager.default.fileExists(atPath: path), path)
+        spin(timeout: PreviewBackstage.keepFor + 2) { doc.view.superview === pane }
+        expect(doc.view.superview === pane && doc.view.window === window, "back in its pane when the requests stopped")
         window.orderFrontRegardless()
         window.miniaturize(nil)
         spin(timeout: 3) { window.isMiniaturized }
@@ -234,6 +239,7 @@ let agentChecks: [(name: String, body: Checks.Body)] = [
         guard case .ok = reply({ done in PreviewAgentCommands.run(CommandRequest(arguments: ["action": "snapshot"], folder: "/"), tab: { _ in doc }, open: { _ in nil }, reply: { done($0) }) }) else {
             return expect(false, "no snapshot from the hidden pane")
         }
+        spin(timeout: PreviewBackstage.keepFor + 2) { doc.view.superview === pane }
         expect(doc.view.superview === pane && pane.subviews == [before, doc.view, after], "back in its pane, in its place")
         expect(doc.view.frame == NSRect(x: 300, y: 0, width: 600, height: 600), "\(doc.view.frame)")
     }),

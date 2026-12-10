@@ -82,8 +82,10 @@
   `PreviewAgentCommands.swift`: um comando só, preview.agent com `action=` (goto, wait, snapshot,
   click, fill, press, scroll, screenshot, console, notes), que responde depois; e preview.stop-agent.
   Só no Mac. Com o dono noutra aba (a aba escondida sai da janela), cada pedido empresta à página a
-  janela que nunca aparece de `PreviewBackstage.swift` e a devolve na resposta ao painel da aba escondida, no
-  mesmo lugar e tamanho (o dono, 2026-11-26 e 2026-11-30).
+  janela que nunca aparece de `PreviewBackstage.swift` e a devolve ao painel da aba escondida, no
+  mesmo lugar e tamanho (o dono, 2026-11-26 e 2026-11-30), 3 s depois do último pedido
+  (PreviewBackstage.keepFor) ou assim que o painel aparece na tela (conferido a cada 0,2 s): mudar a
+  web view de janela a cada pedido custava 7 a 12 % de CPU contra 2,6 % (`make perf`, 2026-12-09).
 - Fase D do plano 20: `ConsoleScript.swift`, o leitor do console no mundo da página, injetado só com
   o agente ligado (ao ligar e a cada navegação), lido e esvaziado a pedido. Design Mode: o
   `PickerScript.swift` também lê os estilos calculados do layout; PickedElement.styles vai na linha
