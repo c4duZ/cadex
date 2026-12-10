@@ -118,6 +118,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         if ProcessInfo.processInfo.environment["CADEX_BACKGROUND"] == "1" {
             sessionBecameKey(main)
             main.window.orderFrontRegardless()
+            // CADEX_MINIMIZED=1 (make perf): the window off screen on every run; shown, or on
+            // another Space when the owner was in a full-screen app, it measured two different
+            // paths and the preview's CPU jumped between 3 and 14 % (2026-12-09).
+            if ProcessInfo.processInfo.environment["CADEX_MINIMIZED"] == "1" { main.window.miniaturize(nil) }
         } else {
             main.window.makeKeyAndOrderFront(nil)
             NSApp.activate(ignoringOtherApps: true)

@@ -487,7 +487,7 @@
   tokens quase transparentes (DesignTokens.applyTheme glass) e o fundo do terminal transparente.
 - Sem pacote .app (make run), `main.swift` põe o ícone de `docs/cadex-icon.png` no Dock; no .app ele
   vem do AppIcon.icns.
-- Abrir para teste com CADEX_BACKGROUND=1: a janela aparece sem tomar o foco do teclado. Abas, projetos e a paleta
+- Abrir para teste com CADEX_BACKGROUND=1: a janela aparece sem tomar o foco do teclado; com CADEX_MINIMIZED=1 também, ela abre minimizada (o `make perf` do agente no preview: visível ou noutro Space, eram dois caminhos e a CPU pulava de 3 para 14%, 2026-12-09). Abas, projetos e a paleta
   entram aqui conforme as features existirem.
 - Barra de título, botões dela, painel lateral e as abas dele medem por UILooks (`../shared/looks/CLAUDE.md`); a barra de título leva o zoom e não a densidade, porque o macOS põe os botões da janela.
 

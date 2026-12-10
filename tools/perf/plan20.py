@@ -93,8 +93,10 @@ def browser_scenario(perf):
     server, url = serve(folder)
     out = pathlib.Path(folder) / "agent.json"
     token = os.urandom(32).hex()
+    # Minimized: the test window shown or on another Space (the owner in a full-screen app) took two
+    # paths of the agent's preview, and the CPU jumped between 3 and 14 % (2026-12-09).
     app = perf.TestApp("agent", perf.ROOT, seconds=180, extra_env={
-        "CADEX_PERF_TOKEN": token, "CADEX_PERF_URL": url, "CADEX_PERF_OUT": str(out),
+        "CADEX_MINIMIZED": "1", "CADEX_PERF_TOKEN": token, "CADEX_PERF_URL": url, "CADEX_PERF_OUT": str(out),
         "CADEX_PERF_AGENT": str(HERE / "plan20_agent.py")})
     try:
         os.makedirs(app.sessions_dir, exist_ok=True)

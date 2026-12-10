@@ -135,7 +135,8 @@ extension AppDelegate {
         // A test scenario's own hooks (CADEX_PERF_*) stay out: the app the job
         // opens must not start the scenario again.
         var environment = ProcessInfo.processInfo.environment.filter {
-            $0.key.hasPrefix("CADEX_") && $0.key != "CADEX_BACKGROUND" && !$0.key.hasPrefix("CADEX_PERF_")
+            $0.key.hasPrefix("CADEX_") && $0.key != "CADEX_BACKGROUND" && $0.key != "CADEX_MINIMIZED"
+                && !$0.key.hasPrefix("CADEX_PERF_")
         }
         if Bundle.main.bundlePath.hasSuffix(".app") && environment["CADEX_ORCHESTRATION_DIR"] == nil {
             environment = ["CADEX_APP_BUNDLE": Bundle.main.bundlePath]
