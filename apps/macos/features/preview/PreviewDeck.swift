@@ -20,7 +20,7 @@ public final class PreviewDeck: NSObject, TabDocument {
     /// A blank page wired as the app wires every preview (given by the app; nil: a bare one).
     public var makePage: (() -> PreviewDocument)?
     let strip = PreviewPageStrip()
-    private let holder = NSView()
+    private let holder = PageHolder()
     private var stripHeight: NSLayoutConstraint?
     /// Pages an agent acted on since the owner last looked at them.
     private var unseen: Set<ObjectIdentifier> = []
@@ -62,7 +62,6 @@ public final class PreviewDeck: NSObject, TabDocument {
         if page.view.superview !== holder {
             page.view.removeFromSuperview()
             page.view.frame = holder.bounds
-            page.view.autoresizingMask = [.width, .height]
             holder.addSubview(page.view)
         }
         drawStrip()
@@ -94,6 +93,11 @@ public final class PreviewDeck: NSObject, TabDocument {
         guard pages.count > 1, let at = pages.firstIndex(where: { $0 === current }) else { return }
         show(pages[(at + by + pages.count) % pages.count])
     }
+
+    /// Where an agent's page lent to the backstage goes back: the holder while it is the page
+    /// shown, nowhere otherwise (PreviewBackstage.lend). Remembered, it came back over the page
+    /// the owner had switched to meanwhile (2026-12-14).
+    func home(of page: PreviewDocument) -> NSView? { page === current ? holder : nil }
 
     public func page(identity: String) -> PreviewDocument? { pages.first { $0.identity == identity } }
 
@@ -168,5 +172,21 @@ public final class PreviewDeck: NSObject, TabDocument {
     private func label(of page: PreviewDocument) -> String {
         guard let terminal = page.agentTerminal, let name = Self.agentName?(terminal), !name.isEmpty else { return page.title }
         return name + " · " + page.title
+    }
+}
+
+/// The pane under the strip: the page shown always fills it. Autoresizing only followed the
+/// holder's own changes, so a page that came back from the backstage, or was put in before the
+/// holder's last size, kept its old frame: the owner's print (2026-12-14) showed the page ending
+/// a hundred points above the pane's bottom after switching tabs, the 1920 × 1080 page off center.
+final class PageHolder: NSView {
+    override func layout() {
+        super.layout()
+        for page in subviews where page.frame != bounds { page.frame = bounds }
+    }
+
+    override func didAddSubview(_ subview: NSView) {
+        super.didAddSubview(subview)
+        needsLayout = true
     }
 }

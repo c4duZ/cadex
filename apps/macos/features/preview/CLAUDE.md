@@ -16,8 +16,11 @@
   PreviewOne e PreviewMany, components.preview) é o cabeçalho do painel (`barIsHeader`: o painel
   não põe outro): voltar, avançar, recarregar pequenos, o endereço na caixa com o ponto da página
   (verde carregada, cinza carregando, vermelho com falha), "Pick element" em azul, os tamanhos
-  (`PreviewSize.swift`, puro e testado: o do painel, celular 390 × 844 e navegador 1920 × 1080, os dois
-  últimos fixos, encolhidos pelo pageZoom até caber e centrados; dois botões que ligam e desligam;
+  (`PreviewSize.swift`, puro e testado: o do painel, celular 390 × 844 e navegador 1920 × 1080 (preview.browserSize, que
+  o app liga a PreviewSize.browserScreen), os dois últimos fixos: a web view tem mesmo esse tamanho dentro
+  do `PreviewCanvas`, que só a desenha menor até caber, centrada (o pageZoom fica em 1; por ele a página
+  via devicePixelRatio 0,57, o dono em 2026-12-14); o que fica por cima da página multiplica pontos da
+  web view por shownScale; dois botões que ligam e desligam;
   o primeiro tamanho vem de PreviewSize.defaultSize, que o app liga a preview.defaultSize) e o que o app acrescenta; título da página na aba; progresso
   fino. Sem página (`PreviewStart.swift`, o dono em 2026-11-18: a aba vazia era cinza com o ponto
   verde): "Open a page" e os servidores locais que respondem nas portas de sempre (`LocalServers`,
@@ -28,7 +31,9 @@
 - Páginas (`PreviewDeck.swift`, `PreviewPageStrip.swift`; `../../../../docs/adr/0041-preview-pages-per-agent.md`):
   o documento do painel é o `PreviewDeck`, com um `PreviewDocument` por página (a do dono e uma por
   terminal de agente, page(forAgent:)); só a mostrada fica no painel, as outras fora da janela, e
-  o pedido do agente empresta a janela de bastidor como antes. PreviewDeck.shown(in:) dá a página
+  o pedido do agente empresta uma janela de bastidor como antes; a página volta para onde
+  PreviewDeck.home(of:) diz na hora (o holder só se ainda é a mostrada) e o `PageHolder` a estica ao
+  tamanho dele a cada layout (o frame guardado deixava a página menor que o painel, 2026-12-14). PreviewDeck.shown(in:) dá a página
   mostrada de um documento; PreviewDocument.deck, o deck da página. O bastidor
   (`PreviewBackstage.swift`) empresta a janela também quando a do painel não está na tela
   (minimizada, escondida, noutro Space, coberta: `isOnScreen`). A faixa fica sempre à vista. Comandos preview.new-page
@@ -81,8 +86,9 @@
   por cima do seletor; o Esc com o agente ligado roda preview.stop-agent pelo id.
   `PreviewAgentCommands.swift`: um comando só, preview.agent com `action=` (goto, wait, snapshot,
   click, fill, press, scroll, screenshot, console, notes), que responde depois; e preview.stop-agent.
-  Só no Mac. Com o dono noutra aba (a aba escondida sai da janela), cada pedido empresta à página a
-  janela que nunca aparece de `PreviewBackstage.swift` e a devolve ao painel da aba escondida, no
+  Só no Mac. Com o dono noutra aba (a aba escondida sai da janela), cada pedido empresta à página uma
+  janela só dela, que nunca aparece, de `PreviewBackstage.swift` (uma janela para todas fazia o
+  segundo agente redimensionar a página do primeiro, 2026-12-14), e a devolve ao painel da aba escondida, no
   mesmo lugar e tamanho (o dono, 2026-11-26 e 2026-11-30), 3 s depois do último pedido
   (PreviewBackstage.keepFor) ou assim que o painel aparece na tela (conferido a cada 0,2 s): mudar a
   web view de janela a cada pedido custava 7 a 12 % de CPU contra 2,6 % (`make perf`, 2026-12-09).

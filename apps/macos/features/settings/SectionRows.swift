@@ -64,6 +64,13 @@ enum SectionRows {
                                                          selected: store.settings.preview.defaultSize) { value in
                                  store.update { $0.preview.defaultSize = value }
                              }),
+            SettingsPage.row(T("Browser size's screen", "Tela do tamanho navegador"),
+                             T("The page sees a screen this size, at the display's sharpness, and is drawn smaller to fit the pane. Any <width>x<height> in the settings file.",
+                               "A página vê uma tela deste tamanho, na nitidez da sua tela, e aparece menor para caber no painel. Qualquer <largura>x<altura> no arquivo de configurações."),
+                             control: SettingsPage.popup(browserSizeOptions(store.settings.preview.browserSize),
+                                                         selected: store.settings.preview.browserSize) { value in
+                                 store.update { $0.preview.browserSize = value }
+                             }),
             SettingsPage.row(T("Picked element goes to", "Elemento escolhido vai para"),
                              T("In the web preview, ⌘⇧C picks an element of the page. It is pasted into the agent running in a terminal, without Enter, or copied. ⌥+click copies either way.",
                                "No preview web, ⌘⇧C escolhe um elemento da página. Ele é colado no agente que roda num terminal, sem Enter, ou copiado. ⌥+clique copia de qualquer jeito."),
@@ -213,4 +220,10 @@ enum SectionRows {
                              control: SettingsPage.toggle(store.settings.machines.acceptRemote) { on in store.update { $0.machines.acceptRemote = on } }),
         ]
     }
+}
+
+/// The browser screens offered, with the file's own when it is none of them.
+private func browserSizeOptions(_ current: String) -> [(title: String, value: String)] {
+    let sizes = Settings.browserSizes.contains(current) ? Settings.browserSizes : Settings.browserSizes + [current]
+    return sizes.map { size in (size.replacingOccurrences(of: "x", with: " × "), size) }
 }

@@ -18,21 +18,25 @@ Ver no Cadex a página do servidor que um agente subiu no terminal (`npm run dev
 - **Tamanhos** (o dono, 2026-12-08): a página aparece em um de três tamanhos.
   1. **Painel** (o padrão): a página ocupa o painel e acompanha a janela.
   2. **Celular**, 390 × 844.
-  3. **Navegador**, 1920 × 1080, seja qual for o tamanho do terminal ao lado.
-  Celular e navegador mantêm o tamanho: a página é montada nele (ela vê 1920 pixels CSS de largura) e,
-  num painel menor, encolhe pelo zoom da página até caber, centrada, com faixas em volta; num painel
+  3. **Navegador**, 1920 × 1080 (`preview.browserSize`), seja qual for o tamanho do terminal ao lado.
+  Celular e navegador mantêm o tamanho: a página é montada numa tela daquele tamanho de verdade, como
+  num monitor de 24" (ela vê 1920 × 1080 e o devicePixelRatio da sua tela, nítida), e, num painel
+  menor, só aparece menor até caber, centrada, com faixas em volta (o dono, 2026-12-14: pelo zoom da
+  página ela via devicePixelRatio 0,57, como numa tela de baixa resolução); num painel
   maior, fica em 1:1 no meio, sem crescer. Os dois são botões da barra que ligam e desligam (o monitor e o
   celular): ligar um desliga o outro, e apertar o ligado volta ao tamanho do painel. No "…" da barra
   estreita, o ligado diz "Ligado". Cada tamanho é um comando (preview.fit-size, preview.phone-size,
   preview.browser-size). O tamanho em que o preview abre vem de `preview.defaultSize` ("fit",
   "phone" ou "browser"), em Configurações › Geral › Preview web. Seletor de elemento, notas e o agente
-  continuam acertando o lugar com a página encolhida (as caixas da página passam pelo zoom).
+  continuam acertando o lugar com a página encolhida (as caixas da página passam pela escala do desenho).
 - Páginas (`docs/adr/0041-preview-pages-per-agent.md`, o dono, 2026-12-03): o preview de uma aba
   tem páginas, como as abas de um navegador: a do dono e uma por terminal cujo agente usa o
   navegador. A faixa das páginas fica sempre em cima da barra, como num navegador (o dono não via onde
   estavam as páginas nem como abrir uma, 2026-12-03): o título de cada uma, a do agente com a faísca e
   o nome do terminal dele, um ponto onde o agente mexeu enquanto o dono olhava outra, × para fechar
-  (a partir de duas) e + para uma página nova em branco. Comandos preview.new-page,
+  (a partir de duas; o botão do meio do mouse também) e + para uma página nova em branco. Todas as
+  abas têm a mesma largura, como num navegador: a maior com espaço, e encolhem juntas até a menor
+  (o dono, 2026-12-14). Comandos preview.new-page,
   preview.next-page, preview.previous-page e preview.close-page (a última página não fecha:
   fecha-se o painel).
 - A aba mostra o título da página.
@@ -123,8 +127,10 @@ vê, no lugar do Claude in Chrome ou do Playwright, pelo `cadex mcp` ou pela CLI
   aparecer; até 30 s), `browser_snapshot` (a árvore da página), `browser_click <ref>`,
   `browser_fill <ref> "<texto>"`, `browser_press <tecla>`, `browser_scroll [ref|direção]`,
   `browser_screenshot`, `browser_console` e `browser_notes`.
-- A página do agente: a primeira ferramenta abre a página dele no preview da aba do terminal dele;
-  sem preview ali, abre um ao lado do terminal. Vários terminais numa aba dividem um preview, cada
+- A página do agente: a primeira ferramenta abre a página dele no preview da aba do terminal dele,
+  ou, sem preview ali, no de outra aba do mesmo projeto (o dono, 2026-12-14: um preview com uma página
+  por agente, como as abas do Chrome, e não um preview por aba); sem preview no projeto, abre um ao
+  lado do terminal. Vários terminais dividem um preview, cada
   agente com a página dele, sem um tomar a do outro. A página aparece sozinha só quando a mostrada é a
   do dono em branco; senão o dono segue na dele, e a do agente ganha o ponto. Qualquer que seja a
   página, aba, projeto ou janela que o dono olha (minimizada inclusive), o pedido empresta à página a

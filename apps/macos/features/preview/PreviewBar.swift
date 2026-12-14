@@ -135,15 +135,15 @@ extension PreviewDocument {
         let line = NSView()
         line.wantsLayer = true
         line.layer?.backgroundColor = PreviewBar.B.Bar.borderBottom.cgColor
-        for v in [bar, line, progress, web, overlay, start] as [NSView] {
+        for v in [bar, line, progress, canvas, overlay, start] as [NSView] {
             v.translatesAutoresizingMaskIntoConstraints = false
             view.addSubview(v)
         }
         view.addLayoutGuide(stage)
-        sizes = ([web.leadingAnchor.constraint(equalTo: stage.leadingAnchor), web.trailingAnchor.constraint(equalTo: stage.trailingAnchor),
-                  web.topAnchor.constraint(equalTo: stage.topAnchor), web.bottomAnchor.constraint(equalTo: stage.bottomAnchor)],
-                 [web.centerXAnchor.constraint(equalTo: stage.centerXAnchor), web.centerYAnchor.constraint(equalTo: stage.centerYAnchor),
-                  web.widthAnchor.constraint(equalToConstant: 0), web.heightAnchor.constraint(equalToConstant: 0)])
+        sizes = ([canvas.leadingAnchor.constraint(equalTo: stage.leadingAnchor), canvas.trailingAnchor.constraint(equalTo: stage.trailingAnchor),
+                  canvas.topAnchor.constraint(equalTo: stage.topAnchor), canvas.bottomAnchor.constraint(equalTo: stage.bottomAnchor)],
+                 [canvas.centerXAnchor.constraint(equalTo: stage.centerXAnchor), canvas.centerYAnchor.constraint(equalTo: stage.centerYAnchor),
+                  canvas.widthAnchor.constraint(equalToConstant: 0), canvas.heightAnchor.constraint(equalToConstant: 0)])
         (view as? PreviewRootView)?.onLayout = { [weak self] in self?.fitPage() }
         NSLayoutConstraint.activate([
             bar.topAnchor.constraint(equalTo: view.topAnchor),
@@ -162,10 +162,10 @@ extension PreviewDocument {
             stage.bottomAnchor.constraint(equalTo: view.bottomAnchor),
             stage.leadingAnchor.constraint(equalTo: view.leadingAnchor),
             stage.trailingAnchor.constraint(equalTo: view.trailingAnchor),
-            overlay.topAnchor.constraint(equalTo: web.topAnchor),
-            overlay.leadingAnchor.constraint(equalTo: web.leadingAnchor),
-            overlay.trailingAnchor.constraint(equalTo: web.trailingAnchor),
-            overlay.bottomAnchor.constraint(equalTo: web.bottomAnchor),
+            overlay.topAnchor.constraint(equalTo: canvas.topAnchor),
+            overlay.leadingAnchor.constraint(equalTo: canvas.leadingAnchor),
+            overlay.trailingAnchor.constraint(equalTo: canvas.trailingAnchor),
+            overlay.bottomAnchor.constraint(equalTo: canvas.bottomAnchor),
             start.topAnchor.constraint(equalTo: stage.topAnchor), start.bottomAnchor.constraint(equalTo: stage.bottomAnchor),
             start.leadingAnchor.constraint(equalTo: view.leadingAnchor), start.trailingAnchor.constraint(equalTo: view.trailingAnchor),
         ])
@@ -185,8 +185,8 @@ extension PreviewDocument {
         view.needsLayout = true
     }
 
-    /// A fixed size follows the pane: the page shrunk to fit it, laid out at its own size by the
-    /// page's zoom (a 1920 page in a 900 pt pane still sees 1920 CSS pixels). At each layout.
+    /// A fixed size follows the pane: the page at its own size in the canvas, drawn shrunk to fit
+    /// the pane (a 1920 page in a 900 pt pane is a 1920 pt web view, PreviewCanvas). At each layout.
     func fitPage() {
         // The stage is the view under the bar, its line and the progress line (layoutBar), from the
         // view's own bounds: the stage's frame is only set by the layout pass this runs before.
@@ -197,7 +197,7 @@ extension PreviewDocument {
             if sizes.fixed[2].constant != placed.frame.width { sizes.fixed[2].constant = placed.frame.width }
             if sizes.fixed[3].constant != placed.frame.height { sizes.fixed[3].constant = placed.frame.height }
         }
-        if web.pageZoom != placed.zoom { web.pageZoom = placed.zoom }
+        canvas.canvas = size.canvas
     }
 
     func showDot(loading: Bool, failed: Bool) {

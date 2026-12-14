@@ -163,6 +163,14 @@ let exitCode = await Checks.run([
         let (bad, problems) = SettingsFile.read(Data(#"{"agents": {"projectAccounts": ["x"]}}"#.utf8))
         expect(bad.agents.projectAccounts.isEmpty && problems.count == 1, "\(problems)")
     }),
+    ("the browser size's screen: any <width>x<height> in range is kept, anything else is a problem", {
+        expect(Settings.screenSize("2560x1440")! == (2560, 1440) && Settings.screenSize("1440 × 900")! == (1440, 900))
+        expect(Settings.screenSize("1920") == nil && Settings.screenSize("100x100") == nil && Settings.screenSize("9000x5000") == nil)
+        let (read, problems) = SettingsFile.read(Data(#"{"preview": {"browserSize": "2560x1440"}}"#.utf8))
+        expect(read.preview.browserSize == "2560x1440" && problems.isEmpty, "\(problems)")
+        let (bad, wrong) = SettingsFile.read(Data(#"{"preview": {"browserSize": "big"}}"#.utf8))
+        expect(bad.preview.browserSize == "1920x1080" && wrong.count == 1, "\(wrong)")
+    }),
     ("the old panes' settings (the shade and the headers, gone in plan 28) read with no problem", {
         let (_, problems) = SettingsFile.read(Data(#"{"tabs": {"unfocusedDim": 0.3, "paneHeaders": "never", "documentSide": "left"}}"#.utf8))
         expect(problems.isEmpty, "\(problems)")

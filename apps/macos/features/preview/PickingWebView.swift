@@ -31,6 +31,10 @@ final class PickingWebView: WKWebView {
     /// The view lost the keyboard: picking ends with the focus.
     var onResign: (() -> Void)?
 
+    /// Web view points to the points of the views over the page (PreviewCanvas.scale): 1 at the
+    /// pane's size, under 1 when a fixed size is drawn smaller.
+    var shownScale: CGFloat { (superview as? PreviewCanvas)?.scale ?? 1 }
+
     private func point(_ event: NSEvent) -> CGPoint { convert(event.locationInWindow, from: nil) }
 
     private func takeMouse() {

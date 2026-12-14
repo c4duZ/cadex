@@ -73,7 +73,7 @@ final class PickerReader {
 
     /// A PNG of the element as shown (plan 16, phase D).
     private func picture(of box: CGRect, then done: @escaping @MainActor (String?) -> Void) {
-        guard takesPictures?() ?? true, let rect = Self.pictureRect(viewBox(box), in: web.bounds) else { return done(nil) }
+        guard takesPictures?() ?? true, let rect = Self.pictureRect(webBox(box), in: web.bounds) else { return done(nil) }
         let configuration = WKSnapshotConfiguration()
         configuration.rect = rect
         // Wide elements (a whole page) come out at most 1600 points across.
@@ -123,9 +123,15 @@ final class PickerReader {
         }
     }
 
-    /// CSS pixels to view points.
-    func viewBox(_ box: CGRect) -> CGRect {
+    /// CSS pixels to web view points (the snapshot's rect).
+    func webBox(_ box: CGRect) -> CGRect {
         let zoom = web.pageZoom > 0 ? web.pageZoom : 1
         return CGRect(x: box.minX * zoom, y: box.minY * zoom, width: box.width * zoom, height: box.height * zoom)
+    }
+
+    /// CSS pixels to the points of the overlay, which is the canvas's size (PreviewCanvas).
+    func viewBox(_ box: CGRect) -> CGRect {
+        let inWeb = webBox(box), scale = web.shownScale
+        return CGRect(x: inWeb.minX * scale, y: inWeb.minY * scale, width: inWeb.width * scale, height: inWeb.height * scale)
     }
 }

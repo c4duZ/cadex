@@ -125,6 +125,7 @@ public extension DesignTokens {
             public static let gap: CGFloat = 2
             public static let padding = NSEdgeInsets(top: 0, left: 8, bottom: 0, right: 8)
             public static let tabMaxWidth: CGFloat = 180
+            public static let tabMinWidth: CGFloat = 72
             public static let tabPadding = NSEdgeInsets(top: 0, left: 8, bottom: 0, right: 8)
             public static let radius: CGFloat = DesignTokens.Radius.control
             public static let fontSize: CGFloat = DesignTokens.FontSize.small

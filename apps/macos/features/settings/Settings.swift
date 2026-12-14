@@ -117,6 +117,9 @@ public struct Settings: Equatable, Sendable {
         /// The size a preview opens at: "fit" (the pane's), "phone" (390 × 844) or "browser"
         /// (1920 × 1080) (docs/spec/preview.md, Tamanhos; the owner, 2026-12-08).
         public var defaultSize = "fit"
+        /// The browser size's screen, "<width>x<height>" in points: the page sees that screen and
+        /// is drawn smaller to fit (the owner, 2026-12-14: "as if it were open on a 24-inch screen").
+        public var browserSize = "1920x1080"
     }
 
     public struct Power: Equatable, Sendable {
@@ -335,6 +338,18 @@ public struct Settings: Equatable, Sendable {
     static let markdownOpenings = ["source", "rendered"]
     static let pickTargets = ["terminal", "clipboard"]
     static let previewSizes = ["fit", "phone", "browser"]
+    /// The browser sizes the settings window offers; the file takes any in `screenSize`'s range.
+    static let browserSizes = ["1280x800", "1440x900", "1920x1080", "2560x1440", "3840x2160"]
+
+    /// "1920x1080" (or with ×) as width and height, each between a small laptop's and a 8K
+    /// screen's; nil otherwise.
+    public static func screenSize(_ text: String) -> (width: Int, height: Int)? {
+        let parts = text.lowercased().replacingOccurrences(of: "×", with: "x").split(separator: "x")
+            .map { $0.trimmingCharacters(in: .whitespaces) }
+        guard parts.count == 2, let width = Int(parts[0]), let height = Int(parts[1]),
+              (640...7680).contains(width), (480...4320).contains(height) else { return nil }
+        return (width, height)
+    }
     static let documentSides = ["right", "left"]
     static let fileOpenings = ["beside", "tab"]
     static let languages = ["en", "pt"]

@@ -12,18 +12,21 @@ public enum PreviewSize: String, CaseIterable, Sendable {
     /// The size new previews open with (preview.defaultSize, set by the app).
     @MainActor public static var defaultSize = PreviewSize.fit
 
+    /// The browser size's screen (preview.browserSize, set by the app; 1920 × 1080 by default).
+    @MainActor public static var browserScreen = CGSize(width: 1920, height: 1080) // token-exempt: a Full HD screen, not a design value
+
     /// The page's own size in CSS pixels; nil: the pane's.
-    var canvas: CGSize? {
+    @MainActor var canvas: CGSize? {
         switch self {
         case .fit: nil
         case .phone: CGSize(width: 390, height: 844) // token-exempt: the iPhone's screen in points, not a design value
-        case .browser: CGSize(width: 1920, height: 1080) // token-exempt: a Full HD browser window, not a design value
+        case .browser: Self.browserScreen
         }
     }
 
     /// Where the page goes in `area` and its zoom: the canvas shrunk to fit (never grown) and
     /// centered; the whole area at zoom 1 for fit. Rounded to whole points, so the page is sharp.
-    func place(in area: CGRect) -> (frame: CGRect, zoom: CGFloat) {
+    @MainActor func place(in area: CGRect) -> (frame: CGRect, zoom: CGFloat) {
         guard let canvas, area.width > 0, area.height > 0 else { return (area, 1) }
         let zoom = min(1, area.width / canvas.width, area.height / canvas.height)
         let width = (canvas.width * zoom).rounded(.down), height = (canvas.height * zoom).rounded(.down)
@@ -33,11 +36,12 @@ public enum PreviewSize: String, CaseIterable, Sendable {
     }
 
     /// The bar's tooltip and the menu's line.
-    var title: String {
+    @MainActor var title: String {
+        let screen = "\(Int(Self.browserScreen.width)) × \(Int(Self.browserScreen.height))"
         switch self {
-        case .fit: T("Fit the pane", "No tamanho do painel")
-        case .phone: T("Phone 390 × 844", "Celular 390 × 844")
-        case .browser: T("Browser 1920 × 1080", "Navegador 1920 × 1080")
+        case .fit: return T("Fit the pane", "No tamanho do painel")
+        case .phone: return T("Phone 390 × 844", "Celular 390 × 844")
+        case .browser: return T("Browser ", "Navegador ") + screen
         }
     }
 
@@ -56,5 +60,45 @@ final class PreviewRootView: NSView {
     override func layout() {
         onLayout?()
         super.layout()
+    }
+}
+
+/// The page's room in the preview, holding the web view. At a fixed size the web view really is
+/// that size (1920 × 1080 points) and the canvas only draws it smaller, as its bounds are the page's
+/// size and its frame what the pane has: the page sees a 24-inch screen at the display's own pixel
+/// ratio. Shrunk by the page's zoom instead, it saw devicePixelRatio 0.57 and drew as on a low
+/// resolution screen, smaller images and blurred canvases (the owner, 2026-12-14; measured: zoom
+/// 0.57 gave devicePixelRatio 0.57, the canvas 1, both with innerWidth 1920). Clicks go through
+/// AppKit's conversion; the views over the page multiply web view points by `scale`.
+final class PreviewCanvas: NSView {
+    let web: NSView
+    /// The page's size in points; nil: the canvas's own size (the pane's, scale 1).
+    var canvas: CGSize? { didSet { if canvas != oldValue { fitBounds() } } }
+
+    init(_ web: NSView) {
+        self.web = web
+        super.init(frame: .zero)
+        addSubview(web)
+    }
+
+    @available(*, unavailable)
+    required init?(coder: NSCoder) { fatalError("PreviewCanvas is created in code") }
+
+    override var isFlipped: Bool { true }
+
+    /// Web view points to the canvas's frame points (the views over the page are its size).
+    var scale: CGFloat { bounds.width > 0 ? frame.width / bounds.width : 1 }
+
+    override func setFrameSize(_ newSize: NSSize) {
+        super.setFrameSize(newSize)
+        fitBounds()
+    }
+
+    private func fitBounds() {
+        let size = canvas ?? frame.size
+        if bounds.size != size { bounds = NSRect(origin: .zero, size: size) }
+        // The size itself, not the bounds read back: scaled, AppKit gave 1920.0000000000002.
+        let page = NSRect(origin: .zero, size: size)
+        if web.frame != page { web.frame = page }
     }
 }

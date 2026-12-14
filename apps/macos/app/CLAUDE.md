@@ -192,7 +192,7 @@
   sendo a aba daquele terminal (`AgentPreviewTabs`), e os pedidos respondem quando a página responde;
   com o dono noutra aba ou projeto, o preview entra na aba do agente sem trazê-la e sem fechar as
   barras (FileOpener.openAgentPreview, o dono em 2026-11-26). Com um preview já na aba do terminal,
-  o agente ganha uma página nele (PreviewDeck, TabsController.documents(inTabOf:)), sem tomar a de
+  ou noutra aba do projeto (o dono, 2026-12-14: um preview, uma página por agente), o agente ganha uma página nele (PreviewDeck, TabsController.documents(inTabOf:)), sem tomar a de
   outro agente (o dono, 2026-12-03). O preview.open com url= (`agentOpenPreview`, o `cadex preview`) vai pelo
   mesmo caminho e não chama mais o `besideAgent`, que trazia a aba do agente; terminal fora dos
   projetos da janela, numa aba atrás (FileOpener.openPreviewBehind).
@@ -469,7 +469,9 @@
   `_titlebarHeight`, `_shouldCenterTrafficLights` e `setButtonRevealAmount:`); a barra não recolhe
   mais (2026-12-03). O Esc não tira da
   tela cheia (`CadexWindow.swift`): o que sobrava do preview, o do dono e o do agente, fazia a janela
-  sair dela (o dono, 2026-11-23); sai-se pelo botão verde ou ⌃⌘F. Na do sistema (o padrão desde 2026-11-27), a janela
+  sair dela (o dono, 2026-11-23); num texto (a barra de endereço do preview, uma busca), o NSTextView
+  do AppKit saía da tela cheia sem perguntar à janela, e o sendEvent dela entrega esse Esc ao dono do
+  texto e aos de cima (o dono, 2026-12-14); sai-se pelo botão verde ou ⌃⌘F. Na do sistema (o padrão desde 2026-11-27), a janela
   translúcida desenha o fundo de tela embaixo de tudo (`FullScreenWallpaper.swift`), com o fosco
   desfocando dentro da janela (com o desfoque forte, a imagem já desfocada pelo raio dele); uma janela filha
   atrás ficava por cima no Space da tela cheia (3.1.9). A tela cheia do Cadex (`CadexWindow.swift`,

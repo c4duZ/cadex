@@ -140,9 +140,14 @@ final class FileOpener {
     /// With a preview already in that tab, the agent gets a page of its own in it: four terminals
     /// in a tab took turns replacing one another's preview (the owner, 2026-12-03). The page shows
     /// only when the one shown is the owner's blank one; else the owner keeps theirs.
+    /// The preview of the terminal's tab first, then any of the project's: agents in different tabs
+    /// opened a preview each, where the owner wants one with a page per agent, as Chrome's tabs
+    /// (the owner, 2026-12-14).
     func openAgentPreview(beside terminal: TerminalView, in tabs: TabsController) -> PreviewDocument? {
         let preview = makePreview("")
-        if let deck = tabs.documents(inTabOf: terminal).compactMap({ $0 as? PreviewDeck }).first {
+        let decks = tabs.documents(inTabOf: terminal).compactMap { $0 as? PreviewDeck }
+            + tabs.allDocuments.compactMap { $0 as? PreviewDeck }
+        if let deck = decks.first {
             let blank = deck.current.currentURL == nil && deck.current.agentTerminal == nil
             deck.add(preview, show: blank)
             return preview

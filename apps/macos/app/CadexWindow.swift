@@ -95,6 +95,22 @@ final class CadexWindow: NSWindow {
         if event.keyCode == 53, styleMask.contains(.fullScreen) { return }
         super.keyDown(with: event)
     }
+
+    /// Esc in a text (the preview's address, a search, the memory's message box) in the system's
+    /// full screen: AppKit's NSTextView takes the window out of it from its own
+    /// doCommandBySelector(cancelOperation:), never asking the window, so cancelOperation above
+    /// never ran (the stack logged on 2026-12-14: NSTextView doCommandBySelector, then
+    /// _NSFullScreenSpace startTransition; with the preview open the address had the keyboard).
+    /// The text's delegate gets the Esc first, then the responders above it, as anywhere else.
+    /// Marked text (an accent being typed) keeps its Esc.
+    override func sendEvent(_ event: NSEvent) {
+        guard event.type == .keyDown, event.keyCode == 53, styleMask.contains(.fullScreen),
+              event.modifierFlags.intersection(.deviceIndependentFlagsMask).isEmpty,
+              let text = firstResponder as? NSTextView, !text.hasMarkedText() else { return super.sendEvent(event) }
+        let cancel = #selector(NSResponder.cancelOperation(_:))
+        if text.delegate?.textView?(text, doCommandBy: cancel) == true { return }
+        _ = text.nextResponder?.tryToPerform(cancel, with: text)
+    }
 }
 
 extension NSWindow {

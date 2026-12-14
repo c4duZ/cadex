@@ -164,7 +164,7 @@ let agentChecks: [(name: String, body: Checks.Body)] = [
         }
         guard case .ok(let text) = ask(["action": "snapshot"]), let pay = refOf(text, #"button "Pay""#) else { return expect(false, "no snapshot off screen") }
         // Kept in the backstage between requests: moving it on every one cost 7 to 12 % CPU (2026-12-09).
-        expect(doc.view.window === PreviewBackstage.window, "kept for the next request")
+        expect(PreviewBackstage.isBackstage(doc.view.window), "kept for the next request")
         expect(ask(["action": "click", "ref": pay]) == .ok("clicked @\(pay)"))
         expect(try await evaluate(doc.web, "document.getElementById('log').textContent", .page) as? String == "trusted=true", "a trusted click off screen")
         guard case .ok(let path) = ask(["action": "screenshot"]) else { return expect(false, "no picture off screen") }
@@ -213,7 +213,7 @@ let agentChecks: [(name: String, body: Checks.Body)] = [
         let pane = doc.view.superview
         guard case .ok(let text) = reply({ done in PreviewAgentCommands.run(CommandRequest(arguments: ["action": "snapshot"], folder: "/"), tab: { _ in doc }, open: { _ in nil }, reply: { done($0) }) }),
               let pay = refOf(text, #"button "Pay""#) else { return expect(false, "no snapshot with the window off screen") }
-        expect(doc.view.window === PreviewBackstage.window, "kept in the backstage for the next request")
+        expect(PreviewBackstage.isBackstage(doc.view.window), "kept in the backstage for the next request")
         expect(reply({ done in PreviewAgentCommands.run(CommandRequest(arguments: ["action": "click", "ref": pay], folder: "/"), tab: { _ in doc }, open: { _ in nil }, reply: { done($0) }) }) == .ok("clicked @\(pay)"))
         guard case .ok(let path) = reply({ done in PreviewAgentCommands.run(CommandRequest(arguments: ["action": "screenshot"], folder: "/"), tab: { _ in doc }, open: { _ in nil }, reply: { done($0) }) }) else {
             return expect(false, "no picture with the window off screen")
@@ -242,5 +242,70 @@ let agentChecks: [(name: String, body: Checks.Body)] = [
         spin(timeout: PreviewBackstage.keepFor + 2) { doc.view.superview === pane }
         expect(doc.view.superview === pane && pane.subviews == [before, doc.view, after], "back in its pane, in its place")
         expect(doc.view.frame == NSRect(x: 300, y: 0, width: 600, height: 600), "\(doc.view.frame)")
+    }),
+    ("a deck's page shown when lent comes back filling the holder, even when the pane changed size meanwhile", {
+        let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 800, height: 600), styleMask: [.titled], backing: .buffered, defer: false)
+        window.isReleasedWhenClosed = false
+        defer { window.close() }
+        let page = PreviewDocument(url: "")
+        page.agentTerminal = "t1"
+        let deck = PreviewDeck(page)
+        let pane = NSView(frame: window.contentView!.bounds)
+        deck.view.frame = pane.bounds
+        pane.addSubview(deck.view)
+        try await loaded(page.web, agentPage)
+        page.agent.attach()
+        deck.view.layoutSubtreeIfNeeded()
+        // Another tab shown: the pane leaves the window (never ordered in: off screen anyway).
+        guard case .ok = reply({ done in PreviewAgentCommands.run(CommandRequest(arguments: ["action": "snapshot"], folder: "/"), tab: { _ in page }, open: { _ in nil }, reply: { done($0) }) }) else {
+            return expect(false, "no snapshot from the hidden tab")
+        }
+        expect(PreviewBackstage.isBackstage(page.view.window), "lent")
+        // The tab's layout changed while the page was away (the owner's print, 2026-12-14).
+        deck.view.frame = NSRect(x: 0, y: 0, width: 1100, height: 900)
+        deck.view.layoutSubtreeIfNeeded()
+        let holder = deck.view.subviews.first { $0 is PageHolder }
+        spin(timeout: PreviewBackstage.keepFor + 2) { page.view.superview === holder }
+        deck.view.layoutSubtreeIfNeeded()
+        expect(page.view.superview === holder && page.view.frame == holder?.bounds, "\(page.view.frame) in \(String(describing: holder?.bounds))")
+    }),
+    ("a deck's page lent while shown and no longer shown when it returns stays out of the holder", {
+        let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 800, height: 600), styleMask: [.titled], backing: .buffered, defer: false)
+        window.isReleasedWhenClosed = false
+        defer { window.close() }
+        let agentPageDoc = PreviewDocument(url: "")
+        agentPageDoc.agentTerminal = "t1"
+        let deck = PreviewDeck(agentPageDoc)
+        deck.view.frame = window.contentView!.bounds
+        window.contentView!.addSubview(deck.view)
+        try await loaded(agentPageDoc.web, agentPage)
+        agentPageDoc.agent.attach()
+        guard case .ok = reply({ done in PreviewAgentCommands.run(CommandRequest(arguments: ["action": "snapshot"], folder: "/"), tab: { _ in agentPageDoc }, open: { _ in nil }, reply: { done($0) }) }) else {
+            return expect(false, "no snapshot")
+        }
+        expect(PreviewBackstage.isBackstage(agentPageDoc.view.window), "lent")
+        // The owner chose another page while the agent's was away.
+        let owner = PreviewDocument(url: "")
+        deck.add(owner, show: true)
+        let holder = owner.view.superview
+        spin(timeout: PreviewBackstage.keepFor + 2) { agentPageDoc.view.window == nil }
+        expect(agentPageDoc.view.superview == nil, "the agent's page came back over the owner's")
+        expect(holder?.subviews == [owner.view], "\(String(describing: holder?.subviews))")
+    }),
+    ("two agents' pages lent at once each get a window of their own, the second not resizing the first", {
+        let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 800, height: 600), styleMask: [.titled], backing: .buffered, defer: false)
+        window.isReleasedWhenClosed = false
+        defer { window.close() }
+        let a = PreviewDocument(url: ""), b = PreviewDocument(url: "")
+        a.view.frame = NSRect(x: 0, y: 0, width: 700, height: 500)
+        b.view.frame = NSRect(x: 0, y: 0, width: 390, height: 844)
+        let releaseA = PreviewBackstage.lend(a.view), releaseB = PreviewBackstage.lend(b.view)
+        expect(PreviewBackstage.isBackstage(a.view.window) && PreviewBackstage.isBackstage(b.view.window))
+        expect(a.view.window !== b.view.window, "one window each")
+        expect(a.view.frame.size == NSSize(width: 700, height: 500), "\(a.view.frame)")
+        releaseA()
+        releaseB()
+        spin(timeout: PreviewBackstage.keepFor + 2) { a.view.window == nil && b.view.window == nil }
+        expect(a.view.window == nil && b.view.window == nil, "both windows given up")
     }),
 ]

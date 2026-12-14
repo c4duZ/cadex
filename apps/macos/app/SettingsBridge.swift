@@ -132,6 +132,9 @@ final class SettingsBridge {
         TerminalPreferences.current = preferences
         TabsController.mosaic = store.settings.terminal.newPane != "beside"
         PreviewSize.defaultSize = PreviewSize(rawValue: store.settings.preview.defaultSize) ?? .fit
+        if let screen = Settings.screenSize(store.settings.preview.browserSize) {
+            PreviewSize.browserScreen = CGSize(width: screen.width, height: screen.height)
+        }
     }
 
     /// The window's looks from the settings; none of them in high contrast (no transparency).

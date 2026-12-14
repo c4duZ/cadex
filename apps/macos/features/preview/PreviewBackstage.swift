@@ -23,38 +23,44 @@ enum PreviewBackstage {
     /// owner showed the tab or the window): a pane that shows stays empty at most this long.
     static let watchEvery: TimeInterval = 0.2
 
-    static let window: NSWindow = {
-        let window = NSWindow(contentRect: NSRect(origin: .zero, size: fallbackSize), styleMask: [.titled], backing: .buffered, defer: false)
-        // Kept for the app's life; never closed, never ordered in.
+    /// A window that is never shown, one per lent page. One window shared by every page put two
+    /// agents' pages in it together: each lease set the window's size, so the second agent's
+    /// request resized the first agent's page (autoresizing) and both fought for the window's
+    /// one keyboard (the owner, 2026-12-14: "not working well with more than one agent").
+    static func makeWindow(_ size: NSSize) -> NSWindow {
+        let window = BackstageWindow(contentRect: NSRect(origin: .zero, size: size), styleMask: [.titled], backing: .buffered, defer: false)
+        // Never ordered in; its lease closes it, and the lease holds the only reference.
         window.isReleasedWhenClosed = false
         return window
-    }()
+    }
+
+    /// Whether `window` is a backstage one (tests and checks).
+    static func isBackstage(_ window: NSWindow?) -> Bool { window is BackstageWindow }
 
     private static var leases: [ObjectIdentifier: BackstageLease] = [:]
 
-    /// Puts `view` in the backstage window when it has none, at the size it
-    /// last had in its pane. The returned closure says the request is answered;
-    /// `keepFor` later with no other request (or as soon as the pane is on
-    /// screen) the page goes back to the pane it came from, at its place and
-    /// frame, unless the tab showed it again in the meantime. A hidden tab
-    /// keeps its panes in its own layout view, out of the window: taken from
-    /// there and only removed on the way back, the page was missing from its
-    /// pane, which showed empty until the next relayout (the owner's print,
-    /// 2026-11-30: the agent's preview opened behind stayed blank until a new
-    /// pane was made).
+    /// Puts `view` in a backstage window of its own when its window is not on screen, at the size
+    /// it last had in its pane. The returned closure says the request is answered; `keepFor` later
+    /// with no other request (or as soon as the pane is on screen) the page goes back. Where it
+    /// goes is asked then (`home`), not remembered: a deck's page lent while shown and no longer
+    /// the deck's page shown came back over the page the owner had chosen (2026-12-14). Without
+    /// `home`, the view it came from, at its place. A hidden tab keeps its panes in its own layout
+    /// view, out of the window: taken from there and only removed on the way back, the page was
+    /// missing from its pane, which showed empty until the next relayout (the owner's print,
+    /// 2026-11-30: the agent's preview opened behind stayed blank until a new pane was made).
     ///
     /// Also from a window that is not on screen: minimized, hidden with ⌘H, on another Space,
     /// covered by other windows. WebKit stops drawing a page it knows is not seen, and the agent's
     /// screenshot and clicks must not depend on what the owner does with the window (the owner,
     /// 2026-12-03); the backstage is the one place that is the same every time.
-    static func lend(_ view: NSView) -> @MainActor () -> Void {
+    static func lend(_ view: NSView, home: (@MainActor () -> NSView?)? = nil) -> @MainActor () -> Void {
         let key = ObjectIdentifier(view)
         if let lease = leases[key] {
-            if view.superview === window.contentView { return lease.hold() }
+            if lease.holds(view) { return lease.hold() }
             lease.end()
         }
-        guard let stage = window.contentView, view.window !== window, !isOnScreen(view.window) else { return {} }
-        let lease = BackstageLease(view, stage: stage, size: fallbackSize) { leases[key] = nil }
+        guard !isBackstage(view.window), !isOnScreen(view.window) else { return {} }
+        let lease = BackstageLease(view, size: fallbackSize, home: home) { leases[key] = nil }
         leases[key] = lease
         return lease.hold()
     }
@@ -67,6 +73,9 @@ enum PreviewBackstage {
     }
 }
 
+/// The class tells a backstage window from the owner's.
+private final class BackstageWindow: NSWindow {}
+
 /// One page in the backstage: where it came from, and the requests still holding it there.
 @MainActor
 private final class BackstageLease {
@@ -74,26 +83,32 @@ private final class BackstageLease {
     private weak var home: NSView?
     private weak var above: NSView?
     private let frame: NSRect
+    private let window: NSWindow
     private let stage: NSView
+    private let askHome: (@MainActor () -> NSView?)?
     private let ended: () -> Void
     private var holders = 0
     private var isEnded = false
     private var watch: Timer?
 
-    init(_ view: NSView, stage: NSView, size fallback: NSSize, ended: @escaping () -> Void) {
+    init(_ view: NSView, size fallback: NSSize, home askHome: (@MainActor () -> NSView?)?, ended: @escaping () -> Void) {
         self.view = view
-        self.stage = stage
+        self.askHome = askHome
         self.ended = ended
         let home = view.superview
         self.home = home
         above = home.flatMap { pane in pane.subviews.firstIndex(of: view).map { pane.subviews.indices.contains($0 + 1) ? pane.subviews[$0 + 1] : nil } } ?? nil
         frame = view.frame
         let size = frame.size.width > 0 && frame.size.height > 0 ? frame.size : fallback
-        PreviewBackstage.window.setContentSize(size)
+        window = PreviewBackstage.makeWindow(size)
+        stage = window.contentView ?? NSView()
         view.frame = NSRect(origin: .zero, size: size)
         stage.addSubview(view)
         view.layoutSubtreeIfNeeded()
     }
+
+    /// Whether `view` is still in this lease's window (the deck may have taken it back).
+    func holds(_ view: NSView) -> Bool { view.superview === stage }
 
     /// One more request on the page; the closure lets it go (once).
     func hold() -> @MainActor () -> Void {
@@ -119,28 +134,37 @@ private final class BackstageLease {
         }
     }
 
-    private var paneIsSeen: Bool { home.map { PreviewBackstage.isOnScreen($0.window) } ?? false }
+    /// Where the page goes back: the deck's answer, or the view it came from.
+    private var destination: NSView? {
+        if let askHome { return askHome() }
+        return home
+    }
+
+    private var paneIsSeen: Bool { destination.map { PreviewBackstage.isOnScreen($0.window) } ?? false }
 
     private func stopWatching() {
         watch?.invalidate()
         watch = nil
     }
 
-    /// The page back in its pane, unless the tab already took it back.
+    /// The page back in its pane, unless the tab already took it back; the window closed.
     func end() {
         guard !isEnded else { return }
         isEnded = true
         stopWatching()
         ended()
+        defer { window.close() }
         guard let view, view.superview === stage else { return }
         view.removeFromSuperview()
-        guard let home else { return }
+        guard let home = destination else { return }
         if let above, above.superview === home {
             home.addSubview(view, positioned: .below, relativeTo: above)
         } else {
             home.addSubview(view)
         }
-        view.frame = frame
+        // A deck's holder lays its page to its bounds (PreviewDeck.PageHolder); a pane's frame
+        // comes from the tabs' next layout. The frame from before is only a start.
+        view.frame = askHome == nil ? frame : home.bounds
         home.needsLayout = true
     }
 }

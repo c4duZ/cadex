@@ -16,7 +16,8 @@ Ajustar o Cadex num lugar só: a janela de configurações (⌘,) e o arquivo qu
     (`markdown.openAs`), e para onde vai o elemento escolhido no preview, o terminal do agente
     (padrão) ou a área de transferência (`preview.pickTarget`, ver `preview.md`), com print do
     elemento ou não (`preview.pickScreenshot`, ligado), e o tamanho em que a página abre
-    (`preview.defaultSize`: "fit", o do painel, padrão; "phone", 390 × 844; "browser", 1920 × 1080). Árvore de arquivos: seguir o terminal (`explorer.followTerminal`) e
+    (`preview.defaultSize`: "fit", o do painel, padrão; "phone", 390 × 844; "browser", 1920 × 1080), e a tela do tamanho navegador (`preview.browserSize`, `"1920x1080"`; qualquer
+    `<largura>x<altura>` de 640x480 a 7680x4320, a janela oferece 1280x800 a 3840x2160). Árvore de arquivos: seguir o terminal (`explorer.followTerminal`) e
     mostrar os ocultos (`explorer.showHidden`). Agentes: hibernar os agentes parados
     (`agents.hibernateAfterMinutes`, 30 minutos; 0 desliga; ver `agents.md`). Os agentes podem usar o Cadex
     (`agentTools.enabled`) e o preview (`agentTools.browser`), os dois ligados (ver `agent-tools.md`), e outros apps do Mac

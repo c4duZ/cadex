@@ -108,9 +108,13 @@ public final class PreviewAgent {
     /// the backstage one while the owner looks at another tab (PreviewBackstage).
     /// The returned closure gives the page back once the request is answered.
     func lendWindow() -> @MainActor () -> Void {
-        guard let view = document?.view else { return {} }
-        document?.onAgentActed?()
-        return PreviewBackstage.lend(view)
+        guard let document else { return {} }
+        document.onAgentActed?()
+        guard let deck = document.deck else { return PreviewBackstage.lend(document.view) }
+        return PreviewBackstage.lend(document.view) { [weak deck, weak document] in
+            guard let deck, let document else { return nil }
+            return deck.home(of: document)
+        }
     }
 
     /// Goes to `address` without waiting, in a window wherever the owner is (`cadex preview`).
@@ -177,7 +181,7 @@ public final class PreviewAgent {
         if let reason = refusal() { return reply(.failed(reason)) }
         box(ref, reply: reply) { [weak self] point in
             guard let self, let web else { return }
-            marks.point(at: point)
+            marks.point(at: NSPoint(x: point.x * web.shownScale, y: point.y * web.shownScale))
             PreviewAgentInput.click(web, at: point)
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { reply(.ok("clicked @\(Self.plain(ref))")) }
         }

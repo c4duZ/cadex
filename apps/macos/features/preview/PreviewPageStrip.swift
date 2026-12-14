@@ -24,6 +24,8 @@ final class PreviewPageStrip: NSView {
     var height: CGFloat { UILooks.pt(P.height) }
     private let row = NSStackView()
     private var items: [Item] = []
+    private var tabs: [PreviewPageTab] = []
+    private var plus: NSButton?
 
     override init(frame: NSRect) {
         super.init(frame: frame)
@@ -47,14 +49,33 @@ final class PreviewPageStrip: NSView {
         guard items != self.items else { return }
         self.items = items
         row.arrangedSubviews.forEach { $0.removeFromSuperview() }
-        for (index, item) in items.enumerated() {
-            row.addArrangedSubview(PreviewPageTab(item, closable: items.count > 1, select: { [weak self] in self?.onSelect?(index) },
-                                                  close: { [weak self] in self?.onClose?(index) }))
+        tabs = items.enumerated().map { index, item in
+            PreviewPageTab(item, closable: items.count > 1, select: { [weak self] in self?.onSelect?(index) },
+                           close: { [weak self] in self?.onClose?(index) })
         }
+        tabs.forEach(row.addArrangedSubview)
         let plus = PreviewBar.icon(.plus, T("New Page", "Nova página"))
         plus.target = self
         plus.action = #selector(newPressed)
         row.addArrangedSubview(plus)
+        self.plus = plus
+        fitTabs()
+    }
+
+    override func layout() {
+        fitTabs()
+        super.layout()
+    }
+
+    /// One width for every tab, as a browser's: the most when there is room, all shrinking
+    /// together down to the least (each tab took its title's width, the owner, 2026-12-14).
+    private func fitTabs() {
+        guard !tabs.isEmpty else { return }
+        let plusWidth = plus?.fittingSize.width ?? 0
+        let gaps = row.spacing * CGFloat(tabs.count) + row.edgeInsets.left + row.edgeInsets.right
+        let room = (bounds.width - plusWidth - gaps) / CGFloat(tabs.count)
+        let width = max(UILooks.pt(P.tabMinWidth), min(UILooks.pt(P.tabMaxWidth), room.rounded(.down)))
+        for tab in tabs where tab.width.constant != width { tab.width.constant = width }
     }
 
     @objc private func newPressed() { onNew?() }
@@ -65,9 +86,13 @@ final class PreviewPageStrip: NSView {
 private final class PreviewPageTab: NSView {
     typealias P = DesignTokens.Preview.Pages
     private let select: () -> Void
+    /// Set by the strip: every tab the same (PreviewPageStrip.fitTabs).
+    lazy var width = widthAnchor.constraint(equalToConstant: UILooks.pt(P.tabMaxWidth))
+    private let closable: Bool
 
     init(_ item: PreviewPageStrip.Item, closable: Bool, select: @escaping () -> Void, close: @escaping () -> Void) {
         self.select = select
+        self.closable = closable
         super.init(frame: .zero)
         wantsLayer = true
         layer?.cornerRadius = UILooks.pt(P.radius)
@@ -90,14 +115,18 @@ private final class PreviewPageTab: NSView {
         if closable { views.append(x) }
         let stack = NSStackView(views: views)
         stack.spacing = UILooks.pt(P.gap * 2)
+        stack.alignment = .centerY
         stack.edgeInsets = NSEdgeInsets(top: 0, left: UILooks.pt(P.tabPadding.left), bottom: 0, right: UILooks.pt(P.tabPadding.right) / 2)
         stack.translatesAutoresizingMaskIntoConstraints = false
         addSubview(stack)
+        // The × at the end, the title taking the room left: the tab is the strip's width, not the title's.
+        label.setContentHuggingPriority(.defaultLow, for: .horizontal)
         NSLayoutConstraint.activate([
             stack.leadingAnchor.constraint(equalTo: leadingAnchor), stack.trailingAnchor.constraint(equalTo: trailingAnchor),
-            stack.topAnchor.constraint(equalTo: topAnchor), stack.bottomAnchor.constraint(equalTo: bottomAnchor),
+            // Centered on the tab, not stretched over it: stretched, the text sat at the top.
+            stack.centerYAnchor.constraint(equalTo: centerYAnchor),
             heightAnchor.constraint(equalToConstant: UILooks.pt(P.height - P.gap * 4)),
-            widthAnchor.constraint(lessThanOrEqualToConstant: UILooks.pt(P.tabMaxWidth)),
+            width,
         ])
     }
 
@@ -107,6 +136,15 @@ private final class PreviewPageTab: NSView {
     @objc private func closePressed() { closeAction?() }
 
     override func mouseDown(with event: NSEvent) { select() }
+
+    /// The middle button closes the tab, as in a browser and in the app's tab bar (the owner,
+    /// 2026-12-14: "mouse3 does not close the tab"); the last page stays, as with its ×.
+    override func otherMouseUp(with event: NSEvent) {
+        guard event.buttonNumber == 2, closable, bounds.contains(convert(event.locationInWindow, from: nil)) else {
+            return super.otherMouseUp(with: event)
+        }
+        closeAction?()
+    }
 
     private static func glyph(_ icon: Icon, color: NSColor) -> NSImageView {
         let view = NSImageView(image: icon.image(size: UILooks.pt(P.fontSize)))

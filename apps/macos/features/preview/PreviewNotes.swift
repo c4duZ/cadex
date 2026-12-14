@@ -113,7 +113,7 @@ final class PreviewNotes: NSObject, NSTextFieldDelegate {
                 self.markers.places = boxes.enumerated().compactMap { index, value in
                     guard let box = PickedElement.rect(value) else { return nil }
                     let corner = PreviewAgentInput.viewPoint(cssX: box.minX, cssY: box.minY, in: web)
-                    return (index + 1, corner)
+                    return (index + 1, NSPoint(x: corner.x * web.shownScale, y: corner.y * web.shownScale))
                 }
             }
         }

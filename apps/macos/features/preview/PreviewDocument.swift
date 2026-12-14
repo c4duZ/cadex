@@ -30,6 +30,8 @@ public final class PreviewDocument: NSObject, TabDocument, WKNavigationDelegate,
     /// The page filling the pane, or at a fixed size in the middle of `stage` (sizes.fixed: center,
     /// width and height, the last two set from the stage at each layout).
     var sizes: (fill: [NSLayoutConstraint], fixed: [NSLayoutConstraint]) = ([], [])
+    /// The web view's room: at a fixed size, the page at that size drawn smaller (PreviewCanvas).
+    lazy var canvas = PreviewCanvas(web)
     /// The room under the bar the page has.
     let stage = NSLayoutGuide()
     lazy var picker = PreviewPicker(web: web, overlay: overlay)
@@ -160,8 +162,8 @@ public final class PreviewDocument: NSObject, TabDocument, WKNavigationDelegate,
         marks.translatesAutoresizingMaskIntoConstraints = false
         view.addSubview(marks, positioned: .above, relativeTo: overlay)
         NSLayoutConstraint.activate([
-            marks.topAnchor.constraint(equalTo: web.topAnchor), marks.bottomAnchor.constraint(equalTo: web.bottomAnchor),
-            marks.leadingAnchor.constraint(equalTo: web.leadingAnchor), marks.trailingAnchor.constraint(equalTo: web.trailingAnchor),
+            marks.topAnchor.constraint(equalTo: canvas.topAnchor), marks.bottomAnchor.constraint(equalTo: canvas.bottomAnchor),
+            marks.leadingAnchor.constraint(equalTo: canvas.leadingAnchor), marks.trailingAnchor.constraint(equalTo: canvas.trailingAnchor),
         ])
         agentController = made
         return made
@@ -180,8 +182,8 @@ public final class PreviewDocument: NSObject, TabDocument, WKNavigationDelegate,
         markers.translatesAutoresizingMaskIntoConstraints = false
         view.addSubview(markers, positioned: .above, relativeTo: overlay)
         NSLayoutConstraint.activate([
-            markers.topAnchor.constraint(equalTo: web.topAnchor), markers.bottomAnchor.constraint(equalTo: web.bottomAnchor),
-            markers.leadingAnchor.constraint(equalTo: web.leadingAnchor), markers.trailingAnchor.constraint(equalTo: web.trailingAnchor),
+            markers.topAnchor.constraint(equalTo: canvas.topAnchor), markers.bottomAnchor.constraint(equalTo: canvas.bottomAnchor),
+            markers.leadingAnchor.constraint(equalTo: canvas.leadingAnchor), markers.trailingAnchor.constraint(equalTo: canvas.trailingAnchor),
         ])
         // Kept or given up: picking goes on only if the keyboard is back on the page.
         made.onFinished = { [weak self] backToPage in

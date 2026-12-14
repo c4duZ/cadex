@@ -80,6 +80,11 @@ public enum SettingsFile {
             settings.preview.pickTarget = reader.choice(v, "preview.pickTarget", Settings.pickTargets) ?? settings.preview.pickTarget
             settings.preview.pickScreenshot = reader.bool(v, "preview.pickScreenshot") ?? settings.preview.pickScreenshot
             settings.preview.defaultSize = reader.choice(v, "preview.defaultSize", Settings.previewSizes) ?? settings.preview.defaultSize
+            if let size = reader.string(v, "preview.browserSize") {
+                if Settings.screenSize(size) != nil { settings.preview.browserSize = size } else {
+                    reader.problems.append("preview.browserSize: \"\(size)\" não é <largura>x<altura> entre 640x480 e 7680x4320")
+                }
+            }
         }
         if let p = reader.section(root, "power") {
             settings.power.mode = reader.choice(p, "power.mode", Settings.keepAwakeModes) ?? settings.power.mode
@@ -302,7 +307,8 @@ public enum SettingsFile {
             "tabs": ["documentSide": s.tabs.documentSide],
             "explorer": ["showHidden": s.explorer.showHidden, "followTerminal": s.explorer.followTerminal],
             "markdown": ["openAs": s.markdown.openAs],
-            "preview": ["pickTarget": s.preview.pickTarget, "pickScreenshot": s.preview.pickScreenshot, "defaultSize": s.preview.defaultSize],
+            "preview": ["pickTarget": s.preview.pickTarget, "pickScreenshot": s.preview.pickScreenshot, "defaultSize": s.preview.defaultSize,
+                        "browserSize": s.preview.browserSize],
             "power": ["mode": s.power.mode, "onAtLaunch": s.power.onAtLaunch, "keepDisplayOn": s.power.keepDisplayOn],
             "inspector": ["visible": s.inspector.visible, "tab": s.inspector.tab, "width": s.inspector.width, "order": s.inspector.order],
             "statusBar": ["left": s.statusBar.left, "right": s.statusBar.right],

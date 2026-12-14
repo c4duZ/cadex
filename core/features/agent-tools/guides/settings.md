@@ -89,6 +89,7 @@ Type, default, allowed values or range, and what it does.
 - `preview.pickTarget` (`"terminal"` | `"clipboard"`, `"terminal"`): where a picked page element goes.
 - `preview.pickScreenshot` (bool, `true`): a PNG of the picked element goes with it.
 - `preview.defaultSize` (`"fit"`, `"phone"` or `"browser"`; `"fit"`): the size a preview opens at: the pane's, a phone's (390 × 844) or a browser's (1920 × 1080); the last two keep their size, shrunk to fit the pane.
+- `preview.browserSize` (`"<width>x<height>"`, 640x480 to 7680x4320; `"1920x1080"`): the screen the browser size emulates: the page sees that screen at the display's pixel ratio and is drawn smaller to fit the pane.
 
 ### power (keep the Mac awake)
 - `power.mode` (`"always"` | `"running"`, `"always"`): while on, always, or only while a terminal runs a program.

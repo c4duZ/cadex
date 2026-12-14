@@ -111,11 +111,31 @@ let exitCode = await Checks.run([
         doc.view.layoutSubtreeIfNeeded()
         window.setContentSize(NSSize(width: 1400, height: 900))
         doc.view.layoutSubtreeIfNeeded()
-        let stage = doc.stage.frame, frame = doc.web.frame
+        let stage = doc.stage.frame, frame = doc.canvas.frame
         let placed = PreviewSize.browser.place(in: stage)
         expect(frame.size == placed.frame.size && abs(frame.midX - stage.midX) <= 1 && abs(frame.midY - stage.midY) <= 1,
                "stage \(stage), page \(frame), wanted \(placed.frame)")
-        expect(doc.web.pageZoom == placed.zoom, "zoom \(doc.web.pageZoom), wanted \(placed.zoom)")
+        // The web view is the whole screen, drawn smaller (PreviewCanvas), never zoomed.
+        expect(doc.web.frame.size == CGSize(width: 1920, height: 1080) && doc.web.pageZoom == 1, "web \(doc.web.frame), zoom \(doc.web.pageZoom)")
+        expect(abs(doc.canvas.scale - placed.zoom) < 0.001, "scale \(doc.canvas.scale), wanted \(placed.zoom)")
+    }),
+    ("at the browser size the page sees a real 1920 × 1080 screen at the display's pixel ratio, and the pick's box lands on the drawn element", {
+        let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 1100, height: 700), styleMask: [.titled], backing: .buffered, defer: false)
+        window.isReleasedWhenClosed = false
+        defer { window.close() }
+        let doc = PreviewDocument(url: "")
+        doc.view.frame = window.contentView!.bounds
+        window.contentView!.addSubview(doc.view)
+        doc.setSize(.browser)
+        doc.view.layoutSubtreeIfNeeded()
+        doc.web.loadHTMLString("<body style='margin:0'><div id=b style='position:absolute;left:960px;top:540px;width:100px;height:50px'></div></body>", baseURL: nil)
+        spin { !doc.web.isLoading && doc.web.url != nil }
+        doc.view.layoutSubtreeIfNeeded()
+        let seen = try await evaluate(doc.web, "innerWidth + 'x' + innerHeight + '@' + devicePixelRatio", .page) as? String
+        expect(seen == "1920x1080@\(Int(window.backingScaleFactor))", "the page saw \(seen ?? "nothing")")
+        let box = doc.picker.reader.viewBox(CGRect(x: 960, y: 540, width: 100, height: 50))
+        let scale = doc.canvas.scale
+        expect(abs(box.minX - 960 * scale) < 0.5 && abs(box.width - 100 * scale) < 0.5, "overlay box \(box) at scale \(scale)")
     }),
     ("a pick as a file the agent reads: its @ mention, named by the selector's end, the user's alone", {
         let element = PickedElement(page: "http://x", selector: "main > div.cart button.pay", text: "Pay", html: "<button>", box: .zero, viewport: .zero)
