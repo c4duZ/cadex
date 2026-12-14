@@ -71,6 +71,8 @@ um pedido, abre o agente com o seu texto ([ADR 0019](docs/adr/0019-agents-observ
   ([ADR 0024](docs/adr/0024-agent-tools.md), [ADR 0025](docs/adr/0025-agent-drives-preview.md),
   [ADR 0041](docs/adr/0041-preview-pages-per-agent.md)).
   No preview, `⇧⌘C` e um clique mandam um elemento da página ao agente, com o arquivo e a linha dele.
+  O agente tem o DevTools da página (console, elementos, rede, fontes, performance e storage), com os
+  segredos mascarados, e escolhe a tela que ela vê ([ADR 0046](docs/adr/0046-agent-devtools.md)).
 - **Outros apps do Mac** (desligado por padrão): o agente opera outros apps pela acessibilidade, com a
   sua permissão app por app ([ADR 0026](docs/adr/0026-computer-use.md)).
 
