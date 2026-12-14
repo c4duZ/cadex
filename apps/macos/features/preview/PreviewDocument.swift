@@ -310,6 +310,14 @@ public final class PreviewDocument: NSObject, TabDocument, WKNavigationDelegate,
         agentController?.navigationEnded(error: "the page failed: \(error.localizedDescription)")
     }
 
+    /// The page's web content process ended (killed under memory pressure or crashed): the view
+    /// stays blank until a reload, and nothing handled it (found looking for the preview gone
+    /// black, 2026-12-14). Reloaded, and an agent waiting on the page told why.
+    public func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {
+        agentController?.navigationEnded(error: "the page's process ended; it is reloading")
+        webView.reload()
+    }
+
     /// Only http and https stay in the preview; mailto:, file: and other
     /// schemes go to the system.
     public func webView(_ webView: WKWebView, decidePolicyFor action: WKNavigationAction,

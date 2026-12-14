@@ -88,6 +88,8 @@ private final class BackstageLease {
     private let askHome: (@MainActor () -> NSView?)?
     private let ended: () -> Void
     private var holders = 0
+    /// When the last request answered, while none holds the page.
+    private var idleSince: Date?
     private var isEnded = false
     private var watch: Timer?
 
@@ -113,23 +115,30 @@ private final class BackstageLease {
     /// One more request on the page; the closure lets it go (once).
     func hold() -> @MainActor () -> Void {
         holders += 1
-        stopWatching()
+        idleSince = nil
+        watchPane()
         var released = false
         return { [weak self] in
             guard let self, !released else { return }
             released = true
             holders -= 1
-            if holders == 0 { waitThenReturn() }
+            guard holders == 0 else { return }
+            if PreviewBackstage.keepFor <= 0 || paneIsSeen { return end() }
+            idleSince = Date()
         }
     }
 
-    private func waitThenReturn() {
-        guard PreviewBackstage.keepFor > 0, !paneIsSeen else { return end() }
-        let until = Date().addingTimeInterval(PreviewBackstage.keepFor)
+    /// Every `watchEvery`, during the requests too: the page goes back as soon as its pane is seen,
+    /// and the request goes on in the owner's window. Watched only between requests, a pane shown
+    /// in the middle of one stayed empty until the agent's last request answered, up to the 30 s
+    /// of a wait or a goto (the owner, 2026-12-14: the preview black on coming back to its tab).
+    private func watchPane() {
+        guard watch == nil, !isEnded else { return }
         watch = Timer.scheduledTimer(withTimeInterval: PreviewBackstage.watchEvery, repeats: true) { [weak self] _ in
             MainActor.assumeIsolated {
-                guard let self, self.holders == 0 else { return }
-                if self.paneIsSeen || Date() >= until { self.end() }
+                guard let self else { return }
+                if self.paneIsSeen { return self.end() }
+                if let idle = self.idleSince, Date().timeIntervalSince(idle) >= PreviewBackstage.keepFor { self.end() }
             }
         }
     }
@@ -147,7 +156,8 @@ private final class BackstageLease {
         watch = nil
     }
 
-    /// The page back in its pane, unless the tab already took it back; the window closed.
+    /// The page back in its pane, unless the tab already took it back; the window closed. A request
+    /// still running goes on in the owner's window, where the page is on screen.
     func end() {
         guard !isEnded else { return }
         isEnded = true
@@ -164,7 +174,10 @@ private final class BackstageLease {
         }
         // A deck's holder lays its page to its bounds (PreviewDeck.PageHolder); a pane's frame
         // comes from the tabs' next layout. The frame from before is only a start.
-        view.frame = askHome == nil ? frame : home.bounds
+        // Never at 0 × 0: a pane not laid out yet gave its empty bounds, and the page stayed without
+        // a frame until a layout came (AppKit's width == 0 conflicts in the owner's log, 2026-12-14).
+        let back = askHome == nil ? frame : home.bounds
+        if back.width > 0, back.height > 0 { view.frame = back }
         home.needsLayout = true
     }
 }

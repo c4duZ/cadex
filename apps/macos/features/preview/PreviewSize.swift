@@ -3,9 +3,9 @@ import Strings
 
 /// The page's size in the preview (docs/spec/preview.md, Tamanhos; the owner, 2026-12-08): the
 /// pane's ("fit", the size the window gives), a phone's (390 × 844) or a browser's (1920 × 1080).
-/// The two fixed ones keep their size whatever the pane: the page lays out at that size, shrunk
-/// to fit when the pane is smaller (the page's zoom, so the page still sees 1920 CSS pixels), and
-/// centered with bars around it, never grown.
+/// The two fixed ones keep their size whatever the pane: the page lays out at that size, drawn
+/// smaller to fit when the pane is smaller (PreviewCanvas, so the page still sees 1920 CSS pixels),
+/// and centered with bars around it, never grown.
 public enum PreviewSize: String, CaseIterable, Sendable {
     case fit, phone, browser
 
@@ -101,6 +101,22 @@ final class PreviewCanvas: NSView {
 
     /// Web view points to the canvas's frame points (the views over the page are its size).
     var scale: CGFloat { bounds.width > 0 ? frame.width / bounds.width : 1 }
+
+    /// Back in a window the owner sees (its tab shown again, or given back by the backstage): the
+    /// web view's size nudged by a point and put back on the next turn, so WebKit lays the page out
+    /// and draws a new frame. A page hidden for a while came back black, at 1920 × 1080, and stayed
+    /// so until the agent's next request or a size change, both of which make WebKit draw (the
+    /// owner, 2026-12-14; nothing else in the frame changed, so nothing asked for a frame).
+    override func viewDidMoveToWindow() {
+        super.viewDidMoveToWindow()
+        guard let window, !PreviewBackstage.isBackstage(window), web.frame.height > 1 else { return }
+        let page = web.frame
+        web.frame.size.height = page.height - 1
+        DispatchQueue.main.async { [weak self] in
+            guard let self, self.web.frame.size.height == page.height - 1 else { return }
+            self.web.frame = page
+        }
+    }
 
     override func setFrameSize(_ newSize: NSSize) {
         super.setFrameSize(newSize)

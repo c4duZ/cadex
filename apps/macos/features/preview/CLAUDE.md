@@ -110,8 +110,14 @@
   janela só dela, que nunca aparece, de `PreviewBackstage.swift` (uma janela para todas fazia o
   segundo agente redimensionar a página do primeiro, 2026-12-14), e a devolve ao painel da aba escondida, no
   mesmo lugar e tamanho (o dono, 2026-11-26 e 2026-11-30), 3 s depois do último pedido
-  (PreviewBackstage.keepFor) ou assim que o painel aparece na tela (conferido a cada 0,2 s): mudar a
+  (PreviewBackstage.keepFor) ou assim que o painel aparece na tela (conferido a cada 0,2 s, também no
+  meio de um pedido, que segue na janela do dono: conferido só entre pedidos, o painel ficava escuro
+  até o último responder, 2026-12-14): mudar a
   web view de janela a cada pedido custava 7 a 12 % de CPU contra 2,6 % (`make perf`, 2026-12-09).
+  De volta a uma janela que o dono vê, o `PreviewCanvas` muda a web view em 1 pt e desfaz na volta
+  seguinte, para o WebKit desenhar de novo (a página escondida por um tempo voltava preta a
+  1920 × 1080 até o próximo pedido ou uma troca de tamanho, o dono em 2026-12-14). O processo da
+  página que morre (`webViewWebContentProcessDidTerminate`) recarrega a página.
 - Fase D do plano 20: `ConsoleScript.swift`, o leitor do console no mundo da página, injetado só com
   o agente ligado (ao ligar e a cada navegação), lido e esvaziado a pedido. Design Mode: o
   `PickerScript.swift` também lê os estilos calculados do layout; PickedElement.styles vai na linha
