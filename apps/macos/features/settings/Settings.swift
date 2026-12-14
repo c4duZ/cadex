@@ -120,6 +120,9 @@ public struct Settings: Equatable, Sendable {
         /// The browser size's screen, "<width>x<height>" in points: the page sees that screen and
         /// is drawn smaller to fit (the owner, 2026-12-14: "as if it were open on a 24-inch screen").
         public var browserSize = "1920x1080"
+        /// The sites' logins, storage and cache kept on disk, one profile for every page
+        /// (docs/adr/0047-preview-keeps-site-data.md); false: only while Cadex is open.
+        public var keepData = true
     }
 
     public struct Power: Equatable, Sendable {

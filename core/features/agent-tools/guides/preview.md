@@ -55,7 +55,11 @@ console.
 When you need the value itself (a scraping script, an API call from the terminal), save it with
 `browser_secret`: `cookie:NAME`, `local:KEY`, `session:KEY`, `request:ID:HEADER` or
 `response:ID:FIELD`. It writes the value to a file only the owner's user reads and gives you the
-path. Use it by path: `TOKEN="$(cat '<path>')"` in a script, or read the file in code at run time.
+path. `browser_secret` works on this Mac's pages (localhost); for any other site use
+`browser_site_secret`, the same with the owner asked first: the preview keeps the owner's logins
+(Google included), and only the owner's own account and data are fair game. Copy a token you will
+keep to the script's own place: the temporary folder is cleaned now and then. A refresh token that
+rotates is spent by whoever renews first, the page or the script. Use it by path: `TOKEN="$(cat '<path>')"` in a script, or read the file in code at run time.
 
 Never print a token, paste it in an answer, write it into code, a commit, a log or a file in the
 repository (an `.env` inside the repository included), and never decode or echo it in

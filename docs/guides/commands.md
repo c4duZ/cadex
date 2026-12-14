@@ -205,6 +205,7 @@ tema, por conta, por item da barra de status) e não estão aqui: o ⌘K os most
 | `preview.agent` | Show the Agent's Preview |  |
 | `preview.back` | Go Back in Preview |  |
 | `preview.browser-size` | Show the Page at Browser Size (1920 × 1080) |  |
+| `preview.clear-data` | Clear the Preview's Site Data |  |
 | `preview.clear-notes` | Clear the Page's Notes |  |
 | `preview.close-page` | Close the Page in Preview |  |
 | `preview.fit-size` | Show the Page at the Pane's Size |  |

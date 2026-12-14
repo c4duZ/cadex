@@ -52,7 +52,11 @@ Ver no Cadex a página do servidor que um agente subiu no terminal (`npm run dev
   com o Tailscale permitindo, "Share Publicly…" (`docs/spec/machines.md`).
 - Link da página que abre janela nova abre no navegador do sistema.
 - A página não tem acesso ao app nem a arquivos locais: nenhum objeto do app nem canal de mensagens
-  na página, sem `file://`, cookies e dados guardados só enquanto o app está aberto. O seletor de
+  na página, sem `file://`. Os dados dos sites (logins, cookies, armazenamento e cache) ficam num
+  armazenamento só para todas as páginas, as dos agentes também, em disco num perfil do Cadex:
+  logou uma vez, fica logado depois de fechar a página ou o Cadex (`preview.keepData`, ligado; o
+  ⌘K "Limpar os dados dos sites do preview" tira tudo; `docs/adr/0047-preview-keeps-site-data.md`).
+  O ⌘R numa página deste Mac (localhost) recarrega sem o cache. O seletor de
   elementos (abaixo) lê a página por um mundo de scripts separado, que a página não vê, e só com o
   modo ligado (`docs/adr/0018-element-picker.md`).
 - ⌘R recarrega com a aba de preview ativa; "Inspecionar elemento" no menu de contexto da página abre
@@ -166,7 +170,10 @@ vê, no lugar do Claude in Chrome ou do Playwright, pelo `cadex mcp` ou pela CLI
     versão mascarada, para o script ler na hora de rodar. As instruções do servidor MCP dizem numa
     linha que o DevTools existe e dá acesso a tudo; o detalhe fica no guia `cadex skills get preview`,
     lido só quando faz falta (o dono: "não foda o contexto inserindo o guia nele quando não
-    precisa"). Os que só leem e o `browser_secret` não pedem permissão; o `browser_eval` pede.
+    precisa"). Os que só leem e o `browser_secret` não pedem permissão; o `browser_eval` pede. O
+    `browser_secret` só entrega valores de páginas deste Mac (localhost); para outro site,
+    `browser_site_secret` (`cadex browser site-secret`), que o Claude Code pergunta ao dono a cada
+    uso, porque o preview guarda os logins dele (ADR 0047).
 - O tamanho da página do agente (`browser_resize`, `cadex browser resize`; o dono, 2026-12-14): o do
   painel (`fit`), o celular (`phone`), o navegador (`browser`, o de `preview.browserSize`) ou qualquer
   tela `<largura>x<altura>`, de 320x240 a 7680x4320: 820x1180 de um tablet, 1440x900 de um notebook

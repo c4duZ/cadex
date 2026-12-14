@@ -10,7 +10,7 @@
 
 ## Como eu quero
 - WKWebView isolada do resto do app: `PreviewDocument.swift` é a aba (implementa o `TabDocument`),
-  com dados do site só enquanto o app está aberto, nenhum script do app na página, file: e esquemas
+  com os dados dos sites num armazenamento só para todas as páginas, em disco num perfil do Cadex (`PreviewData.swift`, `../../../../docs/adr/0047-preview-keeps-site-data.md`: preview.keepData, preview.clear-data, o ⌘R de localhost sem cache), nenhum script do app na página, file: e esquemas
   estranhos recusados (mailto: e afins vão para o sistema), janela nova vai para o navegador,
   "Inspecionar elemento" no menu da página. A barra (`PreviewBar.swift`, plano 28 fase E; os mockups
   PreviewOne e PreviewMany, components.preview) é o cabeçalho do painel (`barIsHeader`: o painel

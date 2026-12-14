@@ -1,3 +1,4 @@
+import AppKit
 import CommandPalette
 import Strings
 
@@ -14,6 +15,10 @@ public enum PreviewCommands {
         func needsPages() -> String? { (active()?.deck?.pages.count ?? 0) > 1 ? nil : T("The preview has one page", "O preview tem uma página só") }
         func needsPicking() -> String? { active()?.isPicking == true ? nil : T("Not picking an element", "Não está escolhendo elemento") }
         return [
+            // Logs out of every site at once (ADR 0047: the logins are kept on disk), asked first.
+            Command(id: "preview.clear-data", title: T("Clear the Preview's Site Data", "Limpar os dados dos sites do preview"),
+                    keywords: ["cookies", "logout", "sair", "login", "cache", "dados", "data", "limpar", "clear"], category: .view,
+                    action: .run { confirmClearData() }),
             // ⇧⌘P, P of preview: ⇧⌘H (from 2026-10-21) never arrived, boringNotch takes it for
             // the whole system (the owner, 2026-12-03).
             Command(id: "preview.open", title: T("Open Web Preview", "Abrir preview web"), keywords: ["browser", "navegador", "localhost", "site"],
@@ -66,5 +71,17 @@ public enum PreviewCommands {
             Command(id: "preview.stop-picking", title: T("Stop Picking", "Parar de escolher"), keywords: ["element", "elemento", "esc"],
                     category: .view, defaultShortcut: "escape", action: .run { active()?.stopPicking() }, unavailableReason: needsPicking),
         ]
+    }
+
+    /// One question, then everything sites stored (logins, storage, cache) gone.
+    @MainActor static func confirmClearData() {
+        let alert = NSAlert()
+        alert.messageText = T("Clear the preview's site data?", "Limpar os dados dos sites do preview?")
+        alert.informativeText = T("Every site's logins, cookies, storage and cache in the preview, the agents' pages too. Open pages are logged out at their next request.",
+                                  "Logins, cookies, armazenamento e cache de todos os sites no preview, as páginas dos agentes também. As páginas abertas saem na próxima requisição.")
+        alert.addButton(withTitle: T("Clear", "Limpar"))
+        alert.addButton(withTitle: T("Cancel", "Cancelar"))
+        guard alert.runModal() == .alertFirstButtonReturn else { return }
+        PreviewData.clear()
     }
 }

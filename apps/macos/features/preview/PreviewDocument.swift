@@ -91,7 +91,7 @@ public final class PreviewDocument: NSObject, TabDocument, WKNavigationDelegate,
     public init(url: String) {
         identity = Self.identity(for: url)
         let configuration = WKWebViewConfiguration()
-        configuration.websiteDataStore = .nonPersistent()
+        configuration.websiteDataStore = PreviewData.store
         configuration.applicationNameForUserAgent = Self.safariUserAgent
         web = PickingWebView(frame: .zero, configuration: configuration)
         super.init()
@@ -260,7 +260,9 @@ public final class PreviewDocument: NSObject, TabDocument, WKNavigationDelegate,
             if let url = Self.url(from: address.stringValue) { return load(url.absoluteString) }
             return start.scan()
         }
-        web.reload()
+        // This Mac's server past the disk cache: an edited script served stale from it looked like
+        // the change not working (the cache kept since ADR 0047); a site's reload is a normal one.
+        if PreviewData.isLocal(web.url) { web.reloadFromOrigin() } else { web.reload() }
     }
     public func goBack() { web.goBack() }
     public func goForward() { web.goForward() }

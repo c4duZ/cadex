@@ -79,6 +79,12 @@ enum SectionRows {
                                                          selected: store.settings.preview.pickTarget) { value in
                                  store.update { $0.preview.pickTarget = value }
                              }),
+            SettingsPage.row(T("Keep sites' logins and data", "Manter logins e dados dos sites"),
+                             T("Logged in once, logged in on every page, the agents' too, after closing a page or Cadex. Agents browse as you; a site's token goes to an agent only if you allow it each time. Off: only while Cadex is open. ⌘K › Clear the Preview's Site Data logs out of everything.",
+                               "Logou uma vez, fica logado em todas as páginas, as dos agentes também, mesmo depois de fechar a página ou o Cadex. Os agentes navegam como você; o token de um site só vai para um agente se você permitir, a cada vez. Desligado: só enquanto o Cadex está aberto. ⌘K › Limpar os dados dos sites do preview sai de tudo."),
+                             control: SettingsPage.toggle(store.settings.preview.keepData) { on in
+                                 store.update { $0.preview.keepData = on }
+                             }),
             SettingsPage.row(T("Picture of the picked element", "Print do elemento escolhido"),
                              T("A picture of the element goes along, as the path of a PNG the agent can open.",
                                "Um print do elemento vai junto, como o caminho de um PNG que o agente consegue abrir."),

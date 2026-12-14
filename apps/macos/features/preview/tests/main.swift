@@ -281,10 +281,23 @@ let exitCode = await Checks.run([
         expect(PreviewDocument.identity(for: "http://localhost:8000/") == PreviewDocument.identity(for: "http://localhost:8000/"))
         expect(PreviewDocument.identity(for: "") != PreviewDocument.identity(for: ""))
     }),
+    ("every page shares one store: on disk with preview.keepData (logged in once, logged in after a closed tab), in memory without (ADR 0047)", {
+        PreviewData.keepsData = true
+        let first = PreviewDocument(url: ""), second = PreviewDocument(url: "")
+        expect(first.web.configuration.websiteDataStore === second.web.configuration.websiteDataStore, "one store for every page")
+        expect(first.web.configuration.websiteDataStore.isPersistent, "kept on disk")
+        PreviewData.keepsData = false
+        let memory = PreviewDocument(url: ""), again = PreviewDocument(url: "")
+        expect(!memory.web.configuration.websiteDataStore.isPersistent, "off: only while Cadex is open")
+        expect(memory.web.configuration.websiteDataStore === again.web.configuration.websiteDataStore, "still one store")
+        expect(PreviewData.isLocal(URL(string: "http://localhost:5173/")) && PreviewData.isLocal(URL(string: "http://127.0.0.1:8000"))
+               && PreviewData.isLocal(URL(string: "http://app.localhost/")), "this Mac's pages")
+        expect(!PreviewData.isLocal(URL(string: "https://accounts.google.com/")) && !PreviewData.isLocal(URL(string: "http://localhost.evil.com/")),
+               "any other site is not local")
+    }),
     ("the page has no bridge to the app, picking or not", {
         let doc = PreviewDocument(url: "")
         expect(doc.web.configuration.userContentController.userScripts.isEmpty)
-        expect(!doc.web.configuration.websiteDataStore.isPersistent)
         doc.togglePicking()
         expect(doc.isPicking && doc.web.isPicking)
         expect(doc.web.configuration.userContentController.userScripts.isEmpty)

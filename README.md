@@ -46,7 +46,8 @@ o **⌘K** acha e roda. O que só existe no Mac está marcado "(Mac)".
 - **Markdown** renderizado, com links entre notas, links quebrados e quem aponta pra cá.
 - **Busca** de arquivos por nome e por conteúdo, respeitando o `.gitignore`.
 - **Git:** mudanças, stage, commit, push e pull, diff lado a lado e o grafo do histórico.
-- **Previews:** servidores locais e páginas web, imagem, vídeo, áudio e PDF.
+- **Previews:** servidores locais e páginas web, com os logins guardados entre sessões (Mac,
+  [ADR 0047](docs/adr/0047-preview-keeps-site-data.md)), imagem, vídeo, áudio e PDF.
 - **Revisão** (Mac): uma aba por tarefa com o que o agente mudou, stage por linha, conflito em três
   vias e comentários mandados ao agente num texto só ([ADR 0027](docs/adr/0027-local-authorship.md)).
 

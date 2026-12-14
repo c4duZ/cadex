@@ -12,9 +12,16 @@ extension PreviewAgent {
     /// Where the files go: the user's own temporary folder, 0700, each file 0600.
     static var secretsFolder: URL { FileManager.default.temporaryDirectory.appendingPathComponent("cadex-secrets", isDirectory: true) }
 
-    public func secret(_ from: String, reply: @escaping (CommandReply) -> Void) {
+    /// `anySite`: browser_site_secret, which Claude Code asks the owner about each time; plain
+    /// browser_secret goes without asking and only on this Mac's pages (localhost), the test
+    /// backend's tokens. With the logins kept on disk (ADR 0047), a free secret from any site would
+    /// let an agent carry the owner's Google session away unseen (the owner, 2026-12-14).
+    public func secret(_ from: String, anySite: Bool = false, reply: @escaping (CommandReply) -> Void) {
         if let reason = refusal() { return reply(.failed(reason)) }
         guard let web else { return reply(.failed("the preview is closed")) }
+        guard anySite || PreviewData.isLocal(web.url) else {
+            return reply(.failed("browser_secret is for this Mac's pages (localhost); for \(web.url?.host ?? "this site") use browser_site_secret, which asks the owner first"))
+        }
         let parts = from.split(separator: ":", maxSplits: 2).map(String.init)
         guard parts.count >= 2, !parts[1].isEmpty else { return reply(.failed(Self.secretUsage)) }
         let host = web.url?.host ?? "page"

@@ -134,6 +134,7 @@ fn planBrowser(gpa: std.mem.Allocator, p: *Planned, words: []const []const u8) !
         else if (std.mem.eql(u8, action, "sources")) &.{ .{ .key = "url" }, .{ .key = "from" }, .{ .key = "lines" } }
         else if (std.mem.eql(u8, action, "storage")) &.{.{ .key = "area" }}
         else if (std.mem.eql(u8, action, "secret")) &.{.{ .key = "from" }}
+        else if (std.mem.eql(u8, action, "site-secret")) &.{.{ .key = "from" }}
         else if (std.mem.eql(u8, action, "performance")) &.{}
         else if (std.mem.eql(u8, action, "wait")) &.{ .{ .key = "selector" }, .{ .key = "timeout" } }
         else if (std.mem.eql(u8, action, "snapshot") or std.mem.eql(u8, action, "screenshot") or
@@ -213,6 +214,7 @@ pub const usage =
     \\                     | eval <code> | network [filter] | request <id|url> | elements <selector> [html|styles|box]
     \\                     | sources [url|inline:N] [from] [lines] | performance | storage [local|session|cookies|indexeddb]
     \\                     | secret <cookie:NAME|local:KEY|session:KEY|request:ID:HEADER|response:ID:FIELD>
+    \\                     | site-secret <the same, any site's page>
     \\       cadex computer apps | state <app> | click <app> <n> | type <app> <n> <text>
     \\                      | set <app> <n> <value> | scroll <app> <n> [up|down] | screenshot <app>
     \\       cadex commands | run <id> [key=value ...]   (add --json for the raw answer;

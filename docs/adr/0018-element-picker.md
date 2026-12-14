@@ -6,7 +6,7 @@ age na página a pedido do agente) · Revê a regra "sem ponte com o Cadex" de `
 ## Contexto
 O dono quer clicar num elemento do preview web e mandar a descrição dele para o agente que roda
 numa aba de terminal, como no Lovable (plano 16). O preview foi feito isolado: nenhum script do app
-na página, nenhum objeto do app exposto, dados do site só enquanto o app está aberto. Para escolher
+na página, nenhum objeto do app exposto, dados do site só enquanto o app está aberto (desde o ADR 0047, guardados em disco). Para escolher
 um elemento, o app precisa ler a página: onde está o mouse, qual elemento, seletor, HTML, texto.
 
 A pesquisa (2026-10-20) não achou seletor pronto para WKWebView. O `_WKInspector` do WebKit tem um

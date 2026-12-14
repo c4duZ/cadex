@@ -64,6 +64,7 @@ public enum PreviewAgentCommands {
         case "performance": agent.performance(reply: reply)
         case "storage": agent.storage(area: request["area"], reply: reply)
         case "secret": request["from"].map { agent.secret($0, reply: reply) } ?? reply(.failed("from= is needed"))
+        case "site-secret": request["from"].map { agent.secret($0, anySite: true, reply: reply) } ?? reply(.failed("from= is needed"))
         default: reply(.failed("action is one of goto, wait, snapshot, click, fill, press, scroll, screenshot, console, notes, resize, eval, network, elements, sources, performance, storage, secret"))
         }
     }

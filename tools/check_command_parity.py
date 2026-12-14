@@ -91,7 +91,7 @@ MAC_ONLY = {"project.edit", "project.create", "project.new-terminal", "project.n
             "agent-tools.open-file", "agent-tools.open-diff", "agent-tools.notify", "agent-tools.toggle",
             "agent-tools.show-sessions",
             # The agent's browser (ADR 0025): the WebView2 has no isolated world (ADR 0014).
-            "preview.agent", "preview.stop-agent", "preview.add-note", "preview.send-notes", "preview.clear-notes",
+            "preview.agent", "preview.stop-agent", "preview.clear-data", "preview.add-note", "preview.send-notes", "preview.clear-notes",
             # Computer use (plan 20, phase E; ADR 0026): accessibility is the Mac's.
             "computer-use.toggle", "computer-use.open-permissions", "computer-use.revoke-apps", "computer-use.stop",
             "computer-use.agent",
