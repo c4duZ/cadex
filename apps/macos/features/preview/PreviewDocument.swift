@@ -284,6 +284,18 @@ public final class PreviewDocument: NSObject, TabDocument, WKNavigationDelegate,
         agentController?.pageChanged()
     }
 
+    /// The main document's status and headers, for the agent's network list (PreviewDevtools).
+    public func webView(_ webView: WKWebView, decidePolicyFor navigationResponse: WKNavigationResponse,
+                        decisionHandler: @escaping @MainActor (WKNavigationResponsePolicy) -> Void) {
+        if navigationResponse.isForMainFrame, let http = navigationResponse.response as? HTTPURLResponse {
+            agentController?.documentResponse = [
+                "url": http.url?.absoluteString ?? "", "status": http.statusCode, "type": http.mimeType ?? "",
+                "headers": http.allHeaderFields.reduce(into: [String: String]()) { $0["\($1.key)".lowercased()] = "\($1.value)" },
+            ]
+        }
+        decisionHandler(.allow)
+    }
+
     public func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: any Error) {
         // Cancelled: a new address replaced it, not a failure.
         if (error as NSError).code == NSURLErrorCancelled { return }

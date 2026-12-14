@@ -18,7 +18,7 @@ public enum PreviewAgentCommands {
             Command(id: "preview.agent", title: T("Show the Agent's Preview", "Mostrar o preview do agente"),
                     keywords: ["agent", "browser", "preview", "agente", "navegador"], category: .view,
                     action: .run { active()?.focus() })
-                .acceptingLater("action=<goto|wait|snapshot|click|fill|press|scroll|screenshot|console|notes|resize> [url= selector= timeout= ref= text= key= target= size=]") { request, reply in
+                .acceptingLater("action=<goto|wait|snapshot|click|fill|press|scroll|screenshot|console|notes|resize|eval|network|elements|sources|performance|storage|secret> [url= selector= timeout= ref= text= key= target= size= code= filter= id= part= from= lines= area=]") { request, reply in
                     guard enabled() else { return reply(.failed("the agent's browser is off in Cadex")) }
                     run(request, tab: tab, open: open, reply: reply)
                 },
@@ -57,7 +57,14 @@ public enum PreviewAgentCommands {
         case "console": agent.console(reply: reply)
         case "notes": reply(.ok(doc.notesForAgent()))
         case "resize": request["size"].map { agent.resize($0, reply: reply) } ?? reply(.failed("size= is needed"))
-        default: reply(.failed("action is one of goto, wait, snapshot, click, fill, press, scroll, screenshot, console, notes, resize"))
+        case "eval": request["code"].map { agent.eval($0, reply: reply) } ?? reply(.failed("code= is needed"))
+        case "network": agent.network(filter: request["filter"], id: request["id"].flatMap(Int.init), url: request["url"], reply: reply)
+        case "elements": request["selector"].map { agent.elements($0, part: request["part"], reply: reply) } ?? reply(.failed("selector= is needed"))
+        case "sources": agent.sources(url: request["url"], from: request["from"].flatMap(Int.init), lines: request["lines"].flatMap(Int.init), reply: reply)
+        case "performance": agent.performance(reply: reply)
+        case "storage": agent.storage(area: request["area"], reply: reply)
+        case "secret": request["from"].map { agent.secret($0, reply: reply) } ?? reply(.failed("from= is needed"))
+        default: reply(.failed("action is one of goto, wait, snapshot, click, fill, press, scroll, screenshot, console, notes, resize, eval, network, elements, sources, performance, storage, secret"))
         }
     }
 }

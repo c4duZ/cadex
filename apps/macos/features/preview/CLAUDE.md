@@ -93,6 +93,19 @@
   qualquer tela WIDTHxHEIGHT (PreviewSize.screen, 320x240 a 7680x4320), a PreviewDocument.screen por
   cima do tamanho, na mesma caixa dos tamanhos fixos, com "1440 × 900" na caixa do endereço
   (screenTag); responde o que a página vê. Os botões e comandos de tamanho do dono tiram a tela.
+- O DevTools do agente (`../../../../docs/adr/0046-agent-devtools.md`; o dono, 2026-12-14):
+  `DevtoolsScript.swift` (o registrador de `fetch`/`XHR` no mundo da página, injetado com o leitor do
+  console, e os leitores de rede, elementos, fontes, desempenho e armazenamento), `DevtoolsEval.swift`
+  (o código do agente como corpo do callAsyncJavaScript; expressão ou instruções decidido pelo
+  JavaScriptCore do sistema sem rodar, para nunca rodar duas vezes), `PreviewDevtools.swift` (as ações
+  eval, network, elements, sources, performance e storage; o documento pelo
+  decidePolicyFor navigationResponse; os cookies pelo WKHTTPCookieStore do preview) e
+  `PreviewDevtoolsRepeat.swift` (`network url=`: o GET de novo pelo app, com os cookies do preview, para
+  os cabeçalhos do que o registrador não viu; só endereços da lista da página). Nenhum `WKUserScript`.
+  `SecretMask.swift` (puro e testado): os segredos mascarados em tudo o que as ferramentas devolvem
+  (JWT com as informações e a validade, tokens longos, cabeçalhos de autenticação, cookies, campos
+  com nome de segredo); `PreviewSecret.swift`: `secret` com `from=`, o único caminho até o valor,
+  gravado num arquivo 0600 na pasta cadex-secrets da pasta temporária do usuário (o dono, 2026-12-14).
   Só no Mac. Com o dono noutra aba (a aba escondida sai da janela), cada pedido empresta à página uma
   janela só dela, que nunca aparece, de `PreviewBackstage.swift` (uma janela para todas fazia o
   segundo agente redimensionar a página do primeiro, 2026-12-14), e a devolve ao painel da aba escondida, no

@@ -351,4 +351,158 @@ let agentChecks: [(name: String, body: Checks.Body)] = [
         expect(doc.screen == nil && doc.screenTag.isHidden, "the owner's size button takes the screen back")
         expect(PreviewSize.screen("1512 x 982") == CGSize(width: 1512, height: 982) && PreviewSize.screen("1920") == nil && PreviewSize.screen("9000x900") == nil)
     }),
+    ("the DevTools' console: an expression's value, statements with return, await, objects, elements, a throw; the code runs once", {
+        expect(DevtoolsEval.isExpression("1 + 1") && DevtoolsEval.isExpression("document.title;") && DevtoolsEval.isExpression("await fetch('/x')"))
+        expect(!DevtoolsEval.isExpression("const a = 1; return a") && !DevtoolsEval.isExpression("if (x) { y() }") && !DevtoolsEval.isExpression(""))
+        let (window, doc) = try await agentWindow()
+        defer { window.close() }
+        @MainActor func eval(_ code: String) -> CommandReply? {
+            reply { done in PreviewAgentCommands.run(CommandRequest(arguments: ["action": "eval", "code": code], folder: "/"), tab: { _ in doc }, open: { _ in nil }, reply: { done($0) }) }
+        }
+        @MainActor func value(_ code: String) -> String {
+            guard case .ok(let text) = eval(code) else { return "failed: \(String(describing: eval(code)))" }
+            return text.components(separatedBy: "\n").dropFirst().dropLast().joined(separator: "\n")
+        }
+        expect(value("1 + 1") == "2", value("1 + 1"))
+        expect(value("const a = 2; return a * 3") == "6")
+        expect(value("await new Promise(r => setTimeout(() => r('late'), 50))") == "late")
+        expect(value("({ a: 1, list: [1, 2] })").contains("\"list\""), value("({ a: 1, list: [1, 2] })"))
+        expect(value("document.querySelector('button')").hasPrefix("<button"), value("document.querySelector('button')"))
+        // A side effect in an expression happens once: deciding expression or statements never runs it.
+        _ = value("window.__runs = (window.__runs || 0) + 1")
+        expect(value("window.__runs") == "1", "ran \(value("window.__runs")) times")
+        guard case .failed(let reason) = eval("throw new Error('boom')") else { return expect(false, "a throw came back ok") }
+        expect(reason.contains("boom"), reason)
+    }),
+    ("the DevTools' network, elements, sources, performance and storage read the page", {
+        let (window, doc) = try await agentWindow()
+        defer { window.close() }
+        @MainActor func ask(_ arguments: [String: String]) -> String {
+            let got = reply { done in PreviewAgentCommands.run(CommandRequest(arguments: arguments, folder: "/"), tab: { _ in doc }, open: { _ in nil }, reply: { done($0) }) }
+            if case .ok(let text) = got { return text }
+            return "FAILED \(String(describing: got))"
+        }
+        // Network: a fetch after the agent took the tab, recorded with its status and body.
+        _ = ask(["action": "eval", "code": "await (await fetch('data:application/json,%7B%22ok%22%3Atrue%7D')).text()"])
+        spin(timeout: 2) { ask(["action": "network"]).contains("200") }
+        let list = ask(["action": "network"])
+        expect(list.contains("#1") && list.contains("GET") && list.contains("200"), list)
+        let one = ask(["action": "network", "id": "1"])
+        expect(one.contains("response body") && one.contains("\"ok\":true"), one)
+        expect(ask(["action": "network", "filter": "nothing-like-this"]).contains("(no requests yet)") || !ask(["action": "network", "filter": "nothing-like-this"]).contains("#1"))
+        // Elements.
+        let html = ask(["action": "elements", "selector": "button", "part": "html"])
+        expect(html.contains("<button") && html.contains("match"), html)
+        let styles = ask(["action": "elements", "selector": "button", "part": "styles"])
+        expect(styles.contains("\"computed\"") && styles.contains("\"rules\""), styles)
+        expect(ask(["action": "elements", "selector": "button", "part": "box"]).contains("\"width\""))
+        expect(ask(["action": "elements", "selector": "#none"]).contains("no element matches"))
+        // Sources: the inline script, read with line numbers.
+        let sources = ask(["action": "sources"])
+        expect(sources.contains("inline:0"), sources)
+        expect(ask(["action": "sources", "url": "inline:0"]).contains("1  "), ask(["action": "sources", "url": "inline:0"]))
+        // Performance.
+        let timings = ask(["action": "performance"])
+        // A page loaded from a string has no navigation entry; paints and the LCP are there.
+        expect(timings.contains("first-contentful-paint") && timings.contains("\"lcp\"") && timings.contains("domElements"), timings)
+        // Application: what the page stored, and its cookies from the preview's own store.
+        _ = ask(["action": "eval", "code": "localStorage.setItem('theme', 'dark'); document.cookie = 'seen=yes; path=/'; return true"])
+        expect(ask(["action": "storage", "area": "local"]).contains("\"theme\" : \"dark\""), ask(["action": "storage", "area": "local"]))
+        spin(timeout: 2) { ask(["action": "storage", "area": "cookies"]).contains("seen") }
+        expect(ask(["action": "storage", "area": "cookies"]).contains("\"name\" : \"seen\""), ask(["action": "storage", "area": "cookies"]))
+        expect(doc.web.configuration.userContentController.userScripts.isEmpty, "still no WKUserScript")
+    }),
+    ("a request the recorder never saw (an image the HTML loads) is asked again by Cadex with the page's cookies, every response header shown; an address the page never loaded is refused", {
+        let server = try TinyServer()
+        let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 800, height: 600), styleMask: [.titled], backing: .buffered, defer: false)
+        window.isReleasedWhenClosed = false
+        defer { window.close() }
+        let doc = PreviewDocument(url: "")
+        doc.view.frame = window.contentView!.bounds
+        window.contentView!.addSubview(doc.view)
+        doc.view.layoutSubtreeIfNeeded()
+        let pixel = "http://127.0.0.1:\(server.port)/pixel.gif"
+        let cookie = HTTPCookie(properties: [.name: "session", .value: "abc123", .domain: "127.0.0.1", .path: "/"])!
+        var stored = false
+        doc.web.configuration.websiteDataStore.httpCookieStore.setCookie(cookie) { stored = true }
+        spin { stored }
+        try await loaded(doc.web, "<html><body><img src='\(pixel)'></body></html>")
+        doc.agent.attach()
+        @MainActor func ask(_ arguments: [String: String]) -> CommandReply? {
+            reply { done in PreviewAgentCommands.run(CommandRequest(arguments: arguments, folder: "/"), tab: { _ in doc }, open: { _ in nil }, reply: { done($0) }) }
+        }
+        guard case .ok(let list) = ask(["action": "network"]) else { return expect(false, "no list") }
+        expect(list.contains(pixel) && list.contains("(timing only)"), list)
+        guard case .ok(let again) = ask(["action": "network", "url": pixel]) else { return expect(false, "no repeat") }
+        expect(again.contains("asked again by Cadex") && again.contains("status: 200"), again)
+        expect(again.lowercased().contains("x-test: yes"), "every response header: \(again)")
+        // The preview's cookie went along ("session=abc123", 14 characters), shown masked.
+        expect(again.lowercased().contains("x-seen-length: 14") && again.contains("Cookie: session=") && !again.contains("abc123"), again)
+        guard case .failed(let refused) = ask(["action": "network", "url": "http://127.0.0.1:\(server.port)/never-loaded"]) else {
+            return expect(false, "an address the page never loaded was asked")
+        }
+        expect(refused.contains("not in the page's network list"), refused)
+    }),
+    ("secrets come masked: a JWT shows its claims and expiry, never its value; auth headers, cookies, token fields and long tokens likewise; plain values stay", {
+        func base64url(_ json: String) -> String {
+            Data(json.utf8).base64EncodedString().replacingOccurrences(of: "+", with: "-").replacingOccurrences(of: "/", with: "_").replacingOccurrences(of: "=", with: "")
+        }
+        let now = Date(timeIntervalSince1970: 1_800_000_000)
+        let jwt = base64url(#"{"alg":"HS256","typ":"JWT"}"#) + "." + base64url(#"{"sub":"user-42","exp":1800000840,"scope":"read"}"#) + ".c2lnbmF0dXJlLXNlY3JldA"
+        let described = SecretMask.jwt(jwt, now: now) ?? ""
+        expect(described.contains("alg HS256") && described.contains("(in 14 min)") && described.contains("sub user-42") && !described.contains("c2lnbmF0dXJl"), described)
+        expect(!SecretMask.text("token is \(jwt) here").contains(jwt))
+        expect(SecretMask.header("Authorization", "Bearer abcdef1234567890abcdef").hasPrefix("Bearer abcd…"), SecretMask.header("Authorization", "Bearer abcdef1234567890abcdef"))
+        let cookie = SecretMask.header("Cookie", "theme=dark; sessionid=9f8e7d6c5b4a39281706f5e4")
+        expect(cookie.contains("theme=dark") && !cookie.contains("9f8e7d6c5b4a39281706f5e4"), cookie)
+        let body = SecretMask.text(#"{"access_token":"tok_live_1234567890abcdef","expires_in":3600,"name":"Ana"}"#)
+        expect(!body.contains("tok_live_1234567890abcdef") && body.contains("\"expires_in\":3600") && body.contains("Ana"), body)
+        expect(!SecretMask.text("https://api.example/x?api_key=sk_1234567890abcd&page=2").contains("sk_1234567890abcd"))
+        expect(SecretMask.text("https://api.example/x?page=2") == "https://api.example/x?page=2")
+        expect(SecretMask.looksSecret("8f14e45fceea167a5a36dedd4bea2543") && !SecretMask.looksSecret("dark") && !SecretMask.looksSecret("Hello world, a sentence"))
+        // Cheap on what an answer can be: 100 KB of JSON-like text with tokens in it.
+        let big = String(repeating: #"{"id":12345,"name":"item","access_token":"tok_abcdefghijklmnop1234","url":"https://x.example/a?page=2"},"#, count: 1000)
+        let start = Date()
+        let masked = SecretMask.text(big)
+        let took = Date().timeIntervalSince(start) * 1000
+        expect(!masked.contains("tok_abcdefghijklmnop1234") && took < 100, "\(Int(took)) ms for \(big.count / 1024) KB")
+        print("     (masking \(big.count / 1024) KB took \(Int(took)) ms)")
+    }),
+    ("the DevTools mask what they answer, and browser_secret saves the real value to a private file", {
+        let (window, doc) = try await agentWindow()
+        defer { window.close() }
+        @MainActor func ask(_ arguments: [String: String]) -> CommandReply? {
+            reply { done in PreviewAgentCommands.run(CommandRequest(arguments: arguments, folder: "/"), tab: { _ in doc }, open: { _ in nil }, reply: { done($0) }) }
+        }
+        let token = "tok_live_ABCDEFGH1234567890zyxw"
+        _ = ask(["action": "eval", "code": "localStorage.setItem('access_token', '\(token)'); localStorage.setItem('theme', 'dark'); return true"])
+        guard case .ok(let stored) = ask(["action": "storage", "area": "local"]) else { return expect(false, "no storage") }
+        expect(!stored.contains(token) && stored.contains("hidden") && stored.contains("dark"), stored)
+        guard case .ok(let echoed) = ask(["action": "eval", "code": "localStorage.getItem('access_token')"]) else { return expect(false, "no eval") }
+        expect(!echoed.contains(token), "eval's answer masks a token-like value too: \(echoed)")
+        guard case .ok(let saved) = ask(["action": "secret", "from": "local:access_token"]) else { return expect(false, "no secret") }
+        expect(!saved.contains(token) && saved.contains("saved to "), saved)
+        let path = saved.components(separatedBy: "saved to ").last?.components(separatedBy: " (only").first ?? ""
+        expect((try? String(contentsOfFile: path, encoding: .utf8)) == token, "the file holds the value: \(path)")
+        let mode = (try? FileManager.default.attributesOfItem(atPath: path)[.posixPermissions] as? NSNumber)?.intValue ?? 0
+        expect(mode == 0o600, "only the user reads it: \(String(mode, radix: 8))")
+        try? FileManager.default.removeItem(atPath: path)
+        guard case .failed = ask(["action": "secret", "from": "local:nothing-here"]) else { return expect(false, "an empty key was saved") }
+    }),
+    ("a big answer: the recorder keeps its start and reads no more of it than that", {
+        let (window, doc) = try await agentWindow()
+        defer { window.close() }
+        @MainActor func ask(_ arguments: [String: String]) -> String {
+            let got = reply { done in PreviewAgentCommands.run(CommandRequest(arguments: arguments, folder: "/"), tab: { _ in doc }, open: { _ in nil }, reply: { done($0) }) }
+            if case .ok(let text) = got { return text }
+            return "FAILED \(String(describing: got))"
+        }
+        // 5 MB of text from a blob, fetched by the page; the page reads it all, the recorder 20 KB.
+        _ = ask(["action": "eval", "code": "const url = URL.createObjectURL(new Blob(['x'.repeat(5 * 1024 * 1024)], { type: 'text/plain' })); return (await (await fetch(url)).text()).length"])
+        spin(timeout: 3) { ask(["action": "network", "id": "1"]).contains("response body") }
+        let one = ask(["action": "network", "id": "1"])
+        let body = one.components(separatedBy: "response body:\n").last ?? ""
+        expect(one.contains("…[cut"), "cut: \(one.prefix(400))")
+        expect(body.count < DevtoolsScript.maxBody + 400, "kept \(body.count) characters")
+    }),
 ]

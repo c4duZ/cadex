@@ -126,7 +126,46 @@ vê, no lugar do Claude in Chrome ou do Playwright, pelo `cadex mcp` ou pela CLI
 - Ferramentas: `browser_goto <endereço>`, `browser_wait` (a navegação terminar, ou um seletor
   aparecer; até 30 s), `browser_snapshot` (a árvore da página), `browser_click <ref>`,
   `browser_fill <ref> "<texto>"`, `browser_press <tecla>`, `browser_scroll [ref|direção]`,
-  `browser_screenshot`, `browser_console`, `browser_notes` e `browser_resize <tamanho>`.
+  `browser_screenshot`, `browser_console`, `browser_notes`, `browser_resize <tamanho>` e as do
+  DevTools (abaixo).
+- O DevTools do agente (`docs/adr/0046-agent-devtools.md`; o dono, 2026-12-14: "poder de devtools
+  total"), as abas do Chrome:
+  - Console: `browser_eval <código>` roda no mundo da página e devolve o resultado (até 20 KB; `await`
+    vale; objetos em JSON, elementos pelo HTML do começo); uma expressão ou instruções com `return`.
+    Pede permissão a cada uso. `browser_console` lê o que a página escreveu.
+  - Elements: `browser_elements <seletor> [html|styles|box]`: o HTML (até 20 KB), os estilos
+    calculados que não são o padrão do navegador, ou a caixa; até 20 elementos que casam. Mudar é
+    pelo `browser_eval`.
+  - Network: `browser_network [filtro]` lista as requisições (id, método, status, tipo, tamanho,
+    tempo, endereço; até 100, as mais novas), o documento e as de `fetch` e `XMLHttpRequest` desde
+    que o agente pegou a aba, e as de antes pela lista de tempos do navegador (marcadas "timing
+    only"); `browser_network id=<n>` dá uma: cabeçalhos de pedido e resposta e os corpos (até 20 KB
+    cada). Guarda as 300 últimas, refeito a cada navegação. `browser_network url=<endereço>` de uma
+    "timing only" (o que o HTML carrega, ou o de antes do agente): o Cadex pede de novo, só GET, com
+    os cookies do preview para aquele endereço e o user agent da página, e mostra todos os cabeçalhos
+    de resposta (pela página, o navegador esconderia os de outra origem), o status e o começo do
+    corpo, marcado como repetição; só endereços da lista de rede da página (o dono, 2026-12-14:
+    "headers é o mais importante").
+  - Sources: `browser_sources` lista os scripts e folhas de estilo (externos e embutidos);
+    `browser_sources <endereço|inline:n> [de] [linhas]` dá o texto com números de linha, 400 linhas por
+    vez por padrão, pedido pela própria página.
+  - Performance: `browser_performance`: navegação (TTFB, DOMContentLoaded, load), primeira pintura e
+    a de conteúdo, LCP, a soma dos deslocamentos de layout, as tarefas longas, os recursos por tipo e
+    os mais lentos.
+  - Application: `browser_storage [local|session|cookies|indexeddb]`: as chaves e valores (cortados),
+    os cookies do endereço da página (do preview, `HttpOnly` inclusive, com domínio, caminho, validade
+    e as marcas) e os bancos do IndexedDB.
+  - Segredos (o dono, 2026-12-14: "ter acesso, mas não vazar"): tudo o que essas ferramentas devolvem
+    vem com os segredos mascarados: um JWT mostra o cabeçalho, as informações e quando expira ("in 14
+    min"), nunca o valor; um token longo, o começo e o tamanho; os cabeçalhos `authorization`,
+    `cookie` e `set-cookie` e os campos com nome de segredo (token, password, api key…) também; o
+    resultado do console que é um token sozinho também. O valor só sai por `browser_secret
+    <cookie:NOME|local:CHAVE|session:CHAVE|request:ID:CABEÇALHO|response:ID:CAMPO>`, que o grava num
+    arquivo que só o usuário lê (na pasta temporária dele, `cadex-secrets/`) e devolve o caminho e a
+    versão mascarada, para o script ler na hora de rodar. As instruções do servidor MCP dizem numa
+    linha que o DevTools existe e dá acesso a tudo; o detalhe fica no guia `cadex skills get preview`,
+    lido só quando faz falta (o dono: "não foda o contexto inserindo o guia nele quando não
+    precisa"). Os que só leem e o `browser_secret` não pedem permissão; o `browser_eval` pede.
 - O tamanho da página do agente (`browser_resize`, `cadex browser resize`; o dono, 2026-12-14): o do
   painel (`fit`), o celular (`phone`), o navegador (`browser`, o de `preview.browserSize`) ou qualquer
   tela `<largura>x<altura>`, de 320x240 a 7680x4320: 820x1180 de um tablet, 1440x900 de um notebook

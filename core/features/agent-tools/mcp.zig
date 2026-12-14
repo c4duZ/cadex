@@ -66,6 +66,21 @@ pub const tools = [_]Tool{
     // The page's screen (the owner, 2026-12-14): a site's tablet layout took over 16:10 laptops and no one saw it.
     .{ .name = "browser_resize", .command = "preview.agent", .action = "resize", .description = "Set the screen your page sees, to check the layout at the sizes people use: fit (the pane), phone, browser (the owner's desktop size) or any WIDTHxHEIGHT from 320x240 to 7680x4320, such as 390x844 (phone), 820x1180 (tablet), 1440x900 or 1512x982 (16:10 laptop), 1920x1080, 2560x1440 (27-inch), 3440x1440 (34-inch ultrawide). The page lays out at that size, at the display's sharpness, and is drawn smaller to fit; the answer says what the page sees. Check each layout breakpoint, not just one size." ++ browser_note,
         .schema = "{\"type\":\"object\",\"properties\":{\"size\":{\"type\":\"string\",\"description\":\"fit, phone, browser or WIDTHxHEIGHT\"}},\"required\":[\"size\"]}" },
+    // The agent's DevTools (docs/adr/0046-agent-devtools.md): Console, Elements, Network, Sources, Performance, Application.
+    .{ .name = "browser_eval", .command = "preview.agent", .action = "eval", .description = "Run JavaScript in the page, as in Chrome's console: the page's own variables, await allowed; an expression, or statements with return. Returns the result as text (objects as JSON, elements by their HTML). Change elements, styles or storage with it." ++ browser_note,
+        .schema = "{\"type\":\"object\",\"properties\":{\"code\":{\"type\":\"string\"}},\"required\":[\"code\"]}" },
+    .{ .name = "browser_network", .command = "preview.agent", .action = "network", .description = "The page's network requests, as in Chrome's Network tab: id, method, status, type, size, time and URL, newest last, optionally filtered by text in the URL; with id, one recorded request's request and response headers and bodies. fetch and XHR are recorded since you took the tab (every request after your browser_goto); what the HTML loads (scripts, styles, images) and earlier requests show as timing only: give their url and Cadex asks again (GET, with the page's cookies) for every response header. Tokens, auth headers and cookies come masked; browser_secret saves a value to a file." ++ browser_note,
+        .schema = "{\"type\":\"object\",\"properties\":{\"filter\":{\"type\":\"string\"},\"id\":{\"type\":\"integer\"},\"url\":{\"type\":\"string\"}}}" },
+    .{ .name = "browser_elements", .command = "preview.agent", .action = "elements", .description = "Inspect elements by CSS selector, as in Chrome's Elements tab: html (outer HTML), styles (computed styles that differ from the browser's defaults) or box (position and size); up to 20 matches." ++ browser_note,
+        .schema = "{\"type\":\"object\",\"properties\":{\"selector\":{\"type\":\"string\"},\"part\":{\"type\":\"string\",\"enum\":[\"html\",\"styles\",\"box\"]}},\"required\":[\"selector\"]}" },
+    .{ .name = "browser_sources", .command = "preview.agent", .action = "sources", .description = "The page's scripts and stylesheets, as in Chrome's Sources tab: with no url, the list; with a url (or inline:N), its text with line numbers, from line `from`, `lines` lines (400 by default)." ++ browser_note,
+        .schema = "{\"type\":\"object\",\"properties\":{\"url\":{\"type\":\"string\"},\"from\":{\"type\":\"integer\"},\"lines\":{\"type\":\"integer\"}}}" },
+    .{ .name = "browser_performance", .command = "preview.agent", .action = "performance", .description = "The page's performance, as in Chrome's Performance tab: navigation timings, first paint and contentful paint, LCP, layout shift, long tasks, resources by type and the slowest ones." ++ browser_note,
+        .schema = "{\"type\":\"object\",\"properties\":{}}" },
+    .{ .name = "browser_storage", .command = "preview.agent", .action = "storage", .description = "The page's storage, as in Chrome's Application tab: localStorage, sessionStorage, cookies (HttpOnly too) and IndexedDB databases; area picks one, all by default. Secret values come masked (where a token is and when it expires show); browser_secret saves a value to a file. Change storage with browser_eval." ++ browser_note,
+        .schema = "{\"type\":\"object\",\"properties\":{\"area\":{\"type\":\"string\",\"enum\":[\"local\",\"session\",\"cookies\",\"indexeddb\",\"all\"]}}}" },
+    .{ .name = "browser_secret", .command = "preview.agent", .action = "secret", .description = "Save a token's real value to a private file and get its path: from is cookie:NAME, local:KEY, session:KEY, request:ID:HEADER or response:ID:FIELD (ids from browser_network). The other tools show secrets masked; this is the only way to the value. Use the file by its path; never print the value, put it in an answer, code, a commit or the repository." ++ browser_note,
+        .schema = "{\"type\":\"object\",\"properties\":{\"from\":{\"type\":\"string\"}},\"required\":[\"from\"]}" },
     // Computer use (plan 20 phase E, docs/adr/0026-computer-use.md): off until the owner turns it on.
     .{ .name = "computer_list_apps", .command = "computer-use.agent", .action = "list_apps", .description = "The apps open on this Mac (name, bundle id, which is in front, blocked or allowed)." ++ computer_note,
         .schema = "{\"type\":\"object\",\"properties\":{}}" },
@@ -105,7 +120,8 @@ pub fn browserFrom(value: ?[]const u8) Browser {
 const intro = "Cadex holds this terminal. Use these tools to open files, diffs and pages beside it, to notify the owner and to mark the task's progress. ";
 const browser_work = "Anything in a browser (open a page, click, fill, take a screenshot, test a flow, look at a generated image or page) ";
 const browser_rules = [_][]const u8{
-    browser_work ++ "goes through Cadex's browser_* tools, beside the terminal where the owner watches; never Playwright, Puppeteer, Selenium, Claude in Chrome, a headless browser or another browser tool. ",
+    browser_work ++ "goes through Cadex's browser_* tools, beside the terminal where the owner watches; never Playwright, Puppeteer, Selenium, Claude in Chrome, a headless browser or another browser tool. " ++
+        "You also have the full DevTools on your page, with access to everything: console (browser_eval), elements, network with headers and bodies, sources, performance, storage and cookies; secrets come masked. Only when you need the details (tokens, browser_secret), `cadex skills get preview`. ",
     browser_work ++ "goes through Claude in Chrome, the owner's Chrome; not Playwright, Puppeteer, Selenium or a headless browser. ",
     browser_work ++ "goes through Claude in Chrome or Playwright, whichever fits the task. ",
     "",
@@ -318,6 +334,7 @@ test "initialize, the list of tools and a call that reaches the app as a command
 
 test "the instructions follow the owner's browser choice, and computer use only when on" {
     const cadex = instructionsFor(.cadex, false);
+    try std.testing.expect(std.mem.indexOf(u8, cadex, "cadex skills get preview") != null);
     try std.testing.expect(std.mem.indexOf(u8, cadex, "browser_* tools") != null and std.mem.indexOf(u8, cadex, "never Playwright") != null);
     try std.testing.expect(std.mem.indexOf(u8, cadex, "computer_*") == null);
     try std.testing.expect(std.mem.indexOf(u8, instructionsFor(.chrome, true), "Claude in Chrome, the owner's Chrome") != null);

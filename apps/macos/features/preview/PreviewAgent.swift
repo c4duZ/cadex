@@ -19,6 +19,9 @@ public final class PreviewAgent {
     private let world = PickerScript.world
     private var injected = false
     private var navigationWaiters: [(String?) -> Void] = []
+    /// The main document's response (status, type, headers), from the navigation delegate: the
+    /// first row of browser_network, which the page's recorder never sees.
+    var documentResponse: [String: Any]?
     static let pictures = TempImageStore(folder: "cadex-agent", prefix: "page")
     /// The longest a goto or wait holds the agent.
     static let maxWait: TimeInterval = 30
@@ -71,6 +74,8 @@ public final class PreviewAgent {
     /// the agent holds the tab.
     private func listenToConsole() {
         web?.evaluateJavaScript(ConsoleScript.install, in: nil, in: .page) { _ in }
+        // The network recorder goes with it (docs/adr/0046-agent-devtools.md, DevtoolsScript).
+        web?.evaluateJavaScript(DevtoolsScript.installNetwork, in: nil, in: .page) { _ in }
     }
 
     /// browser_console: what the page wrote since the last read.
@@ -83,7 +88,7 @@ public final class PreviewAgent {
                     return reply(.failed("the console could not be read"))
                 }
                 let page = self.web?.url?.absoluteString ?? ""
-                reply(.ok(Self.pageContent(page: page, lines.isEmpty ? "(nothing since the last read)" : lines.joined(separator: "\n"))))
+                reply(.ok(Self.pageContent(page: page, lines.isEmpty ? "(nothing since the last read)" : SecretMask.text(lines.joined(separator: "\n")))))
             }
         }
     }

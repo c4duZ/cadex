@@ -115,7 +115,8 @@ pub fn plan(gpa: std.mem.Allocator, sub: []const u8, words: []const []const u8) 
 /// (docs/spec/preview.md), one command `preview.agent` with `action=`.
 fn planBrowser(gpa: std.mem.Allocator, p: *Planned, words: []const []const u8) !void {
     if (words.len == 0) return error.Usage;
-    const action = words[0];
+    // `request <id>`: one request of the network list (action network with id=).
+    const action = if (std.mem.eql(u8, words[0], "request")) "network" else words[0];
     const rest = words[1..];
     p.id = "preview.agent";
     try p.args.append(gpa, .{ .key = "action", .value = action });
@@ -126,11 +127,22 @@ fn planBrowser(gpa: std.mem.Allocator, p: *Planned, words: []const []const u8) !
         else if (std.mem.eql(u8, action, "press")) &.{.{ .key = "key" }}
         else if (std.mem.eql(u8, action, "scroll")) &.{.{ .key = "target" }}
         else if (std.mem.eql(u8, action, "resize")) &.{.{ .key = "size" }}
+        else if (std.mem.eql(u8, action, "eval")) &.{.{ .key = "code", .joined = true }}
+        else if (std.mem.eql(u8, action, "network")) (if (!std.mem.eql(u8, words[0], "request")) &.{.{ .key = "filter" }}
+            else if (rest.len > 0 and std.fmt.parseInt(u32, rest[0], 10) catch null != null) &.{.{ .key = "id" }} else &.{.{ .key = "url" }})
+        else if (std.mem.eql(u8, action, "elements")) &.{ .{ .key = "selector" }, .{ .key = "part" } }
+        else if (std.mem.eql(u8, action, "sources")) &.{ .{ .key = "url" }, .{ .key = "from" }, .{ .key = "lines" } }
+        else if (std.mem.eql(u8, action, "storage")) &.{.{ .key = "area" }}
+        else if (std.mem.eql(u8, action, "secret")) &.{.{ .key = "from" }}
+        else if (std.mem.eql(u8, action, "performance")) &.{}
         else if (std.mem.eql(u8, action, "wait")) &.{ .{ .key = "selector" }, .{ .key = "timeout" } }
         else if (std.mem.eql(u8, action, "snapshot") or std.mem.eql(u8, action, "screenshot") or
             std.mem.eql(u8, action, "console") or std.mem.eql(u8, action, "notes")) &.{}
         else return error.Usage;
-    const optional = std.mem.eql(u8, action, "wait") or std.mem.eql(u8, action, "scroll");
+    const optional = std.mem.eql(u8, action, "wait") or std.mem.eql(u8, action, "scroll") or
+        (std.mem.eql(u8, action, "network") and !std.mem.eql(u8, words[0], "request")) or
+        std.mem.eql(u8, action, "sources") or std.mem.eql(u8, action, "storage") or
+        (std.mem.eql(u8, action, "elements") and rest.len >= 1);
     if (!optional and rest.len < shape.len) return error.Usage;
     for (shape, 0..) |want, i| {
         if (i >= rest.len) break;
@@ -198,6 +210,9 @@ pub const usage =
     \\       cadex browser goto <url> | snapshot | click <ref> | fill <ref> <text> | press <key>
     \\                     | scroll [up|down|ref] | wait [selector] [seconds] | screenshot | console | notes
     \\                     | resize <fit|phone|browser|WIDTHxHEIGHT>
+    \\                     | eval <code> | network [filter] | request <id|url> | elements <selector> [html|styles|box]
+    \\                     | sources [url|inline:N] [from] [lines] | performance | storage [local|session|cookies|indexeddb]
+    \\                     | secret <cookie:NAME|local:KEY|session:KEY|request:ID:HEADER|response:ID:FIELD>
     \\       cadex computer apps | state <app> | click <app> <n> | type <app> <n> <text>
     \\                      | set <app> <n> <value> | scroll <app> <n> [up|down] | screenshot <app>
     \\       cadex commands | run <id> [key=value ...]   (add --json for the raw answer;
@@ -248,6 +263,28 @@ test "the shortcuts become command ids with their arguments" {
     try testing.expectEqualStrings("size", resize.args.items[1].key);
     try testing.expectEqualStrings("1440x900", resize.args.items[1].value);
     try testing.expectError(error.Usage, plan(gpa, "browser", &.{"resize"}));
+    var code = try plan(gpa, "browser", &.{ "eval", "document.title", "+", "1" });
+    defer {
+        gpa.free(code.args.items[1].value);
+        code.deinit(gpa);
+    }
+    try testing.expectEqualStrings("eval", code.args.items[0].value);
+    try testing.expectEqualStrings("document.title + 1", code.args.items[1].value);
+    var one = try plan(gpa, "browser", &.{ "request", "7" });
+    defer one.deinit(gpa);
+    try testing.expectEqualStrings("network", one.args.items[0].value);
+    try testing.expectEqualStrings("id", one.args.items[1].key);
+    var network = try plan(gpa, "browser", &.{"network"});
+    defer network.deinit(gpa);
+    try testing.expectEqual(@as(usize, 1), network.args.items.len);
+    var styles = try plan(gpa, "browser", &.{ "elements", "button.pay", "styles" });
+    defer styles.deinit(gpa);
+    try testing.expectEqualStrings("part", styles.args.items[2].key);
+    try testing.expectError(error.Usage, plan(gpa, "browser", &.{"elements"}));
+    try testing.expectError(error.Usage, plan(gpa, "browser", &.{"request"}));
+    var byUrl = try plan(gpa, "browser", &.{ "request", "https://cdn.example/app.js" });
+    defer byUrl.deinit(gpa);
+    try testing.expectEqualStrings("url", byUrl.args.items[1].key);
     var snap = try plan(gpa, "browser", &.{"snapshot"});
     defer snap.deinit(gpa);
     try testing.expectEqual(@as(usize, 1), snap.args.items.len);
