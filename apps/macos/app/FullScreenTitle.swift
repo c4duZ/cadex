@@ -19,16 +19,23 @@ enum FullScreenTitle {
     /// shows a layer of its own, "NSOpaqueBackstop", a solid #1E1E1E as wide as the screen: the dark
     /// band over the bar, found by comparing the title window's layers with an opaque window's in a
     /// prototype (2026-11-30; there it stays hidden). AppKit may show it again: each step hides it.
-    /// True when it found one shown.
+    /// Also see-through for good (no opacity, no color): the bar flashed black as the pointer brought
+    /// the menu bar down (the owner, 2026-12-14). AppKit shows it again at every frame of that slide
+    /// (77 times, 8 ms apart, in one test), and a frame could be drawn before we hid it; shown again
+    /// now, it has nothing to draw ("resolveu total"). True when it found one shown.
     @discardableResult
     static func hideOpaqueBackstop(_ window: NSWindow) -> Bool {
         guard let titleWindow = window.standardWindowButton(.closeButton)?.window, titleWindow !== window,
               let root = titleWindow.contentView?.superview?.layer else { return false }
         var found = false
         func hide(_ layer: CALayer, depth: Int) {
-            if layer.name == "NSOpaqueBackstop", !layer.isHidden {
-                layer.isHidden = true
-                found = true
+            if layer.name == "NSOpaqueBackstop" {
+                if layer.opacity != 0 { layer.opacity = 0 }
+                if layer.backgroundColor != nil { layer.backgroundColor = nil }
+                if !layer.isHidden {
+                    layer.isHidden = true
+                    found = true
+                }
             }
             guard depth < 4 else { return }
             layer.sublayers?.forEach { hide($0, depth: depth + 1) }

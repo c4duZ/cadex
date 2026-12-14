@@ -129,10 +129,9 @@ final class FullScreenRow {
             titleWindow.backgroundColor = .clear
             FullScreenTitle.setTransparency(window, true)
         }
-        if FullScreenTitle.hideOpaqueBackstop(window) {
-            NSLog("FullScreenRow: a faixa escura do macOS (NSOpaqueBackstop) voltou; escondida")
-            FullScreenTitle.setTransparency(window, true)
-        }
+        // AppKit shows it again at every frame of the menu bar's slide: hidden each time, no log
+        // (see-through for good, it no longer shows; FullScreenTitle.hideOpaqueBackstop).
+        if FullScreenTitle.hideOpaqueBackstop(window) { FullScreenTitle.setTransparency(window, true) }
     }
 
     /// Where AppKit redoes the title window: a heal one turn later, when it is done.
