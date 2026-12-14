@@ -117,7 +117,8 @@ public final class ComputerUseController {
 
     public func screenshot(_ name: String, reply: @escaping (CommandReply) -> Void) {
         gate(name, reply: reply) { app in
-            ComputerUseShot.window(of: app.pid) { result in
+            let front = self.frontWindow(app.pid).map { (title: $0.title, frame: $0.frame) }
+            ComputerUseShot.window(of: app.pid, front: front) { result in
                 switch result {
                 case .success(let path): reply(.ok(path))
                 case .failure(.permission(let which)): reply(.failed(Self.permissionText(which)))

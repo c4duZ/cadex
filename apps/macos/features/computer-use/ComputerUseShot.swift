@@ -10,16 +10,48 @@ import TempImages
 enum ComputerUseShot {
     static let pictures = TempImageStore(folder: "cadex-computer", prefix: "window")
 
-    /// The PNG's path, or the reason it could not be taken.
-    static func window(of pid: pid_t, then done: @escaping @MainActor (Result<String, ComputerUseError>) -> Void) {
+    /// One of the app's windows as the system lists it, for `pick`.
+    struct Candidate: Equatable {
+        var title: String
+        var frame: CGRect
+        var layer: Int
+        var onScreen: Bool
+    }
+
+    /// The window computer_get_state reads (`front`: its title and frame from the accessibility
+    /// API), among all of the app's windows, on screen or not. Only on-screen ones, the biggest,
+    /// was "no window on screen" for Chrome on another Space while get_state read its window,
+    /// and the biggest was another of its windows anyway (the owner, 2026-12-14: Chrome's 21
+    /// windows, all off screen, the agenda one of them). Nil: none like a window.
+    static func pick(_ windows: [Candidate], front: (title: String, frame: CGRect?)?) -> Int? {
+        let real = windows.indices.filter { windows[$0].layer == 0 && windows[$0].frame.width > 40 && windows[$0].frame.height > 40 }
+        if let front {
+            if let frame = front.frame, let same = real.first(where: { close(windows[$0].frame, frame) }) { return same }
+            // The system cuts long titles in the middle with "…": its start is the full title's start.
+            let start = { (i: Int) in String(windows[i].title.prefix { $0 != "…" }) }
+            if !front.title.isEmpty, let same = real.first(where: { !start($0).isEmpty && front.title.hasPrefix(start($0)) }) { return same }
+        }
+        let area = { (i: Int) in windows[i].frame.width * windows[i].frame.height }
+        return real.filter { windows[$0].onScreen }.max { area($0) < area($1) } ?? real.max { area($0) < area($1) }
+    }
+
+    private static func close(_ a: CGRect, _ b: CGRect) -> Bool {
+        abs(a.minX - b.minX) <= 2 && abs(a.minY - b.minY) <= 2 && abs(a.width - b.width) <= 2 && abs(a.height - b.height) <= 2
+    }
+
+    /// The PNG's path, or the reason it could not be taken. `front`: the window get_state reads.
+    static func window(of pid: pid_t, front: (title: String, frame: CGRect?)?,
+                       then done: @escaping @MainActor (Result<String, ComputerUseError>) -> Void) {
         guard CGPreflightScreenCaptureAccess() else { return done(.failure(.permission("Screen Recording"))) }
         guard #available(macOS 14.0, *) else { return done(.failure(.failed("window pictures need macOS 14"))) }
-        SCShareableContent.getExcludingDesktopWindows(true, onScreenWindowsOnly: true) { content, _ in
-            let window = content?.windows.filter { $0.owningApplication?.processID == pid && $0.windowLayer == 0 }
-                .max { $0.frame.width * $0.frame.height < $1.frame.width * $1.frame.height }
-            guard let window else {
-                return DispatchQueue.main.async { done(.failure(.failed("the app has no window on screen"))) }
+        SCShareableContent.getExcludingDesktopWindows(true, onScreenWindowsOnly: false) { content, _ in
+            let windows = content?.windows.filter { $0.owningApplication?.processID == pid } ?? []
+            let candidates = windows.map { Candidate(title: $0.title ?? "", frame: $0.frame, layer: $0.windowLayer, onScreen: $0.isOnScreen) }
+            guard let chosen = pick(candidates, front: front) else {
+                return DispatchQueue.main.async { done(.failure(.failed("the app has no window"))) }
             }
+            let window = windows[chosen]
+            let away = !window.isOnScreen
             let filter = SCContentFilter(desktopIndependentWindow: window)
             let config = SCStreamConfiguration()
             config.width = Int(window.frame.width * 2)
@@ -27,7 +59,11 @@ enum ComputerUseShot {
             SCScreenshotManager.captureImage(contentFilter: filter, configuration: config) { image, _ in
                 DispatchQueue.main.async {
                     guard let image, let png = NSBitmapImageRep(cgImage: image).representation(using: .png, properties: [:]),
-                          let url = try? pictures.save(TempImageStore.fitted(png)) else { return done(.failure(.failed("the picture could not be taken"))) }
+                          let url = try? pictures.save(TempImageStore.fitted(png)) else {
+                        // Say why: a window on another Space or minimized has no picture to give.
+                        return done(.failure(.failed(away ? "the app's window is not on the screen the owner sees (another Space or minimized): read it with computer_get_state, or ask the owner to bring it up"
+                                                         : "the picture could not be taken")))
+                    }
                     done(.success(url.path))
                 }
             }

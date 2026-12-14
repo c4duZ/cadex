@@ -62,6 +62,43 @@ func ask(_ act: (@escaping (CommandReply) -> Void) -> Void) -> CommandReply? {
 }
 
 let exitCode = await Checks.run([
+    ("the tree leaves out what repeats: a text saying its element's name, an empty text, and a table's columns besides its rows", { @MainActor in
+        let cell = { (day: String) in Fake("AXCell", children: [Fake("AXCheckBox", day + ", Monday", value: "0", children: [Fake("AXStaticText", value: day)])]) }
+        let table = Fake("AXTable", "December", children: [
+            Fake("AXRow", "1, Monday 2, Tuesday", children: [cell("1"), cell("2")]),
+            Fake("AXColumn", children: [cell("1")]),
+            Fake("AXColumn", children: [cell("2")]),
+        ])
+        let window = Fake("AXWindow", "Calendar", children: [
+            Fake("AXButton", "Agenda", children: [Fake("AXStaticText", value: "Agenda")]),
+            Fake("AXStaticText", value: ""),
+            Fake("AXStaticText", value: "Meeting at 10:00"),
+            table,
+        ])
+        let tree = ComputerUseTree(window: window)
+        expect(!tree.text.contains("statictext value=\"Agenda\"") && !tree.text.contains("statictext value=\"\""), tree.text)
+        expect(tree.text.contains("statictext value=\"Meeting at 10:00\""), "a text that says something new stays: \(tree.text)")
+        expect(!tree.text.contains("- column"), "rows are enough: \(tree.text)")
+        expect(tree.text.components(separatedBy: "checkbox \"1, Monday\"").count == 2, "each day once: \(tree.text)")
+    }),
+    ("the picture is of the window get_state reads, on screen or not; else the biggest on screen", {
+        typealias C = ComputerUseShot.Candidate
+        // Chrome on another Space (2026-12-14): every window off screen, the biggest not the one read.
+        let chrome = [
+            C(title: "", frame: CGRect(x: 0, y: 0, width: 1920, height: 30), layer: 0, onScreen: false),
+            C(title: "FonsecaBraz Advogados: agend…14 de dezembro de 2026, hoje", frame: CGRect(x: 0, y: 122, width: 1920, height: 958), layer: 0, onScreen: false),
+            C(title: "Grok Build", frame: CGRect(x: 0, y: 30, width: 1920, height: 1050), layer: 0, onScreen: false),
+            C(title: "", frame: CGRect(x: 0, y: 124, width: 1, height: 1), layer: 0, onScreen: false),
+        ]
+        let title = "FonsecaBraz Advogados: agenda - segunda-feira, 14 de dezembro de 2026, hoje - Google Chrome"
+        expect(ComputerUseShot.pick(chrome, front: (title, CGRect(x: 0, y: 122, width: 1920, height: 958))) == 1, "by its frame")
+        expect(ComputerUseShot.pick(chrome, front: (title, nil)) == 1, "by its title, cut by the system")
+        let plain = [C(title: "a", frame: CGRect(x: 0, y: 0, width: 300, height: 300), layer: 0, onScreen: true),
+                     C(title: "b", frame: CGRect(x: 0, y: 0, width: 900, height: 900), layer: 0, onScreen: false),
+                     C(title: "menu", frame: CGRect(x: 0, y: 0, width: 999, height: 999), layer: 3, onScreen: true)]
+        expect(ComputerUseShot.pick(plain, front: nil) == 0, "no front: the biggest on screen, never a menu's layer")
+        expect(ComputerUseShot.pick([], front: nil) == nil)
+    }),
     ("the first action in an app asks the owner once; a no refuses; a yes is kept; blocked apps never ask", {
         let save = Fake("AXButton", "Save")
         save.actions = ["AXPress"]

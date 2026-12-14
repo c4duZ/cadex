@@ -22,7 +22,7 @@ struct ComputerUseTree {
         var lines: [String] = []
         var elements: [Int: any ComputerUseNode] = [:]
         var left = 0
-        Self.walk(window, 0, &lines, &elements, &left)
+        Self.walk(window, 0, parent: "", &lines, &elements, &left)
         self.text = lines.joined(separator: "\n") + (left > 0 ? "\n… \(left) more elements left out" : "")
         self.elements = elements
         self.left = left
@@ -30,8 +30,9 @@ struct ComputerUseTree {
 
     /// A method, not a nested function: the release build saw the nested
     /// one's captures as a data race (make perf, 2026-11-15).
-    private static func walk(_ node: any ComputerUseNode, _ depth: Int, _ lines: inout [String],
+    private static func walk(_ node: any ComputerUseNode, _ depth: Int, parent: String, _ lines: inout [String],
                              _ elements: inout [Int: any ComputerUseNode], _ left: inout Int) {
+        if repeats(node, parent: parent) { return }
         let quiet = structure.contains(node.role) && node.title.isEmpty
         var deeper = depth
         if !quiet {
@@ -41,7 +42,23 @@ struct ComputerUseTree {
             lines.append(String(repeating: "  ", count: depth) + line(node, index: index))
             deeper = depth + 1
         }
-        for child in node.children { walk(child, deeper, &lines, &elements, &left) }
+        let children = node.children
+        // A table gives its cells by row and again by column: the rows are enough.
+        let hasRows = children.contains { $0.role == "AXRow" }
+        let said = node.title.isEmpty ? parent : node.title
+        for child in children where !(hasRows && child.role == "AXColumn") {
+            walk(child, deeper, parent: said, &lines, &elements, &left)
+        }
+    }
+
+    /// A text that says nothing new: empty, or the words of the element it is in ("button
+    /// \"Agenda\"" then "statictext value=\"Agenda\""). Each took one of the 400 places: in
+    /// Google Calendar the month twice and the buttons' own names filled them before the day's
+    /// events (the owner, 2026-12-14).
+    static func repeats(_ node: any ComputerUseNode, parent: String) -> Bool {
+        guard node.role == "AXStaticText", node.children.isEmpty, !node.isSecure else { return false }
+        let text = (node.value?.isEmpty == false ? node.value! : node.title).trimmingCharacters(in: .whitespaces)
+        return text.isEmpty || (!parent.isEmpty && parent.contains(text))
     }
 
     static func line(_ node: any ComputerUseNode, index: Int) -> String {

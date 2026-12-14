@@ -20,9 +20,14 @@
   instructions">`. isTrusted, findApp e frontWindow trocam nos testes.
 - `ComputerUseNode.swift`: o protocolo do elemento e o AXNode (AXUIElement); senha pelo subrole
   AXSecureTextField. `ComputerUseTree.swift`: a árvore com índices `#n`, grupos sem nome achatados,
-  400 elementos e 200 caracteres. `ComputerUseRules.swift`: bloqueados, permitidos ou perguntar.
+  400 elementos e 200 caracteres, sem o que repete (texto vazio ou com as palavras do elemento em que
+  está, e as colunas de uma tabela que já dá as linhas; na agenda do Google o mês duas vezes e os
+  nomes dos botões tomavam os 400 lugares antes dos eventos, o dono em 2026-12-14). `ComputerUseRules.swift`: bloqueados, permitidos ou perguntar.
 - `ComputerUseInput.swift`: clique, digitação e rolagem por CGEvent, quando o elemento não tem
-  AXPress. `ComputerUseShot.swift`: o print só da janela (ScreenCaptureKit, macOS 14+), em
+  AXPress. `ComputerUseShot.swift`: o print só da janela (ScreenCaptureKit, macOS 14+), a mesma que o
+  get_state lê (pick: pelo frame e pelo título da acessibilidade, entre todas as janelas do app, na
+  tela ou não; só as da tela, a maior, dava "sem janela" com o Chrome noutra mesa), e o porquê quando
+  a janela está noutra mesa ou minimizada, em
   cadex-computer/ pelo `TempImageStore` (`../../shared/temp-images/CLAUDE.md`).
 - `ComputerUseBand.swift`: a faixa no topo da tela (`../../shared/agent-band/CLAUDE.md`, a mesma do
   preview), num painel que não rouba o foco, com Parar (roda computer-use.stop pelo id, vale no
