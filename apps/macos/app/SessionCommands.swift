@@ -61,6 +61,16 @@ extension WindowSession {
             id: "window.minimize", title: T("Minimize Window", "Minimizar a janela"),
             keywords: ["minimize", "minimizar", "dock", "janela"], category: .view,
             action: .run { [weak self] in self?.window.miniaturize(nil) }))
+        // The coffee's menu (the owner, 2026-12-14): the screen and the lid on battery change the
+        // settings, so they stay until changed again; the modes count only now.
+        commands.register(Command(
+            id: "power.toggle-display", title: T("Keep the Screen On or Let It Sleep", "Manter a tela acesa ou deixar apagar"),
+            keywords: ["screen", "display", "tela", "monitor", "awake", "acordado"], category: .app,
+            action: .run { [weak self] in self?.app.settings.store.update { $0.power.keepDisplayOn.toggle() } }))
+        commands.register(Command(
+            id: "power.toggle-lid-on-battery", title: T("Keep Running with the Lid Closed on Battery, or Sleep", "Continuar rodando com a tampa fechada na bateria, ou dormir"),
+            keywords: ["lid", "tampa", "battery", "bateria", "clamshell", "amphetamine", "sleep", "dormir"], category: .app,
+            action: .run { [weak self] in self?.app.settings.store.update { $0.power.lidOnBattery.toggle() } }))
         commands.register(Command(
             // The sidebar (ADR 0039): ⌘B shows and hides it.
             id: "view.toggle-sidebar", title: T("Show or Hide the Sidebar", "Mostrar ou esconder a barra lateral"),

@@ -96,6 +96,8 @@ Type, default, allowed values or range, and what it does.
 - `power.mode` (`"always"` | `"running"`, `"always"`): while on, always, or only while a terminal runs a program.
 - `power.onAtLaunch` (bool, `false`): turned on when Cadex opens.
 - `power.keepDisplayOn` (bool, `false`).
+- `power.lidOnBattery` (bool, `false`): while keep awake holds, the Mac keeps running with the lid closed on battery too (`pmset disablesleep`, through a sudoers rule the owner allows once with the Mac's password; ADR 0048). Plugged in it always keeps running.
+- `power.minBattery` (number, 5 to 50, `10`): under this charge on battery, the lid sleeps again.
 
 ### inspector (the right panel)
 - `inspector.visible` (bool, `true`), `inspector.tab` (`"changes"` | `"files"` | `"history"` |

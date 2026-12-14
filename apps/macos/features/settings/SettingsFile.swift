@@ -91,6 +91,8 @@ public enum SettingsFile {
             settings.power.mode = reader.choice(p, "power.mode", Settings.keepAwakeModes) ?? settings.power.mode
             settings.power.onAtLaunch = reader.bool(p, "power.onAtLaunch") ?? settings.power.onAtLaunch
             settings.power.keepDisplayOn = reader.bool(p, "power.keepDisplayOn") ?? settings.power.keepDisplayOn
+            settings.power.lidOnBattery = reader.bool(p, "power.lidOnBattery") ?? settings.power.lidOnBattery
+            if let v = reader.number(p, "power.minBattery") { settings.power.minBattery = Int(v.clamped(to: 5...50)) }
         }
         if let s = reader.section(root, "inspector") {
             settings.inspector.visible = reader.bool(s, "inspector.visible") ?? settings.inspector.visible
@@ -316,7 +318,8 @@ public enum SettingsFile {
             "markdown": ["openAs": s.markdown.openAs],
             "preview": ["pickTarget": s.preview.pickTarget, "pickScreenshot": s.preview.pickScreenshot, "defaultSize": s.preview.defaultSize,
                         "browserSize": s.preview.browserSize, "keepData": s.preview.keepData],
-            "power": ["mode": s.power.mode, "onAtLaunch": s.power.onAtLaunch, "keepDisplayOn": s.power.keepDisplayOn],
+            "power": ["mode": s.power.mode, "onAtLaunch": s.power.onAtLaunch, "keepDisplayOn": s.power.keepDisplayOn,
+                      "lidOnBattery": s.power.lidOnBattery, "minBattery": s.power.minBattery],
             "inspector": ["visible": s.inspector.visible, "tab": s.inspector.tab, "width": s.inspector.width, "order": s.inspector.order],
             "statusBar": ["left": s.statusBar.left, "right": s.statusBar.right],
             "ssh": ["ping": s.ssh.ping],

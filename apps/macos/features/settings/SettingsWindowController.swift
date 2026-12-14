@@ -63,6 +63,10 @@ public final class SettingsWindowController: NSObject, NSWindowDelegate {
          Command(id: "settings.open-agents", title: T("Open Agent and Account Settings", "Abrir configurações de agentes e contas"),
                  keywords: ["accounts", "contas", "agents", "agentes", "claude", "codex"],
                  category: .app, action: .run { [weak self] in self?.show(section: "agents") }),
+         // The coffee's menu: keep awake's settings, in General (KeepAwakeRows).
+         Command(id: "settings.open-power", title: T("Open Keep Awake Settings", "Abrir configurações do manter acordado"),
+                 keywords: ["keep awake", "manter acordado", "sleep", "dormir", "lid", "tampa", "battery", "bateria", "energia"],
+                 category: .app, action: .run { [weak self] in self?.show(section: "general") }),
          // The version and its update in ⌘K too (the owner, 2026-12-14: no way to force the update).
          Command(id: "settings.open-about", title: T("About Cadex", "Sobre o Cadex"),
                  keywords: ["about", "sobre", "version", "versão", "update", "atualização", "credits", "créditos"],

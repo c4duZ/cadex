@@ -161,9 +161,22 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         power.keepDisplayOn = prefs.keepDisplayOn
         power.defaultMode = PowerController.Mode(rawValue: prefs.mode) ?? .always
         power.onChange = { [weak self] in self?.showPower() }
-        menuBarItem = MenuBarItem { [weak self] in self?.runPowerButton() }
+        applyLid(prefs)
+        menuBarItem = MenuBarItem(onClick: { [weak self] in self?.runPowerButton() },
+                                  menu: { [weak self] in (self?.current ?? self?.sessions.first)?.keepAwakeMenu() ?? [] })
         if prefs.onAtLaunch { power.set(PowerController.Mode(rawValue: prefs.mode) ?? .always) }
         showPower()
+    }
+
+    /// The lid on battery (ADR 0048): turned on without the sudoers rule, the system asks for the
+    /// owner's password once; refused, the setting goes back off.
+    private func applyLid(_ prefs: Settings.Power) {
+        power.minBattery = prefs.minBattery
+        if prefs.lidOnBattery, !power.lidAllowed, !power.allowLid() {
+            settings.store.update { $0.power.lidOnBattery = false }
+            return
+        }
+        power.lidOnBattery = prefs.lidOnBattery
     }
 
     /// The coffee and the menu bar symbol show the state, the tip what a
@@ -222,6 +235,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         settings.onPower = { [weak self] prefs in
             self?.power.keepDisplayOn = prefs.keepDisplayOn
             self?.power.defaultMode = PowerController.Mode(rawValue: prefs.mode) ?? .always
+            self?.applyLid(prefs)
             self?.showPower()
         }
         settings.onLooks = { [weak self] looks in self?.sessions.forEach { $0.applyLooks(looks) } }
@@ -295,6 +309,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     /// The main window's spaces as they were at the end, for the next launch.
     func applicationWillTerminate(_ notification: Notification) {
         AgentToolsServer.shared.stop()
+        power.quit()
         sessions.first { $0.isMain }?.projects?.saveNow()
         if relaunching { openAgain() }
     }

@@ -134,6 +134,11 @@ public struct Settings: Equatable, Sendable {
         public var onAtLaunch = false
         /// The screen stays on too while the computer is held.
         public var keepDisplayOn = false
+        /// With the computer held, it keeps running with the lid closed on battery too
+        /// (docs/adr/0048-lid-closed-on-battery.md); off by default.
+        public var lidOnBattery = false
+        /// Under this charge on battery, the lid sleeps again (5 to 50).
+        public var minBattery = 10
     }
 
     /// The right panel (docs/spec/inspector.md): open or closed, and its tab, come back on reopen.

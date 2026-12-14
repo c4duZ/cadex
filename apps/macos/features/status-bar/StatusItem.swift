@@ -47,6 +47,14 @@ public final class StatusItem {
 @MainActor
 public final class StatusLabel: NSView {
     public var onClick: (() -> Void)? { didSet { if onClick != nil { HoverHighlight.attach(self) } } }
+    /// A menu of its own on right click (the coffee's other ways, the owner 2026-12-14); without
+    /// one, the bar's menu of items.
+    public var rightMenu: (() -> [MenuEntry])?
+
+    public override func rightMouseDown(with event: NSEvent) {
+        guard let rightMenu else { return super.rightMouseDown(with: event) }
+        PopupMenu.show(rightMenu(), at: convert(event.locationInWindow, from: nil), in: self, upward: true)
+    }
     public var text = "" {
         didSet {
             guard text != oldValue else { return }

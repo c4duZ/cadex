@@ -22,8 +22,22 @@ public final class PowerController {
     /// The mode or the hold changed (the title bar's icon).
     public var onChange: (() -> Void)?
 
+    /// power.lidOnBattery: with the computer held, it keeps running with the lid closed on battery
+    /// too (`pmset disablesleep`, PowerLid.swift; docs/adr/0048-lid-closed-on-battery.md).
+    public var lidOnBattery = false {
+        didSet { if lidOnBattery != oldValue { checkLid() } }
+    }
+    /// power.minBattery: under this charge on battery, the lid sleeps again (a Mac left in a bag).
+    public var minBattery = 10
+
     private let anyRunning: () -> Bool
     private let holder: PowerHold
+    private let lid: LidSwitch?
+    /// Whether Cadex turned disablesleep on (and must turn it off).
+    public private(set) var lidKeepsRunning = false
+    private var lidTimer: Timer?
+    /// How often the battery is looked at while the lid keeps running.
+    static let batteryInterval: TimeInterval = 30
     private var timer: Timer?
     /// How often running mode looks at the terminals: a program that ends
     /// lets the computer sleep within this.
@@ -31,12 +45,68 @@ public final class PowerController {
 
     /// anyRunning: whether a terminal in any window runs a program.
     public convenience init(anyRunning: @escaping () -> Bool) {
-        self.init(anyRunning: anyRunning, holder: SystemPowerHold())
+        self.init(anyRunning: anyRunning, holder: SystemPowerHold(), lid: SystemLid())
     }
 
-    init(anyRunning: @escaping () -> Bool, holder: PowerHold) {
+    init(anyRunning: @escaping () -> Bool, holder: PowerHold, lid: LidSwitch? = nil) {
         self.anyRunning = anyRunning
         self.holder = holder
+        self.lid = lid
+        // A crash left disablesleep on: undone now (the marker says Cadex turned it on).
+        if lid != nil, FileManager.default.fileExists(atPath: SystemLid.marker.path) { _ = lid?.setKeepRunning(false) }
+    }
+
+    /// Whether the sudoers rule for the lid is in.
+    public var lidAllowed: Bool { lid?.isAllowed ?? false }
+
+    /// Puts the rule in, with the owner's password; false when refused.
+    public func allowLid() -> Bool {
+        guard let system = lid as? SystemLid else { return false }
+        let done = system.allow()
+        checkLid()
+        return done
+    }
+
+    /// Takes the rule out (power.remove-lid-permission); the lid sleeps again first.
+    public func removeLidPermission() {
+        guard let system = lid as? SystemLid else { return }
+        lidKeepsRunning = false
+        _ = system.remove()
+        checkLid()
+    }
+
+    /// Cadex quits: the lid sleeps again.
+    public func quit() {
+        guard lidKeepsRunning else { return }
+        _ = lid?.setKeepRunning(false)
+        lidKeepsRunning = false
+    }
+
+    /// Whether the lid should keep running now: held, the setting on, the rule in, and on power or
+    /// above the minimum charge.
+    static func lidShouldRun(holding: Bool, setting: Bool, allowed: Bool, battery: (onBattery: Bool, percent: Int)?, minimum: Int) -> Bool {
+        guard holding, setting, allowed else { return false }
+        guard let battery, battery.onBattery else { return true }
+        return battery.percent >= minimum
+    }
+
+    /// disablesleep on or off as lidShouldRun says; the battery looked at every 30 s while on.
+    func checkLid() {
+        guard let lid else { return }
+        let should = Self.lidShouldRun(holding: isHolding, setting: lidOnBattery, allowed: lid.isAllowed,
+                                       battery: lid.battery(), minimum: minBattery)
+        if should != lidKeepsRunning, lid.setKeepRunning(should) {
+            lidKeepsRunning = should
+            onChange?()
+        }
+        if lidKeepsRunning, lidTimer == nil {
+            lidTimer = Timer.scheduledTimer(withTimeInterval: Self.batteryInterval, repeats: true) { [weak self] _ in
+                MainActor.assumeIsolated { self?.checkLid() }
+            }
+        } else if !lidKeepsRunning {
+            lidTimer?.invalidate()
+            lidTimer = nil
+        }
     }
 
     /// Since when the mode is on (the coffee's card); nil while off.
@@ -57,7 +127,8 @@ public final class PowerController {
     }
 
     public func set(_ mode: Mode) {
-        guard mode != self.mode else { return }
+        // The same mode still ends a timed one: "Always" from "For 1 hour" stays on (the coffee's menu).
+        guard mode != self.mode || until != nil else { return }
         if mode == .off || self.mode == .off { since = mode == .off ? nil : Date() }
         // Any other choice ends a timed one.
         untilTimer?.invalidate()
@@ -111,6 +182,7 @@ public final class PowerController {
             holder.release()
             isHolding = false
         }
+        checkLid()
         onChange?()
     }
 

@@ -200,7 +200,10 @@ tema, por conta, por item da barra de status) e não estão aqui: o ⌘K os most
 | `power.keep-awake` | Keep the Computer Awake |  |
 | `power.keep-awake-hour` | Keep the Computer Awake for 1 Hour |  |
 | `power.keep-awake-while-running` | Keep Awake While a Program Runs |  |
+| `power.remove-lid-permission` | Remove the Closed-Lid Permission |  |
 | `power.toggle` | Toggle Keep Awake |  |
+| `power.toggle-display` | Keep the Screen On or Let It Sleep |  |
+| `power.toggle-lid-on-battery` | Keep Running with the Lid Closed on Battery, or Sleep |  |
 | `preview.add-note` | Add a Note to the Page |  |
 | `preview.agent` | Show the Agent's Preview |  |
 | `preview.back` | Go Back in Preview |  |
@@ -261,6 +264,7 @@ tema, por conta, por item da barra de status) e não estão aqui: o ⌘K os most
 | `settings.open` | Open settings | `cmd+,` |
 | `settings.open-about` | About Cadex |  |
 | `settings.open-agents` | Open Agent and Account Settings |  |
+| `settings.open-power` | Open Keep Awake Settings |  |
 | `settings.open-terminal` | Open Terminal Settings |  |
 | `settings.open-themes` | Open Theme Settings |  |
 | `sidebar.find` | Find a Project, Task or Terminal… |  |

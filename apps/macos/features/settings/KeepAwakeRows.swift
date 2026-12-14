@@ -28,9 +28,16 @@ enum KeepAwakeRows {
                              T("Cadex opens with keep awake already on, in the mode above.",
                                "O Cadex abre com o manter acordado já ligado, no modo acima."),
                              control: SettingsPage.toggle(p.onAtLaunch) { on in store.update { $0.power.onAtLaunch = on } }),
-            SettingsPage.note(T(
-                "Closed lid: plugged in, the Mac keeps running with the lid closed while keep awake is on. On battery, macOS sleeps when you close the lid, whatever Cadex asks.",
-                "Tampa fechada: na tomada, o Mac segue rodando com a tampa fechada enquanto o manter acordado está ligado. Na bateria, o macOS dorme ao fechar a tampa, não importa o que o Cadex peça.")),
+            SettingsPage.row(T("Keep running with the lid closed on battery", "Continuar rodando com a tampa fechada na bateria"),
+                             T("While keep awake is on. Asks for your Mac's password the first time. Plugged in, it always keeps running.",
+                               "Enquanto o manter acordado está ligado. Pede a senha do Mac na primeira vez. Na tomada, ele sempre continua rodando."),
+                             control: SettingsPage.toggle(p.lidOnBattery) { on in store.update { $0.power.lidOnBattery = on } }),
+            SettingsPage.row(T("Lowest battery with the lid closed", "Bateria mínima com a tampa fechada"),
+                             T("Under this, the Mac sleeps with the lid closed again.",
+                               "Abaixo disso, o Mac volta a dormir com a tampa fechada."),
+                             control: SettingsPage.number(Double(p.minBattery), range: 5...50, step: 5, format: "%.0f%%") { value in
+                                 store.update { $0.power.minBattery = Int(value) }
+                             }),
         ]
     }
 }

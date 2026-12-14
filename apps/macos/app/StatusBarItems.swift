@@ -1,4 +1,5 @@
 import AppKit
+import Menus
 import Agents
 import Icons
 import SourceControl
@@ -84,10 +85,32 @@ extension WindowSession {
     func makeKeepAwakeItem() -> StatusItem {
         let label = StatusLabel(icon: .coffee, tip: T("Keep awake", "Manter acordado"))
         label.onClick = { [weak self] in _ = self?.commands.run("power.toggle") }
+        label.rightMenu = { [weak self] in self?.keepAwakeMenu() ?? [] }
         keepAwakeLabel = label
         return StatusItem(id: "keepAwake", title: T("Keep awake", "Manter acordado"),
                           subtitle: T("The coffee: keeps the computer awake", "O café: mantém o computador acordado"),
                           icon: .coffee, side: .right, view: label)
+    }
+
+    /// The coffee's right click (the owner, 2026-12-14): the click turns on the default; here the
+    /// other ways now, and the screen and the lid on battery, which stay as chosen. ✓ what holds.
+    func keepAwakeMenu() -> [MenuEntry] {
+        let power = app.power, prefs = app.settings.store.settings.power
+        func entry(_ title: String, _ on: Bool, _ id: String) -> MenuEntry {
+            MenuEntry(title, icon: on ? .check : nil) { [weak self] in _ = self?.commands.run(id) }
+        }
+        var entries = [
+            entry(T("Keep Awake Always", "Manter acordado sempre"), power.mode == .always && power.until == nil, "power.keep-awake"),
+            entry(T("Keep Awake While a Program Runs", "Manter acordado com programa rodando"), power.mode == .running, "power.keep-awake-while-running"),
+            entry(T("Keep Awake for 1 Hour", "Manter acordado por 1 hora"), power.until != nil, "power.keep-awake-hour"),
+        ]
+        if power.mode != .off { entries.append(entry(T("Turn Off", "Desligar"), false, "power.allow-sleep")) }
+        entries += [.separator,
+                    entry(T("Screen On", "Tela acesa"), prefs.keepDisplayOn, "power.toggle-display"),
+                    entry(T("Keep Running with the Lid Closed on Battery", "Continuar rodando com a tampa fechada na bateria"), prefs.lidOnBattery, "power.toggle-lid-on-battery"),
+                    .separator,
+                    entry(T("Keep Awake Settings…", "Configurações do manter acordado…"), false, "settings.open-power")]
+        return entries
     }
 
     /// "Update to 2.6", in the accent, only while there is one (app.check-for-updates).

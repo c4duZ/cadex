@@ -33,9 +33,19 @@ app à parte como o Amphetamine e sem o comando `caffeinate`. Pedido do dono em 
   que o sistema solta sozinho se o Cadex fechar ou cair: o computador nunca fica preso acordado.
 - Tampa fechada (o dono, 2026-10-20): no Mac **na tomada**, o computador segue rodando com a tampa
   fechada (o mesmo pedido do `caffeinate -s`). **Na bateria**, o macOS dorme ao fechar a tampa
-  qualquer que seja o pedido; só `pmset disablesleep`, com senha de administrador e valendo para o
-  sistema todo, contorna, e fica ligado se o app cair. Fica fora desta versão. No Windows, a tampa
-  segue a opção "Ao fechar a tampa" do próprio sistema.
+  qualquer que seja o pedido; só `pmset disablesleep` contorna. Com "Tampa fechada na bateria:
+  continuar rodando" (power.lidOnBattery, desligado por padrão; o dono, 2026-12-14, para o Claude
+  seguir rodando em deslocamento, o calor da mochila um risco aceito), o Cadex liga o
+  `pmset -a disablesleep 1` enquanto o manter acordado segura e desliga quando solta, abaixo da
+  bateria mínima (power.minBattery, 10%), ao sair e, se tiver caído, ao abrir de novo. Na primeira
+  vez o macOS pede a senha, uma vez: o Cadex instala uma regra em `/etc/sudoers.d/cadex-lid` que
+  deixa o usuário rodar só esses dois comandos; "Tirar a permissão da tampa fechada" (⌘K) a tira
+  (`docs/adr/0048-lid-closed-on-battery.md`). No Windows, a tampa segue a opção "Ao fechar a tampa"
+  do próprio sistema.
+- O clique direito no símbolo do Cadex na barra de menus e no café (o dono, 2026-12-14) abre um menu: manter acordado sempre, com programa
+  rodando ou por 1 hora, e desligar, que valem só na hora; "Tela acesa" e "Tampa fechada na
+  bateria: continuar rodando", que mudam a configuração e valem até mudar de novo; e as
+  configurações do manter acordado. A marca diz o que vale agora.
 
 - Outra feature pode pedir para o computador não dormir enquanto um trabalho dela roda, pela porta
   de entrada da `power`, sem mudar o estado que o café mostra: uma automação agendada em execução
@@ -62,3 +72,6 @@ app à parte como o Amphetamine e sem o comando `caffeinate`. Pedido do dono em 
 - [ ] O café liga no modo padrão e desliga; "Ligar ao abrir o Cadex" abre ligado nesse modo.
 - [ ] Fechar o Cadex solta o pedido.
 - [ ] Na tomada, com "sempre" ligado, fechar a tampa não interrompe um `ping` que roda no terminal.
+- [ ] Na bateria, com a tampa fechada na bateria ligada e "sempre" ligado, fechar a tampa não
+  interrompe o `ping`; abaixo da bateria mínima, ou desligando, o Mac volta a dormir
+  (`pmset -g | grep SleepDisabled`).
