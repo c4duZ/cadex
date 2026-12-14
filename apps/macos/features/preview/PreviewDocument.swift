@@ -27,6 +27,13 @@ public final class PreviewDocument: NSObject, TabDocument, WKNavigationDelegate,
     let phone = PreviewBar.icon(.deviceMobile, PreviewSize.phone.title)
     /// The size shown, from preview.defaultSize at opening.
     var size = PreviewSize.defaultSize
+    /// A screen of the agent's choosing (browser_resize), over `size` while set: any width and
+    /// height, laid out for real and drawn smaller as the fixed sizes are.
+    var screen: CGSize?
+    /// The page's own size: the agent's screen, else the fixed size's; nil: the pane's.
+    var pageCanvas: CGSize? { screen ?? size.canvas }
+    /// "1440 × 900" in the address box while the agent's screen is on (the owner sees what it chose).
+    let screenTag = NSTextField(labelWithString: "")
     /// The page filling the pane, or at a fixed size in the middle of `stage` (sizes.fixed: center,
     /// width and height, the last two set from the stage at each layout).
     var sizes: (fill: [NSLayoutConstraint], fixed: [NSLayoutConstraint]) = ([], [])

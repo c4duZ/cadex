@@ -126,7 +126,17 @@ vê, no lugar do Claude in Chrome ou do Playwright, pelo `cadex mcp` ou pela CLI
 - Ferramentas: `browser_goto <endereço>`, `browser_wait` (a navegação terminar, ou um seletor
   aparecer; até 30 s), `browser_snapshot` (a árvore da página), `browser_click <ref>`,
   `browser_fill <ref> "<texto>"`, `browser_press <tecla>`, `browser_scroll [ref|direção]`,
-  `browser_screenshot`, `browser_console` e `browser_notes`.
+  `browser_screenshot`, `browser_console`, `browser_notes` e `browser_resize <tamanho>`.
+- O tamanho da página do agente (`browser_resize`, `cadex browser resize`; o dono, 2026-12-14): o do
+  painel (`fit`), o celular (`phone`), o navegador (`browser`, o de `preview.browserSize`) ou qualquer
+  tela `<largura>x<altura>`, de 320x240 a 7680x4320: 820x1180 de um tablet, 1440x900 de um notebook
+  16:10, 2560x1440 de um monitor de 27", 3440x1440 de um ultrawide de 34". A página vê aquela tela de
+  verdade, na nitidez da tela do dono, e aparece menor para caber, como os tamanhos fixos; a barra
+  mostra o tamanho quando não é um dos três, e os botões de tamanho do dono trocam de novo. A resposta
+  diz o que a página vê (largura, altura e devicePixelRatio), para o agente conferir o layout em cada
+  tela que as pessoas usam: o fluxo de tablet de um site pegava o lugar do de notebook 16:10 e
+  quebrava, e ninguém via (o dono, o portfólio). Vale para a página do agente; subagentes usam as
+  mesmas ferramentas.
 - A página do agente: a primeira ferramenta abre a página dele no preview da aba do terminal dele,
   ou, sem preview ali, no de outra aba do mesmo projeto (o dono, 2026-12-14: um preview com uma página
   por agente, como as abas do Chrome, e não um preview por aba); sem preview no projeto, abre um ao

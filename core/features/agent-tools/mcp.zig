@@ -63,6 +63,9 @@ pub const tools = [_]Tool{
         .schema = "{\"type\":\"object\",\"properties\":{\"selector\":{\"type\":\"string\"},\"timeout\":{\"type\":\"integer\"}}}" },
     .{ .name = "browser_screenshot", .command = "preview.agent", .action = "screenshot", .description = "A picture of what the preview tab shows now." ++ browser_note,
         .schema = "{\"type\":\"object\",\"properties\":{}}" },
+    // The page's screen (the owner, 2026-12-14): a site's tablet layout took over 16:10 laptops and no one saw it.
+    .{ .name = "browser_resize", .command = "preview.agent", .action = "resize", .description = "Set the screen your page sees, to check the layout at the sizes people use: fit (the pane), phone, browser (the owner's desktop size) or any WIDTHxHEIGHT from 320x240 to 7680x4320, such as 390x844 (phone), 820x1180 (tablet), 1440x900 or 1512x982 (16:10 laptop), 1920x1080, 2560x1440 (27-inch), 3440x1440 (34-inch ultrawide). The page lays out at that size, at the display's sharpness, and is drawn smaller to fit; the answer says what the page sees. Check each layout breakpoint, not just one size." ++ browser_note,
+        .schema = "{\"type\":\"object\",\"properties\":{\"size\":{\"type\":\"string\",\"description\":\"fit, phone, browser or WIDTHxHEIGHT\"}},\"required\":[\"size\"]}" },
     // Computer use (plan 20 phase E, docs/adr/0026-computer-use.md): off until the owner turns it on.
     .{ .name = "computer_list_apps", .command = "computer-use.agent", .action = "list_apps", .description = "The apps open on this Mac (name, bundle id, which is in front, blocked or allowed)." ++ computer_note,
         .schema = "{\"type\":\"object\",\"properties\":{}}" },

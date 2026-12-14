@@ -125,6 +125,7 @@ fn planBrowser(gpa: std.mem.Allocator, p: *Planned, words: []const []const u8) !
         else if (std.mem.eql(u8, action, "fill")) &.{ .{ .key = "ref" }, .{ .key = "text", .joined = true } }
         else if (std.mem.eql(u8, action, "press")) &.{.{ .key = "key" }}
         else if (std.mem.eql(u8, action, "scroll")) &.{.{ .key = "target" }}
+        else if (std.mem.eql(u8, action, "resize")) &.{.{ .key = "size" }}
         else if (std.mem.eql(u8, action, "wait")) &.{ .{ .key = "selector" }, .{ .key = "timeout" } }
         else if (std.mem.eql(u8, action, "snapshot") or std.mem.eql(u8, action, "screenshot") or
             std.mem.eql(u8, action, "console") or std.mem.eql(u8, action, "notes")) &.{}
@@ -196,6 +197,7 @@ pub const usage =
     \\       cadex worktree status <todo|doing|review|done> | comment <text>
     \\       cadex browser goto <url> | snapshot | click <ref> | fill <ref> <text> | press <key>
     \\                     | scroll [up|down|ref] | wait [selector] [seconds] | screenshot | console | notes
+    \\                     | resize <fit|phone|browser|WIDTHxHEIGHT>
     \\       cadex computer apps | state <app> | click <app> <n> | type <app> <n> <text>
     \\                      | set <app> <n> <value> | scroll <app> <n> [up|down] | screenshot <app>
     \\       cadex commands | run <id> [key=value ...]   (add --json for the raw answer;
@@ -239,6 +241,13 @@ test "the shortcuts become command ids with their arguments" {
     try testing.expectEqualStrings("preview.agent", fill.id.?);
     try testing.expectEqualStrings("@e4", fill.args.items[1].value);
     try testing.expectEqualStrings("ana maria", fill.args.items[2].value);
+    var resize = try plan(gpa, "browser", &.{ "resize", "1440x900" });
+    defer resize.deinit(gpa);
+    try testing.expectEqualStrings("preview.agent", resize.id.?);
+    try testing.expectEqualStrings("resize", resize.args.items[0].value);
+    try testing.expectEqualStrings("size", resize.args.items[1].key);
+    try testing.expectEqualStrings("1440x900", resize.args.items[1].value);
+    try testing.expectError(error.Usage, plan(gpa, "browser", &.{"resize"}));
     var snap = try plan(gpa, "browser", &.{"snapshot"});
     defer snap.deinit(gpa);
     try testing.expectEqual(@as(usize, 1), snap.args.items.len);

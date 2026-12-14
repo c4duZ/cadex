@@ -27,7 +27,7 @@ enum PreviewBar {
     }
 
     /// The address in its box, the page's dot before it.
-    static func urlBox(_ field: NSTextField, dot: NSView) -> NSView {
+    static func urlBox(_ field: NSTextField, dot: NSView, tag: NSTextField) -> NSView {
         field.isBordered = false
         field.drawsBackground = false
         field.focusRingType = .none
@@ -38,7 +38,11 @@ enum PreviewBar {
         dot.layer?.cornerRadius = UILooks.pt(B.Url.dot) / 2
         dot.widthAnchor.constraint(equalToConstant: UILooks.pt(B.Url.dot)).isActive = true
         dot.heightAnchor.constraint(equalToConstant: UILooks.pt(B.Url.dot)).isActive = true
-        let box = NSStackView(views: [dot, field])
+        tag.font = UILooks.font(B.Url.fontSize)
+        tag.textColor = DesignTokens.Color.textTertiary
+        tag.isHidden = true
+        tag.setContentCompressionResistancePriority(.required, for: .horizontal)
+        let box = NSStackView(views: [dot, field, tag])
         box.spacing = UILooks.pt(B.Bar.gap)
         box.edgeInsets = NSEdgeInsets(top: 0, left: UILooks.pt(B.Bar.padding.left), bottom: 0, right: UILooks.pt(B.Bar.padding.right))
         box.wantsLayer = true
@@ -124,7 +128,7 @@ extension PreviewDocument {
         progress.isIndeterminate = false
         progress.controlSize = .small
         progress.isHidden = true
-        let bar = PreviewBarStack(views: [back, forward, reload, PreviewBar.urlBox(address, dot: dot), pick] + tools + [more])
+        let bar = PreviewBarStack(views: [back, forward, reload, PreviewBar.urlBox(address, dot: dot, tag: screenTag), pick] + tools + [more])
         more.isHidden = true
         bar.onWidth = { [weak self] width in self?.fitBar(width) }
         bar.spacing = UILooks.pt(PreviewBar.B.Bar.gap)
@@ -176,11 +180,13 @@ extension PreviewDocument {
     /// The page at its size: filling the pane, or fixed in its middle (PreviewSize). The toggle
     /// that is on is lit.
     func showSize() {
-        let fixed = size.canvas != nil
+        let fixed = pageCanvas != nil
         NSLayoutConstraint.deactivate(fixed ? sizes.fill : sizes.fixed)
         NSLayoutConstraint.activate(fixed ? sizes.fixed : sizes.fill)
-        browser.contentTintColor = size == .browser ? DesignTokens.Color.textPrimary : DesignTokens.Color.textTertiary
-        phone.contentTintColor = size == .phone ? DesignTokens.Color.textPrimary : DesignTokens.Color.textTertiary
+        browser.contentTintColor = size == .browser && screen == nil ? DesignTokens.Color.textPrimary : DesignTokens.Color.textTertiary
+        phone.contentTintColor = size == .phone && screen == nil ? DesignTokens.Color.textPrimary : DesignTokens.Color.textTertiary
+        screenTag.stringValue = screen.map { "\(Int($0.width)) × \(Int($0.height))" } ?? ""
+        screenTag.isHidden = screen == nil
         fitPage()
         view.needsLayout = true
     }
@@ -192,12 +198,12 @@ extension PreviewDocument {
         // view's own bounds: the stage's frame is only set by the layout pass this runs before.
         let top = UILooks.rowHeight(PreviewBar.B.Bar.height) + DesignTokens.Stroke.hairline + DesignTokens.Stroke.glyph
         let area = CGRect(x: 0, y: 0, width: view.bounds.width, height: max(0, view.bounds.height - top))
-        let placed = size.place(in: area)
-        if size.canvas != nil, placed.frame.width > 0 {
+        let placed = PreviewSize.place(pageCanvas, in: area)
+        if pageCanvas != nil, placed.frame.width > 0 {
             if sizes.fixed[2].constant != placed.frame.width { sizes.fixed[2].constant = placed.frame.width }
             if sizes.fixed[3].constant != placed.frame.height { sizes.fixed[3].constant = placed.frame.height }
         }
-        canvas.canvas = size.canvas
+        canvas.canvas = pageCanvas
     }
 
     func showDot(loading: Bool, failed: Bool) {
@@ -225,7 +231,7 @@ extension PreviewDocument {
     @objc func phonePressed() { toggle(.phone) }
 
     private func toggle(_ chosen: PreviewSize) {
-        let next = size == chosen ? PreviewSize.fit : chosen
+        let next = size == chosen && screen == nil ? PreviewSize.fit : chosen
         if runCommand?(next.command) != true { setSize(next) }
     }
 
@@ -233,6 +239,13 @@ extension PreviewDocument {
     /// preview.browser-size).
     public func setSize(_ chosen: PreviewSize) {
         size = chosen
+        screen = nil
+        showSize()
+    }
+
+    /// Any screen (browser_resize with WIDTHxHEIGHT): laid out at it, drawn smaller to fit.
+    func setScreen(_ chosen: CGSize) {
+        screen = chosen
         showSize()
     }
     @objc func pickPressed() {

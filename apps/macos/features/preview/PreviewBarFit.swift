@@ -83,7 +83,7 @@ extension PreviewDocument {
             MenuEntry(PreviewSize.phone.title, icon: .deviceMobile) { [weak self] in self?.phonePressed() },
         ]
         // The toggle that is on says so (choosing it again goes back to the pane's size).
-        for (index, each) in [PreviewSize.browser, .phone].enumerated() where size == each { sizes[index].detail = T("On", "Ligado") }
+        for (index, each) in [PreviewSize.browser, .phone].enumerated() where size == each && screen == nil { sizes[index].detail = T("On", "Ligado") }
         PopupMenu.show(MenuEntry.tidy([pickEntry, .separator] + sizes + extras.flatMap { [.separator] + $0.entries() }), below: more)
     }
 

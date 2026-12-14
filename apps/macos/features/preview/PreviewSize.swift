@@ -26,7 +26,10 @@ public enum PreviewSize: String, CaseIterable, Sendable {
 
     /// Where the page goes in `area` and its zoom: the canvas shrunk to fit (never grown) and
     /// centered; the whole area at zoom 1 for fit. Rounded to whole points, so the page is sharp.
-    @MainActor func place(in area: CGRect) -> (frame: CGRect, zoom: CGFloat) {
+    @MainActor func place(in area: CGRect) -> (frame: CGRect, zoom: CGFloat) { Self.place(canvas, in: area) }
+
+    /// Where a page of `canvas` goes in `area` (nil: the whole area at zoom 1).
+    static func place(_ canvas: CGSize?, in area: CGRect) -> (frame: CGRect, zoom: CGFloat) {
         guard let canvas, area.width > 0, area.height > 0 else { return (area, 1) }
         let zoom = min(1, area.width / canvas.width, area.height / canvas.height)
         let width = (canvas.width * zoom).rounded(.down), height = (canvas.height * zoom).rounded(.down)
@@ -43,6 +46,16 @@ public enum PreviewSize: String, CaseIterable, Sendable {
         case .phone: return T("Phone 390 × 844", "Celular 390 × 844")
         case .browser: return T("Browser ", "Navegador ") + screen
         }
+    }
+
+    /// "1440x900" (or with ×) as a screen, from a small phone's to an 8K screen's; nil otherwise.
+    /// Any screen the agent wants to check a layout on (browser_resize; the owner, 2026-12-14).
+    static func screen(_ text: String) -> CGSize? {
+        let parts = text.lowercased().replacingOccurrences(of: "×", with: "x").split(separator: "x")
+            .map { $0.trimmingCharacters(in: .whitespaces) }
+        guard parts.count == 2, let width = Int(parts[0]), let height = Int(parts[1]),
+              (320...7680).contains(width), (240...4320).contains(height) else { return nil }
+        return CGSize(width: width, height: height)
     }
 
     /// The command that shows it (the bar's buttons run these by id).

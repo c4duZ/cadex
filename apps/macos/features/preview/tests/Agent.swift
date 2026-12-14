@@ -330,4 +330,25 @@ let agentChecks: [(name: String, body: Checks.Body)] = [
         // The echo did happen (the page has no use for Escape), or this proves nothing.
         expect(!escapes.isEmpty, "no echo of the agent's Esc reached the app")
     }),
+    ("browser_resize: the page sees the screen asked for, any WIDTHxHEIGHT, and the bar says it; a named size or the owner's buttons take it back", {
+        let (window, doc) = try await agentWindow()
+        defer { window.close() }
+        @MainActor func resize(_ size: String) -> CommandReply? {
+            reply { done in PreviewAgentCommands.run(CommandRequest(arguments: ["action": "resize", "size": size], folder: "/"), tab: { _ in doc }, open: { _ in nil }, reply: { done($0) }) }
+        }
+        // A 16:10 laptop: the screen a tablet layout broke on (the owner's portfolio, 2026-12-14).
+        guard case .ok(let laptop) = resize("1440x900") else { return expect(false, "no answer for 1440x900") }
+        expect(laptop.hasPrefix("the page now sees 1440x900 at devicePixelRatio"), laptop)
+        expect(doc.web.frame.size == CGSize(width: 1440, height: 900) && doc.screenTag.stringValue == "1440 × 900" && !doc.screenTag.isHidden)
+        guard case .ok(let wide) = resize("3440×1440") else { return expect(false, "no answer for a 34-inch ultrawide") }
+        expect(wide.hasPrefix("the page now sees 3440x1440"), wide)
+        guard case .ok(let phone) = resize("phone") else { return expect(false, "no answer for phone") }
+        expect(phone.hasPrefix("the page now sees 390x844") && doc.screenTag.isHidden && doc.size == .phone, phone)
+        guard case .failed(let reason) = resize("100x100") else { return expect(false, "a screen out of range was taken") }
+        expect(reason.contains("WIDTHxHEIGHT"), reason)
+        _ = resize("2560x1440")
+        doc.setSize(.fit)
+        expect(doc.screen == nil && doc.screenTag.isHidden, "the owner's size button takes the screen back")
+        expect(PreviewSize.screen("1512 x 982") == CGSize(width: 1512, height: 982) && PreviewSize.screen("1920") == nil && PreviewSize.screen("9000x900") == nil)
+    }),
 ]

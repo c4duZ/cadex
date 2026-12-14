@@ -192,8 +192,9 @@ final class SettingsBridge {
         kit.agentToolsOnPath = on && kit.toolsPath != nil
         guard on, let tools = kit.toolsPath else { return kit.withdraw("agent-tools") }
         // Claude Code asks before every MCP tool; the ones that only read
-        // the page go without asking (docs/adr/0024-agent-tools.md).
-        let reads = ["browser_snapshot", "browser_screenshot", "browser_wait", "browser_console", "browser_notes"].map { "mcp__cadex__" + $0 }
+        // the page go without asking (docs/adr/0024-agent-tools.md). browser_resize too: it only
+        // changes the screen the agent's page sees, and checking a layout takes many (2026-12-14).
+        let reads = ["browser_snapshot", "browser_screenshot", "browser_wait", "browser_console", "browser_notes", "browser_resize"].map { "mcp__cadex__" + $0 }
         // A run's agent reports by `cadex run orchestration.…` (plan 24 D2):
         // asked every time, a run of several agents would wait on the owner
         // at each report. They only touch Cadex's state, and the app refuses

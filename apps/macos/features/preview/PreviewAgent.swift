@@ -13,7 +13,7 @@ import WebKit
 public final class PreviewAgent {
     public private(set) var isAttached = false
     public private(set) var stoppedByOwner = false
-    private weak var document: PreviewDocument?
+    private(set) weak var document: PreviewDocument?
     private let marks = PreviewAgentMarks()
     /// Held as long as the tab: WebKit drops a world nobody holds.
     private let world = PickerScript.world
@@ -97,7 +97,7 @@ public final class PreviewAgent {
     // MARK: Tools
 
     /// May the agent act now? The reason when not.
-    private func refusal() -> String? {
+    func refusal() -> String? {
         if stoppedByOwner { return "the owner stopped you on this tab; call browser_goto to start again" }
         if !isAttached { return "no page yet: call browser_goto first" }
         if document?.isPicking == true { return "the owner is picking an element on this tab; try again in a moment" }

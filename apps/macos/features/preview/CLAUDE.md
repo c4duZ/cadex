@@ -88,7 +88,11 @@
   campo ou terminal do dono (o Esc tirava da tela cheia, 2026-12-14; a janela do app e os atalhos o
   ignoram); o Esc com o agente ligado roda preview.stop-agent pelo id.
   `PreviewAgentCommands.swift`: um comando só, preview.agent com `action=` (goto, wait, snapshot,
-  click, fill, press, scroll, screenshot, console, notes), que responde depois; e preview.stop-agent.
+  click, fill, press, scroll, screenshot, console, notes, resize), que responde depois; e preview.stop-agent.
+  `PreviewAgentResize.swift` (o dono, 2026-12-14): `resize` com `size=` fit, phone, browser ou
+  qualquer tela WIDTHxHEIGHT (PreviewSize.screen, 320x240 a 7680x4320), a PreviewDocument.screen por
+  cima do tamanho, na mesma caixa dos tamanhos fixos, com "1440 × 900" na caixa do endereço
+  (screenTag); responde o que a página vê. Os botões e comandos de tamanho do dono tiram a tela.
   Só no Mac. Com o dono noutra aba (a aba escondida sai da janela), cada pedido empresta à página uma
   janela só dela, que nunca aparece, de `PreviewBackstage.swift` (uma janela para todas fazia o
   segundo agente redimensionar a página do primeiro, 2026-12-14), e a devolve ao painel da aba escondida, no
