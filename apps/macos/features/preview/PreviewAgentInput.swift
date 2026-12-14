@@ -71,10 +71,23 @@ enum PreviewAgentInput {
         return Key(keyCode: 0, characters: modifiers.contains(.shift) ? base.uppercased() : base, modifiers: modifiers)
     }
 
+    /// The window the agent's keys say they are for: one that never shows and cannot take the
+    /// keyboard. WebKit decides later whether the page used a key and, when not (Escape almost
+    /// always), sends the same event again through NSApp, to the window with the keyboard by then:
+    /// the address bar (the window left full screen) or a terminal (a stray Esc to its Claude),
+    /// the owner's, 2026-12-14. Marked so, the echo is no one's press: CadexWindow drops it and
+    /// the shortcuts ignore it. The page still gets the key, trusted (tested 2026-12-14).
+    static let echoSink: NSWindow = {
+        let window = NSWindow(contentRect: .zero, styleMask: [.borderless], backing: .buffered, defer: false)
+        window.isReleasedWhenClosed = false
+        return window
+    }()
+
     /// The key pressed and released in the web view, which must have the
     /// keyboard (the caller gives it and takes it back).
     static func press(_ key: Key, in web: PickingWebView) {
-        guard let window = web.window else { return }
+        guard web.window != nil else { return }
+        let window = echoSink
         let plain = key.characters.lowercased()
         for type in [NSEvent.EventType.keyDown, .keyUp] {
             guard let event = NSEvent.keyEvent(with: type, location: .zero, modifierFlags: key.modifiers,

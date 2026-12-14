@@ -308,4 +308,26 @@ let agentChecks: [(name: String, body: Checks.Body)] = [
         spin(timeout: PreviewBackstage.keepFor + 2) { a.view.window == nil && b.view.window == nil }
         expect(a.view.window == nil && b.view.window == nil, "both windows given up")
     }),
+    ("the agent's Esc the page did not use comes back marked for a window that cannot take the keyboard, never as the owner's", {
+        let (window, doc) = try await agentWindow()
+        defer { window.close() }
+        // The owner's keyboard in a text field: WebKit's echo of the agent's key went there and
+        // took the window out of full screen (2026-12-14).
+        let field = NSTextField(frame: NSRect(x: 0, y: 0, width: 200, height: 24))
+        window.contentView!.addSubview(field)
+        // On screen as the owner's window is (not activated: it does not take the keyboard).
+        window.orderFrontRegardless()
+        window.makeFirstResponder(field)
+        var escapes: [NSEvent] = []
+        let monitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { event in
+            if event.keyCode == 53 { escapes.append(event) }
+            return event
+        }
+        defer { monitor.map(NSEvent.removeMonitor) }
+        expect(reply({ doc.agent.press("Escape", reply: $0) }) == .ok("pressed Escape"))
+        spin(timeout: 1) { false }
+        expect(escapes.allSatisfy { $0.window?.canBecomeKey == false }, "an echo not marked: \(escapes.map { String(describing: $0.window) })")
+        // The echo did happen (the page has no use for Escape), or this proves nothing.
+        expect(!escapes.isEmpty, "no echo of the agent's Esc reached the app")
+    }),
 ]

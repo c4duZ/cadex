@@ -55,6 +55,22 @@ let exitCode = await Checks.run([
         wanted = false
         expect(dispatcher.handle(press) && ran == 1, "otherwise the shortcut runs")
     }),
+    ("a key marked for a window that cannot take the keyboard (the echo of the preview agent's key) runs no shortcut", { @MainActor in
+        let registry = CommandRegistry()
+        var ran = 0
+        registry.register(Command(id: "preview.stop-picking", title: "Stop", category: .view, defaultShortcut: "escape", action: .run { ran += 1 }))
+        let dispatcher = ShortcutDispatcher(registry: registry, keymap: Keymap(registry: registry))
+        let sink = NSWindow(contentRect: .zero, styleMask: [.borderless], backing: .buffered, defer: false)
+        sink.isReleasedWhenClosed = false
+        defer { sink.close() }
+        @MainActor func escape(_ window: Int) -> NSEvent? {
+            NSEvent.keyEvent(with: .keyDown, location: .zero, modifierFlags: [], timestamp: 0, windowNumber: window, context: nil,
+                             characters: "\u{1b}", charactersIgnoringModifiers: "\u{1b}", isARepeat: false, keyCode: 53)
+        }
+        guard let echo = escape(sink.windowNumber), let typed = escape(0) else { return expect(false) }
+        expect(!dispatcher.handle(echo) && ran == 0, "the echo is no one's press")
+        expect(dispatcher.handle(typed) && ran == 1, "the owner's Esc runs it")
+    }),
     ("⇧⌘H, as the keyboard sends it (H in capitals, the h key), runs its command (a shifted letter reaches the dispatcher)", { @MainActor in
         let registry = CommandRegistry()
         var ran = 0

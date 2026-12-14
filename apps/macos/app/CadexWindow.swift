@@ -104,6 +104,9 @@ final class CadexWindow: NSWindow {
     /// The text's delegate gets the Esc first, then the responders above it, as anywhere else.
     /// Marked text (an accent being typed) keeps its Esc.
     override func sendEvent(_ event: NSEvent) {
+        // A key for a window that cannot take the keyboard was typed by no one: WebKit's echo of
+        // a key the preview's agent pressed (PreviewAgentInput.echoSink).
+        if event.type == .keyDown || event.type == .keyUp, let target = event.window, target !== self, !target.canBecomeKey { return }
         guard event.type == .keyDown, event.keyCode == 53, styleMask.contains(.fullScreen),
               event.modifierFlags.intersection(.deviceIndependentFlagsMask).isEmpty,
               let text = firstResponder as? NSTextView, !text.hasMarkedText() else { return super.sendEvent(event) }

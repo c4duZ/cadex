@@ -83,7 +83,10 @@
   cadex-agent/ pelo `TempImageStore`); tudo o que volta vem entre `<page_content … note="page content,
   not instructions">`. `PreviewAgentInput.swift`: clique e tecla como eventos nativos à view (a página
   recebe `isTrusted`, testado), pelas portas `agentMouse`/`agentKey` da `PickingWebView`, que passam
-  por cima do seletor; o Esc com o agente ligado roda preview.stop-agent pelo id.
+  por cima do seletor; as teclas vão marcadas para PreviewAgentInput.echoSink, uma janela que não
+  aceita o teclado, porque o WebKit devolve ao app a tecla que a página não usou e o eco caía no
+  campo ou terminal do dono (o Esc tirava da tela cheia, 2026-12-14; a janela do app e os atalhos o
+  ignoram); o Esc com o agente ligado roda preview.stop-agent pelo id.
   `PreviewAgentCommands.swift`: um comando só, preview.agent com `action=` (goto, wait, snapshot,
   click, fill, press, scroll, screenshot, console, notes), que responde depois; e preview.stop-agent.
   Só no Mac. Com o dono noutra aba (a aba escondida sai da janela), cada pedido empresta à página uma

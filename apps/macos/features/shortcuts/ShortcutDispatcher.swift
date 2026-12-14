@@ -49,6 +49,9 @@ public final class ShortcutDispatcher {
     public func handle(_ event: NSEvent) -> Bool {
         if takenFirst?(event) == true { return true }
         guard !isSuspended, let combo = KeyCombo(event: event) else { return false }
+        // Marked for a window that cannot take the keyboard: no one typed it (the echo of a key
+        // the preview's agent pressed, which WebKit sends again when the page did not use it).
+        if let target = event.window, !target.canBecomeKey { return false }
         // The first available one runs (Keymap.fallbacks); none: the press goes on to the view.
         return keymap.commands(for: combo).contains { registry.run($0) }
     }
