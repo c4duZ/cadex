@@ -254,6 +254,12 @@ public enum SettingsFile {
         if version < 8, ((root["appearance"] as? [String: Any])?["glass"] as? String) == "strong" {
             settings.appearance.windowOpacity = 0.1
         }
+        // The phone's link in the bar (the owner, 2026-12-14: "sinto falta de ser mostrado em algum
+        // lugar"; it was only in ⌘K): on a saved bar too, before the coffee, once.
+        if version < 9, !(settings.statusBar.left + settings.statusBar.right).contains("phone") {
+            let at = settings.statusBar.right.firstIndex(of: "keepAwake") ?? settings.statusBar.right.endIndex
+            settings.statusBar.right.insert("phone", at: at)
+        }
         settings.version = max(version, Settings.currentVersion)
     }
 

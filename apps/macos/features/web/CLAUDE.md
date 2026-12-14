@@ -57,7 +57,11 @@
   byte a byte com o exemplo do RFC), o token VAPID (RFC 8292, ES256) e o POST para o endereço de
   push que o telefone deu. `WebPushStore.swift`: a chave do Mac e as inscrições no web-push.json
   (0600); `WebPushSender` manda a todos e esquece o endereço que o serviço diz 404 ou 410.
-- `WebAddress.swift`: o endereço (`http://<nome>:47102/`) e o QR code pelo CoreImage.
+- `WebAddress.swift`: o endereço (`http://<nome>:47102/`), `phoneLink` (o link do telefone, sempre o
+  mesmo para as mesmas configurações e o mesmo Mac: o https com HTTPS ligado e nome, mesmo antes de o
+  Serve responder, porque a página da Tela de Início fica presa à origem; o dono, 2026-12-14) e o QR
+  code: um bitmap feito uma vez pelo CoreImage em software, guardado o último de cada tamanho (como
+  imagem do CoreImage era refeito a cada desenho, 6 ms e de 6 a 215 MB num teste).
 - `WebCommands.swift`: web.toggle e web.show-address (só com o Cadex Web ligado); o app diz se está
   ligado e faz o trabalho.
 - `page/`: `page/index.html`, `page/app.css`, `page/app.js` (a conexão), `page/home.js` (a tela

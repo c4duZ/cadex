@@ -271,6 +271,8 @@
   aparece, com o cartão das máquinas (o ping só com ele aberto), e o
   machines.connect: aba nova com `ssh '<usuário>@<máquina>'`, o usuário pedido uma vez por máquina
   (o deste Mac sugerido; ⌥↩ pergunta de novo) e guardado em machines.users.
+- `StatusBarPhoneItem.swift`: o item Celular da barra de baixo, o cartão com o QR pequeno e o link
+  ao passar o ponteiro (feito só ao abrir), o clique roda web.show-address (o dono, 2026-12-14).
 - `WebWiring.swift` (plano 41 A, `../../../docs/spec/web.md`): o Cadex Web. Um `TailnetListener`
   próprio na porta 47102, ligado no 100.x deste Mac com web.enabled e machines.tailscale (pelo
   `SettingsBridge.swift`), cada conexão entregue ao `WebServer` da feature web; sem a tailnet, tenta

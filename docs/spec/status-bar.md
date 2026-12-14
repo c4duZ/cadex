@@ -20,6 +20,7 @@ A barra tem dois lados, esquerda e direita, e cada lado é uma lista de itens em
 | Terminal | "Terminal ⌥⌘`": mostra ou esconde a gaveta de terminais | ligado, direita |
 | Memory | "Memory · 214 pages": abre a memória do projeto (memory.show, a seção Memória da página do projeto) | ligado, direita |
 | Agent usage | a conta do agente do terminal com foco, ou a última (a escolha do dono, 2026-10-21): "Claude bkdg 84% · resets 3h", em etiqueta âmbar acima de 80% e texto comum abaixo; passar o ponteiro abre todas as contas (`agents.md`) | ligado, direita |
+| Phone | "Celular" com o ícone do telefone: o ponteiro em cima mostra o QR code pequeno com o link do Cadex Web num cartão; o clique roda web.show-address, o QR grande com o link embaixo e Copiar; desligado, oferece ligar (o dono, 2026-12-14: o link só estava no ⌘K; uma barra já salva o ganha uma vez, antes do café). O código só é feito quando o cartão ou a folha abrem (`web.md`) | ligado, direita |
 | Environment | "Local" no macOS (no Windows, a distro WSL), ou a máquina onde roda | ligado, direita |
 | Keep awake | o café, sempre à vista como era na barra de cima: cheio ligado, contorno desligado; o clique roda power.toggle (`power.md`) | ligado, direita |
 | Update | "Update to 2.6": só com versão nova para instalar; o clique roda app.check-for-updates (`updates.md`) | ligado, direita, só com versão nova |
@@ -33,7 +34,7 @@ A barra tem dois lados, esquerda e direita, e cada lado é uma lista de itens em
 | Docker | o contexto do Docker da aba com foco, quando não é o deste Mac | desligado |
 
 Sem mexer em nada, a barra é a do mockup: projeto e agentes à esquerda; Terminal, Memory, a
-conta, o café, o ambiente (e a atualização quando há versão nova) à direita. O mockup não desenha
+conta, o Celular, o café, o ambiente (e a atualização quando há versão nova) à direita. O mockup não desenha
 o café: ele entra na barra de status para continuar sempre à vista, como o dono pediu quando ele
 estava na barra de cima (`power.md`). A conta e o café só estão aqui: a barra de cima não os tem. Quem tinha a barra
 personalizada antes mantém a dele, com Folder e Git branch virando Project quando os dois estavam

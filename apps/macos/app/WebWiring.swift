@@ -47,6 +47,14 @@ enum WebWiring {
     static let retryEvery: TimeInterval = 30
 
     static var isListening: Bool { listener.isListening && !host.isEmpty }
+    /// This Mac's MagicDNS name, empty on a tailnet without names.
+    private(set) static var dnsName = ""
+    /// The link the phone opens, the same whatever Serve answered (WebAddress.phoneLink); nil while
+    /// not listening. Serve not up is said beside it (httpsProblem), never by another link.
+    static var link: String? {
+        guard isListening else { return nil }
+        return WebAddress.phoneLink(https: config.https, dnsName: dnsName, ip: ip, port: port, httpsPort: config.httpsPort)
+    }
 
     /// From settings: web.* with machines.tailscale on.
     static func apply(_ next: Config) {
@@ -64,6 +72,7 @@ enum WebWiring {
         listener.stop()
         host = ""
         ip = ""
+        dnsName = ""
         WebForwards.stopAll()
         WebServer.shared.closeAll()
     }
@@ -78,6 +87,7 @@ enum WebWiring {
             }
             host = me.address
             ip = me.ip
+            dnsName = me.dnsName
             owner = me.ownerID
             WebServer.shared.ownerLogin = me.owner
             retry?.invalidate()
@@ -136,6 +146,9 @@ extension WindowSession {
     /// web.show-address: the link and its QR code, with Copy; without the
     /// tailnet, why not.
     func showWebAddress() {
+        // Off, the listener never starts and the answer read "not on a tailnet": say it is off, and
+        // turn it on with one click (the bar's Phone item leads here, 2026-12-14).
+        guard settings.store.settings.web.enabled else { return askToTurnWebOn() }
         guard settings.store.settings.machines.tailscale else {
             return webAlert(T("The Cadex Web needs Tailscale", "O Cadex Web precisa do Tailscale"),
                             T("Settings › Machines and SSH › Tailnet machines is off.",
@@ -151,25 +164,57 @@ extension WindowSession {
             self.webAlert(T("Open on your phone", "Abra no celular"),
                           T("With Tailscale on in the phone, point its camera at the code, open the link and, in Safari, Share › Add to Home Screen.",
                             "Com o Tailscale ligado no celular, aponte a câmera para o código, abra o link e, no Safari, Compartilhar › Adicionar à Tela de Início."),
-                          url: WebWiring.httpsURL.isEmpty ? WebAddress.url(host: WebWiring.host, port: WebWiring.port) : WebWiring.httpsURL)
+                          url: WebWiring.link)
+        }
+    }
+
+    private func askToTurnWebOn() {
+        let alert = NSAlert()
+        alert.messageText = T("The Cadex Web is off", "O Cadex Web está desligado")
+        alert.informativeText = T("Turn it on to open Cadex on your phone, through your tailnet: only your own devices.",
+                                  "Ligue para abrir o Cadex no celular, pela sua tailnet: só os seus aparelhos.")
+        alert.addButton(withTitle: T("Turn On", "Ligar"))
+        alert.addButton(withTitle: T("Cancel", "Cancelar"))
+        alert.beginSheetModal(for: window) { [weak self] response in
+            guard let self, response == .alertFirstButtonReturn else { return }
+            _ = self.commands.run("web.toggle")
+            // The listener starts with the setting; the address comes once it answers.
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { [weak self] in self?.showWebAddress() }
         }
     }
 
     private func webAlert(_ title: String, _ words: String, url: String?) {
         let alert = NSAlert()
         alert.messageText = title
-        alert.informativeText = url.map { words + "\n\n" + $0 } ?? words
-        if let url, let image = WebAddress.qrImage(url) {
-            let view = NSImageView(image: image)
-            view.frame = NSRect(origin: .zero, size: image.size)
-            alert.accessoryView = view
+        alert.informativeText = words
+        // The code big, the link under it (the owner, 2026-12-14: the link came above the code).
+        if let url, let image = WebAddress.qrImage(url, side: 280) {
+            alert.accessoryView = Self.codeAndLink(image, url)
             alert.addButton(withTitle: T("Copy Link", "Copiar link"))
         }
         alert.addButton(withTitle: T("Done", "Pronto"))
+        perfAnswer(alert, accept: false)
         alert.beginSheetModal(for: window) { response in
             guard let url, response == .alertFirstButtonReturn else { return }
             NSPasteboard.general.clearContents()
             NSPasteboard.general.setString(url, forType: .string)
         }
+    }
+
+    /// The QR code with its link under it, selectable, as the alert's accessory (sized by hand: an
+    /// alert lays its accessory out by its frame).
+    private static func codeAndLink(_ image: NSImage, _ url: String) -> NSView {
+        let width = max(image.size.width, 300)
+        let picture = NSImageView(frame: NSRect(x: (width - image.size.width) / 2, y: 28, width: image.size.width, height: image.size.height))
+        picture.image = image
+        let link = NSTextField(labelWithString: url)
+        link.isSelectable = true
+        link.alignment = .center
+        link.lineBreakMode = .byTruncatingMiddle
+        link.frame = NSRect(x: 0, y: 0, width: width, height: 20)
+        let box = NSView(frame: NSRect(x: 0, y: 0, width: width, height: image.size.height + 28))
+        box.addSubview(picture)
+        box.addSubview(link)
+        return box
     }
 }

@@ -139,6 +139,14 @@ let exitCode = await Checks.run([
     }),
     ("the address and its QR code", {
         expect(WebAddress.url(host: "mac.tail.ts.net") == "http://mac.tail.ts.net:47102/")
+        // The phone's link depends only on the settings and the Mac's name, never on Serve's answer
+        // nor on when it was asked: a home-screen app is bound to its origin (2026-12-14).
+        let https = WebAddress.phoneLink(https: true, dnsName: "mac.tail.ts.net", ip: "100.1.2.3", port: 47102, httpsPort: 47103)
+        expect(https == "https://mac.tail.ts.net:47103/", https)
+        expect(WebAddress.phoneLink(https: true, dnsName: "mac.tail.ts.net", ip: "100.1.2.3", port: 47102, httpsPort: 443) == "https://mac.tail.ts.net/")
+        expect(WebAddress.phoneLink(https: false, dnsName: "mac.tail.ts.net", ip: "100.1.2.3", port: 47102, httpsPort: 47103) == "http://mac.tail.ts.net:47102/")
+        expect(WebAddress.phoneLink(https: true, dnsName: "", ip: "100.1.2.3", port: 47102, httpsPort: 47103) == "http://100.1.2.3:47102/",
+               "no names on the tailnet: no https either, the 100.x")
         let image = WebAddress.qrImage("http://mac.tail.ts.net:47102/")
         expect(image != nil && (image?.size.width ?? 0) >= 150)
         // Read back as a camera would: the code says the address.
@@ -146,6 +154,30 @@ let exitCode = await Checks.run([
               let detector = CIDetector(ofType: CIDetectorTypeQRCode, context: nil, options: nil) else { return expect(false) }
         let found = detector.features(in: picture).compactMap { ($0 as? CIQRCodeFeature)?.messageString }
         expect(found == ["http://mac.tail.ts.net:47102/"])
+    }),
+    ("the QR code is a bitmap made once: drawn often it costs nearly nothing and the memory does not grow", {
+        // As a CoreImage image it was worked out at each drawing: 6 ms each and 6 to 215 MB (2026-12-14).
+        guard let image = WebAddress.qrImage("https://mac.tail.ts.net:47103/", side: 150) else { return expect(false) }
+        expect(image.representations.allSatisfy { $0 is NSBitmapImageRep }, "\(image.representations)")
+        expect(WebAddress.qrImage("https://mac.tail.ts.net:47103/", side: 150) === image, "a second pass of the pointer makes none")
+        @MainActor func footprint() -> Double {
+            var info = task_vm_info_data_t()
+            var count = mach_msg_type_number_t(MemoryLayout<task_vm_info_data_t>.size / MemoryLayout<integer_t>.size)
+            _ = withUnsafeMutablePointer(to: &info) { $0.withMemoryRebound(to: integer_t.self, capacity: Int(count)) { task_info(mach_task_self_, task_flavor_t(TASK_VM_INFO), $0, &count) } }
+            return Double(info.phys_footprint) / 1_048_576
+        }
+        guard let target = NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: 600, pixelsHigh: 600, bitsPerSample: 8, samplesPerPixel: 4, hasAlpha: true,
+                                            isPlanar: false, colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0) else { return expect(false) }
+        let before = footprint(), start = Date()
+        for _ in 0..<200 {
+            NSGraphicsContext.saveGraphicsState()
+            NSGraphicsContext.current = NSGraphicsContext(bitmapImageRep: target)
+            image.draw(in: NSRect(origin: .zero, size: image.size))
+            NSGraphicsContext.restoreGraphicsState()
+        }
+        let each = Date().timeIntervalSince(start) / 200 * 1000, grew = footprint() - before
+        expect(each < 0.5, "\(each) ms a drawing")
+        expect(grew < 10, "the memory grew \(grew) MB")
     }),
     ("the address command waits for the Cadex Web on", {
         var on = false

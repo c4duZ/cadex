@@ -56,8 +56,8 @@ enum PhoneRows {
         [
             SettingsPage.section(T("Cadex Web", "Cadex Web")),
             SettingsPage.row(T("Cadex Web", "Cadex Web"),
-                             T("A page for your phone on your tailnet: your projects and tabs, and more in the next versions. Only your own devices, checked by Tailscale; nothing on the local network or the internet. ⌘K › Show the Cadex Web Address gives the link and a QR code for the phone's camera.",
-                               "Uma página para o celular na sua tailnet: os seus projetos e abas, e mais nas próximas versões. Só os seus aparelhos, conferidos pelo Tailscale; nada na rede local nem na internet. ⌘K › Mostrar o endereço do Cadex Web dá o link e um QR code para a câmera do celular."),
+                             T("A page for your phone on your tailnet: your projects and tabs, and more in the next versions. Only your own devices, checked by Tailscale; nothing on the local network or the internet. Phone in the status bar (or ⌘K › Show the Cadex Web Address) gives the link and a QR code for the phone's camera.",
+                               "Uma página para o celular na sua tailnet: os seus projetos e abas, e mais nas próximas versões. Só os seus aparelhos, conferidos pelo Tailscale; nada na rede local nem na internet. Celular na barra de baixo (ou ⌘K › Mostrar o endereço do Cadex Web) dá o link e um QR code para a câmera do celular."),
                              control: SettingsPage.toggle(store.settings.web.enabled) { on in store.update { $0.web.enabled = on } }),
             SettingsPage.row(T("HTTPS and notices", "HTTPS e avisos"),
                              T("Also at https://<this Mac>.ts.net:\(store.settings.web.httpsPort), by your Tailscale's Serve, so the page on the phone's home screen can notify you when an agent asks for permission, asks something or finishes. Serve must be on for your tailnet once (Tailscale's admin console). The ports: web.port and web.httpsPort in settings.json.",

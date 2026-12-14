@@ -36,7 +36,7 @@ extension WindowSession {
         terminalsItem.onVisible = { [weak self] visible in if visible { self?.countTerminals() } }
         self.terminalsLabel = terminals
         self.terminalsItem = terminalsItem
-        bar.add([makeDrawerItem(), makeProjectItem(), branchItem, terminalsItem, makeAgentsItem(), makeMemoryItem(), makeUsageItem(),
+        bar.add([makeDrawerItem(), makeProjectItem(), branchItem, terminalsItem, makeAgentsItem(), makeMemoryItem(), makeUsageItem(), makePhoneItem(),
                  makeKeepAwakeItem(), makeUpdateItem(), makePortsItem(), makeSSHItem(), makeTailscaleItem(), makeDockerItem()]
                 + SystemItems.all(click: { [weak self] in _ = self?.commands.run("statusBar.activity-monitor") },
                                   terminals: { [weak self] in self?.cadexTerminals() ?? [] }))

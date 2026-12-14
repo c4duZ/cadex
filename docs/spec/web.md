@@ -18,8 +18,15 @@ importante", e "o de continuar em outra conta também").
   Cadex. Precisa de Máquinas da tailnet (machines.tailscale) ligado.
 - "Mostrar o endereço do Cadex Web" (web.show-address) abre uma folha com o endereço
   (`http://<este-mac>:47102/`, ou o `https://<este-mac>.<tailnet>.ts.net/` com o HTTPS ligado),
-  Copiar link e um QR code para a câmera do telefone. Sem a tailnet, a folha diz por quê, e o Cadex
-  tenta de novo a cada 30 s.
+  Copiar link e um QR code para a câmera do telefone, o link embaixo do código. Desligado, oferece
+  ligar; sem a tailnet, a folha diz por quê, e o Cadex tenta de novo a cada 30 s.
+- O item Celular da barra de baixo (`status-bar.md`; o dono, 2026-12-14): o ponteiro em cima mostra
+  o QR code pequeno com o link num cartão; o clique abre a folha acima. O código e o link são feitos
+  só quando o cartão ou a folha abrem, e o último código de cada tamanho fica guardado.
+- O link é sempre o mesmo para as mesmas configurações e o mesmo Mac: a página na Tela de Início fica
+  presa ao endereço exato (protocolo, nome, porta), e os avisos também. Com o HTTPS ligado e o Mac com
+  nome na tailnet, é o https mesmo antes de o Serve responder (se o Serve não subir, o cartão e a
+  folha avisam, mas o link não muda); sem HTTPS, o http pelo nome; numa tailnet sem nomes, pelo 100.x.
 - No telefone: o Tailscale na mesma conta, abrir o endereço, e no Safari "Adicionar à Tela de
   Início". Daí em diante, um ícone como de app, em tela cheia, sem a barra do Safari.
 

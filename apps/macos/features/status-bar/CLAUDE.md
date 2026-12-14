@@ -4,7 +4,7 @@
 - A barra embaixo da janela montada por quem usa: itens à esquerda e à direita, em ordem, escondidos
   ou não, arrastados entre os lados (plano 17, fase B), na cara da moldura nova (plano 26, fase B;
   components.statusBar). Sem configuração, a do mockup: Project e Agents à esquerda; Memory, o uso,
-  o café, a atualização e o ambiente à direita (StatusBarLayout.defaultLeft e defaultRight; a
+  o Celular (o link do Cadex Web, `../../app/StatusBarPhoneItem.swift`), o café, a atualização e o ambiente à direita (StatusBarLayout.defaultLeft e defaultRight; a
   barra padrão de antes passa para essa uma vez, pelo SettingsFile.migrate da feature settings).
 
 ## O que eu não quero

@@ -51,6 +51,9 @@ public enum StatusCard {
         /// that lights and takes the click as a whole (an account in the accounts card: the row, the
         /// bar and the note at three different insets read as clutter, the owner 2026-11-20).
         case meter(Row, bar: Double?, color: NSColor, caption: String?, captionWarn: Bool = false)
+        /// A picture in the middle and a line under it that can be selected (the phone's QR code
+        /// and its link, 2026-12-14).
+        case picture(NSImage, caption: String?)
     }
 
     public static let width: CGFloat = 300
@@ -100,6 +103,8 @@ public enum StatusCard {
                 views.append(note)
             case .meter(let row, let bar, let color, let caption, let warn):
                 views.append(meterView(row, bar: bar, color: color, caption: caption, warn: warn, close: close))
+            case .picture(let image, let caption):
+                views.append(pictureView(image, caption: caption, width: width))
             case .actions(let actions):
                 views.append(rule())
                 let rows = actions.map { action in
@@ -226,6 +231,26 @@ public enum StatusCard {
         field.font = digits ? UILooks.monospacedDigits(size, weight: weight) : UILooks.font(size, weight: weight)
         field.textColor = color
         return field
+    }
+
+    /// The picture centered, its caption under it in small selectable text.
+    private static func pictureView(_ image: NSImage, caption: String?, width: CGFloat) -> NSView {
+        let picture = NSImageView(image: image)
+        picture.imageScaling = .scaleNone
+        let column = NSStackView(views: [picture])
+        column.orientation = .vertical
+        column.alignment = .centerX
+        column.spacing = 6
+        if let caption {
+            let line = NSTextField(wrappingLabelWithString: caption)
+            line.isSelectable = true
+            line.alignment = .center
+            line.font = UILooks.font(DesignTokens.FontSize.small)
+            line.textColor = DesignTokens.Color.textSecondary
+            line.preferredMaxLayoutWidth = width
+            column.addArrangedSubview(line)
+        }
+        return column
     }
 
     private static func rule() -> NSView {

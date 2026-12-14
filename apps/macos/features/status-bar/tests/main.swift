@@ -94,9 +94,9 @@ let exitCode = await Checks.run([
         bar.compact = true
         expect(bar.folded.isEmpty, "the bar alone has one item: nothing folds")
     }),
-    ("with nothing set the bar is the new frame's: project and agents left; the drawer, memory, usage, keep-awake, update and environment right", {
+    ("with nothing set the bar is the new frame's: project and agents left; the drawer, memory, usage, phone, keep-awake, update and environment right", {
         expect(StatusBarLayout.defaultLeft == ["project", "agents"])
-        expect(StatusBarLayout.defaultRight == ["drawer", "memory", "usage", "keepAwake", "update", "environment"])
+        expect(StatusBarLayout.defaultRight == ["drawer", "memory", "usage", "phone", "keepAwake", "update", "environment"])
         // The bar alone knows only its own items: the app adds the rest and lays it out again.
         let bar = StatusBarView()
         expect(bar.left.isEmpty && bar.right == ["environment"], "\(bar.left) \(bar.right)")
