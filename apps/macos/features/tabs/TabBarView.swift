@@ -90,6 +90,8 @@ public final class TabBarView: NSView {
     public var room: CGFloat = 0 { didSet { if room.rounded() != oldValue.rounded() { onResize?() } } }
     var onClose: ((Int) -> Void)?
     var onRename: ((Int) -> Void)?
+    /// A double-click on the bar past the tabs (the app zooms the window, as a title bar does).
+    public var onEmptyDoubleClick: (() -> Void)?
     /// A right click on a tab, at a point of the bar (the tab is selected first).
     var onContextMenu: ((Int, NSPoint) -> Void)?
     /// A tab dropped at a new position (index in the order).
@@ -345,7 +347,10 @@ public final class TabBarView: NSView {
 
     public override func mouseDown(with event: NSEvent) {
         let point = convert(event.locationInWindow, from: nil)
-        guard let i = index(at: point) else { return }
+        guard let i = index(at: point) else {
+            if event.clickCount == 2 { onEmptyDoubleClick?() }
+            return
+        }
         let item = items[i]
         if closeFrame(in: frame(at: i)).contains(point), hovered == item.id || item.active {
             onClose?(item.id)

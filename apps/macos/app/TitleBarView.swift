@@ -167,6 +167,7 @@ final class TitleBarView: NSView {
         tabBar?.removeFromSuperview()
         NSLayoutConstraint.deactivate(tabBarConstraints)
         bar.translatesAutoresizingMaskIntoConstraints = false
+        bar.onEmptyDoubleClick = { [weak self] in Self.doubleClickCommand.map { self?.run($0) } }
         addSubview(bar)
         let leading = bar.leadingAnchor.constraint(equalTo: place.trailingAnchor, constant: UILooks.pt(Look.gap))
         tabsLeading = leading
@@ -259,6 +260,25 @@ final class TitleBarView: NSView {
 
     /// Empty parts of the bar drag the window, like a normal title bar.
     override var mouseDownCanMoveWindow: Bool { true }
+
+    /// And a double-click on them does what the system's setting says (Desktop & Dock › Double-click
+    /// a window's title bar to): the bar covers AppKit's, which did it before (the owner, 2026-12-14).
+    override func mouseDown(with event: NSEvent) {
+        guard event.clickCount == 2, let command = Self.doubleClickCommand else { return super.mouseDown(with: event) }
+        run(command)
+    }
+
+    /// The command for a double-click on the bar: zoom for Fill, Zoom or Maximize; minimize; or none.
+    /// AppleActionOnDoubleClick is the setting since macOS 10.11; before, AppleMiniaturizeOnDoubleClick.
+    static var doubleClickCommand: String? {
+        let defaults = UserDefaults.standard
+        switch defaults.string(forKey: "AppleActionOnDoubleClick") {
+        case "Minimize": return "window.minimize"
+        case "None": return nil
+        case nil: return defaults.bool(forKey: "AppleMiniaturizeOnDoubleClick") ? "window.minimize" : "window.zoom"
+        default: return "window.zoom"
+        }
+    }
 
     override var wantsUpdateLayer: Bool { true }
 

@@ -52,7 +52,7 @@
   colado sem Enter no terminal do agente, que ganha o foco, ou copiado (⌥, preview.pickTarget em
   `SettingsBridge.swift`, ou nenhum agente). Passa as mudanças do disco aos documentos abertos e monta a aparência do editor (`EditorLooks`).
 - A casca da janela: título transparente com barra de ferramentas compacta (ela posiciona os
-  botões da janela); `TitleBarView.swift`, a barra de título da moldura nova (plano 26, fase A;
+  botões da janela); `TitleBarView.swift` (duplo clique numa parte vazia, a dela ou a da faixa depois das abas, faz o que o sistema manda, AppleActionOnDoubleClick: window.zoom ou window.minimize, de `SessionCommands.swift`; o dono, 2026-12-14), a barra de título da moldura nova (plano 26, fase A;
   `../../../docs/design/work-frame/screens.md`, TitleBar; components.titleBar): 44 pt, com os
   botões da janela descidos para o meio dela a cada mudança de tamanho e de foco (a barra compacta
   os centra em 38), o que ela mostra é o do plano 38 fase E (abaixo), a busca `TitleBarSearch.swift`

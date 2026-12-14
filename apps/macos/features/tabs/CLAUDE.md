@@ -48,7 +48,7 @@
   mockup TitleBar (os ícones de terminal e de arquivo deixavam a fileira mais cheia que o desenho,
   2026-11-17), a ativa no fundo de etiqueta e as outras sem fundo,
   sem linha embaixo, × só ao passar o mouse
-  (clique, duplo clique renomeia, clique do meio fecha, arrastar reordena ao vivo em
+  (clique, duplo clique renomeia, clique do meio fecha, duplo clique depois das abas avisa `onEmptyDoubleClick`, que o app liga ao da barra de título, arrastar reordena ao vivo em
   `TabBarDrag.swift`, com a janela travada enquanto isso), com cores de fora (`style`); fica na barra de título da janela
   (a propriedade bar do controlador). `TabsView.swift`: só a aba ativa. `Tab.swift`: uma aba.
 - Mosaico (`../../../../docs/adr/0042-panes-mosaic.md`): `PaneTree+Mosaic.swift` monta a árvore

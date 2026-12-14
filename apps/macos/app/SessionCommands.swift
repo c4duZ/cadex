@@ -51,6 +51,16 @@ extension WindowSession {
             id: "window.toggle-full-screen", title: T("Enter or Leave Full Screen", "Entrar ou sair da tela cheia"),
             keywords: ["full screen", "fullscreen", "tela cheia"], category: .view, defaultShortcut: "ctrl+cmd+f",
             action: .run { [weak self] in self?.window.toggleFullScreen(nil) }))
+        // What a double-click on the top bar's empty parts does, by the system's setting (the owner,
+        // 2026-12-14: it did nothing, "como aplicativos normais"); also in ⌘K.
+        commands.register(Command(
+            id: "window.zoom", title: T("Zoom Window", "Maximizar ou restaurar a janela"),
+            keywords: ["zoom", "maximize", "fill", "maximizar", "preencher", "janela"], category: .view,
+            action: .run { [weak self] in self?.window.zoom(nil) }))
+        commands.register(Command(
+            id: "window.minimize", title: T("Minimize Window", "Minimizar a janela"),
+            keywords: ["minimize", "minimizar", "dock", "janela"], category: .view,
+            action: .run { [weak self] in self?.window.miniaturize(nil) }))
         commands.register(Command(
             // The sidebar (ADR 0039): ⌘B shows and hides it.
             id: "view.toggle-sidebar", title: T("Show or Hide the Sidebar", "Mostrar ou esconder a barra lateral"),

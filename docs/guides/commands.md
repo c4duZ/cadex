@@ -305,8 +305,10 @@ tema, por conta, por item da barra de status) e não estão aqui: o ⌘K os most
 | `view.toggle-sidebar` | Show or Hide the Sidebar | `cmd+b` |
 | `web.show-address` | Show the Cadex Web Address |  |
 | `web.toggle` | Turn the Cadex Web On or Off |  |
+| `window.minimize` | Minimize Window |  |
 | `window.new` | New Window | `cmd+shift+n` |
 | `window.toggle-full-screen` | Enter or Leave Full Screen | `ctrl+cmd+f` |
+| `window.zoom` | Zoom Window |  |
 | `workspace.open-folder` | Open Folder… | `cmd+o` |
 | `workspace.use-terminal-folder` | Use the Terminal's Folder |  |
 | `worktrees.edit-setup-hooks` | Edit Task Setup Hooks… |  |
