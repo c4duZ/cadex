@@ -168,6 +168,10 @@ final class FileOpener {
     private func makeDeck(_ first: PreviewDocument) -> PreviewDeck {
         let deck = PreviewDeck(first)
         deck.makePage = { [weak self] in self?.makePreview("") ?? PreviewDocument(url: "") }
+        deck.closePane = { [weak self, weak deck] in
+            guard let self, let deck else { return }
+            _ = self.everyTabs().first { $0.closePane(of: deck) }
+        }
         return deck
     }
 

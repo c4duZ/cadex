@@ -23,6 +23,19 @@ extension TabsController {
         }
     }
 
+    /// Closes the pane that shows `document`, in any tab, asking it first as ⌘W does: the preview's
+    /// last page closed by its × or the middle button (the owner, 2026-12-14). False when no pane
+    /// of these tabs shows it.
+    @discardableResult
+    public func closePane(of document: TabDocument) -> Bool {
+        guard let tab = tabs.values.first(where: { $0.pane(of: document) != nil }), let pane = tab.pane(of: document) else { return false }
+        document.confirmClose(in: window) { [weak self, weak tab] in
+            guard let tab, let at = tab.pane(of: document), at == pane else { return }
+            self?.removePane(at, from: tab)
+        }
+        return true
+    }
+
     func removePane(_ pane: Int, from tab: Tab) {
         guard let content = tab.panes[pane] else { return }
         if tab.panes.count == 1 {

@@ -5,7 +5,8 @@ import UILooks
 
 /// The preview's pages as tabs over its bar (PreviewDeck), always shown, as a browser's: each
 /// page's title, an agent's with its spark and its terminal's name, a dot where an agent acted while
-/// the owner looked elsewhere, × to close it (from two pages on), and + for a new page (with the
+/// the owner looked elsewhere, × to close it, always shown and at the tab's right end as in Chrome
+/// (the last page's closes the preview; the owner, 2026-12-14), and + for a new page (with the
 /// strip only from two pages on, the owner did not see where pages were nor how to open one, 2026-12-03).
 @MainActor
 final class PreviewPageStrip: NSView {
@@ -24,7 +25,7 @@ final class PreviewPageStrip: NSView {
     var height: CGFloat { UILooks.pt(P.height) }
     private let row = NSStackView()
     private var items: [Item] = []
-    private var tabs: [PreviewPageTab] = []
+    private(set) var tabs: [PreviewPageTab] = []
     private var plus: NSButton?
 
     override init(frame: NSRect) {
@@ -50,7 +51,7 @@ final class PreviewPageStrip: NSView {
         self.items = items
         row.arrangedSubviews.forEach { $0.removeFromSuperview() }
         tabs = items.enumerated().map { index, item in
-            PreviewPageTab(item, closable: items.count > 1, select: { [weak self] in self?.onSelect?(index) },
+            PreviewPageTab(item, select: { [weak self] in self?.onSelect?(index) },
                            close: { [weak self] in self?.onClose?(index) })
         }
         tabs.forEach(row.addArrangedSubview)
@@ -83,16 +84,17 @@ final class PreviewPageStrip: NSView {
 
 /// One page's tab in the strip.
 @MainActor
-private final class PreviewPageTab: NSView {
+final class PreviewPageTab: NSView {
     typealias P = DesignTokens.Preview.Pages
     private let select: () -> Void
     /// Set by the strip: every tab the same (PreviewPageStrip.fitTabs).
     lazy var width = widthAnchor.constraint(equalToConstant: UILooks.pt(P.tabMaxWidth))
-    private let closable: Bool
+    /// The ×, pinned to the tab's right end (tests read where it is).
+    let closeButton: NSButton
 
-    init(_ item: PreviewPageStrip.Item, closable: Bool, select: @escaping () -> Void, close: @escaping () -> Void) {
+    init(_ item: PreviewPageStrip.Item, select: @escaping () -> Void, close: @escaping () -> Void) {
         self.select = select
-        self.closable = closable
+        closeButton = PreviewBar.icon(.x, T("Close Page", "Fechar a página"))
         super.init(frame: .zero)
         wantsLayer = true
         layer?.cornerRadius = UILooks.pt(P.radius)
@@ -107,24 +109,27 @@ private final class PreviewPageTab: NSView {
         if item.hasNews { views.append(Self.dot()) }
         if item.isAgent { views.append(Self.glyph(.sparkle, color: color)) }
         views.append(label)
-        let x = PreviewBar.icon(.x, T("Close Page", "Fechar a página"))
-        x.contentTintColor = color
-        x.target = self
-        x.action = #selector(closePressed)
+        closeButton.contentTintColor = color
+        closeButton.target = self
+        closeButton.action = #selector(closePressed)
         closeAction = close
-        if closable { views.append(x) }
         let stack = NSStackView(views: views)
         stack.spacing = UILooks.pt(P.gap * 2)
         stack.alignment = .centerY
-        stack.edgeInsets = NSEdgeInsets(top: 0, left: UILooks.pt(P.tabPadding.left), bottom: 0, right: UILooks.pt(P.tabPadding.right) / 2)
-        stack.translatesAutoresizingMaskIntoConstraints = false
-        addSubview(stack)
-        // The × at the end, the title taking the room left: the tab is the strip's width, not the title's.
-        label.setContentHuggingPriority(.defaultLow, for: .horizontal)
+        for view in [stack, closeButton] as [NSView] {
+            view.translatesAutoresizingMaskIntoConstraints = false
+            addSubview(view)
+        }
+        // The × at the tab's right end whatever the title (in a stack with the title it followed a
+        // short one, the owner, 2026-12-14); the title takes the room up to it and cuts with "…".
+        closeButton.setContentCompressionResistancePriority(.required, for: .horizontal)
         NSLayoutConstraint.activate([
-            stack.leadingAnchor.constraint(equalTo: leadingAnchor), stack.trailingAnchor.constraint(equalTo: trailingAnchor),
+            stack.leadingAnchor.constraint(equalTo: leadingAnchor, constant: UILooks.pt(P.tabPadding.left)),
+            stack.trailingAnchor.constraint(lessThanOrEqualTo: closeButton.leadingAnchor, constant: -UILooks.pt(P.gap * 2)),
+            closeButton.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -UILooks.pt(P.tabPadding.right) / 2),
             // Centered on the tab, not stretched over it: stretched, the text sat at the top.
             stack.centerYAnchor.constraint(equalTo: centerYAnchor),
+            closeButton.centerYAnchor.constraint(equalTo: centerYAnchor),
             heightAnchor.constraint(equalToConstant: UILooks.pt(P.height - P.gap * 4)),
             width,
         ])
@@ -138,9 +143,9 @@ private final class PreviewPageTab: NSView {
     override func mouseDown(with event: NSEvent) { select() }
 
     /// The middle button closes the tab, as in a browser and in the app's tab bar (the owner,
-    /// 2026-12-14: "mouse3 does not close the tab"); the last page stays, as with its ×.
+    /// 2026-12-14: "mouse3 does not close the tab"); the last page's closes the preview, as its ×.
     override func otherMouseUp(with event: NSEvent) {
-        guard event.buttonNumber == 2, closable, bounds.contains(convert(event.locationInWindow, from: nil)) else {
+        guard event.buttonNumber == 2, bounds.contains(convert(event.locationInWindow, from: nil)) else {
             return super.otherMouseUp(with: event)
         }
         closeAction?()

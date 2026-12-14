@@ -82,7 +82,7 @@
   esses shells em vez de encerrar, e a pergunta ao fechar a janela ou sair não conta programa que
   segue rodando no daemon (plano 19, fase E2).
   `onStateChange` avisa cada mudança; `onEmpty`, a última aba fechada (sem ele, fecha a janela).
-  `TabsClosing.swift`: fechar painel, aba e janela, e `shouldClose` para vários conjuntos de abas
+  `TabsClosing.swift`: fechar painel, aba e janela (`closePane(of:)`: o painel de um documento, perguntando como o ⌘W; a última página do preview), e `shouldClose` para vários conjuntos de abas
   (uma pergunta só ao sair, contando os spaces escondidos); `hasRunningProgram` para o manter acordado.
 - `TabsListing.swift` (plano 39 B): `listedTerminals`, cada painel de terminal na ordem das abas
   com o título da aba (o `cadex attach` os lista).

@@ -38,7 +38,7 @@ public enum PreviewCommands {
                     action: .run { active()?.deck?.step(-1) }, unavailableReason: needsPages),
             Command(id: "preview.close-page", title: T("Close the Page in Preview", "Fechar a página no preview"),
                     keywords: ["page", "tab", "close", "página", "aba", "fechar"], category: .view,
-                    action: .run { if let page = active() { page.deck?.closePage(page) } }, unavailableReason: needsPages),
+                    action: .run { if let page = active() { page.deck?.closePage(page) } }, unavailableReason: needsPreview),
             Command(id: "preview.fit-size", title: T("Show the Page at the Pane's Size", "Mostrar a página no tamanho do painel"),
                     keywords: ["fit", "size", "width", "pane", "tamanho", "largura", "painel", "padrão"], category: .view,
                     action: .run { active()?.setSize(.fit) }, unavailableReason: needsPreview),

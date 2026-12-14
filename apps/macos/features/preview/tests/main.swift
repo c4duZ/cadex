@@ -389,9 +389,30 @@ let exitCode = await Checks.run([
         deck.newPage()
         expect(deck.pages.count == 2 && deck.current !== owner, "+ opens a blank page and shows it")
         deck.closePage(deck.current)
-        deck.closePage(owner)
-        expect(deck.pages.count == 1, "the last page stays")
         expect(PreviewDeck.shown(in: deck) === owner && PreviewDeck.shown(in: owner) === owner)
+        var paneClosed = 0
+        deck.closePane = { paneClosed += 1 }
+        deck.closePage(owner)
+        expect(deck.pages.count == 1 && paneClosed == 1, "the last page closes the preview's pane, as a browser's last tab")
+    }),
+    ("each page's × is always shown, the only page's too, at the same place at the tab's right end whatever the title", {
+        // The owner, 2026-12-14: the × followed a short title and the last page had none.
+        let strip = PreviewPageStrip(frame: NSRect(x: 0, y: 0, width: 900, height: 40))
+        strip.show([.init(title: "a", isAgent: false, isCurrent: true, hasNews: false)])
+        strip.layoutSubtreeIfNeeded()
+        guard let only = strip.tabs.first else { return expect(false, "no tab") }
+        expect(!only.closeButton.isHidden && only.closeButton.superview === only, "the only page has its ×")
+        strip.show([.init(title: "a", isAgent: false, isCurrent: true, hasNews: false),
+                    .init(title: String(repeating: "a long page title ", count: 6), isAgent: true, isCurrent: false, hasNews: true)])
+        strip.layoutSubtreeIfNeeded()
+        let ends = strip.tabs.map { $0.bounds.maxX - $0.closeButton.frame.maxX }
+        expect(ends.count == 2 && abs(ends[0] - ends[1]) < 0.5 && ends[0] < 8, "the × at the right end of both: \(ends)")
+        expect(strip.tabs[0].frame.width == strip.tabs[1].frame.width, "one width for every tab")
+        var closed: [Int] = []
+        strip.onClose = { closed.append($0) }
+        strip.tabs[0].closeButton.performClick(nil)
+        expect(closed == [0], "the × closes its page: \(closed)")
+        snapshotStrip(strip)
     }),
     ("the page sees Safari, so Google serves its real page", {
         let ua = PreviewDocument.safariUserAgent
@@ -407,4 +428,11 @@ let exitCode = await Checks.run([
         expect(away == nil, "another origin is never fetched")
     }),
 ])
+/// With CADEX_SNAPSHOT_DIR set, a picture of the strip there (to look at it without the screen).
+@MainActor func snapshotStrip(_ view: NSView) {
+    guard let dir = ProcessInfo.processInfo.environment["CADEX_SNAPSHOT_DIR"],
+          let bitmap = view.bitmapImageRepForCachingDisplay(in: view.bounds) else { return }
+    view.cacheDisplay(in: view.bounds, to: bitmap)
+    try? bitmap.representation(using: .png, properties: [:])?.write(to: URL(fileURLWithPath: dir).appendingPathComponent("preview-strip.png"))
+}
 exit(agentExit != 0 ? agentExit : exitCode)

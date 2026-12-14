@@ -36,7 +36,7 @@
   tamanho dele a cada layout (o frame guardado deixava a página menor que o painel, 2026-12-14). PreviewDeck.shown(in:) dá a página
   mostrada de um documento; PreviewDocument.deck, o deck da página. O bastidor
   (`PreviewBackstage.swift`) empresta a janela também quando a do painel não está na tela
-  (minimizada, escondida, noutro Space, coberta: `isOnScreen`). A faixa fica sempre à vista. Comandos preview.new-page
+  (minimizada, escondida, noutro Space, coberta: `isOnScreen`). A faixa fica sempre à vista; cada aba tem o × sempre à vista e preso na ponta direita, como no Chrome, e o botão do meio fecha; a última página fechada fecha o painel do preview (PreviewDeck.closePane, que o app liga ao TabsController.closePane(of:); o dono, 2026-12-14). Comandos preview.new-page
   (o + da faixa; a página feita pelo `makePage` que o app liga), preview.next-page,
   preview.previous-page e preview.close-page (o × da faixa). PreviewDeck.agentName
   (o app: o título do terminal) nomeia a página do agente.

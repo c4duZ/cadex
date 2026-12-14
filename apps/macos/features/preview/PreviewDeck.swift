@@ -69,9 +69,14 @@ public final class PreviewDeck: NSObject, TabDocument {
         if focus, view.window != nil { page.focus() }
     }
 
-    /// Closes a page; the last one stays (closing the pane closes it).
+    /// Closes the preview's pane, from its last page (the app: the tabs that show it).
+    public var closePane: (() -> Void)?
+
+    /// Closes a page; the last one closes the preview's pane, as a browser's last tab closes its
+    /// window (the owner, 2026-12-14: the last page had no × and the middle button did nothing).
     public func closePage(_ page: PreviewDocument) {
-        guard pages.count > 1, let at = pages.firstIndex(where: { $0 === page }) else { return }
+        guard let at = pages.firstIndex(where: { $0 === page }) else { return }
+        guard pages.count > 1 else { return closePane?() ?? () }
         pages.remove(at: at)
         unseen.remove(ObjectIdentifier(page))
         if page === current { show(pages[min(at, pages.count - 1)]) }

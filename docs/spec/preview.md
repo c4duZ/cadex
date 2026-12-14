@@ -33,12 +33,13 @@ Ver no Cadex a página do servidor que um agente subiu no terminal (`npm run dev
   tem páginas, como as abas de um navegador: a do dono e uma por terminal cujo agente usa o
   navegador. A faixa das páginas fica sempre em cima da barra, como num navegador (o dono não via onde
   estavam as páginas nem como abrir uma, 2026-12-03): o título de cada uma, a do agente com a faísca e
-  o nome do terminal dele, um ponto onde o agente mexeu enquanto o dono olhava outra, × para fechar
-  (a partir de duas; o botão do meio do mouse também) e + para uma página nova em branco. Todas as
+  o nome do terminal dele, um ponto onde o agente mexeu enquanto o dono olhava outra, × para fechar,
+  sempre à vista e preso na ponta direita da aba, como no Chrome (o botão do meio do mouse também
+  fecha), e + para uma página nova em branco. Todas as
   abas têm a mesma largura, como num navegador: a maior com espaço, e encolhem juntas até a menor
   (o dono, 2026-12-14). Comandos preview.new-page,
-  preview.next-page, preview.previous-page e preview.close-page (a última página não fecha:
-  fecha-se o painel).
+  preview.next-page, preview.previous-page e preview.close-page. Fechar a última página fecha o painel do preview, como a última aba
+  fecha a janela num navegador, com a mesma pergunta do ⌘W (o dono, 2026-12-14).
 - A aba mostra o título da página.
 - Quando a saída de um terminal mostra um endereço local (`http://localhost:5173`,
   `http://127.0.0.1:8000`, `http://0.0.0.0:3000`, `http://[::1]:8080`), aparece no canto do terminal
