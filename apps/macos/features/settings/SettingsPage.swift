@@ -11,16 +11,31 @@ enum SettingsPage {
     static var columnWidth: CGFloat { UILooks.pt(DesignTokens.Sheet.newTaskWidth) }
 
     /// A scrolling page with `title`, `subtitle` and the given rows.
-    static func make(title: String, subtitle: String, rows: [NSView]) -> NSView {
+    /// `icon`: an image left of the title and subtitle (About's app icon).
+    static func make(title: String, subtitle: String, icon: NSImage? = nil, rows: [NSView]) -> NSView {
         typealias P = DesignTokens.Project
         let heading = FrameField.text(title, size: P.Title.fontSize, color: SettingsColors.text, weight: P.Title.weight)
         let caption = FrameField.text(subtitle, color: P.Head.meta)
-        let stack = NSStackView(views: [heading, caption] + rows)
+        let head: [NSView]
+        if let icon {
+            let image = NSImageView(image: icon)
+            let side = UILooks.pt(P.Title.fontSize) * 3
+            image.widthAnchor.constraint(equalToConstant: side).isActive = true
+            image.heightAnchor.constraint(equalToConstant: side).isActive = true
+            let words = FrameField.column([heading, caption], gap: P.Head.titleGap)
+            let row = NSStackView(views: [image, words])
+            row.alignment = .centerY
+            row.spacing = UILooks.pt(P.Head.titleGap) * 3
+            head = [row]
+        } else {
+            head = [heading, caption]
+        }
+        let stack = NSStackView(views: head + rows)
         stack.orientation = .vertical
         stack.alignment = .leading
         stack.spacing = UILooks.pt(P.Columns.listGap)
-        stack.setCustomSpacing(UILooks.pt(P.Head.titleGap), after: heading)
-        stack.setCustomSpacing(UILooks.pt(P.gap), after: caption)
+        if icon == nil { stack.setCustomSpacing(UILooks.pt(P.Head.titleGap), after: heading) }
+        stack.setCustomSpacing(UILooks.pt(P.gap), after: head[head.count - 1])
         // A section title sits closer to its rows than to the group above.
         for (i, row) in rows.enumerated() where row.identifier == sectionID {
             if i > 0 { stack.setCustomSpacing(UILooks.pt(P.gap), after: rows[i - 1]) }

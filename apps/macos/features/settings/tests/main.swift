@@ -112,6 +112,31 @@ let exitCode = await Checks.run([
         let written = try JSONSerialization.jsonObject(with: SettingsFile.write(old)) as! [String: Any]
         expect(written["version"] as? Int == Settings.currentVersion)
     }),
+    ("About: the update's line and button from the app, a row per link, each link a command; no selectable text", {
+        // The owner, 2026-12-14: no way to force the update from the settings, and the credits'
+        // paragraph came up selected in blue.
+        var ran: [String] = []
+        let available = AboutUpdate(status: "A versão 9.9.9 está disponível", button: ("Instalar e reabrir", "app.install-update"))
+        let page = GeneralPages.about(update: available, run: { ran.append($0) })
+        page.frame = NSRect(x: 0, y: 0, width: 760, height: 720)
+        page.layoutSubtreeIfNeeded()
+        func walk(_ v: NSView) -> [NSView] { [v] + v.subviews.flatMap(walk) }
+        let views = walk(page)
+        let texts = views.compactMap { $0 as? NSTextField }
+        expect(texts.contains { $0.stringValue == "A versão 9.9.9 está disponível" }, "the update's line")
+        expect(!texts.contains { $0.isSelectable }, "no selectable text: it showed selected in blue")
+        guard let button = views.compactMap({ $0 as? NSButton }).first(where: { $0.title == "Instalar e reabrir" }) else {
+            return expect(false, "no install button")
+        }
+        button.performClick(nil)
+        expect(ran == ["app.install-update"], "\(ran)")
+        let links = views.filter { $0.accessibilityRole() == .link }
+        expect(links.count == AboutLinks.all.count, "a row per link: \(links.count)")
+        _ = links.first?.accessibilityPerformPress()
+        expect(ran.last == AboutLinks.all.first?.id, "a link runs its command: \(ran)")
+        expect(Set(AboutLinks.commands.map(\.id)) == Set(AboutLinks.all.map(\.id)), "each link is a command")
+        snapshot(page, "about")
+    }),
     ("settings saved and read back are the same", {
         var settings = Settings()
         settings.terminal.fontSize = 15

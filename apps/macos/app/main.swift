@@ -35,6 +35,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             suspendShortcuts: { [weak self] on in self?.dispatcher?.isSuspended = on },
             relaunch: { [weak self] in self?.relaunch() })
         // The status bar's items and the accounts of the window in use (⌘, opens it too).
+        controller.aboutUpdate = { [weak self] in self.flatMap { AboutUpdateLine.of($0.updates) } }
+        controller.runCommand = { [weak self] id in _ = (self?.current ?? self?.sessions.first)?.commands.run(id) }
         controller.customizePages = { [weak self] in
             guard let session = self?.sessions.first(where: { $0.window.isKeyWindow || $0.window.isMainWindow }) ?? self?.sessions.first,
                   let workspace = session.workspace else { return [] }
@@ -194,7 +196,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     /// The panel's buttons run commands in the window in front; installing
     /// reopens as "Reopen now" does (docs/adr/0016-in-app-updates.md).
     private func startUpdates() {
-        updates.onChange = { [weak self] in self?.sessions.forEach { $0.showUpdate() } }
+        updates.onChange = { [weak self] in
+            self?.sessions.forEach { $0.showUpdate() }
+            self?.settingsWindow.refreshAbout()
+        }
         updates.runCommand = { [weak self] id in _ = (self?.current ?? self?.sessions.first)?.commands.run(id) }
         updates.relaunch = { [weak self] in self?.relaunch() }
         updates.start()

@@ -29,6 +29,10 @@ public final class SettingsWindowController: NSObject, NSWindowDelegate {
     /// The lists to arrange, from the app: "statusBar" and "accounts" (the Customize pages).
     public var customizePages: () -> [CustomizePage] = { [] }
     private var shownLists: [String: CustomizePageView] = [:]
+    /// The About page's update line and button, from the app (nil: no updates here).
+    public var aboutUpdate: () -> AboutUpdate? = { nil }
+    /// Runs a command by its id in the window in front (the About page's button).
+    public var runCommand: (String) -> Void = { _ in }
     /// Reopens Cadex (the language counts at launch).
     private let relaunch: () -> Void
 
@@ -59,12 +63,16 @@ public final class SettingsWindowController: NSObject, NSWindowDelegate {
          Command(id: "settings.open-agents", title: T("Open Agent and Account Settings", "Abrir configurações de agentes e contas"),
                  keywords: ["accounts", "contas", "agents", "agentes", "claude", "codex"],
                  category: .app, action: .run { [weak self] in self?.show(section: "agents") }),
+         // The version and its update in ⌘K too (the owner, 2026-12-14: no way to force the update).
+         Command(id: "settings.open-about", title: T("About Cadex", "Sobre o Cadex"),
+                 keywords: ["about", "sobre", "version", "versão", "update", "atualização", "credits", "créditos"],
+                 category: .app, action: .run { [weak self] in self?.show(section: "about") }),
          Command(id: "terminal.toggle-ligatures", title: T("Turn Ligatures On or Off", "Ligar ou desligar as ligaduras"),
                  keywords: ["ligatures", "ligaduras", "fira code", "font", "fonte"], category: .terminal,
                  action: .run { [store] in
                      store.update { $0.terminal.fontFeatures = TerminalTextRows.setLigatures(
                          !TerminalTextRows.ligatures.allSatisfy($0.terminal.fontFeatures.contains), in: $0.terminal.fontFeatures) }
-                 })]
+                 })] + AboutLinks.commands
     }
 
     /// `section` (a SettingsSection's id: "memory", "statusBar") shows that page; nil keeps the one
@@ -86,6 +94,12 @@ public final class SettingsWindowController: NSObject, NSWindowDelegate {
     }
 
     /// The lists changed elsewhere (⌘K, another window): an open list shows it.
+    /// The About page again, when it is shown: the update's state changed.
+    public func refreshAbout() {
+        guard window?.isVisible == true, selected == .about, query.isEmpty else { return }
+        select(.about)
+    }
+
     public func refreshLists() {
         guard window?.isVisible == true else { return }
         for page in customizePages() { shownLists[page.id]?.refresh(page) }
@@ -231,7 +245,7 @@ public final class SettingsWindowController: NSObject, NSWindowDelegate {
         switch section {
         case .appearance: page = themes.makeView()
         case .shortcuts: page = shortcuts.makeView()
-        case .about: page = GeneralPages.about()
+        case .about: page = GeneralPages.about(update: aboutUpdate(), run: { [weak self] in self?.runCommand($0) })
         default: page = SettingsPage.make(title: section.title, subtitle: section.subtitle, rows: rows(of: section) ?? [])
         }
         place(page)

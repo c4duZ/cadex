@@ -44,7 +44,7 @@ Ajustar o Cadex num lugar só: a janela de configurações (⌘,) e o arquivo qu
   - **Themes / Temas:** modo claro ou escuro, o tema, a opacidade da janela, a vibrância e a imagem de fundo.
   - **Shortcuts / Atalhos:** a lista de comandos com o atalho de cada um, editável, com aviso de
     conflito.
-  - **About / Sobre:** versão e créditos.
+  - **About / Sobre:** o ícone, a versão e uma linha sobre o Cadex; a atualização (atualizado, procurando, versão nova, baixando, pronta para reabrir, falhou) com o botão que cabe (Procurar atualizações, Instalar e reabrir, Reabrir, Tentar de novo); os links Novidades desta versão, Reportar um problema, Código no GitHub, Licença MIT e Componentes de terceiros. Cada botão e link é um comando. Os créditos ficam no NOTICE.
 - Toda mudança vale na hora, em todas as janelas, sem botão de salvar.
 - As escolhas ficam num arquivo só, `settings.json` em Application Support/Cadex, que o usuário
   também pode editar à mão. Os atalhos personalizados moram nele, na seção `shortcuts`.

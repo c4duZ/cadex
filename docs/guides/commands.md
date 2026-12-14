@@ -258,6 +258,7 @@ tema, por conta, por item da barra de status) e não estão aqui: o ⌘K os most
 | `search.toggle-case` | Match Case in Text Search | `cmd+opt+c` |
 | `search.toggle-regex` | Use Regular Expression in Text Search | `cmd+opt+r` |
 | `settings.open` | Open settings | `cmd+,` |
+| `settings.open-about` | About Cadex |  |
 | `settings.open-agents` | Open Agent and Account Settings |  |
 | `settings.open-terminal` | Open Terminal Settings |  |
 | `settings.open-themes` | Open Theme Settings |  |
