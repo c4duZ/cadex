@@ -129,8 +129,8 @@ final class FullScreenRow {
             titleWindow.backgroundColor = .clear
             FullScreenTitle.setTransparency(window, true)
         }
-        // AppKit shows it again at every frame of the menu bar's slide: hidden each time, no log
-        // (see-through for good, it no longer shows; FullScreenTitle.hideOpaqueBackstop).
+        // AppKit shows it again at every frame of the menu bar's slide, the window's buttons in it:
+        // its color cleared each time, no log (FullScreenTitle.hideOpaqueBackstop).
         if FullScreenTitle.hideOpaqueBackstop(window) { FullScreenTitle.setTransparency(window, true) }
     }
 

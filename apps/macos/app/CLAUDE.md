@@ -465,9 +465,11 @@
   de título (outro Space, o Mac acordando, outra tela) e a faixa escura voltava por cima da barra
   (o dono, 3.1.15 e 3.1.16); `heal()` confere a janela de título, a transparência e a camada escura a
   cada um desses avisos, a cada movimento da linha e a cada 2 s, e registra no log do sistema cada
-  conserto ("FullScreenRow:"). A camada escura fica também sem opacidade e sem cor: o macOS a mostra
-  de novo a cada quadro da descida da barra de menus, e um quadro saía preto antes de ser escondida
-  (o dono, 2026-12-14; ela não entra mais no log, que virava um por quadro). O acesso privado à janela de título fica em `FullScreenTitle.swift`.
+  conserto ("FullScreenRow:"). A camada escura leva uma máscara vazia e fica mostrada e opaca: o macOS a mostra
+  e a redesenha a cada quadro da descida da barra de menus, mais rápido que qualquer conserto depois;
+  escondida ou sem cor e imagem, um quadro ainda saía preto, e escondida ou sem opacidade os três botões
+  da janela sumiam junto (o dono, 3.2.0 e 2026-12-14, numa instância de teste). A máscara o macOS não
+  troca. O acesso privado à janela de título fica em `FullScreenTitle.swift`.
   A barra de ferramentas visível mantém a
   linha na tela e os botões ficam à vista (`CadexWindowFrame.swift`: a moldura do AppKit com
   `_titlebarHeight`, `_shouldCenterTrafficLights` e `setButtonRevealAmount:`); a barra não recolhe

@@ -16,33 +16,41 @@ enum FullScreenTitle {
     }
 
     /// Behind the title row of a window that is not opaque (Cadex's glass), AppKit's title window
-    /// shows a layer of its own, "NSOpaqueBackstop", a solid #1E1E1E as wide as the screen: the dark
-    /// band over the bar, found by comparing the title window's layers with an opaque window's in a
-    /// prototype (2026-11-30; there it stays hidden). AppKit may show it again: each step hides it.
-    /// Also see-through for good (no opacity, no color): the bar flashed black as the pointer brought
-    /// the menu bar down (the owner, 2026-12-14). AppKit shows it again at every frame of that slide
-    /// (77 times, 8 ms apart, in one test), and a frame could be drawn before we hid it; shown again
-    /// now, it has nothing to draw ("resolveu total"). True when it found one shown.
+    /// shows a layer of its own, "NSOpaqueBackstop", a dark picture as wide as the screen: the band
+    /// over the bar, found by comparing the title window's layers with an opaque window's in a
+    /// prototype (2026-11-30). AppKit shows it and draws it again at every frame of the menu bar's
+    /// slide (77 times, 8 ms apart, in one test), faster than any fix after the fact: hidden, or its
+    /// color and picture cleared, a frame still came out black (the owner, 2026-12-14, in test
+    /// instances); hidden or see-through by opacity, the window's three buttons stayed away too (the
+    /// owner, 3.2.0). An empty mask is a property AppKit does not set: the layer stays shown and
+    /// opaque as AppKit wants, and draws nothing; set once, it held through 752 checks (the owner:
+    /// "resolveu"). True when it found one without the mask.
     @discardableResult
     static func hideOpaqueBackstop(_ window: NSWindow) -> Bool {
         guard let titleWindow = window.standardWindowButton(.closeButton)?.window, titleWindow !== window,
               let root = titleWindow.contentView?.superview?.layer else { return false }
         var found = false
-        func hide(_ layer: CALayer, depth: Int) {
+        func mask(_ layer: CALayer, depth: Int) {
             if layer.name == "NSOpaqueBackstop" {
-                if layer.opacity != 0 { layer.opacity = 0 }
-                if layer.backgroundColor != nil { layer.backgroundColor = nil }
-                if !layer.isHidden {
-                    layer.isHidden = true
+                // Undoes 3.2.0's hiding, in a title window that kept it.
+                if layer.opacity == 0 { layer.opacity = 1 }
+                if layer.isHidden { layer.isHidden = false }
+                if layer.mask?.name != emptyMask {
+                    let empty = CALayer()
+                    empty.name = emptyMask
+                    layer.mask = empty
                     found = true
                 }
             }
             guard depth < 4 else { return }
-            layer.sublayers?.forEach { hide($0, depth: depth + 1) }
+            layer.sublayers?.forEach { mask($0, depth: depth + 1) }
         }
-        hide(root, depth: 0)
+        mask(root, depth: 0)
         return found
     }
+
+    /// The name of the mask that lets nothing of the backstop through.
+    private static let emptyMask = "CadexEmptyMask"
 
     static func container(of window: NSWindow) -> NSView? {
         guard let containerClass = NSClassFromString("NSTitlebarContainerView") else { return nil }
