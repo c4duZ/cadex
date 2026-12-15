@@ -10,8 +10,10 @@ public enum AgentTranscriptEntry: Equatable, Sendable {
     /// The task the subagent got, or a later message to it.
     case prompt(String)
     case reply(String)
-    /// "Edit", "App.swift", and for edits the lines taken out and put in.
-    case tool(name: String, subject: String, diff: [AgentDiffLine])
+    /// "Edit", "App.swift", and for edits the lines taken out and put in. `note`: what Claude Code
+    /// says a command does (Bash's description), for the phone's Leitura, where the raw command was
+    /// unreadable in a row of `sed -i …` (the owner, 2026-12-15); the Mac's tab keeps the command.
+    case tool(name: String, subject: String, diff: [AgentDiffLine], note: String = "")
     /// The first lines a tool gave back and how many more; failed in red.
     case result(lines: [String], more: Int, failed: Bool)
 }
@@ -47,7 +49,9 @@ enum AgentTranscriptParse {
                 return text.isEmpty ? [] : [.reply(text)]
             case ("assistant", "tool_use"):
                 let input = part["input"] as? [String: Any] ?? [:]
-                return [.tool(name: part["name"] as? String ?? "?", subject: subject(input), diff: diff(input))]
+                let name = part["name"] as? String ?? "?"
+                let note = name == "Bash" ? cut((input["description"] as? String ?? "").trimmingCharacters(in: .whitespacesAndNewlines), to: 100) : ""
+                return [.tool(name: name, subject: subject(input), diff: diff(input), note: note)]
             default: return []
             }
         }

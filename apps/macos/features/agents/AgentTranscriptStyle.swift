@@ -18,7 +18,7 @@ struct AgentTranscriptStyle {
         switch entry {
         case .prompt(let text): prompt(text)
         case .reply(let text): reply(text)
-        case .tool(let name, let subject, let diff): tool(name, subject, diff)
+        case .tool(let name, let subject, let diff, _): tool(name, subject, diff)
         case .result(let lines, let more, let failed): result(lines, more: more, failed: failed)
         }
     }

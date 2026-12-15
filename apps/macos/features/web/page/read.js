@@ -7,9 +7,12 @@
 
 const reader = { pane: "term", choice: new Map(), lastTool: null, since: { edited: false, ranAfter: false, any: false } };
 
-// Reading tools that follow one another become one line, "Leu 6 arquivos", as in the approved
-// design: a long session was a wall of single reads.
-const LOOKING = new Set(["Read", "Grep", "Glob"]);
+// Tools of a kind that follow one another become one line, "Leu 6 arquivos" or "Rodou 4 comandos",
+// as in the approved design: a long session was a wall of single reads and of `sed -i …`
+// (a real 25 MB log in the preview, 2026-12-15).
+const BUNCHES = { Read: "look", Grep: "look", Glob: "look", Bash: "run" };
+// Tools whose line says it all: the subject would repeat it.
+const WHOLE = new Set(["TodoWrite", "AskUserQuestion", "ExitPlanMode"]);
 const EDITING = new Set(["Edit", "Write", "MultiEdit", "NotebookEdit"]);
 
 // An agent opens in Leitura, a shell in the terminal; the owner's last choice per terminal wins.
@@ -75,9 +78,10 @@ function toReadEnd() { const box = $("read"); box.scrollTop = box.scrollHeight; 
 
 function drawEntry(list, entry, fresh) {
   noteSince(entry);
-  if (entry.k === "tool" && LOOKING.has(entry.name)) {
+  const kind = entry.k === "tool" && BUNCHES[entry.name];
+  if (kind) {
     const last = list.lastElementChild;
-    if (last && last.looks) return addLook(last, entry);
+    if (last && last.bunch && last.bunchKind === kind) return addToBunch(last, entry);
   }
   let node = null;
   if (entry.k === "me") node = el("div", "me", entry.text);
@@ -86,7 +90,7 @@ function drawEntry(list, entry, fresh) {
   else if (entry.k === "result") return attachResult(entry);
   if (!node) return;
   reader.lastTool = entry.k === "tool" ? node : null;
-  if (entry.k === "tool" && LOOKING.has(entry.name)) node.looks = [entry];
+  if (kind) { node.bunch = [entry]; node.bunchKind = kind; }
   if (fresh && !matchMedia("(prefers-reduced-motion: reduce)").matches) node.classList.add("arrive");
   list.append(node);
 }
@@ -135,7 +139,7 @@ const TOOL_LOOK = {
   Bash: ["terminal-window", ""], Read: ["file-text", "Leu "], Edit: ["pencil-simple", ""], Write: ["pencil-simple", "Escreveu "],
   MultiEdit: ["pencil-simple", ""], NotebookEdit: ["pencil-simple", ""], Grep: ["magnifying-glass", "Buscou "],
   Glob: ["magnifying-glass", "Procurou "], WebFetch: ["globe", "Abriu "], WebSearch: ["globe", "Pesquisou "],
-  TodoWrite: ["list-checks", "Atualizou a lista de tarefas"], Task: ["sparkle", "Subagente: "], Agent: ["sparkle", "Subagente: "],
+  TodoWrite: ["list-checks", "Atualizou a lista de tarefas"], AskUserQuestion: ["list-checks", "Perguntou a você"], ExitPlanMode: ["list-checks", "Mostrou o plano"], Task: ["sparkle", "Subagente: "], Agent: ["sparkle", "Subagente: "],
 };
 
 // One line per tool, closed: what it did; open: the diff, or what it gave back.
@@ -146,13 +150,16 @@ function toolNode(entry) {
   box.dataset.subject = entry.subject || "";
   const head = el("button", "tool-head");
   head.type = "button";
-  const label = el("span", entry.name === "Bash" ? "tool-label mono" : "tool-label",
-                   entry.name === "TodoWrite" ? words : words + (entry.subject || ""));
+  // A command with its description reads as words; the command itself shows when it opens.
+  const described = entry.name === "Bash" && entry.note;
+  const label = el("span", entry.name === "Bash" && !described ? "tool-label mono" : "tool-label",
+                   described ? entry.note : WHOLE.has(entry.name) ? words : words + (entry.subject || ""));
   head.append(icon(iconName), label);
   if (entry.added || entry.removed) head.append(el("span", "added", "+" + entry.added), el("span", "removed", "−" + entry.removed));
   head.append(icon("caret-right", "chevron"));
   const body = el("div", "tool-body");
   const inner = el("div", "tool-inner");
+  if (described) inner.append(el("p", "cmd", "$ " + entry.subject));
   for (const [added, text] of entry.diff || []) inner.append(el("p", added ? "plus" : "minus", (added ? "+ " : "- ") + text));
   body.append(inner);
   head.addEventListener("click", () => box.classList.toggle("open"));
@@ -160,18 +167,26 @@ function toolNode(entry) {
   return box;
 }
 
-// The next reading tool joins the line before: it says how many, and opens to the list.
-function addLook(box, entry) {
-  box.looks.push(entry);
+// The next tool of the same kind joins the line before: it says how many, and opens to the list.
+function addToBunch(box, entry) {
+  box.bunch.push(entry);
+  box.dataset.subject = entry.subject || "";
   reader.lastTool = box;
-  const reads = box.looks.filter((one) => one.name === "Read").length;
-  const searches = box.looks.length - reads;
-  const words = [reads ? "Leu " + reads + (reads > 1 ? " arquivos" : " arquivo") : "",
-                 searches ? (reads ? "buscou " : "Buscou ") + searches + (searches > 1 ? " vezes" : " vez") : ""].filter(Boolean).join(" e ");
-  box.querySelector(".tool-label").textContent = words;
-  box.querySelector(".tool-head > .icon").replaceWith(icon("magnifying-glass"));
+  const all = box.bunch;
+  let words;
+  if (box.bunchKind === "run") words = "Rodou " + all.length + " comandos";
+  else {
+    const reads = all.filter((one) => one.name === "Read").length;
+    const searches = all.length - reads;
+    words = [reads ? "Leu " + reads + (reads > 1 ? " arquivos" : " arquivo") : "",
+             searches ? (reads ? "buscou " : "Buscou ") + searches + (searches > 1 ? " vezes" : " vez") : ""].filter(Boolean).join(" e ");
+  }
+  const label = box.querySelector(".tool-label");
+  label.textContent = words;
+  label.classList.remove("mono");
+  box.querySelector(".tool-head > .icon").replaceWith(icon(box.bunchKind === "run" ? "terminal-window" : "magnifying-glass"));
   box.classList.remove("empty");
-  box.querySelector(".tool-inner").replaceChildren(...box.looks.map((one) => el("p", "out", one.subject || one.name)));
+  box.querySelector(".tool-inner").replaceChildren(...all.map((one) => el("p", one.note ? "item" : "out", one.note || one.subject || one.name)));
 }
 
 // What the agent did since the owner last wrote, for the suggestions (compose.js).
@@ -192,13 +207,16 @@ function attachResult(entry) {
   if (!tool) return;
   if (entry.failed) tool.classList.add("failed");
   const checks = tool.dataset.name === "Bash" && /\b(test|tests|check|lint|build|pytest|vitest|jest)\b/.test(tool.dataset.subject || "");
-  if ((checks || entry.failed) && !tool.querySelector(".status")) {
+  // One word per line: a failure anywhere in a bunch wins over a check that passed before it.
+  const had = tool.querySelector(".status");
+  if (entry.failed || (checks && !had)) {
+    if (had) had.remove();
     const status = el("span", entry.failed ? "status bad" : "status good", entry.failed ? "falhou" : "passou");
     tool.querySelector(".tool-head .chevron").before(status);
   }
-  if (tool.looks && tool.looks.length > 1) return;
+  if (tool.bunch && tool.bunch.length > 1) return;
   const inner = tool.querySelector(".tool-inner");
-  if (inner.children.length) return;
+  if (inner.querySelector(":scope > :not(.cmd)")) return;
   for (const line of entry.lines || []) inner.append(el("p", "out", line));
   if (entry.more) inner.append(el("p", "more", "+ " + entry.more + " linhas no Mac"));
   if (!inner.children.length) tool.classList.add("empty");

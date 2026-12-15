@@ -153,7 +153,7 @@
   e nunca guarda um resultado longo (prévia dos primeiros 4 KB, linhas contadas); o leitor é público
   porque a Leitura do Cadex Web lê assim o log da sessão principal (`../../app/WebReadWiring.swift`, plano 43 E);
   `AgentTranscriptParse.swift` transforma cada linha em entradas (tarefa, resposta, ferramenta com o
-  diff de um Edit, prévia do resultado); `AgentTranscriptStyle.swift` e `AgentMarkdown.swift`
+  diff de um Edit e, num Bash, a descrição dele em `note`, que só a Leitura do telefone usa, prévia do resultado); `AgentTranscriptStyle.swift` e `AgentMarkdown.swift`
   escrevem no jeito do Claude Code ("● Bash(…)", "⎿", Markdown) e `AgentTranscriptView.swift` mostra
   tudo numa vista de texto só (uma view por entrada custava 25 MB). Vigia o arquivo por um evento do
   sistema enquanto aberta; fechada, solta tudo.

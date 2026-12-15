@@ -58,6 +58,8 @@
 .tool-inner .plus { background: var(--diff-add-bg); color: var(--diff-add-text); }
 .tool-inner .minus { background: var(--diff-del-bg); color: var(--diff-del-text); }
 .tool-inner .out, .tool-inner .more { color: var(--text-tertiary); }
+.tool-inner .cmd { color: var(--text-body); white-space: pre-wrap; overflow-wrap: anywhere; }
+.tool-inner .item { font: 14px/1.5 -apple-system, BlinkMacSystemFont, sans-serif; color: var(--text-secondary); white-space: normal; padding-top: 3px; padding-bottom: 3px; }
 
 .read-live { display: flex; align-items: center; gap: 10px; margin: 14px 0 4px; font-size: var(--phone-secondary); }
 .ring.small { width: 20px; height: 20px; }

@@ -153,6 +153,25 @@ function buildRow() {
 // The terminal and its row sit in what the keyboard leaves: glued above it when open, at the
 // bottom (safe area) when closed. iOS 26 leaves visualViewport.offsetTop above 0 after the
 // keyboard closes (the owner's brief, 2026-12-10), so closed uses the window's height.
+// Measured once a frame, on every keyboard event: placing it at the focus, again during the keyboard's
+// animation and again 300 ms later made the field jump (the owner, iPhone, 2026-12-15: "dá uma
+// piscada"). iOS 26 also moves the visual viewport late and leaves stale offsets (WebKit 297779), so
+// every event measures afresh rather than once.
+let placeFrame = 0;
+function schedulePlace() {
+  if (placeFrame) return;
+  placeFrame = requestAnimationFrame(() => { placeFrame = 0; placeTerminal(); });
+}
+
+// With the keyboard open the visible area is smaller than the page, and iOS lets a drag pan it: a
+// drag on the header or the field (nothing there scrolls) moved the whole screen, the field left
+// floating mid-screen (the owner's screenshots, 2026-12-15). In a terminal only what scrolls moves.
+function holdThePage(event) {
+  if (!document.body.classList.contains("in-term")) return;
+  if (event.target.closest("#read, #screen, textarea, .tool-inner, .suggest, .key-menu, .viewer, .sheet, .new-sheet")) return;
+  event.preventDefault();
+}
+
 function placeTerminal() {
   const box = $("term");
   const viewport = window.visualViewport;
@@ -172,9 +191,7 @@ function setKeyboard(open) {
   keys.open = open;
   document.body.classList.toggle("keyboard", open);
   if (!open) { setCtrl(false); stopRepeat(); window.scrollTo(0, 0); }
-  placeTerminal();
-  // iOS moves the viewport after the event: once more when it settles.
-  setTimeout(placeTerminal, 300);
+  schedulePlace();
 }
 
 function setupKeys() {
@@ -189,8 +206,11 @@ function setupKeys() {
   buildRow();
   setupMenu();
   const viewport = window.visualViewport || window;
-  viewport.addEventListener("resize", placeTerminal);
-  viewport.addEventListener("scroll", placeTerminal);
+  viewport.addEventListener("resize", schedulePlace);
+  viewport.addEventListener("scroll", schedulePlace);
+  document.addEventListener("focusin", schedulePlace);
+  document.addEventListener("focusout", schedulePlace);
+  document.addEventListener("touchmove", holdThePage, { passive: false });
   document.addEventListener("visibilitychange", stopRepeat);
   placeTerminal();
 }

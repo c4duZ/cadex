@@ -10,8 +10,9 @@ const outbox = { items: [], drafts: new Map(), next: 1 };
 function setupComposer() {
   const field = $("msg");
   field.addEventListener("input", () => { growField(); outbox.drafts.set(term.id, field.value); drawComposer(findTerminal(term.id) || {}); });
-  field.addEventListener("focus", () => { placeTerminal(); setTimeout(() => { placeTerminal(); toReadEnd(); }, 300); });
-  field.addEventListener("blur", () => { placeTerminal(); setTimeout(placeTerminal, 300); });
+  // Placing it follows the keyboard's own events (schedulePlace in keys.js); the text's end comes into
+  // view once the keyboard is up.
+  field.addEventListener("focus", () => { schedulePlace(); setTimeout(toReadEnd, 350); });
   $("send").addEventListener("click", () => {
     const text = field.value;
     if (text.trim()) return queueMessage(text);

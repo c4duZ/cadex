@@ -34,9 +34,9 @@ extension AppDelegate {
         switch entry {
         case .prompt(let text): return ["k": "me", "text": text]
         case .reply(let text): return ["k": "say", "text": text]
-        case .tool(let name, let subject, let diff):
+        case .tool(let name, let subject, let diff, let note):
             let lines = diff.prefix(60).map { [$0.added ? 1 : 0, $0.text] as [Any] }
-            return ["k": "tool", "name": name, "subject": subject, "diff": lines,
+            return ["k": "tool", "name": name, "subject": subject, "note": note, "diff": lines,
                     "added": diff.filter(\.added).count, "removed": diff.filter { !$0.added }.count]
         case .result(let lines, let more, let failed):
             return ["k": "result", "lines": Array(lines.prefix(20)), "more": more + max(0, lines.count - 20), "failed": failed]

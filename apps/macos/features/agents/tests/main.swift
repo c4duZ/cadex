@@ -330,6 +330,11 @@ let exitCode = await Checks.run([
                          "input": ["file_path": "/a/App.swift", "old_string": "let a = 1", "new_string": "let a = 2\nlet b = 3"]]]]])
         expect(AgentTranscriptReader.entries(Data(edit.utf8)) == [.tool(name: "Edit", subject: "App.swift", diff: [
             AgentDiffLine(added: false, text: "let a = 1"), AgentDiffLine(added: true, text: "let a = 2"), AgentDiffLine(added: true, text: "let b = 3")])])
+        // A command's description goes as its note; the subject stays the command (the phone's Leitura).
+        let described = line(["type": "assistant", "message": ["content": [["type": "tool_use", "id": "d", "name": "Bash",
+                              "input": ["command": "sed -i '' 's/a/b/' x.md", "description": "Update the plan's status"]]]]])
+        expect(AgentTranscriptReader.entries(Data(described.utf8)) == [.tool(name: "Bash", subject: "sed -i '' 's/a/b/' x.md", diff: [],
+                                                                          note: "Update the plan's status")])
         // A main session's own lines are not the owner's words (the phone's Leitura, plan 43 E).
         for skipped in [line(["type": "user", "isMeta": true, "message": ["content": "Stop hook feedback: …"]]),
                         line(["type": "user", "isCompactSummary": true, "message": ["content": "This session is being continued…"]]),
