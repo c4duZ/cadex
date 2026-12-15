@@ -6,7 +6,7 @@
 "use strict";
 
 const PAGE_FILES = ["/", "/tokens.css", "/app.css", "/account.css", "/home.css", "/icons.js", "/app.js", "/home.js",
-  "/cards.js", "/saved.js", "/term.js", "/touch.js", "/past.js", "/read.js", "/compose.js", "/read.css", "/keys.js", "/menu.js", "/account.js", "/viewer.js", "/push.js",
+  "/cards.js", "/new.js", "/swipe.js", "/saved.js", "/term.js", "/touch.js", "/past.js", "/read.js", "/compose.js", "/read.css", "/keys.js", "/menu.js", "/account.js", "/viewer.js", "/push.js",
   "/manifest.webmanifest", "/icon-180.png", "/icon-192.png"];
 
 self.addEventListener("install", () => self.skipWaiting());
@@ -26,21 +26,26 @@ self.addEventListener("fetch", (event) => {
 self.addEventListener("push", (event) => {
   let notice = {};
   try { notice = event.data ? event.data.json() : {}; } catch (_) { notice = { title: "Cadex", body: event.data.text() }; }
-  event.waitUntil(self.registration.showNotification(notice.title || "Cadex", {
+  // The number on the icon: how many wait on the owner (plan 43 G; Safari 16.4, installed).
+  const badge = typeof notice.waiting === "number" && self.navigator.setAppBadge
+    ? (notice.waiting > 0 ? self.navigator.setAppBadge(notice.waiting) : self.navigator.clearAppBadge()).catch(() => {}) : Promise.resolve();
+  event.waitUntil(Promise.all([badge, self.registration.showNotification(notice.title || "Cadex", {
     body: notice.body || "",
     icon: "/icon-192.png",
     tag: notice.terminal || undefined,
-    data: { terminal: notice.terminal || null },
-  }));
+    data: { terminal: notice.terminal || null, request: !!notice.request },
+  })]));
 });
 
 self.addEventListener("notificationclick", (event) => {
   event.notification.close();
   const terminal = event.notification.data && event.notification.data.terminal;
-  const url = "/" + (terminal ? "?t=" + encodeURIComponent(terminal) : "");
+  // A request opens its card on Início, ready to answer; anything else, the terminal (plan 43 G).
+  const request = !!(event.notification.data && event.notification.data.request);
+  const url = "/" + (terminal ? (request ? "?r=" : "?t=") + encodeURIComponent(terminal) : "");
   event.waitUntil(self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((open) => {
     for (const client of open) {
-      client.postMessage({ type: "open-terminal", terminal });
+      client.postMessage({ type: request ? "open-request" : "open-terminal", terminal });
       return client.focus();
     }
     return self.clients.openWindow(url);

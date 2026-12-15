@@ -36,7 +36,9 @@ function drawHome(home) {
   drawSection("finished", finished);
   drawProjects(home.projects);
   $("home-empty").hidden = home.projects.length > 0;
+  drawBadge(home.waiting.length);
   if (state.openAfterHome && openById(state.openAfterHome)) { state.openAfterHome = null; return; }
+  if (state.focusRequest) { focusRequest(state.focusRequest); return; }
   if (state.view !== "term" && state.view !== "viewer") show("home");
 }
 

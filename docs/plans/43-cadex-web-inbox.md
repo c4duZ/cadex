@@ -88,9 +88,15 @@ preview, servindo a raiz do repositório); comportamento em `docs/spec/web.md`. 
   no lugar, o quadro do Mac certo depois) e contra um Mac falso no preview (três telas pedidas de
   saída, o topo carrega até a linha 0 sem pular, 5 linhas de saída entram e a pílula diz "5 linhas
   novas", nenhum `scroll` ao Mac). Não rodado: `make perf` (antes da versão) e o iPhone.
-- [ ] G. Começar trabalho e trocar de agente: a folha Novo (pedido, projeto, conta, agente) pelo
+- [x] G. Começar trabalho e trocar de agente: a folha Novo (pedido, projeto, conta, agente) pelo
   caminho do ADR 0033; deslizar de lado para o agente vizinho; o aviso do telefone abre o cartão do
   pedido e o ícone mostra quantos esperam.
+  Feito (2026-12-15): `startAnswer` e `apps/macos/app/WebStartWiring.swift`; na página
+  `apps/macos/features/web/page/new.js` e `apps/macos/features/web/page/swipe.js`; o aviso com `request` e
+  `waiting`, e `isWatched` no `WebMirror`. Ficou de fora o seletor de agente da folha (só o Claude; a conta
+  já escolhe). Conferido contra um Mac falso no preview: a folha abre com os projetos e as contas,
+  Começar manda o pedido e entra no terminal novo na Leitura; deslizar vai ao vizinho e volta; o aviso
+  de pedido acende o cartão. Os avisos de verdade e o número no ícone pedem o iPhone.
 - [ ] H. Fechar: `docs/guides/phone.md` e o guia do agente; a linha do README; os termos no
   `docs/CONTEXT.md`; `make perf`; o dono usa um dia pelo iPhone e marca os critérios da spec.
 

@@ -48,6 +48,12 @@ A caixa de entrada do trabalho dos agentes (`docs/adr/0049-cadex-web-inbox.md`; 
   os das tarefas, o nome como na barra lateral do Mac, o estado e há quanto tempo mudou) e **Novo
   terminal** (project.new-terminal) e **Novo Claude** (project.new-claude); a aba nasce no Mac e a
   página entra nela. Os terminais da pasta pessoal ficam em "Sem projeto", no fim.
+- **Novo**, embaixo, ao alcance do polegar (plano 43 G): uma folha de baixo para começar trabalho do
+  telefone. Escrever ou ditar o pedido, escolher o projeto e a conta ("A do projeto" ou uma das contas
+  do Claude do Mac) e **Começar**: o Mac abre o agente num terminal novo do projeto com essas palavras
+  como pedido, pelo caminho da tela de início do Mac (ADR 0033 e 0036), e a página entra nele, na
+  Leitura. Só o botão começa. **Só abrir um terminal** abre um shell no projeto. Arrastar a alça para
+  baixo fecha; o que foi escrito fica.
 - Atualiza ao vivo sem refazer a tela: as linhas ficam e mudam no lugar, e um toque no meio de uma
   atualização não se perde.
 - Entrar num terminal desliza a tela da direita; voltar, ao contrário (o gesto da borda do iPhone não
@@ -138,7 +144,9 @@ terminal enquanto a página está aberta.
     do fim, a pílula diz **N linhas novas** (ou **Voltar ao fim**) e um toque desce. Segurar uma linha
     a seleciona com as alças e o Copiar do próprio iPhone. Caminhos e endereços são sublinhados e
     tocáveis. As teclas são os ícones Phosphor.
-    Deslizar de lado vai ao terminal vizinho do projeto (plano 43 G).
+    Deslizar de lado vai ao terminal vizinho, na ordem do Início (quem espera você, quem trabalha,
+    quem terminou, os outros), com a tela deslizando junto; as bordas de 24 px ficam com o iPhone e
+    código ou diff que rolam de lado ficam com o gesto (plano 43 G).
 
 ### Abrir o que o terminal mostra
 - Um caminho de arquivo ou um endereço na tela do terminal é tocável, como o ⌘+clique no Mac.
@@ -156,6 +164,9 @@ terminal enquanto a página está aberta.
 - A primeira vez, a página pede a permissão de avisos do iOS com um botão (o iOS só pergunta a partir
   de um toque).
 
+- O aviso de um pedido (permissão ou pergunta) abre o Início com o cartão dele em vista, aceso por
+  um instante, pronto para responder; os outros abrem o terminal. O ícone mostra quantos esperam
+  você. Um terminal que o telefone já está olhando não avisa (plano 43 G).
 ### Ficar ligada
 - Pelo HTTPS, o ícone abre na hora, mesmo com o Mac longe: o service worker guarda os arquivos da
   página e a página guarda os nomes e estados da última tela de início (nunca pedido, conversa, o que

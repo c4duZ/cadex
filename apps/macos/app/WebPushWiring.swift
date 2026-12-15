@@ -40,9 +40,12 @@ extension AppDelegate {
         case .failed: what = T("Failed", "Falhou")
         case .taskCreated, .note: return
         }
+        // A phone already on that terminal sees it: no notice (plan 43 G).
+        if let key = entry.key, WebMirror.shared.isWatched(key) { return }
         let who = entry.session.isEmpty ? entry.project : entry.session
         let title = who.isEmpty ? what : "\(who) · \(what)"
         let body = [entry.project == who ? "" : entry.project, entry.text].filter { !$0.isEmpty }.joined(separator: " · ")
-        WebPushSender.send(title: title, body: body, terminal: entry.key, store: store)
+        WebPushSender.send(title: title, body: body, terminal: entry.key, store: store,
+                           request: entry.kind == .permission || entry.kind == .question, waiting: AgentAttention.shared.cards.count)
     }
 }

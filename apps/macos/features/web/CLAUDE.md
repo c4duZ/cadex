@@ -40,6 +40,9 @@
 - `WebRequests.swift`: o `{type: "request", action, id, option}` da página (ADR 0049): Permitir e
   Negar só num pedido de permissão com hook, uma opção só de uma pergunta, os dois só como a última
   `home` mostrou; o app responde pelo mesmo caminho do sino e do ⌘K (`respond`); a resposta é `answered`.
+  `startAnswer`: o `{type: "start", project, account, text}` da folha Novo, só num projeto e numa conta
+  que a última `home` mostrou, com palavras; o app abre o agente com o pedido (`start`); a resposta é
+  `started`. Como a troca de conta, é conferido contra a `home`, não rodado como comando.
 - `WebPublisher.swift`: manda a `home` a cada telefone que entra e, só com telefone conectado,
   confere a cada 1 s e manda quando mudou. O `run` da página passa por `allowed`
   (project.new-terminal e project.new-claude); o resto é recusado. O `account` vai ao
@@ -78,7 +81,9 @@
 - `page/`: `page/index.html`, `page/app.css`, `page/app.js` (a conexão; caída, a última tela fica
   esmaecida sob "Reconectando ao Mac…" e o que o dono manda sem ela é avisado, nunca guardado), `page/home.js` (a tela Início:
   Trabalhando, Terminou e os projetos, atualizados no lugar por `syncList`; nome sempre como texto,
-  nunca HTML), `page/cards.js` (os cartões de Precisa de você, que se respondem ali), `page/saved.js`
+  nunca HTML), `page/cards.js` (os cartões de Precisa de você, que se respondem ali), `page/new.js` (o botão Novo e
+  a folha de baixo: pedido, projeto e conta, Começar ou Só abrir um terminal), `page/swipe.js` (deslizar
+  de lado para o terminal vizinho, na ordem do Início), `page/saved.js`
   (os nomes e estados da última tela de início guardados no telefone, nada mais, e os arquivos guardados
   trocados quando o `hello` diz que mudaram), `page/home.css`
   (o desenho de `../../../../docs/design/web/index.html`), `page/icons.js` (os ícones Phosphor da
@@ -117,12 +122,14 @@
   o endereço com o QR code. `../../app/WebHomeWiring.swift` monta a `WebHome` do que a barra
   lateral mostra e roda os comandos pelo mesmo caminho do `cadex attach`;
   `../../app/WebTerminalWiring.swift` acha o terminal pela chave; `../../app/WebReadWiring.swift` lê o
-  log da conversa do Claude do terminal e digita a mensagem da Leitura; `../../app/WebAccountWiring.swift`
+  log da conversa do Claude do terminal e digita a mensagem da Leitura; `../../app/WebStartWiring.swift`
+  abre o agente com o pedido da folha Novo pelo caminho da tela de início do Mac; `../../app/WebAccountWiring.swift`
   troca a conta do terminal que o telefone olha pelo caminho do cartão de contas, sem trazê-lo para
   a frente no Mac, ou continua o Claude dele num terminal novo do projeto; `../../app/WebOpenWiring.swift`
   acha os links como o ⌘+clique, compartilha o arquivo tocado pelo `cadex share` e abre as portas
   dos servidores locais, até o Cadex Web desligar; `../../app/WebPushWiring.swift` manda os avisos
-  (pede permissão, pergunta, terminou, falhou) com web.https ligado.
+  (pede permissão, pergunta, terminou, falhou) com web.https ligado, dizendo se é pedido e quantos
+  esperam (o número no ícone), e não avisa o terminal que um telefone já olha.
 - Status: fases A a G (2026-12-09); trocar de conta e continuar noutra conta (2026-12-10); falta o
   dia de uso no iPhone.
 

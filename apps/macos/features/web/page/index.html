@@ -45,6 +45,7 @@
       <div id="project-list"></div>
       <p class="nothing" id="home-empty" hidden>Nenhum projeto aberto no Mac.</p>
     </section>
+    <button class="fab" id="new-open" type="button" aria-label="Novo trabalho"></button>
   </section>
   <section class="term" id="term" hidden>
     <header class="term-head">
@@ -96,12 +97,26 @@
     <p class="sheet-error" id="account-error" role="alert" hidden></p>
   </div>
 </div>
+<div class="new-scrim" id="new-scrim" hidden></div>
+<div class="new-sheet" id="new-sheet" role="dialog" aria-modal="true" aria-labelledby="new-title" hidden>
+  <div class="grab"></div>
+  <p class="new-title" id="new-title">Novo trabalho</p>
+  <textarea id="new-text" placeholder="O que o agente deve fazer?" aria-label="O pedido"></textarea>
+  <div class="picks">
+    <label class="pick"><span>Projeto</span><select id="new-project"></select></label>
+    <label class="pick"><span>Conta</span><select id="new-account"></select></label>
+  </div>
+  <button class="new-go" id="new-go" type="button" disabled>Começar</button>
+  <button class="new-shell" id="new-shell" type="button"></button>
+</div>
 <p class="toast" id="toast" role="status" hidden></p>
 <p class="offline-line" id="offline" role="status" hidden><span class="offline-spin"></span><span id="offline-words">Reconectando ao Mac…</span></p>
 <script src="/icons.js"></script>
 <script src="/app.js"></script>
 <script src="/home.js"></script>
 <script src="/cards.js"></script>
+<script src="/new.js"></script>
+<script src="/swipe.js"></script>
 <script src="/saved.js"></script>
 <script src="/term.js"></script>
 <script src="/touch.js"></script>
@@ -113,6 +128,6 @@
 <script src="/account.js"></script>
 <script src="/viewer.js"></script>
 <script src="/push.js"></script>
-<script>setupTerminal(); setupKeys(); setupReading(); setupViewer(); setupAccount(); terminalFromNotice(); restoreHome(); registerWorker(); connect();</script>
+<script>setupTerminal(); setupKeys(); setupReading(); setupNew(); setupSwipe(); setupViewer(); setupAccount(); terminalFromNotice(); restoreHome(); registerWorker(); connect();</script>
 </body>
 </html>

@@ -87,6 +87,9 @@ public final class WebMirror {
         startTimer()
     }
 
+    /// A phone looks at this terminal now (its notices would tell what it sees).
+    public func isWatched(_ terminal: String) -> Bool { viewers.values.contains { $0.terminal == terminal } }
+
     func leave(_ id: UUID) {
         guard let gone = viewers.removeValue(forKey: id) else { return }
         applySize(gone.terminal)

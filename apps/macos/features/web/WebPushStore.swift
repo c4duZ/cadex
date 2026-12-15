@@ -74,10 +74,14 @@ public final class WebPushStore: @unchecked Sendable {
 /// Sends a notice to every phone that subscribed; a push address the service answers 404 or 410
 /// for is forgotten.
 public enum WebPushSender {
+    /// `request`: the agent waits on the owner (the tap opens its card on Início, plan 43 G);
+    /// `waiting`: how many wait now, for the number on the page's icon.
     public static func send(title: String, body: String, terminal: String?, store: WebPushStore,
-                            session: URLSession = .shared) {
+                            request: Bool = false, waiting: Int? = nil, session: URLSession = .shared) {
         var payload: [String: Any] = ["title": title, "body": body]
         if let terminal { payload["terminal"] = terminal }
+        if request { payload["request"] = true }
+        if let waiting { payload["waiting"] = waiting }
         guard let data = try? JSONSerialization.data(withJSONObject: payload) else { return }
         let key = store.key
         for subscription in store.subscriptions {

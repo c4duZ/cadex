@@ -168,6 +168,9 @@ function received(message) {
     case "prompted":
       prompted(message);
       break;
+    case "started":
+      started(message);
+      break;
     case "pong":
       state.lastPong = Date.now();
       break;

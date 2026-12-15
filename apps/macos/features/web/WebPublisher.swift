@@ -29,6 +29,9 @@ public final class WebPublisher {
     /// Answers a request (`approve`, `deny`, or `answer` with an option's index) by its id, as the
     /// app's attention does; false when it no longer waits (WebRequests.swift).
     public var respond: ((_ action: String, _ id: String, _ option: Int?) -> Bool)?
+    /// Opens an agent with the owner's words in a new terminal of a project (folder), in an account
+    /// (dir, nil: the project's); the answer has `ok`, `terminal` (its key) or `error`.
+    public var start: ((_ project: String, _ account: String?, _ text: String) -> [String: Any])?
     /// Types a message of the Leitura into a terminal (by key) as the owner's words; false: not typed.
     public var prompt: ((_ terminal: String, _ text: String) -> Bool)?
     /// A phone said yes to notices (the page's push subscription).
@@ -94,6 +97,11 @@ public final class WebPublisher {
                   let p256dh = message["p256dh"] as? String, let auth = message["auth"] as? String else { return }
             subscribe?(WebPush.Subscription(endpoint: endpoint, p256dh: p256dh, auth: auth))
             connection.send(["type": "push-ok"])
+            return
+        }
+        if message["type"] as? String == "start" {
+            connection.send(startAnswer(message))
+            tick()
             return
         }
         if message["type"] as? String == "prompt" {

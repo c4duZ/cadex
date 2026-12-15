@@ -389,6 +389,20 @@ let exitCode = await Checks.run([
         expect(scrolled == 0 && mirror.viewers.isEmpty, "nothing scrolled, nobody made a viewer")
         close(ends.server); close(ends.phone)
     }),
+    ("new work from the phone: a project and an account the last home showed, with words, only from its button", { @MainActor in
+        let publisher = WebPublisher()
+        var started: [String] = []
+        publisher.start = { project, account, text in started.append("\(project) \(account ?? "-") \(text)"); return ["ok": true, "terminal": "9"] }
+        publisher.last = WebHome(projects: [WebProject(id: "/p/loja", name: "loja", terminals: [])],
+                                 accounts: [WebAccount(id: "/Users/x/.claude-a", name: "a", used: nil, session: nil, week: nil)])
+        let ok = publisher.startAnswer(["project": "/p/loja", "account": "/Users/x/.claude-a", "text": "corrige o checkout", "id": "s1"])
+        expect(ok["ok"] as? Bool == true && ok["terminal"] as? String == "9" && ok["id"] as? String == "s1" && ok["type"] as? String == "started")
+        expect(publisher.startAnswer(["project": "/p/loja", "account": "", "text": "e o resto"])["ok"] as? Bool == true, "no account: the project's")
+        expect(publisher.startAnswer(["project": "/p/outro", "text": "x"])["ok"] as? Bool == false, "a project not shown")
+        expect(publisher.startAnswer(["project": "/p/loja", "account": "/Users/y", "text": "x"])["ok"] as? Bool == false, "an account not offered")
+        expect(publisher.startAnswer(["project": "/p/loja", "text": "  "])["ok"] as? Bool == false, "no words")
+        expect(started == ["/p/loja /Users/x/.claude-a corrige o checkout", "/p/loja - e o resto"], "\(started)")
+    }),
     ("a Leitura message goes only to a Claude the last home showed, not empty, not over 8 KB", { @MainActor in
         let publisher = WebPublisher()
         var typed: [String] = []

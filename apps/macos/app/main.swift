@@ -104,6 +104,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         startWebHome()
         startWebTerminal()
         startWebReading()
+        startWebStart()
         startWebAccount()
         startWebOpen()
         startWebPush()

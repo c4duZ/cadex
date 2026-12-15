@@ -28,6 +28,26 @@ extension WebPublisher {
         return ["type": "answered", "id": id, "ok": true, "action": action]
     }
 
+    /// New work from the phone (`{type: "start", project, account, text, id}`, plan 43 G): an agent opens
+    /// in a new terminal of a project the last home showed, with the owner's words as its prompt, in an
+    /// account it offered (none: the project's own), the same path as the home screen of the Mac
+    /// (ADR 0033, 0036). Only this button starts it; the answer is `started`, with the new terminal.
+    func startAnswer(_ message: [String: Any]) -> [String: Any] {
+        let id = message["id"] as? String ?? ""
+        func refused(_ why: String) -> [String: Any] { ["type": "started", "id": id, "ok": false, "error": why] }
+        guard let project = message["project"] as? String, lastHome?.projects.contains(where: { $0.id == project }) == true else {
+            return refused("Esse projeto não está mais aberto no Mac")
+        }
+        let account = (message["account"] as? String).flatMap { $0.isEmpty ? nil : $0 }
+        if let account, lastHome?.accounts.contains(where: { $0.id == account }) != true { return refused("Essa conta não está no Mac") }
+        guard let text = message["text"] as? String, !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
+              text.utf8.count <= 8192 else { return refused("Escreva o pedido") }
+        var reply = start?(project, account, text) ?? ["ok": false, "error": "Cadex is closing"]
+        reply["type"] = "started"
+        reply["id"] = id
+        return reply
+    }
+
     /// A message from the Leitura's field (`{type: "prompt", terminal, text, id}`): only to a terminal
     /// with a Claude that the last home showed, at most 8 KB, typed as the owner's words (ADR 0036).
     func promptAnswer(_ message: [String: Any]) -> [String: Any] {

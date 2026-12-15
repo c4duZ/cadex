@@ -78,11 +78,14 @@ function pushOnHello() {
 
 // A notice tapped: the terminal it names, once the projects are known.
 function terminalFromNotice() {
-  const id = new URLSearchParams(location.search).get("t");
+  const params = new URLSearchParams(location.search);
+  const id = params.get("t");
   if (id) state.openAfterHome = id;
+  if (params.get("r")) state.focusRequest = params.get("r");
   if ("serviceWorker" in navigator) {
     navigator.serviceWorker.addEventListener("message", (event) => {
       if (event.data && event.data.type === "open-terminal" && event.data.terminal) openById(event.data.terminal);
+      if (event.data && event.data.type === "open-request" && event.data.terminal) focusRequest(event.data.terminal);
     });
   }
 }
@@ -93,4 +96,23 @@ function openById(id) {
     if (terminal) { openTerminal(terminal, project.name); history.replaceState(null, "", "/#t"); return true; }
   }
   return false;
+}
+
+// A notice of a request, tapped: Início with that agent's card in view, lit for a moment. If the card
+// is gone (answered meanwhile), the terminal opens.
+function focusRequest(terminal) {
+  state.focusRequest = null;
+  const card = [...document.querySelectorAll("#card-list .card")].find((node) => node.item && node.item.terminal === terminal);
+  if (!card) { openById(terminal); return; }
+  if (term.id) history.back();
+  show("home");
+  card.scrollIntoView({ block: "center", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+  card.classList.add("lit");
+  setTimeout(() => card.classList.remove("lit"), 1600);
+}
+
+// The icon's number, from the home: how many wait on the owner.
+function drawBadge(waiting) {
+  if (!navigator.setAppBadge) return;
+  (waiting > 0 ? navigator.setAppBadge(waiting) : navigator.clearAppBadge()).catch(() => {});
 }
