@@ -46,6 +46,29 @@ function drawComposer(found) {
     button.setAttribute("aria-label", stop ? "Parar o agente" : "Enviar");
   }
   button.disabled = !typed && !stop;
+  drawSuggestions(found);
+}
+
+// Suggestions above the field (the approved design), only when there is something to suggest: the
+// agent stopped and the field is empty. Each is the owner's words, sent as a message on a tap.
+// Continuar always; with files edited since the owner wrote, see the diff, and run the tests when
+// nothing ran after the last edit.
+function drawSuggestions(found) {
+  const box = $("suggest");
+  const idle = found.claude && found.state !== "working" && found.state !== "needs";
+  const empty = !$("msg").value.trim();
+  const words = idle && empty && reader.since.any
+    ? ["Continuar", ...(reader.since.edited ? ["Mostra o diff"] : []), ...(reader.since.edited && !reader.since.ranAfter ? ["Roda os testes"] : [])]
+    : [];
+  if (box.dataset.words === words.join("|")) return;
+  box.dataset.words = words.join("|");
+  box.hidden = !words.length;
+  box.replaceChildren(...words.map((text) => {
+    const chip = el("button", "chip", text);
+    chip.type = "button";
+    chip.addEventListener("click", () => queueMessage(text));
+    return chip;
+  }));
 }
 
 function queueMessage(text) {

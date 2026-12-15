@@ -5,7 +5,12 @@
 // is sent), so Claude never reprints the conversation for the phone. Text only, never HTML.
 "use strict";
 
-const reader = { pane: "term", choice: new Map(), lastTool: null };
+const reader = { pane: "term", choice: new Map(), lastTool: null, since: { edited: false, ranAfter: false, any: false } };
+
+// Reading tools that follow one another become one line, "Leu 6 arquivos", as in the approved
+// design: a long session was a wall of single reads.
+const LOOKING = new Set(["Read", "Grep", "Glob"]);
+const EDITING = new Set(["Edit", "Write", "MultiEdit", "NotebookEdit"]);
 
 // An agent opens in Leitura, a shell in the terminal; the owner's last choice per terminal wins.
 function paneFor(id) {
@@ -52,11 +57,12 @@ function drawTranscript(message) {
   if (message.terminal !== term.id) return;
   const list = $("read-list");
   const pinned = atReadEnd();
-  if (message.full) { list.replaceChildren(); reader.lastTool = null; }
+  if (message.full) { list.replaceChildren(); reader.lastTool = null; reader.since = { edited: false, ranAfter: false, any: false }; }
   $("read-none").hidden = !message.none;
   const fresh = !message.full;
   for (const entry of message.entries) drawEntry(list, entry, fresh);
   dropDelivered(message.entries);
+  drawSuggestions(findTerminal(term.id) || {});
   if (pinned || message.full) toReadEnd();
 }
 
@@ -68,6 +74,11 @@ function atReadEnd() {
 function toReadEnd() { const box = $("read"); box.scrollTop = box.scrollHeight; }
 
 function drawEntry(list, entry, fresh) {
+  noteSince(entry);
+  if (entry.k === "tool" && LOOKING.has(entry.name)) {
+    const last = list.lastElementChild;
+    if (last && last.looks) return addLook(last, entry);
+  }
   let node = null;
   if (entry.k === "me") node = el("div", "me", entry.text);
   else if (entry.k === "say") node = sayNode(entry.text);
@@ -75,6 +86,7 @@ function drawEntry(list, entry, fresh) {
   else if (entry.k === "result") return attachResult(entry);
   if (!node) return;
   reader.lastTool = entry.k === "tool" ? node : null;
+  if (entry.k === "tool" && LOOKING.has(entry.name)) node.looks = [entry];
   if (fresh && !matchMedia("(prefers-reduced-motion: reduce)").matches) node.classList.add("arrive");
   list.append(node);
 }
@@ -130,6 +142,8 @@ const TOOL_LOOK = {
 function toolNode(entry) {
   const [iconName, words] = TOOL_LOOK[entry.name] || ["sparkle", entry.name + " "];
   const box = el("div", "tool");
+  box.dataset.name = entry.name;
+  box.dataset.subject = entry.subject || "";
   const head = el("button", "tool-head");
   head.type = "button";
   const label = el("span", entry.name === "Bash" ? "tool-label mono" : "tool-label",
@@ -146,12 +160,43 @@ function toolNode(entry) {
   return box;
 }
 
-// A tool's output goes under its line: the diff stays if it had one; a failure marks the line.
+// The next reading tool joins the line before: it says how many, and opens to the list.
+function addLook(box, entry) {
+  box.looks.push(entry);
+  reader.lastTool = box;
+  const reads = box.looks.filter((one) => one.name === "Read").length;
+  const searches = box.looks.length - reads;
+  const words = [reads ? "Leu " + reads + (reads > 1 ? " arquivos" : " arquivo") : "",
+                 searches ? (reads ? "buscou " : "Buscou ") + searches + (searches > 1 ? " vezes" : " vez") : ""].filter(Boolean).join(" e ");
+  box.querySelector(".tool-label").textContent = words;
+  box.querySelector(".tool-head > .icon").replaceWith(icon("magnifying-glass"));
+  box.classList.remove("empty");
+  box.querySelector(".tool-inner").replaceChildren(...box.looks.map((one) => el("p", "out", one.subject || one.name)));
+}
+
+// What the agent did since the owner last wrote, for the suggestions (compose.js).
+function noteSince(entry) {
+  const since = reader.since;
+  if (entry.k === "me") { reader.since = { edited: false, ranAfter: false, any: false }; return; }
+  since.any = true;
+  if (entry.k !== "tool") return;
+  if (EDITING.has(entry.name)) { since.edited = true; since.ranAfter = false; }
+  else if (entry.name === "Bash" && since.edited) since.ranAfter = true;
+}
+
+// A tool's output goes under its line: the diff stays if it had one; a failure marks the line. A
+// command says how it ended, "passou" or "falhou", without opening (the approved design).
 function attachResult(entry) {
   const tool = reader.lastTool;
   reader.lastTool = null;
   if (!tool) return;
   if (entry.failed) tool.classList.add("failed");
+  const checks = tool.dataset.name === "Bash" && /\b(test|tests|check|lint|build|pytest|vitest|jest)\b/.test(tool.dataset.subject || "");
+  if ((checks || entry.failed) && !tool.querySelector(".status")) {
+    const status = el("span", entry.failed ? "status bad" : "status good", entry.failed ? "falhou" : "passou");
+    tool.querySelector(".tool-head .chevron").before(status);
+  }
+  if (tool.looks && tool.looks.length > 1) return;
   const inner = tool.querySelector(".tool-inner");
   if (inner.children.length) return;
   for (const line of entry.lines || []) inner.append(el("p", "out", line));

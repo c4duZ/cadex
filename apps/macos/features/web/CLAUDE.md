@@ -91,8 +91,8 @@
   colunas e linhas cabem a 13 px e manda ao Mac; o teclado aberto cobre as
   linhas de cima sem mudar o tamanho, atrás do visualizador não mede, e a página no fundo manda
   `leave` em `page/app.js`: cada tamanho novo faz o Claude reimprimir a conversa, 2026-12-15), `page/read.js` (a aba Leitura: o trabalho do agente como texto, cada ferramenta numa linha que abre
-  no diff ou na saída; agente abre nela, shell no terminal, e a escolha do dono por terminal vale),
-  `page/compose.js` (o campo de mensagem: cresce até 6 linhas, o retorno pula linha, o botão envia ou
+  no diff ou na saída, leituras seguidas numa linha só, "passou" ou "falhou" no comando; agente abre nela, shell no terminal, e a escolha do dono por terminal vale),
+  `page/compose.js` (o campo de mensagem e as sugestões acima dele com o agente parado: cresce até 6 linhas, o retorno pula linha, o botão envia ou
   é Parar, sem conexão a mensagem espera "Aguardando o Mac" e vai uma vez quando o Mac volta),
   `page/read.css`, `page/past.js` (o histórico guardado no telefone, acima das linhas vivas: uma tela por pedido
   `history`, pelo número da primeira linha, perto do topo pede mais, o buraco que a saída empurra é

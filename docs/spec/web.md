@@ -73,13 +73,19 @@ terminal enquanto a página está aberta.
 - O trabalho do agente como texto, lido do registro da sessão do Claude Code: as palavras do dono em
   balões, as do agente em parágrafos (listas, código e negrito do Markdown), cada ferramenta numa
   linha com ícone ("Leu docs/spec/web.md", o comando do Bash, o arquivo editado com +N −M) que abre
-  no diff ou na saída; a que falhou fica marcada. No fim, o que o agente faz agora, enquanto trabalha.
+  no diff ou na saída; a que falhou fica marcada e diz "falhou", e um comando que testa ou confere
+  (test, check, lint, build) diz "passou" sem abrir. Leituras e buscas seguidas viram uma linha só
+  ("Leu 3 arquivos e buscou 1 vez") que abre na lista. No fim, o que o agente faz agora, com o anel
+  girando, enquanto trabalha.
   Rolagem e seleção do iPhone. Vão as últimas 300 entradas e depois só as novas, a cada segundo.
 - Lendo, o terminal do Mac não muda de tamanho: só a aba Terminal o põe na largura do telefone.
 - **O campo de mensagem**: escrever, ditar e corrigir; cresce até 6 linhas; o retorno do iPhone pula
   linha e o botão redondo envia. A mensagem entra na aba do Mac como as palavras do dono (ADR 0036),
   colada de uma vez e com Enter. Com o agente trabalhando e nada escrito, o botão é **Parar** (Esc).
-  Sem conexão, a mensagem fica "Aguardando o Mac" e vai, uma vez, quando ele volta; recusada, diz
+  Com o agente parado e o campo vazio, sugestões acima dele, cada uma as palavras do dono mandadas num
+  toque: Continuar; com arquivo editado desde a última mensagem, Mostra o diff; e Roda os testes se
+  nada rodou depois da última edição (plano 43, o dono, 2026-12-15). O campo flutua sobre o fim do
+  texto, que esmaece embaixo dele. Sem conexão, a mensagem fica "Aguardando o Mac" e vai, uma vez, quando ele volta; recusada, diz
   por quê e um toque tenta de novo. Esperando você, o campo dá lugar a "O Claude espera você" com
   **Abrir o terminal** (o cartão do Início também responde).
 - Sem registro para ler (outro agente, um Claude sem sessão gravada), a Leitura diz que o terminal

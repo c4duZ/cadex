@@ -21,7 +21,7 @@
 .seg:has(button[data-pane="term"].on) .seg-knob { transform: translateX(100%); }
 
 .read { flex: 1; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain;
-  padding: 12px 18px 16px; -webkit-user-select: text; user-select: text; }
+  padding: 12px 18px 44px; -webkit-user-select: text; user-select: text; }
 .read-none { color: var(--text-tertiary); font-size: var(--phone-secondary); text-align: center; margin: 40px 20px; }
 .read .me { margin: 6px 0 16px auto; max-width: 82%; width: fit-content; padding: 10px 14px; border-radius: 18px 18px 6px 18px;
   background: var(--bg-user-message); font-size: 16px; line-height: 1.4; white-space: pre-wrap; overflow-wrap: anywhere; }
@@ -37,7 +37,8 @@
   font: 13px/1.45 ui-monospace, "SF Mono", Menlo, monospace; overflow-x: auto; white-space: pre; }
 .say strong { color: var(--text-strong); }
 
-.tool { margin: 8px 0; border-radius: var(--radius-card); background: var(--bg-card); overflow: hidden; }
+/* The phone's surfaces (home.css): the tools against the window measured 1.08:1 (2026-12-15). */
+.tool { margin: 8px 0; border-radius: var(--radius-card); background: var(--phone-surface); overflow: hidden; }
 .tool-head { width: 100%; min-height: var(--phone-target); display: flex; align-items: center; gap: 10px; padding: 0 12px;
   border: 0; background: none; color: var(--text-body); font: inherit; font-size: var(--phone-secondary); text-align: left; }
 .tool-head > .icon { color: var(--text-muted); }
@@ -60,23 +61,41 @@
 
 .read-live { display: flex; align-items: center; gap: 10px; margin: 14px 0 4px; font-size: var(--phone-secondary); }
 .ring.small { width: 20px; height: 20px; }
-.ring.small::before { width: 9px !important; height: 9px !important; }
+/* One spinner here, the approved design's: the agent at work as you read. Início keeps its breathing
+   dots, where five spinners never stood still. */
+.read-live .ring[data-state="working"]::before { width: 9px; height: 9px; background: none; border: 2px solid currentColor;
+  border-top-color: transparent; animation: spin 0.9s linear infinite; }
+.tool .status { font-size: var(--font-size-meta); font-weight: var(--font-weight-semibold); }
+.tool .status.good { color: var(--accent-green-text); }
+.tool .status.bad { color: var(--accent-red-text); }
 .shimmer { background: linear-gradient(90deg, var(--text-muted) 0%, var(--text-strong) 50%, var(--text-muted) 100%); background-size: 200% 100%;
   -webkit-background-clip: text; background-clip: text; color: transparent; animation: shimmer 1.8s linear infinite; }
 @keyframes shimmer { from { background-position: 100% 0; } to { background-position: -100% 0; } }
 .arrive { animation: arrive 0.2s var(--ease-out); }
 @keyframes arrive { from { opacity: 0; transform: translateY(8px); } }
 
-.composer { padding: 8px 12px calc(env(safe-area-inset-bottom) + 10px); background: var(--bg-window); border-top: 0.5px solid var(--line-subtle); }
+/* The field floats over the text's end, which fades under it, as in the approved design: a band with
+   a line above it read as a toolbar (2026-12-15). */
+.composer { position: relative; z-index: 2; margin-top: -28px; padding: 28px 12px calc(env(safe-area-inset-bottom) + 10px);
+  background: linear-gradient(to top, var(--bg-window) 72%, transparent); pointer-events: none; }
+.composer > * { pointer-events: auto; }
+.suggest { display: flex; gap: 8px; margin: 0 2px 8px; overflow-x: auto; scrollbar-width: none; }
+.suggest::-webkit-scrollbar { display: none; }
+/* 34 pt drawn, 44 to touch (::after). */
+.chip { position: relative; flex: none; height: 34px; padding: 0 14px; border: 0; border-radius: 17px; background: var(--phone-surface);
+  box-shadow: inset 0 0 0 0.5px var(--line-control); color: var(--text-body); font: inherit; font-size: 14px; }
+.chip::after { content: ""; position: absolute; inset: -5px -4px; }
+.chip:active { background: var(--phone-fill); }
+.suggest { padding-top: 5px; }
 body.keyboard-msg .composer, .composer:focus-within { padding-bottom: 8px; }
-.composer-field { display: flex; align-items: flex-end; gap: 8px; padding: 5px 5px 5px 14px; border-radius: 22px; background: var(--bg-raised);
+.composer-field { display: flex; align-items: flex-end; gap: 8px; padding: 5px 5px 5px 14px; border-radius: 22px; background: var(--phone-surface);
   box-shadow: inset 0 0 0 0.5px var(--line-control); }
 .composer textarea { flex: 1; min-height: 34px; max-height: 144px; padding: 6px 0; border: 0; outline: 0; resize: none; background: none;
   color: var(--text-primary); font: 17px/22px -apple-system, BlinkMacSystemFont, sans-serif; }
 .send { width: 34px; height: 34px; flex: none; border: 0; border-radius: 50%; display: grid; place-items: center;
   background: var(--text-strong); color: #111; transition: transform 0.2s var(--ease-out), opacity 0.2s, background 0.2s; }
 .send .icon { width: 18px; height: 18px; }
-.send[data-mode="stop"] { background: var(--bg-segment); color: var(--text-strong); }
+.send[data-mode="stop"] { background: var(--phone-fill); color: var(--text-strong); }
 .send[disabled] { opacity: 0.3; }
 .send:active { transform: scale(0.9); }
 .needs-bar { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: var(--phone-target); padding: 0 6px 0 14px;
@@ -85,7 +104,7 @@ body.keyboard-msg .composer, .composer:focus-within { padding-bottom: 8px; }
   font: inherit; font-weight: var(--font-weight-semibold); }
 
 @media (prefers-reduced-motion: reduce) {
-  .arrive, .shimmer { animation: none; }
+  .arrive, .shimmer, .read-live .ring[data-state="working"]::before { animation: none; }
   .shimmer { color: var(--text-secondary); background: none; }
   .tool-body, .tool .chevron, .seg button, .seg-knob { transition: none; }
 }
