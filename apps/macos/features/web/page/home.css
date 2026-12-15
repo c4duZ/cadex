@@ -17,7 +17,7 @@
 .home { padding: 0 0 calc(env(safe-area-inset-bottom) + 32px); }
 /* The Mac's name on the title's line, at the right: the line under it pushed everything down (the
    owner, 2026-12-15: "passar o Mac do Cadu pra direita… fica um pouco clean"). */
-.large-title { display: flex; align-items: baseline; justify-content: space-between; gap: 12px;
+.large-title { display: flex; align-items: center; justify-content: space-between; gap: 12px;
   padding: calc(env(safe-area-inset-top) + 8px) 20px 0; }
 .large-title h1 { margin: 0; font-size: var(--phone-title); font-weight: var(--font-weight-bold); letter-spacing: -0.4px; flex: none; }
 .conn { display: flex; align-items: center; gap: 7px; margin: 0; min-width: 0; color: var(--text-secondary); font-size: var(--phone-secondary); }
