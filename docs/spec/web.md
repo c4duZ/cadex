@@ -163,10 +163,10 @@ terminal enquanto a página está aberta.
   própria na fase F).
 - A primeira vez, a página pede a permissão de avisos do iOS com um botão (o iOS só pergunta a partir
   de um toque).
-
 - O aviso de um pedido (permissão ou pergunta) abre o Início com o cartão dele em vista, aceso por
   um instante, pronto para responder; os outros abrem o terminal. O ícone mostra quantos esperam
   você. Um terminal que o telefone já está olhando não avisa (plano 43 G).
+
 ### Ficar ligada
 - Pelo HTTPS, o ícone abre na hora, mesmo com o Mac longe: o service worker guarda os arquivos da
   página e a página guarda os nomes e estados da última tela de início (nunca pedido, conversa, o que
@@ -175,7 +175,8 @@ terminal enquanto a página está aberta.
 - A página religa sozinha quando volta do fundo ou a rede troca, e retoma onde estava, sem
   recarregar. Uma queda de menos de 1 s não mostra nada; depois, a última tela fica esmaecida sob a
   linha "Reconectando ao Mac…" (no Início, ao lado do nome do Mac), e com 8 s diz o porquê provável. O que se
-  toca ou digita sem conexão não vai para fila: um aviso diz que não foi enviado (2026-12-15).
+  toca ou digita sem conexão não vai para fila: um aviso diz que não foi enviado (2026-12-15). A
+  exceção é a mensagem do campo da Leitura, que fica "Aguardando o Mac" e vai quando ele volta.
 
 ## Estados
 - **Cadex Web desligado:** o endereço não responde (o Safari diz que não achou o servidor).
@@ -215,3 +216,16 @@ terminal enquanto a página está aberta.
   entra nele; sem Claude, a conta escolhida é a do próximo `claude`.
 - [ ] A página volta do fundo (bloquear e desbloquear o iPhone) e religa sozinha.
 - [ ] `make perf`: página aberta num terminal jorrando dentro do orçamento; página fechada, custo zero.
+- [ ] No Início, Permitir e Negar respondem o pedido de um agente sem abrir o terminal, e o cartão sai
+  no lugar; um pedido já respondido no Mac diz "Já respondido no Mac" (plano 43 B).
+- [ ] Um agente abre na Leitura: as palavras do dono, as do agente e cada ferramenta que abre no diff;
+  a mensagem do campo entra na aba do Mac com Enter, e o terminal do Mac não muda de tamanho lendo
+  (plano 43 E).
+- [ ] Sem conexão, a mensagem fica "Aguardando o Mac" e vai uma vez quando ele volta (plano 43 E).
+- [ ] O terminal rola o histórico com a inércia do iPhone sem mexer na vista do Mac, e a pílula conta
+  as linhas novas (plano 43 F).
+- [ ] Pelo ícone em HTTPS, a página abre na hora com o Mac longe, esmaecida (plano 43 D).
+- [ ] Novo começa um agente com o pedido num projeto e conta escolhidos, e a página entra nele;
+  deslizar de lado vai ao terminal vizinho (plano 43 G).
+- [ ] O aviso de um pedido abre o Início com o cartão aceso, e o ícone mostra quantos esperam (plano
+  43 G).

@@ -170,7 +170,9 @@ Type, default, allowed values or range, and what it does.
 - `machines.acceptRemote` (bool, `false`): listen on the tailnet for the owner's other devices.
 - `machines.users` (object, `{}`): the ssh user per MagicDNS name.
 - `web.enabled` (bool, `false`): serve the Cadex Web, the page for the owner's phone, on this Mac's
-  tailnet address (the owner's devices only); needs `machines.tailscale`.
+  tailnet address (the owner's devices only); needs `machines.tailscale`. From it the owner answers
+  agents' permission requests and questions, reads a session and sends it messages, starts agents and
+  types in any terminal; turning it on is the owner's call.
 - `web.port` (number 1024–65000, `47102`): the page's port on the tailnet address. The HTTPS side uses
   the next port on 127.0.0.1, and the local servers opened from the phone (`localhost:3000`) the 20
   ports from `web.port + 8`. Pick a port with the 28 after it free.

@@ -130,8 +130,8 @@
   dos servidores locais, até o Cadex Web desligar; `../../app/WebPushWiring.swift` manda os avisos
   (pede permissão, pergunta, terminou, falhou) com web.https ligado, dizendo se é pedido e quantos
   esperam (o número no ícone), e não avisa o terminal que um telefone já olha.
-- Status: fases A a G (2026-12-09); trocar de conta e continuar noutra conta (2026-12-10); falta o
-  dia de uso no iPhone.
+- Status: fases A a G (2026-12-09); trocar de conta e continuar noutra conta (2026-12-10); a caixa de
+  entrada do plano 43, fases A a H (2026-12-15); falta o dia de uso no iPhone.
 
 ## Como validar
 - `make macos-test` (`tests/main.swift`): a chave do RFC, os tamanhos dos quadros, máscara,

@@ -22,26 +22,58 @@ como um app, sem SSH nem app de terminal (`docs/spec/web.md`, `docs/adr/0043-cad
    toque em **Ativar avisos** (o iPhone só pergunta a partir de um toque).
 
 ### No dia a dia
-- Os projetos com os terminais abertos no Mac; quem espera você em âmbar, em cima.
-- Toque num terminal para ver e digitar: ele fica na largura do telefone enquanto você olha e volta
-  ao tamanho no Mac quando você sai. Tocar na tela abre o teclado; o ✓ do iPhone fecha.
+O Cadex Web é a caixa de entrada do trabalho dos agentes (`docs/adr/0049-cadex-web-inbox.md`).
+
+**Início**
+- **Precisa de você**, em cima: cada pedido de agente é um cartão. Uma permissão mostra o comando ou o
+  arquivo inteiro e se responde ali, com **Negar** ou **Permitir** (sempre botão, nunca gesto); uma
+  pergunta mostra as opções como botões. O que não dá para responder dali tem **Abrir o terminal**.
+- **Trabalhando** e **Terminou**: cada agente com o que diz que faz e há quanto tempo. Tocar abre.
+- **Projetos**, com a cor e o emoji de cada um; tocar mostra os terminais, **Novo terminal** e
+  **Novo Claude**. Os terminais da pasta pessoal ficam em "Sem projeto".
+- **+ Novo**, embaixo: escreva ou dite o pedido, escolha o projeto e a conta e toque em **Começar**.
+  O Mac abre o agente num terminal novo, como a tela de início dele, e o telefone já entra nele.
+  **Só abrir um terminal** abre um shell no projeto. Arrastar a alça para baixo fecha sem perder o
+  texto.
+
+**Um agente: Leitura | Terminal**
+- Um agente abre na **Leitura**: o que você pediu, o que ele respondeu e cada ferramenta numa linha
+  ("Leu…", o comando, o arquivo com +N −M), que abre no diff ou na saída. Lendo, a aba do Mac não muda
+  de tamanho.
+- Embaixo, o **campo de mensagem**: escreva, dite e corrija; o botão redondo envia, e a mensagem entra
+  na aba do Mac com Enter. Com o agente trabalhando e nada escrito, o botão é **Parar**. Sem conexão,
+  a mensagem fica "Aguardando o Mac" e vai sozinha quando ele volta.
+- **Deslize de lado** para ir ao agente vizinho, na ordem do Início. As bordas da tela continuam do
+  iPhone, para voltar.
+
+**O terminal**
+- Na aba **Terminal** (um shell abre direto nela), a tela fica na largura do telefone enquanto você
+  olha e volta ao tamanho no Mac quando você sai. Tocar na tela abre o teclado; o ✓ do iPhone fecha.
+- Role como qualquer página: o histórico vem do Mac sem mexer na vista dele. Longe do fim, a pílula
+  diz quantas linhas novas chegaram; um toque desce. Segure uma linha para selecionar e copiar.
 - A fileira de baixo é sempre a mesma: **esc**, as quatro setas (segure para repetir), **⋯** e
   **⏎**. O ⏎ azul é o único que envia; o retorno do teclado do iPhone só pula linha (no Claude, a
   mensagem fica com várias linhas; num shell, roda o comando).
-- No **⋯**: Parar (dois ^C), ^D Sair, ^R Histórico, ^L Limpar, Ctrl + letra… (o próximo toque de
-  letra vai com Ctrl) e Colar (só pelo endereço HTTPS).
-  O teclado abre com um toque na tela e fecha pelo ✓ do iPhone.
+- No **⋯**, cada item diz o que faz, com a tecla em cinza: Parar o agente (dois ^C), Buscar no
+  histórico (^R), Limpar a tela (^L), Sair (^D), Ctrl + uma letra… e Colar (só pelo endereço HTTPS).
 - Com o Claude no terminal, o botão ao lado do nome mostra o modo (Manual, Editar, Plano, Auto) e
   troca para o próximo a cada toque (o Shift-Tab).
 - Mais à direita, a conta do terminal com o uso dela. Toque para ver as contas do Mac, cada uma com
-  a barra da sessão de 5 horas e a da semana e quando reiniciam, e toque no cartão de outra: com o Claude rodando, ele continua na mesma conversa na conta escolhida, ali mesmo; sem
-  Claude, o próximo `claude` que você digitar ali abre nela. Com o Claude, **Terminal novo** no canto
-  de cada cartão continua a conversa nela num terminal novo do projeto e deixa este como está; a
-  página já entra no novo. No topo, escolha **Mesma conversa** ou **Com briefing** (uma conversa
-  nova que começa do resumo da memória).
+  a barra da sessão de 5 horas e a da semana e quando reiniciam, e toque no cartão de outra: com o
+  Claude rodando, ele continua na mesma conversa na conta escolhida, ali mesmo; sem Claude, o próximo
+  `claude` que você digitar ali abre nela. Com o Claude, **Terminal novo** no canto de cada cartão
+  continua a conversa nela num terminal novo do projeto e deixa este como está; a página já entra no
+  novo. No topo, escolha **Mesma conversa** ou **Com briefing** (uma conversa nova que começa do
+  resumo da memória).
 - Caminhos e endereços sublinhados abrem num toque: arquivo numa tela com Abrir e Baixar,
   `localhost:3000` passando pelo Mac, endereço da internet no Safari.
-- Avisos quando um agente pede permissão, pergunta algo, termina ou falha; tocar abre o terminal dele.
+
+**Avisos e conexão**
+- O iPhone avisa quando um agente pede permissão, pergunta algo, termina ou falha. O aviso de um
+  pedido abre o Início com o cartão aceso, pronto para responder; os outros abrem o terminal. O ícone
+  mostra quantos agentes esperam você. O terminal que você já está olhando não avisa.
+- Pelo ícone em HTTPS, a página abre na hora mesmo com o Mac longe: a última tela aparece esmaecida
+  até ele responder. Ao lado do nome do Mac fica o estado da conexão.
 
 ### Mudar as portas
 No `settings.json` do Cadex (ou pedindo ao agente, que edita o arquivo):
@@ -60,6 +92,10 @@ No `settings.json` do Cadex (ou pedindo ao agente, que edita o arquivo):
 - **Sem o botão de avisos:** a página aberta pelo Safari e não pelo ícone da Tela de Início, ou pelo
   endereço HTTP; os avisos só existem no ícone, em HTTPS.
 - **Avisos negados:** Ajustes › Notificações › Cadex no iPhone.
+- **A Leitura diz que o terminal mostra tudo:** o agente não grava um registro que o Cadex leia
+  (outro agente, ou um Claude sem sessão gravada); use a aba Terminal.
+- **A página parece antiga depois de atualizar o Cadex:** feche e abra pelo ícone; ela troca os
+  arquivos guardados quando o Mac diz que mudaram.
 
 ## Pelo SSH
 

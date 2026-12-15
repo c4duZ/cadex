@@ -91,9 +91,10 @@ sessão, sem chave nem custo extra. A página Memória mostra as páginas, a bus
 Tudo tem teto de gasto, de duração e de agentes, e o Cadex mostra antes o que vai rodar e onde.
 
 ### Outras máquinas (Mac)
-- **Cadex Web** (desligado por padrão): os terminais do Mac no celular, numa página pela sua tailnet
-  que vira app na Tela de Início, com avisos quando um agente espera ou termina; sem SSH nem app de
-  terminal ([guia do celular](docs/guides/phone.md), [ADR 0043](docs/adr/0043-cadex-web-on-the-tailnet.md)).
+- **Cadex Web** (desligado por padrão): o trabalho dos agentes no celular, numa página pela sua
+  tailnet que vira app na Tela de Início: responder pedidos ali, ler o que o agente fez e mandar
+  mensagem, começar trabalho novo, o terminal inteiro ao lado e avisos; sem SSH nem app de terminal
+  ([guia do celular](docs/guides/phone.md), [ADR 0049](docs/adr/0049-cadex-web-inbox.md)).
 - **SSH:** os hosts do `~/.ssh/config`, se respondem, conectar numa aba, e adicionar ou editar um host
   por um formulário.
 - **Tailscale** (opcional): as máquinas da sua tailnet, rodar uma tarefa ou o Docker de outra máquina

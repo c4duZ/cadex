@@ -14,7 +14,11 @@ import subprocess
 import threading
 import time
 
-PORT = 47102
+# Not the default 47102: the owner's own Cadex holds it when their Cadex Web is on, and the test
+# phone then talked to the owner's app and resized one of their terminals (2026-12-15). The 28 ports
+# from here are the test instance's.
+PORT = 47302
+SETTINGS = {"web": {"enabled": True, "port": PORT}}
 CLI = ["/usr/local/bin/tailscale", "/opt/homebrew/bin/tailscale", "/Applications/Tailscale.app/Contents/MacOS/Tailscale"]
 
 
@@ -87,7 +91,7 @@ class Phone:
 
 def closed_scenario(perf):
     """The Cadex Web on, no phone: no timer runs, the app weighs what it weighs idle."""
-    app = perf.TestApp("idle", perf.ROOT, settings={"web": {"enabled": True}})
+    app = perf.TestApp("idle", perf.ROOT, settings=SETTINGS)
     try:
         app.sample(16)
         tail = app.sample(10)
@@ -104,7 +108,7 @@ def open_scenario(perf):
     if not ip:
         print("    skipped: this Mac is not on a tailnet")
         return {}
-    app = perf.TestApp("flood", perf.ROOT, seconds=40, settings={"web": {"enabled": True}})
+    app = perf.TestApp("flood", perf.ROOT, seconds=40, settings=SETTINGS)
     phone = None
     try:
         app.sample(6)
@@ -115,6 +119,9 @@ def open_scenario(perf):
             message = phone.receive()
             if message.get("type") == "home":
                 found = [t for p in message.get("projects", []) for t in p.get("terminals", [])]
+                if len(found) != 1:
+                    # The test instance has one terminal; more is someone else's Cadex. Never view it.
+                    raise RuntimeError(f"the test phone reached an app with {len(found)} terminals, not the test instance")
                 terminal = found[0]["id"] if found else None
         if terminal is None:
             raise RuntimeError("the test phone saw no terminal")
@@ -141,6 +148,9 @@ def open_scenario(perf):
         rate = len([t for t in screens if t >= start]) / seconds
         mb, cpu = max(m for m, _ in during), perf.avg([c for _, c in during])
         print(f"    {rate:.1f} screens/s to the phone; {mb:.0f} MB, {cpu:.1f} % CPU while `yes` floods")
+        if rate < 5:
+            # 0 screens/s passed the ceiling silently while the phone watched the wrong app (2026-12-15).
+            raise RuntimeError(f"the phone got {rate:.1f} screens/s from a flooding terminal")
         return {"web_flood_screens_per_s": rate, "web_flood_peak_mb": mb, "web_flood_cpu": cpu}
     finally:
         if phone:

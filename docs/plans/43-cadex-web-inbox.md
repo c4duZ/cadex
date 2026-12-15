@@ -99,6 +99,16 @@ preview, servindo a raiz do repositório); comportamento em `docs/spec/web.md`. 
   de pedido acende o cartão. Os avisos de verdade e o número no ícone pedem o iPhone.
 - [ ] H. Fechar: `docs/guides/phone.md` e o guia do agente; a linha do README; os termos no
   `docs/CONTEXT.md`; `make perf`; o dono usa um dia pelo iPhone e marca os critérios da spec.
+  Feito (2026-12-15): o guia do celular reescrito no dia a dia (Início, Leitura, terminal, avisos), o
+  web.enabled do guia do agente, a linha do README, os termos Início, Leitura, campo de mensagem,
+  Novo e Histórico do telefone, e os critérios do plano 43 na spec. `make perf`: o Cadex Web dentro
+  do orçamento (10 telas/s, 121 MB e 108 % de CPU no jorro; 68 MB sem telefone). Achado no caminho:
+  o telefone de teste usava a porta 47102, que é a do Cadex do dono quando o Cadex Web dele está
+  ligado; falava com o app do dono, punha um terminal dele em 44 colunas durante o teste e media 0
+  telas/s, que passava calado. Agora usa a 47302, recusa um app com mais de um terminal e falha
+  abaixo de 5 telas/s (`tools/perf/plan41.py`). Fora do plano: `memory_tool_hook_ms` passa do
+  limite (2,35 a 2,6 ms contra 2,0; o engine da memória, que o plano 43 não toca). Falta o dono usar
+  pelo iPhone e marcar os critérios.
 
 Ordem: A a H. Depois da B o dono já sente a página nova; a E é a virada.
 

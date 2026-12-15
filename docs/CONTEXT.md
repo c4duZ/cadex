@@ -213,14 +213,19 @@ numa conversa entra nesta lista. Entre parênteses, o nome usado no código.
   app pela Tela de Início: os projetos com os terminais abertos, a tela de cada terminal para ver e
   digitar, e o que o terminal mostra (`docs/adr/0043-cadex-web-on-the-tailnet.md`, `docs/spec/web.md`).
   Desde 2026-12-15, a caixa de entrada do trabalho dos agentes (`docs/adr/0049-cadex-web-inbox.md`).
-  **Leitura**: no Cadex Web, o trabalho de um agente como texto, lido do registro da sessão, na aba
-  ao lado do terminal dele; o campo de mensagem fica nela.
   Só os aparelhos do dono (WhoIs; pelo HTTPS, o login que o Serve passa). **Tamanho do telefone**:
   enquanto a página olha um terminal, ele tem as colunas que cabem no telefone, e a aba do Mac fica
   assim até ela sair. **Serve**: o `tailscale serve` do dono, que dá o HTTPS do nome `.ts.net` e
   repassa a uma porta local; ligado uma vez na tailnet pelo dono. **Aviso** (`web push`): a
   notificação no telefone quando um agente espera ou termina, cifrada para aquele telefone e
   entregue pelos servidores de push da Apple (`docs/adr/0044-cadex-web-https-and-push.md`).
+  **Início** (do telefone): a primeira tela do Cadex Web; em cima, os pedidos dos agentes como
+  cartões que se respondem ali (Permitir, Negar, as opções), depois quem trabalha, quem terminou e os
+  projetos. **Leitura**: no Cadex Web, o trabalho de um agente como texto, lido do registro da sessão,
+  na aba ao lado do terminal dele; o **campo de mensagem** fica nela e manda as palavras do dono à aba
+  do Mac. **Novo** (do telefone): a folha de baixo que começa um agente com um pedido, num projeto e
+  numa conta, pelo caminho da tela de início do Mac. **Histórico do telefone**: as linhas do terminal
+  que o telefone pede ao Mac pela primeira, para rolar sem mexer na vista do Mac.
 
 ## Terminal
 - **Sessão** (`session`): um shell rodando num PTY, ligado a uma folha.
