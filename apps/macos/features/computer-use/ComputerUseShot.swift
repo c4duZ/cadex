@@ -44,29 +44,29 @@ enum ComputerUseShot {
                        then done: @escaping @MainActor (Result<String, ComputerUseError>) -> Void) {
         guard CGPreflightScreenCaptureAccess() else { return done(.failure(.permission("Screen Recording"))) }
         guard #available(macOS 14.0, *) else { return done(.failure(.failed("window pictures need macOS 14"))) }
-        SCShareableContent.getExcludingDesktopWindows(true, onScreenWindowsOnly: false) { content, _ in
+        // The async calls, awaited on the main actor: the completion-handler ones run their closure
+        // on ScreenCaptureKit's own queue, and a closure made in this @MainActor type is checked to
+        // be on the main actor when it runs, so Cadex stopped with a trap (EXC_BREAKPOINT in
+        // _swift_task_checkIsolatedSwift, under SCShareableContent's reply, 2026-12-15, twice).
+        Task { @MainActor in
+            let content = try? await SCShareableContent.excludingDesktopWindows(true, onScreenWindowsOnly: false)
             let windows = content?.windows.filter { $0.owningApplication?.processID == pid } ?? []
             let candidates = windows.map { Candidate(title: $0.title ?? "", frame: $0.frame, layer: $0.windowLayer, onScreen: $0.isOnScreen) }
-            guard let chosen = pick(candidates, front: front) else {
-                return DispatchQueue.main.async { done(.failure(.failed("the app has no window"))) }
-            }
+            guard let chosen = pick(candidates, front: front) else { return done(.failure(.failed("the app has no window"))) }
             let window = windows[chosen]
             let away = !window.isOnScreen
             let filter = SCContentFilter(desktopIndependentWindow: window)
             let config = SCStreamConfiguration()
             config.width = Int(window.frame.width * 2)
             config.height = Int(window.frame.height * 2)
-            SCScreenshotManager.captureImage(contentFilter: filter, configuration: config) { image, _ in
-                DispatchQueue.main.async {
-                    guard let image, let png = NSBitmapImageRep(cgImage: image).representation(using: .png, properties: [:]),
-                          let url = try? pictures.save(TempImageStore.fitted(png)) else {
-                        // Say why: a window on another Space or minimized has no picture to give.
-                        return done(.failure(.failed(away ? "the app's window is not on the screen the owner sees (another Space or minimized): read it with computer_get_state, or ask the owner to bring it up"
-                                                         : "the picture could not be taken")))
-                    }
-                    done(.success(url.path))
-                }
+            let image = try? await SCScreenshotManager.captureImage(contentFilter: filter, configuration: config)
+            guard let image, let png = NSBitmapImageRep(cgImage: image).representation(using: .png, properties: [:]),
+                  let url = try? pictures.save(TempImageStore.fitted(png)) else {
+                // Say why: a window on another Space or minimized has no picture to give.
+                return done(.failure(.failed(away ? "the app's window is not on the screen the owner sees (another Space or minimized): read it with computer_get_state, or ask the owner to bring it up"
+                                                 : "the picture could not be taken")))
             }
+            done(.success(url.path))
         }
     }
 }
