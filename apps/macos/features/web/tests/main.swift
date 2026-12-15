@@ -100,6 +100,33 @@ let exitCode = await Checks.run([
         expect(String(decoding: readSome(phone2), as: UTF8.self).hasPrefix("HTTP/1.1 404"))
         close(phone2)
     }),
+    ("a phone that takes gzip gets the page gzipped, and gzip -d gives the same bytes; the icons go as they are", {
+        let text = Data(String(repeating: "<p>Cadex Web</p>\n", count: 400).utf8)
+        let small = WebGzip.gzip(text)!
+        expect(small.count < text.count / 10, "\(small.count) of \(text.count)")
+        let file = FileManager.default.temporaryDirectory.appendingPathComponent("cadex-web-\(UUID().uuidString).gz")
+        try small.write(to: file)
+        defer { try? FileManager.default.removeItem(at: file) }
+        let gunzip = Process()
+        gunzip.executableURL = URL(fileURLWithPath: "/usr/bin/gzip")
+        gunzip.arguments = ["-dc", file.path]
+        let out = Pipe()
+        gunzip.standardOutput = out
+        try gunzip.run()
+        let back = out.fileHandleForReading.readDataToEndOfFile()
+        gunzip.waitUntilExit()
+        expect(gunzip.terminationStatus == 0 && back == text, "gzip -d said \(gunzip.terminationStatus)")
+        expect(WebGzip.crc32(Data("123456789".utf8)) == 0xCBF4_3926, "the CRC-32 check value")
+        expect(WebGzip.accepted("gzip, deflate, br") && !WebGzip.accepted("br") && !WebGzip.accepted(nil))
+        expect(WebGzip.worthIt("text/javascript; charset=utf-8") && !WebGzip.worthIt("image/png"))
+        let web = server()
+        let (s, phone) = pair()
+        DispatchQueue.global().async { web.serve(s) }
+        _ = Data("GET / HTTP/1.1\r\nHost: x\r\nAccept-Encoding: gzip, deflate\r\n\r\n".utf8).withUnsafeBytes { write(phone, $0.baseAddress, $0.count) }
+        let reply = readSome(phone)
+        expect(String(decoding: reply.prefix(300), as: UTF8.self).contains("Content-Encoding: gzip"))
+        close(phone)
+    }),
     ("a phone connects: 101, hello with the Mac's name, ping answered, then it leaves", {
         let web = server()
         let (s, phone) = pair()

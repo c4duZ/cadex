@@ -31,7 +31,13 @@ function drawHome(home) {
   if (home.waiting.length) {
     root.append(el("h2", "group-title", "Esperando você"));
     for (const item of home.waiting) {
-      const card = el("div", "waiting");
+      // A tap goes to the terminal where the agent asks (the spec's "chegar neles com um toque"): the
+      // card was a plain box and did nothing (2026-12-15).
+      const card = el(item.terminal ? "button" : "div", "waiting");
+      if (item.terminal) {
+        card.type = "button";
+        card.addEventListener("click", () => { if (!openById(item.terminal)) toast("Esse terminal não está mais aberto no Mac"); });
+      }
       const top = el("span", "who", item.who + " · " + item.project + " · " + ago(item.since));
       card.append(top, el("span", "ask", item.ask));
       root.append(card);

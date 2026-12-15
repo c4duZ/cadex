@@ -8,7 +8,9 @@ const PAGE_VERSION = 1;
 const PING_EVERY = 20000;
 const RETRY_MAX = 10000;
 
-const state = { socket: null, retry: 500, pingTimer: null, retryTimer: null, mac: "", lastPong: 0 };
+const state = { socket: null, retry: 500, pingTimer: null, retryTimer: null, mac: "", lastPong: 0, offlineTimer: null, lostToast: 0 };
+// What the owner does that must reach the Mac: without the socket, said instead of dropped.
+const OWNER_ACTIONS = new Set(["key", "text", "ctrl", "scroll", "run", "account", "open"]);
 
 function $(id) { return document.getElementById(id); }
 
@@ -39,6 +41,7 @@ function connect() {
   socket.onopen = () => {
     state.retry = 500;
     setLink("open");
+    setOffline(false);
     clearInterval(state.pingTimer);
     state.pingTimer = setInterval(() => send({ type: "ping" }), PING_EVERY);
   };
@@ -51,14 +54,48 @@ function connect() {
     clearInterval(state.pingTimer);
     if (state.socket !== socket) return;
     setLink("closed");
-    showStatus("Sem conexão com o Mac", "O Cadex fechado, o Mac dormindo ou o Tailscale desligado. Tentando de novo…");
+    // Once the home was drawn it stays, dimmed, with a line saying so: the whole screen went blank for
+    // "Sem conexão com o Mac" at every drop, and in a terminal nothing said it (2026-12-15).
+    if (state.home || term.id) setOffline(true);
+    else showStatus("Sem conexão com o Mac", "O Cadex fechado, o Mac dormindo ou o Tailscale desligado. Tentando de novo…");
     state.retryTimer = setTimeout(connect, state.retry);
     state.retry = Math.min(state.retry * 2, RETRY_MAX);
   };
 }
 
 function send(message) {
-  if (state.socket && state.socket.readyState === 1) state.socket.send(JSON.stringify(message));
+  if (state.socket && state.socket.readyState === 1) { state.socket.send(JSON.stringify(message)); return true; }
+  // A key typed into a dead socket vanished without a word (2026-12-15). Not queued: keys arriving
+  // late, in another state of the program, could do what the owner no longer meant.
+  if (OWNER_ACTIONS.has(message.type) && Date.now() - state.lostToast > 3000) {
+    state.lostToast = Date.now();
+    toast("Sem conexão com o Mac: isso não foi enviado");
+  }
+  return false;
+}
+
+// A drop under a second (a network change) shows nothing; past that, the screen dims and a line says
+// it is reconnecting; past eight seconds, why it may be.
+function setOffline(on) {
+  const line = $("offline");
+  if (!on) {
+    clearTimeout(state.offlineTimer);
+    state.offline = false;
+    line.hidden = true;
+    document.body.classList.remove("offline");
+    return;
+  }
+  // Each failed retry says it again: the clock runs from the first.
+  if (state.offline) return;
+  state.offline = true;
+  state.offlineTimer = setTimeout(() => {
+    $("offline-words").textContent = "Reconectando ao Mac…";
+    line.hidden = false;
+    document.body.classList.add("offline");
+    state.offlineTimer = setTimeout(() => {
+      $("offline-words").textContent = "Sem conexão: o Cadex fechado, o Mac dormindo ou o Tailscale desligado";
+    }, 7000);
+  }, 1000);
 }
 
 function received(message) {
@@ -75,7 +112,8 @@ function received(message) {
       pushOnHello();
       $("mac").textContent = state.mac;
       document.title = "Cadex · " + state.mac;
-      if (term.id) { if (state.view !== "viewer") show("term"); sendView(true); } else showStatus("Conectado ao " + state.mac, "");
+      if (term.id) { if (state.view !== "viewer") show("term"); sendView(true); }
+      else if (!state.home) showStatus("Conectado ao " + state.mac, "");
       break;
     case "screen":
       drawScreen(message);

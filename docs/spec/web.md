@@ -34,7 +34,10 @@ importante", e "o de continuar em outra conta também").
 - A tela de início: os projetos na ordem do Mac, cada um com os terminais abertos nele (os do
   projeto e os das tarefas): o nome como na barra lateral do Mac, o estado (trabalhando, esperando
   você, pronto, falhou, ou só o shell) e há quanto tempo mudou. Atualiza ao vivo.
-- Em cima, os terminais que esperam você, para chegar neles com um toque.
+- Em cima, os terminais que esperam você, para chegar neles com um toque (o cartão inteiro abre o
+  terminal; antes não reagia, 2026-12-15).
+- Os terminais da pasta pessoal ficam em "Sem projeto", no fim, um por linha (a barra lateral do Mac
+  não os lista, e a página mostrava o projeto vazio).
 - Em cada projeto: **Novo terminal** (project.new-terminal) e **Novo Claude** (project.new-claude); a
   aba nasce no Mac e a página entra nela.
 - Tocar num terminal abre a tela dele.
@@ -117,7 +120,9 @@ importante", e "o de continuar em outra conta também").
 
 ### Ficar ligada
 - A página religa sozinha quando volta do fundo ou a rede troca, e retoma onde estava, sem
-  recarregar. Enquanto religa, uma linha discreta "Reconectando…".
+  recarregar. Uma queda de menos de 1 s não mostra nada; depois, a última tela fica esmaecida sob a
+  linha "Reconectando ao Mac…", em qualquer tela, e com 8 s a linha diz o porquê provável. O que se
+  toca ou digita sem conexão não vai para fila: um aviso diz que não foi enviado (2026-12-15).
 
 ## Estados
 - **Cadex Web desligado:** o endereço não responde (o Safari diz que não achou o servidor).
@@ -125,7 +130,8 @@ importante", e "o de continuar em outra conta também").
 - **Carregando:** o esqueleto da lista de projetos; nunca uma tela branca.
 - **Vazio:** sem projeto aberto no Mac, "Nenhum projeto aberto no Cadex".
 - **Sem conexão:** a última tela fica, apagada, com "Sem conexão com o Mac" e o porquê, quando se sabe
-  (Mac dormindo, Cadex fechado, Tailscale desligado no telefone).
+  (Mac dormindo, Cadex fechado, Tailscale desligado no telefone). Só antes da primeira tela de início a
+  página mostra a tela "Sem conexão com o Mac" inteira.
 
 ## Casos de borda
 - Aparelho de outra pessoa na tailnet (compartilhada) -> a conexão fecha sem resposta (WhoIs).

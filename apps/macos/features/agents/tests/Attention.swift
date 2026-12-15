@@ -42,6 +42,21 @@ let attentionChecks: [(name: String, body: Checks.Body)] = [
         _ = attention.addPermission(pid: 9, tool: "Bash", subject: "ls", project: "p", session: "s", account: "a", key: "t2") { _ in }
         expect(attention.cards.count == 2 && attention.cards.contains { $0.pid == 9 && $0.canAnswer }, "the hook's card stands for both")
     }),
+    ("a reported card keeps the time the agent got blocked, read after read, and a new question gets a new time", {
+        let attention = AgentAttention()
+        attention.update([report("t1", pid: 7, .blocked, .question, "answer: Azul ou verde?")])
+        let first = attention.cards.first?.at
+        try await Task.sleep(nanoseconds: 20_000_000)
+        attention.update([report("t1", pid: 7, .blocked, .question, "answer: Azul ou verde?")])
+        expect(first != nil && attention.cards.first?.at == first, "\(String(describing: first)) then \(String(describing: attention.cards.first?.at))")
+        try await Task.sleep(nanoseconds: 20_000_000)
+        attention.update([report("t1", pid: 7, .blocked, .question, "answer: Grande ou pequeno?")])
+        expect(attention.cards.first.map { $0.at > first! } == true, "a new question, a new time")
+        attention.update([report("t1", pid: 7, .working)])
+        try await Task.sleep(nanoseconds: 20_000_000)
+        attention.update([report("t1", pid: 7, .blocked, .question, "answer: Grande ou pequeno?")])
+        expect(attention.cards.first.map { $0.at > first! } == true, "blocked again after working: a new time")
+    }),
     ("answered in the TUI: the agent leaves blocked and its card goes, the hook unanswered; not before it was blocked", {
         let attention = AgentAttention()
         var replies: [String?] = []

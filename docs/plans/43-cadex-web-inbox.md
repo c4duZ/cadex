@@ -24,12 +24,17 @@ preview, servindo a raiz do repositório); comportamento em `docs/spec/web.md`. 
 - Custo no Mac com a página fechada; arquivo acima de 500 linhas.
 
 ## Como eu quero
-- [ ] A. Consertos contra a spec de hoje, sem desenho novo: o cartão "Esperando você" abre o terminal
+- [x] A. Consertos contra a spec de hoje, sem desenho novo: o cartão "Esperando você" abre o terminal
   ao toque; a queda não apaga a tela de início (fica a última, esmaecida, com "Reconectando…"); no
   terminal a queda aparece e o que se digita não some calado; o horário de um pedido sem hook não se
   renova a cada leitura (fazia o Mac reenviar a tela de início a cada segundo,
   `apps/macos/features/agents/AgentAttention.swift`); os terminais da pasta pessoal ("Sem projeto")
   aparecem; a página vai com gzip.
+  Feito (2026-12-15): `apps/macos/features/agents/AgentAttention.swift` (`blockedSince`),
+  `apps/macos/features/web/WebGzip.swift`, `looseTerminalRows` em `apps/macos/app/RailWiring.swift`, e
+  na página `setOffline` e o cartão tocável. Conferido com a página contra um Mac falso no preview, em
+  390x844: o cartão abre o terminal; a queda deixa a tela esmaecida com a linha; a tecla sem conexão
+  avisa; a conexão de volta limpa tudo. Falta o iPhone.
 - [ ] B. A tela de início nova: o visual do mockup (título grande, texto de 17 px, alvos de 44 px,
   sem maiúsculas espaçadas, a fonte Phosphor servida pela página); os cartões que se respondem
   (Permitir, Negar, as opções de uma pergunta; "Abrir" quando não dá dali), com os comandos novos na

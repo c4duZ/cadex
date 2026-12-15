@@ -158,6 +158,12 @@ extension WindowSession {
     }
 
     /// The terminals opened in the home folder: tabs of no project (ADR 0038, decided 2026-11-18).
+    /// The home folder's terminals, one row each: the sidebar shows "No project" with no lines, but the
+    /// phone listed it empty, as if nothing were open there (2026-12-15).
+    func looseTerminalRows() -> [WorkTreeTerminal] {
+        (projects?.projects ?? []).first { Self.isLoose($0.folder) }?.tabs.allTerminals.map(Self.treeRow) ?? []
+    }
+
     static func isLoose(_ folder: String) -> Bool {
         folder == NSHomeDirectory() || folder == URL(fileURLWithPath: NSHomeDirectory()).resolvingSymlinksInPath().path
     }

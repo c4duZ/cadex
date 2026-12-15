@@ -23,8 +23,10 @@ extension AppDelegate {
     func webHome() -> WebHome {
         guard let window = sessions.first else { return WebHome() }
         let terminals = webTerminalsByKey()
+        let loose = window.looseTerminalRows().map { WorkPlace(id: WindowSession.terminalPlace + $0.id, name: $0.title, isMain: true, state: $0.state) }
         let projects = window.sidebarModel().map { project in
-            WebProject(id: project.id, name: project.name, terminals: project.places.map { place in
+            let places = project.places.isEmpty && WindowSession.isLoose(project.id) ? loose : project.places
+            return WebProject(id: project.id, name: project.name, terminals: places.map { place in
                 let key = String(place.id.dropFirst(WindowSession.terminalPlace.count))
                 // The account chip on the phone (WebAccountWiring.swift): the terminal's Claude's, else
                 // the next `claude`'s there, as the title bar says it for the focused terminal.

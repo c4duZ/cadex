@@ -19,6 +19,8 @@
 ## Como eu quero
 - `WebSocketWire.swift`: puro. A chave do aperto (`acceptKey`), os quadros do servidor (sem
   máscara) e os do telefone (sempre com máscara; sem ela, recusado), até 1 MB.
+- `WebGzip.swift`: puro. Os arquivos de texto da página vão com gzip quando o telefone aceita (72 KB
+  viraram 22 KB, 2026-12-15): o DEFLATE do sistema entre a cabeça e o CRC-32 do gzip.
 - `WebHTTP.swift`: a cabeça do pedido, o upgrade em /ws, a resposta inteira. `sameOrigin`: o socket
   só abre para a própria página (a Origin igual ao Host), porque outra página aberta no telefone do
   dono também passaria pelo WhoIs.
@@ -64,7 +66,8 @@
   imagem do CoreImage era refeito a cada desenho, 6 ms e de 6 a 215 MB num teste).
 - `WebCommands.swift`: web.toggle e web.show-address (só com o Cadex Web ligado); o app diz se está
   ligado e faz o trabalho.
-- `page/`: `page/index.html`, `page/app.css`, `page/app.js` (a conexão), `page/home.js` (a tela
+- `page/`: `page/index.html`, `page/app.css`, `page/app.js` (a conexão; caída, a última tela fica
+  esmaecida sob "Reconectando ao Mac…" e o que o dono manda sem ela é avisado, nunca guardado), `page/home.js` (a tela
   Projetos; nome sempre como texto, nunca HTML), `page/term.js` (a tela do terminal: mede quantas
   colunas e linhas cabem a 13 px e manda ao Mac, arrastar rola o histórico; o teclado aberto cobre as
   linhas de cima sem mudar o tamanho, atrás do visualizador não mede, e a página no fundo manda

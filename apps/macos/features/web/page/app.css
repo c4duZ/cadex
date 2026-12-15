@@ -126,6 +126,33 @@ html, body {
 }
 
 [hidden] { display: none !important; }
+button.waiting { width: calc(100% - 24px); color: inherit; font: inherit; text-align: left; cursor: pointer; }
+button.waiting:active { filter: brightness(1.25); }
+
+/* The socket dropped (setOffline in app.js): the last screen stays, dimmed, under a line. */
+body.offline main { opacity: 0.6; transition: opacity 0.2s; }
+body.offline .key-row .key { opacity: 0.35; }
+.offline-line {
+  position: fixed;
+  left: 50%;
+  top: calc(env(safe-area-inset-top) + 56px);
+  transform: translateX(-50%);
+  z-index: 30;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: max-content;
+  max-width: calc(100% - 32px);
+  margin: 0;
+  padding: 8px 14px;
+  border-radius: 18px;
+  background: var(--tint-needs);
+  border: 0.5px solid var(--line-amber);
+  color: var(--text-amber-note);
+  font-size: 14px;
+  box-shadow: 0 6px 20px var(--shadow-50);
+}
+.offline-spin { flex: none; width: 12px; height: 12px; border-radius: 50%; border: 2px solid currentColor; border-top-color: transparent; animation: spin 0.9s linear infinite; }
 button.terminal { width: 100%; border: 0; border-top: 0.5px solid var(--line-subtle); background: none; color: inherit; font: inherit; text-align: left; }
 button.terminal:active { background: var(--bg-selected); }
 
@@ -222,6 +249,8 @@ body.keyboard .keys { padding-bottom: 6px; }
 /* On a terminal, a notice goes under the header: at the bottom it would cover the row of keys,
    and with the keyboard open it would be behind it. */
 body.in-term .toast { top: calc(env(safe-area-inset-top) + 64px); bottom: auto; }
+/* Under the reconnect line, not on it. */
+body.offline.in-term .toast { top: calc(env(safe-area-inset-top) + 108px); }
 
 /* Modo: Shift-Tab for Claude Code, by the title; 44 pt to tap, a smaller pill to see. */
 .mode-chip { min-height: 44px; margin-left: 6px; padding: 0 4px; border: 0; background: none; flex: none; }

@@ -113,6 +113,9 @@ public final class WebServer: @unchecked Sendable {
         guard let (data, type) = file(request.path) else {
             return WebHTTP.reply(fd, 404, "text/plain", Data("not here".utf8), head: request.method == "HEAD")
         }
+        if WebGzip.worthIt(type), WebGzip.accepted(request.header("accept-encoding")), let small = WebGzip.gzip(data) {
+            return WebHTTP.reply(fd, 200, type, small, head: request.method == "HEAD", gzipped: true)
+        }
         WebHTTP.reply(fd, 200, type, data, head: request.method == "HEAD")
     }
 

@@ -116,7 +116,8 @@ public final class AgentAttention {
                 : options.isEmpty ? AgentAnswer.parse(text).question : asked[report.pid]?.first?.question ?? text
             return AgentRequest(id: "report:" + report.key, kind: report.kind == .permission ? .permission : .question, key: report.key, pid: report.pid,
                                 title: title, detail: report.kind == .permission ? Self.subject(report.message) : "",
-                                project: report.project, session: report.session, account: report.account, at: Date(), canAnswer: false,
+                                project: report.project, session: report.session, account: report.account,
+                                at: blockedSince[report.key] ?? Date(), canAnswer: false,
                                 options: options, message: report.message)
         }
         return hooked + reported
@@ -199,6 +200,11 @@ public final class AgentAttention {
     /// reports something else.
     private var answered: [String: String] = [:]
 
+    /// When each terminal's agent reported what it is blocked on now. The card's time was `Date()`
+    /// at every read: it always said "now", and the phone's home differed at every check and went
+    /// out again each second (2026-12-15).
+    private var blockedSince: [String: Date] = [:]
+
     /// The request went away without a click here (answered in the TUI, or
     /// the hook left): its card goes and its hook gets no answer.
     public func resolve(_ id: String) {
@@ -228,8 +234,12 @@ public final class AgentAttention {
         // An answered question whose agent now says something else is done with.
         answered = answered.filter { key, message in next.contains { $0.key == key && $0.message == message } }
         asked = asked.filter { pid, _ in next.contains { $0.pid == pid } }
+        blockedSince = blockedSince.filter { key, _ in next.contains { $0.key == key && $0.state == .blocked } }
         for report in next {
             let before = reports.first { $0.key == report.key }
+            if report.state == .blocked && (blockedSince[report.key] == nil || before?.message != report.message) {
+                blockedSince[report.key] = Date()
+            }
             guard before?.state != report.state || before?.message != report.message else { continue }
             switch report.state {
             case .blocked where report.kind != .permission:

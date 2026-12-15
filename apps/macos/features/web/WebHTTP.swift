@@ -62,9 +62,10 @@ enum WebHTTP {
         return nil
     }
 
-    static func reply(_ fd: Int32, _ status: Int, _ type: String, _ body: Data, head: Bool = false) {
+    static func reply(_ fd: Int32, _ status: Int, _ type: String, _ body: Data, head: Bool = false, gzipped: Bool = false) {
         let reason = [200: "OK", 400: "Bad Request", 403: "Forbidden", 404: "Not Found", 405: "Method Not Allowed"][status] ?? "OK"
-        let text = "HTTP/1.1 \(status) \(reason)\r\nContent-Type: \(type)\r\nContent-Length: \(body.count)\r\n"
+        let encoding = gzipped ? "Content-Encoding: gzip\r\nVary: Accept-Encoding\r\n" : ""
+        let text = "HTTP/1.1 \(status) \(reason)\r\nContent-Type: \(type)\r\nContent-Length: \(body.count)\r\n" + encoding
             + "Cache-Control: no-store\r\nX-Content-Type-Options: nosniff\r\nConnection: close\r\n\r\n"
         guard writeAll(fd, Data(text.utf8)), !head else { return }
         _ = writeAll(fd, body)
