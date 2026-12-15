@@ -29,10 +29,15 @@ public struct TerminalScreen: Equatable, Sendable {
     public var cursor: (x: Int, y: Int)?
     /// The view shows the bottom (not the history).
     public var atBottom: Bool
+    /// The first row shown, counted from the oldest the history keeps, and how many rows there are:
+    /// the phone keeps the history above by these indices (plan 43 F).
+    public var top = 0
+    public var total = 0
 
     public static func == (a: TerminalScreen, b: TerminalScreen) -> Bool {
         a.cols == b.cols && a.rows == b.rows && a.lines == b.lines && a.linkStarts == b.linkStarts && a.background == b.background
             && a.foreground == b.foreground && a.cursor?.x == b.cursor?.x && a.cursor?.y == b.cursor?.y && a.atBottom == b.atBottom
+            && a.top == b.top && a.total == b.total
     }
 }
 
@@ -118,7 +123,15 @@ extension TerminalView {
         let atBottom = frame.scroll_offset + UInt32(frame.rows) >= frame.scroll_total
         let cursor = frame.cursor_visible && atBottom && Int(frame.cursor_y) < rows ? (Int(frame.cursor_x), Int(frame.cursor_y)) : nil
         return TerminalScreen(cols: cols, rows: rows, lines: lines, linkStarts: starts, background: frame.background,
-                              foreground: frame.foreground, cursor: cursor, atBottom: atBottom)
+                              foreground: frame.foreground, cursor: cursor, atBottom: atBottom,
+                              top: Int(frame.scroll_offset), total: Int(frame.scroll_total))
+    }
+
+    /// A screenful of the history from row `top`, as the phone keeps it (plan 43 F): the Mac's view
+    /// does not move. nil without a session.
+    public func phoneHistory(top: Int) -> TerminalScreen? {
+        guard let frame = session?.historyFrame(top: top)?.pointee else { return nil }
+        return Self.screen(frame)
     }
 
     /// What may come right before a link: a blank or an opening mark ("(https://…", "file:src/a.ts").

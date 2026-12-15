@@ -78,9 +78,16 @@ preview, servindo a raiz do repositório); comportamento em `docs/spec/web.md`. 
   sai; Terminal manda o tamanho, Leitura o devolve; sem conexão fica "Aguardando o Mac" e vai uma vez
   na volta. Não rodado: `make perf` (abre o app de release; fica para antes da versão) e nada num Claude
   de verdade nem no iPhone.
-- [ ] F. O terminal que rola como o iPhone: o núcleo lê linhas do histórico sem mexer na vista; o
+- [x] F. O terminal que rola como o iPhone: o núcleo lê linhas do histórico sem mexer na vista; o
   telefone guarda um bloco acima da tela e rola nativo; a pílula "↓ N linhas novas"; o Mac não rola
   junto. `make perf`.
+  Feito (2026-12-15): `core/features/terminal/session_history.zig` e `cadex_terminal_history_frame`,
+  `phoneHistory` no terminal, o `history` do `WebMirror`; na página
+  `apps/macos/features/web/page/past.js` e a rolagem nativa (a inércia e a barra de seleção da C
+  saíram: agora são as do iPhone). Conferido: o teste do núcleo (uma tela de qualquer linha, a vista
+  no lugar, o quadro do Mac certo depois) e contra um Mac falso no preview (três telas pedidas de
+  saída, o topo carrega até a linha 0 sem pular, 5 linhas de saída entram e a pílula diz "5 linhas
+  novas", nenhum `scroll` ao Mac). Não rodado: `make perf` (antes da versão) e o iPhone.
 - [ ] G. Começar trabalho e trocar de agente: a folha Novo (pedido, projeto, conta, agente) pelo
   caminho do ADR 0033; deslizar de lado para o agente vizinho; o aviso do telefone abre o cartão do
   pedido e o ícone mostra quantos esperam.

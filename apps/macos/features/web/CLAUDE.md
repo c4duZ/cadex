@@ -54,7 +54,8 @@
 - `WebMirror.swift`: o terminal que cada telefone olha. `view` dá ao terminal o tamanho do telefone (o
   menor, com dois), `leave` e a conexão que cai devolvem o dele; 10 vezes por segundo, só com
   telefone olhando, manda as linhas que mudaram, com os links delas (`links`, só das linhas
-  mudadas); `text` (até 4 KB), `key`, `ctrl` e `scroll` vão ao terminal; `open` abre o link tocado e
+  mudadas); `text` (até 4 KB), `key`, `ctrl` e `scroll` vão ao terminal; `history` responde só a quem
+  pediu uma tela do histórico a partir de uma linha, sem mexer na vista do Mac (plano 43 F); `open` abre o link tocado e
   responde `opened` a esse telefone.
 - `WebForward.swift`: um servidor deste Mac (`localhost:3000`) visto do telefone: o app escuta numa
   porta do endereço da tailnet (`ports`, 47110 a 47129, só para os aparelhos do dono) e cada conexão
@@ -88,8 +89,10 @@
   no diff ou na saída; agente abre nela, shell no terminal, e a escolha do dono por terminal vale),
   `page/compose.js` (o campo de mensagem: cresce até 6 linhas, o retorno pula linha, o botão envia ou
   é Parar, sem conexão a mensagem espera "Aguardando o Mac" e vai uma vez quando o Mac volta),
-  `page/read.css`, `page/touch.js` (o dedo na tela: arrastar rola o histórico e, solto rápido, segue e
-  desacelera; o toque abre o teclado ou o link; segurar seleciona a linha, com a barra Copiar), `page/keys.js` (digitar
+  `page/read.css`, `page/past.js` (o histórico guardado no telefone, acima das linhas vivas: uma tela por pedido
+  `history`, pelo número da primeira linha, perto do topo pede mais, o buraco que a saída empurra é
+  preenchido, até 3000 linhas; a pílula das linhas novas), `page/touch.js` (o toque: rolar e selecionar
+  são do iPhone; um toque curto abre o link ou o teclado), `page/keys.js` (digitar
   direto: um campo invisível guarda a palavra para o corretor e o ditado, e cada mudança vira
   apagar e digitar; o retorno do iPhone manda ^J, nova linha; a fileira única esc | ◀ ▲ ▼ ▶ | ⋯ ⏎,
   montada uma vez, setas que repetem segurando, ⏎ o único envio; onde o terminal fica com o teclado

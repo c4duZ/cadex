@@ -188,7 +188,8 @@
   onde um link pode começar, `linkStarts`) e `phoneLink` o do toque; `phoneScreen` é a tela em linhas de trechos com a mesma cor e
   estilo (sem o meio de um caractere largo, sem os brancos do fim, branco sem fundo junto do trecho
   de antes); `phoneType`, `phoneKey`, `phoneControl` e `phoneScroll` entram como o teclado e a roda
-  do Mac; `phonePrompt` cola a mensagem da Leitura de uma vez e dá Enter um instante depois (plano 43 E).
+  do Mac; `phoneHistory` lê uma tela do histórico pelo número da primeira linha sem mover a vista
+  (`cadex_terminal_history_frame`, plano 43 F); `phonePrompt` cola a mensagem da Leitura de uma vez e dá Enter um instante depois (plano 43 E).
 - `TerminalAgent.swift` e `TerminalAgentStatus.swift` (plano 19): o que o agente disse ao terminal
   pelo OSC 7501 (TerminalSession.agentStatus; um "working" com só "N shell(s) still running" vale
   como done: o Claude 2.1.331 segue dizendo working depois do turno com um shell em segundo plano, e

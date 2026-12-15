@@ -2,7 +2,7 @@
 // page says which terminal and how many columns and rows fit at 13 px; the
 // Mac gives the terminal that size, so Claude redraws at the phone's width,
 // and sends the lines that changed. This draws them as text: no emulator.
-// Dragging the screen scrolls the history; "↓ fim" goes back to the end.
+// The history above is kept on the phone and scrolls natively (past.js).
 "use strict";
 
 const term = { id: null, name: "", project: "", lines: [], links: [], bg: 0, fg: 0, charW: 8, lineH: 17, sizeTimer: null, cols: 0, rows: 0, cursorRow: 0, drag: null };
@@ -14,7 +14,8 @@ function openTerminal(terminal, project) {
   term.name = terminal.name;
   term.project = project;
   term.lines = [];
-  $("screen").querySelectorAll(".line").forEach((node) => node.remove());
+  $("live").querySelectorAll(".line").forEach((node) => node.remove());
+  clearPast();
   $("cursor").hidden = true;
   $("term-name").textContent = terminal.name;
   drawTermState();
@@ -33,8 +34,7 @@ function closeTerminal() {
   if (!term.id) return;
   leaveReading();
   term.id = null;
-  endSelection();
-  stopGlide();
+  clearPast();
   hideKeyboard();
   closeAccountSheet();
   send({ type: "leave" });
@@ -107,13 +107,19 @@ function sendView(now) {
   if (now) go(); else term.sizeTimer = setTimeout(go, 200);
 }
 
-// With the keyboard open fewer rows fit than the terminal has: the last ones show, or the ones
-// from the cursor's when it is above them (a menu's search field, vim).
+// At the end, the view stays at the end as rows come. With the keyboard open fewer rows fit than
+// the terminal has: the cursor's row stays in sight when it is above the last ones (a menu's search
+// field, vim).
 function showCursor() {
   const screen = $("screen");
-  const hidden = Math.max(0, term.lines.length * term.lineH - (screen.clientHeight - 16));
-  const cursor = $("cursor").hidden ? Infinity : term.cursorRow * term.lineH;
-  screen.scrollTop = keys.open ? Math.min(hidden, cursor) : 0;
+  if (keys.open && !$("cursor").hidden) {
+    const cursorY = $("live").offsetTop + term.cursorRow * term.lineH;
+    if (cursorY < screen.scrollTop || cursorY > screen.scrollTop + screen.clientHeight - term.lineH) {
+      screen.scrollTop = Math.min(screen.scrollHeight - screen.clientHeight, cursorY - 8);
+      return;
+    }
+  }
+  if (past.pinned) toEnd(false);
 }
 
 function drawScreen(message) {
@@ -126,11 +132,11 @@ function drawScreen(message) {
   if (message.full) {
     term.lines = [];
     term.links = [];
-    screen.querySelectorAll(".line").forEach((node) => node.remove());
+    $("live").querySelectorAll(".line").forEach((node) => node.remove());
     for (let row = 0; row < message.rows; row++) {
       const line = el("div", "line");
       term.lines.push(line);
-      screen.insertBefore(line, $("cursor"));
+      $("live").insertBefore(line, $("cursor"));
     }
   }
   for (const [index, runs] of Object.entries(message.lines)) {
@@ -146,7 +152,7 @@ function drawScreen(message) {
     term.cursorRow = message.cursor[1];
     cursor.style.transform = "translate(" + message.cursor[0] * term.charW + "px," + message.cursor[1] * term.lineH + "px)";
   } else cursor.hidden = true;
-  $("to-end").hidden = message.bottom;
+  noteLiveTop(message);
   showCursor();
 }
 
@@ -171,10 +177,9 @@ function drawLinks() {
 
 // The cell under a point of the screen, and the link on it.
 function linkAt(x, y) {
-  const box = $("screen").getBoundingClientRect();
-  const style = getComputedStyle($("screen"));
-  const col = Math.floor((x - box.left - parseFloat(style.paddingLeft)) / term.charW);
-  const row = Math.floor((y - box.top - parseFloat(style.paddingTop) + $("screen").scrollTop) / term.lineH);
+  const box = $("live").getBoundingClientRect();
+  const col = Math.floor((x - box.left) / term.charW);
+  const row = Math.floor((y - box.top) / term.lineH);
   const link = (term.links[row] || []).find(([start, end]) => col >= start && col <= end);
   return link ? { col, row, kind: link[2], target: link[3] } : null;
 }
@@ -204,12 +209,8 @@ function setupTerminal() {
   setupTouch(screen);
   $("to-end-icon").replaceWith(icon("arrow-down"));
   screen.addEventListener("click", (event) => { if (!("ontouchstart" in window)) tapped(event.clientX, event.clientY); });
-  screen.addEventListener("wheel", (event) => {
-    event.preventDefault();
-    const rows = Math.round(event.deltaY / term.lineH);
-    if (rows) send({ type: "scroll", terminal: term.id, rows });
-  }, { passive: false });
-  $("to-end").addEventListener("click", () => { stopGlide(); send({ type: "scroll", terminal: term.id }); });
+  screen.addEventListener("scroll", onScreenScroll, { passive: true });
+  $("to-end").addEventListener("click", () => toEnd(true));
   $("back").addEventListener("click", () => history.back());
   window.addEventListener("popstate", (event) => {
     // The iPhone's own edge swipe already moved the screen: no second animation (Safari 18).

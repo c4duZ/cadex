@@ -21,6 +21,8 @@ public final class WebMirror {
     public var key: ((_ terminal: String, _ key: String, _ shift: Bool) -> Void)?
     public var control: ((_ terminal: String, _ letter: Character) -> Void)?
     public var scroll: ((_ terminal: String, _ rows: Int?) -> Void)?
+    /// A screenful of the history from a row, for the phone to keep (plan 43 F).
+    public var history: ((_ terminal: String, _ top: Int) -> WebScreen?)?
     /// A changed line's links: [start, end, "url" or "path", target].
     public var links: ((_ terminal: String, _ row: Int, _ starts: [Int]) -> [[Any]])?
     /// A tapped link opened for the phone: the answer (`opened`) goes back to that phone.
@@ -56,6 +58,12 @@ public final class WebMirror {
         case "ctrl":
             if let letter = (message["letter"] as? String)?.first { control?(terminal, letter) }
         case "scroll": scroll?(terminal, message["rows"] as? Int)
+        case "history":
+            // The rows go only to the phone that asked; the screen it looks at is not touched.
+            guard let top = message["top"] as? Int, let found = history?(terminal, top) else { return true }
+            send(connection, ["type": "history", "terminal": terminal, "top": found.top, "total": found.total, "cols": found.cols,
+                              "lines": found.lines.map { $0.map(\.json) }])
+            return true
         case "open":
             guard let col = message["col"] as? Int, let row = message["row"] as? Int else { return false }
             let send = self.send

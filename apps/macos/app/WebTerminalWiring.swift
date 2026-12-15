@@ -20,6 +20,7 @@ extension AppDelegate {
         }
         mirror.control = { [weak self] key, letter in self?.webTerminal(key)?.phoneControl(letter) }
         mirror.scroll = { [weak self] key, rows in self?.webTerminal(key)?.phoneScroll(rows) }
+        mirror.history = { [weak self] key, top in self?.webTerminal(key)?.phoneHistory(top: top).map(Self.webScreen) }
     }
 
     func webTerminal(_ key: String) -> TerminalView? {
@@ -32,6 +33,8 @@ extension AppDelegate {
                             background: screen.background, foreground: screen.foreground,
                             cursorX: screen.cursor?.x, cursorY: screen.cursor?.y, atBottom: screen.atBottom)
         web.linkStarts = screen.linkStarts
+        web.top = screen.top
+        web.total = screen.total
         return web
     }
 }

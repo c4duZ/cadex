@@ -31,6 +31,10 @@
   `c_api_view.zig`; o dono, 2026-11-24). Roda logo depois da captura do quadro, no mesmo lock, e
   reconstrói todas as linhas: uma captura consome as marcas de linha suja, e tirá-las antes deixava
   o quadro principal velho (teste em `render_test.zig`).
+- `session_history.zig`: uma tela do histórico pelo número da primeira linha (0 é a mais antiga),
+  para o telefone guardar e rolar sozinho (`cadex_terminal_history_frame`, plano 43 F): a vista volta
+  onde estava na mesma trava, e o quadro do Mac se refaz inteiro na próxima captura, porque esta tomou
+  as marcas de linha suja (teste em `session_history_test.zig`).
 - `agent_foot.zig`: as linhas vazias que o Claude deixa embaixo da caixa ao fechar o menu do / ou um
   diálogo ficam fora da vista, que sobe e mostra o histórico no lugar (o dono, 2026-12-15: metade do
   painel em branco); nada de antes do banner do Claude aparece, e o total da rolagem desconta essas

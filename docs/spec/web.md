@@ -132,10 +132,12 @@ terminal enquanto a página está aberta.
     Terminal novo. Com o Claude, o título do modal é "Continuar em outra conta"; sem ele, "Contas". Uma conta que precisa de login de novo é recusada
     ("abra pelo Mac"). O Mac manda só nome, id, uso e reinício das duas janelas de cada conta, nunca login, token ou e-mail, e
     a página só pode nomear um terminal e uma conta que ele mostrou.
-  - Arrastar rola o histórico e, solto rápido, ele segue e desacelera como uma lista do iPhone
-    (com "reduzir movimento", para onde o dedo soltou); a pílula **Voltar ao fim** volta. Segurar
-    uma linha a seleciona, com as alças do iPhone para aumentar e a barra Copiar | Selecionar tudo |
-    Fechar. Caminhos e endereços são sublinhados e tocáveis. As teclas são os ícones Phosphor.
+  - O histórico fica no telefone e a tela rola como qualquer página do iPhone, com inércia e o
+    elástico, sem mexer na vista do Mac (plano 43 F): o Mac manda uma tela de linhas por vez, pelo
+    número da primeira, perto do topo vem mais, e o que a saída empurra para cima entra sozinho. Longe
+    do fim, a pílula diz **N linhas novas** (ou **Voltar ao fim**) e um toque desce. Segurar uma linha
+    a seleciona com as alças e o Copiar do próprio iPhone. Caminhos e endereços são sublinhados e
+    tocáveis. As teclas são os ícones Phosphor.
     Deslizar de lado vai ao terminal vizinho do projeto (plano 43 G).
 
 ### Abrir o que o terminal mostra

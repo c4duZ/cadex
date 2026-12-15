@@ -302,6 +302,11 @@ cadex_status cadex_terminal_set_want_bottom(cadex_terminal *terminal, bool on);
 /* The screen's bottom from the last update_frame; *out is NULL when the view
  * was at the bottom or it was not asked for. Valid until the next update_frame. */
 cadex_status cadex_terminal_bottom_frame(cadex_terminal *terminal, const cadex_terminal_frame **out);
+/* A screenful of the history whose first row is `top` (0: the oldest kept;
+ * the frame's scroll_offset says where it starts), read without moving the
+ * view: the phone keeps the history and scrolls it itself. Valid until the
+ * next call. Main thread only. */
+cadex_status cadex_terminal_history_frame(cadex_terminal *terminal, uint32_t top, const cadex_terminal_frame **out);
 /* While the program is in a synchronized update (DEC mode 2026) the frame
  * drawn last comes back, for at most 200 ms: the milliseconds left, 0 when
  * not held. Draw again after that long. */

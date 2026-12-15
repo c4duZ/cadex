@@ -367,6 +367,28 @@ let exitCode = await Checks.run([
         expect(reading.received(["type": "unread"], from: phone) && reading.readers.isEmpty)
         close(ends.server); close(ends.phone)
     }),
+    ("the history the phone keeps: a screenful from a row, to that phone only, the Mac's view untouched", { @MainActor in
+        let mirror = WebMirror()
+        var sent: [[String: Any]] = []
+        mirror.send = { _, message in sent.append(message) }
+        var scrolled = 0
+        mirror.scroll = { _, _ in scrolled += 1 }
+        mirror.history = { _, top in
+            var page = WebScreen(cols: 40, rows: 2, lines: [[.init(text: "row \(top)", fg: nil, bg: nil, style: 0)], []],
+                                 background: 0, foreground: 0, cursorX: nil, cursorY: nil, atBottom: false)
+            page.top = min(top, 98)
+            page.total = 100
+            return page
+        }
+        let ends = pair()
+        let phone = WebConnection(fd: ends.server)
+        expect(mirror.received(["type": "history", "terminal": "7", "top": 120], from: phone))
+        let reply = sent.last
+        expect(reply?["type"] as? String == "history" && reply?["top"] as? Int == 98 && reply?["total"] as? Int == 100, "\(String(describing: reply))")
+        expect(((reply?["lines"] as? [[[Any]]])?.first?.first?.first as? String) == "row 120")
+        expect(scrolled == 0 && mirror.viewers.isEmpty, "nothing scrolled, nobody made a viewer")
+        close(ends.server); close(ends.phone)
+    }),
     ("a Leitura message goes only to a Claude the last home showed, not empty, not over 8 KB", { @MainActor in
         let publisher = WebPublisher()
         var typed: [String] = []

@@ -6,6 +6,7 @@ const status = @import("../../status.zig");
 const terminal = @import("terminal.zig");
 const view = terminal.view;
 const Session = terminal.Session;
+const session_history = @import("session_history.zig");
 
 /// Buffers handed to the app come from malloc, freed with cadex_free.
 const gpa = std.heap.c_allocator;
@@ -49,6 +50,16 @@ pub export fn cadex_terminal_bottom_frame(session: ?*Session, out: ?*?*const ter
     const s = session orelse return status.invalid_argument;
     const frame = out orelse return status.invalid_argument;
     frame.* = if (s.has_bottom) &s.bottom.frame else null;
+    return status.ok;
+}
+
+/// A screenful of the history whose first row is `top` (0: the oldest kept; the frame's scroll_offset
+/// says where it really starts, clamped), read without moving the view: the phone keeps the history
+/// and scrolls it itself (plan 43 F). Valid until the next call. Main thread only.
+pub export fn cadex_terminal_history_frame(session: ?*Session, top: u32, out: ?*?*const terminal.Frame) callconv(.c) status.Code {
+    const s = session orelse return status.invalid_argument;
+    const frame = out orelse return status.invalid_argument;
+    frame.* = session_history.historyFrame(s, top) catch return status.out_of_memory;
     return status.ok;
 }
 

@@ -120,6 +120,14 @@ extension TerminalSession {
         _ = cadex_terminal_set_want_bottom(handle, on)
     }
 
+    /// A screenful of the history from row `top` (0: the oldest kept), the view left alone (plan 43 F).
+    func historyFrame(top: Int) -> UnsafePointer<cadex_terminal_frame>? {
+        guard let handle else { return nil }
+        var frame: UnsafePointer<cadex_terminal_frame>?
+        guard cadex_terminal_history_frame(handle, UInt32(clamping: max(0, top)), &frame) == CADEX_OK else { return nil }
+        return frame
+    }
+
     /// The screen's bottom from the last frame, nil when the view was at the bottom.
     func bottomFrame() -> UnsafePointer<cadex_terminal_frame>? {
         guard let handle else { return nil }

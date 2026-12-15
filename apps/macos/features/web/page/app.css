@@ -100,19 +100,23 @@ body.in-term > .bar { display: none; }
 .term-sub[data-state="needs"] { color: var(--text-amber-note); }
 .term-sub[data-state="working"] { color: var(--accent-live-text); }
 
+/* The screen scrolls by itself, the history kept above the live rows (past.js, plan 43 F); text is
+   selectable as anywhere on the iPhone. */
 .screen {
-  position: relative; flex: 1; min-height: 0; overflow: hidden;
+  position: relative; flex: 1; min-height: 0; overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
   padding: 8px 10px;
   font: 13px/1.3 "SF Mono", ui-monospace, Menlo, monospace;
   color: var(--text-terminal);
   white-space: pre;
-  touch-action: none;
-  -webkit-user-select: none; user-select: none;
+  touch-action: pan-y;
+  -webkit-user-select: text; user-select: text;
 }
+.live { position: relative; }
 .line { height: calc(13px * 1.3); overflow: hidden; }
 .probe { position: absolute; visibility: hidden; white-space: pre; }
 .cursor {
-  position: absolute; top: 8px; left: 10px;
+  position: absolute; top: 0; left: 0;
   width: 0.6em; height: calc(13px * 1.3);
   background: var(--text-primary); opacity: 0.7; pointer-events: none;
 }
@@ -129,15 +133,6 @@ body.in-term > .bar { display: none; }
 body.keyboard .to-end { bottom: 64px; }
 @keyframes pill-in { from { opacity: 0; transform: translate(-50%, 12px) scale(0.92); } }
 
-/* Holding a line selects it (touch.js): the iPhone's handles, and a bar to copy. */
-body.selecting .screen { -webkit-user-select: text; user-select: text; touch-action: auto; }
-.select-bar {
-  position: absolute; left: 50%; transform: translateX(-50%); top: calc(env(safe-area-inset-top) + 70px); z-index: 20;
-  display: flex; border-radius: var(--radius-pane); overflow: hidden; background: #2c2e33; box-shadow: 0 8px 24px var(--shadow-50);
-}
-.select-bar button { min-height: 40px; padding: 0 14px; border: 0; background: none; color: var(--text-primary); font: inherit; white-space: nowrap; }
-.select-bar button + button { border-left: 0.5px solid #44474d; }
-.select-bar button:active { background: rgba(255, 255, 255, 0.08); }
 
 /* The row of keys (the owner, 2026-12-10): one, the same with the keyboard open or closed.
    Esc | four arrows | ⋯ ⏎, at least 44 pt each, and it fits 375 pt: 6 keys of 44, ⏎ of 58 and the
@@ -216,7 +211,7 @@ body.offline.in-term .toast { top: calc(env(safe-area-inset-top) + 108px); }
 }
 
 /* Links on the terminal (plan 41 E): a line under each, over the text. */
-.links { position: absolute; top: 8px; left: 10px; right: 10px; bottom: 8px; pointer-events: none; }
+.links { position: absolute; inset: 0; pointer-events: none; }
 .link-mark {
   position: absolute; left: 0; top: 0; height: calc(13px * 1.3); padding: 0;
   border: 0; border-bottom: 1px solid var(--accent-link); background: transparent; pointer-events: auto;

@@ -77,6 +77,8 @@ pub const Session = struct {
     /// asked for it (`want_bottom`, a Claude pane): its foot stays drawn at the
     /// pane's bottom as the owner scrolls. Main thread only, like `renderer`.
     bottom: render.Renderer = .{},
+    /// A screenful of the history for the phone (session_history.zig). Main thread only.
+    history: render.Renderer = .{},
     want_bottom: bool = false,
     has_bottom: bool = false,
     /// Only used by the reader thread.
@@ -135,6 +137,7 @@ pub const Session = struct {
         self.child.finish(self.reaped);
         self.renderer.deinit(self.gpa);
         self.bottom.deinit(self.gpa);
+        self.history.deinit(self.gpa);
         self.local_urls.deinit();
         self.model.destroy();
         self.gpa.destroy(self);

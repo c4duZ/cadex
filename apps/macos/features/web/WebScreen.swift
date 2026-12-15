@@ -33,6 +33,9 @@ public struct WebScreen: Equatable, Sendable {
     public var cursorX: Int?
     public var cursorY: Int?
     public var atBottom: Bool
+    /// The first row shown, from the oldest the history keeps, and how many there are (plan 43 F).
+    public var top = 0
+    public var total = 0
 
     public init(cols: Int, rows: Int, lines: [[Run]], background: UInt32, foreground: UInt32,
                 cursorX: Int?, cursorY: Int?, atBottom: Bool) {
@@ -62,7 +65,8 @@ public struct WebScreen: Equatable, Sendable {
             }
         }
         var out: [String: Any] = ["type": "screen", "terminal": terminal, "cols": cols, "rows": rows, "full": full,
-                                  "bg": Int(background), "fg": Int(foreground), "bottom": atBottom, "lines": changed, "links": found]
+                                  "bg": Int(background), "fg": Int(foreground), "bottom": atBottom, "lines": changed, "links": found,
+                                  "top": top, "total": total]
         if let cursorX, let cursorY { out["cursor"] = [cursorX, cursorY] }
         return out
     }

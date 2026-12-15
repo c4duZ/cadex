@@ -138,6 +138,9 @@ function received(message) {
     case "screen":
       drawScreen(message);
       break;
+    case "history":
+      drawHistory(message);
+      break;
     case "opened":
       opened(message);
       break;

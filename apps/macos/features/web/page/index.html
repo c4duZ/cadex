@@ -67,11 +67,8 @@
         <button type="button" class="send" id="send" aria-label="Enviar" disabled></button>
       </div>
     </div>
-    <div class="screen" id="screen"><span class="cursor" id="cursor" hidden></span><div class="links" id="links"></div></div>
-    <button class="to-end" id="to-end" type="button" hidden><span id="to-end-icon"></span>Voltar ao fim</button>
-    <div class="select-bar" id="select-bar" hidden>
-      <button type="button" id="select-copy">Copiar</button><button type="button" id="select-all">Selecionar tudo</button><button type="button" id="select-done">Fechar</button>
-    </div>
+    <div class="screen" id="screen"><div id="past"></div><div class="live" id="live"><span class="cursor" id="cursor" hidden></span><div class="links" id="links"></div></div></div>
+    <button class="to-end" id="to-end" type="button" hidden><span id="to-end-icon"></span><span id="to-end-words">Voltar ao fim</span></button>
     <div class="keys" id="keys">
       <div class="key-menu" id="key-menu" role="menu" hidden></div>
       <button class="ctrl-pill" id="ctrl-pill" type="button" aria-label="Cancelar o Ctrl" hidden>Ctrl + _</button>
@@ -108,6 +105,7 @@
 <script src="/saved.js"></script>
 <script src="/term.js"></script>
 <script src="/touch.js"></script>
+<script src="/past.js"></script>
 <script src="/read.js"></script>
 <script src="/compose.js"></script>
 <script src="/keys.js"></script>
