@@ -127,6 +127,15 @@ let exitCode = await Checks.run([
         expect(String(decoding: reply.prefix(300), as: UTF8.self).contains("Content-Encoding: gzip"))
         close(phone)
     }),
+    ("the service worker keeps every script and style of the page, and only the page's own files", {
+        let worker = try String(contentsOf: WebServer.findPage()!.appendingPathComponent("sw.js"), encoding: .utf8)
+        let line = worker.components(separatedBy: "const PAGE_FILES = [")[1].components(separatedBy: "];")[0]
+        let kept = Set(line.components(separatedBy: "\"").enumerated().filter { $0.offset % 2 == 1 }.map(\.element))
+        let served = Set(WebServer.files.keys)
+        let needed = served.filter { $0 == "/" || $0.hasSuffix(".js") || $0.hasSuffix(".css") }.subtracting(["/sw.js"])
+        expect(needed.isSubset(of: kept), "not kept: \(needed.subtracting(kept).sorted())")
+        expect(kept.isSubset(of: served), "kept but not served: \(kept.subtracting(served).sorted())")
+    }),
     ("a phone connects: 101, hello with the Mac's name, ping answered, then it leaves", {
         let web = server()
         let (s, phone) = pair()

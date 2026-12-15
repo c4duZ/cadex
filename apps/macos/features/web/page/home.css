@@ -19,6 +19,9 @@
 .large-title h1 { margin: 0; font-size: var(--phone-title); font-weight: var(--font-weight-bold); letter-spacing: -0.4px; }
 .conn { display: flex; align-items: center; gap: 7px; margin: 2px 0 0; color: var(--text-secondary); font-size: var(--phone-secondary); }
 .conn .mac { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.conn-state { color: var(--text-amber-note); white-space: nowrap; }
+/* On Início the line under the title says it (conn-state): the floating line would cover it. */
+body.offline:not(.in-term) .offline-line { display: none; }
 
 .home-section h2 { display: flex; justify-content: space-between; align-items: baseline; margin: 22px 20px 6px;
   font-size: var(--phone-section); font-weight: var(--font-weight-bold); }

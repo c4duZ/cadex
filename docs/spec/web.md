@@ -136,9 +136,13 @@ A caixa de entrada do trabalho dos agentes (`docs/adr/0049-cadex-web-inbox.md`; 
   de um toque).
 
 ### Ficar ligada
+- Pelo HTTPS, o ícone abre na hora, mesmo com o Mac longe: o service worker guarda os arquivos da
+  página e a página guarda os nomes e estados da última tela de início (nunca pedido, conversa, o que
+  o agente diz nem a tela de um terminal), que aparece esmaecida até o Mac responder. Quando o Mac
+  tem arquivos novos da página, os guardados saem e ela recarrega (plano 43 D).
 - A página religa sozinha quando volta do fundo ou a rede troca, e retoma onde estava, sem
   recarregar. Uma queda de menos de 1 s não mostra nada; depois, a última tela fica esmaecida sob a
-  linha "Reconectando ao Mac…", em qualquer tela, e com 8 s a linha diz o porquê provável. O que se
+  linha "Reconectando ao Mac…" (no Início, ao lado do nome do Mac), e com 8 s diz o porquê provável. O que se
   toca ou digita sem conexão não vai para fila: um aviso diz que não foi enviado (2026-12-15).
 
 ## Estados

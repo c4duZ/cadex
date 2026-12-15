@@ -1,11 +1,27 @@
-// The Cadex Web's service worker (plan 41 F, ADR 0044): it only shows the
-// notices the Mac sends (already decrypted by the phone) and, on a tap,
-// brings the page up on that agent's terminal. Nothing is cached: the page
-// always comes from the Mac.
+// The Cadex Web's service worker (plan 41 F, ADR 0044): it shows the notices the Mac sends (already
+// decrypted by the phone) and, on a tap, brings the page up on that agent's terminal. It also keeps
+// the page's own files (plan 43 D, ADR 0049), so the icon opens at once even with the Mac away; the
+// page drops them when the Mac's hello says its files changed (saved.js). Nothing else is kept:
+// the socket, the shared files and the local servers always go to the Mac.
 "use strict";
+
+const PAGE_FILES = ["/", "/tokens.css", "/app.css", "/account.css", "/home.css", "/icons.js", "/app.js", "/home.js",
+  "/cards.js", "/saved.js", "/term.js", "/touch.js", "/keys.js", "/menu.js", "/account.js", "/viewer.js", "/push.js",
+  "/manifest.webmanifest", "/icon-180.png", "/icon-192.png"];
 
 self.addEventListener("install", () => self.skipWaiting());
 self.addEventListener("activate", (event) => event.waitUntil(self.clients.claim()));
+
+// The kept copy first; without one, from the Mac, kept for next time.
+self.addEventListener("fetch", (event) => {
+  const url = new URL(event.request.url);
+  if (event.request.method !== "GET" || url.origin !== location.origin || !PAGE_FILES.includes(url.pathname)) return;
+  const key = url.pathname;
+  event.respondWith(caches.open("cadex-page").then((cache) => cache.match(key).then((kept) => kept || fetch(event.request).then((fresh) => {
+    if (fresh.ok) cache.put(key, fresh.clone());
+    return fresh;
+  }))));
+});
 
 self.addEventListener("push", (event) => {
   let notice = {};

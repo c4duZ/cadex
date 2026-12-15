@@ -97,6 +97,7 @@ function setOffline(on) {
     clearTimeout(state.offlineTimer);
     state.offline = false;
     line.hidden = true;
+    $("conn-state").textContent = "";
     document.body.classList.remove("offline");
     return;
   }
@@ -105,10 +106,12 @@ function setOffline(on) {
   state.offline = true;
   state.offlineTimer = setTimeout(() => {
     $("offline-words").textContent = "Reconectando ao Mac…";
+    $("conn-state").textContent = "· reconectando…";
     line.hidden = false;
     document.body.classList.add("offline");
     state.offlineTimer = setTimeout(() => {
       $("offline-words").textContent = "Sem conexão: o Cadex fechado, o Mac dormindo ou o Tailscale desligado";
+      $("conn-state").textContent = "· sem conexão";
     }, 7000);
   }, 1000);
 }
@@ -118,8 +121,9 @@ function received(message) {
     case "hello":
       // A new Cadex on the Mac speaks a newer page: take it.
       if (message.version !== PAGE_VERSION) { location.reload(); return; }
-      // The same Cadex with other page files (a new build): take them too.
-      if (state.page && message.page !== state.page) { location.reload(); return; }
+      // The same Cadex with other page files (a new build): take them too, the kept ones dropped
+      // first (the service worker would serve the old ones again).
+      if (checkPageFiles(message.page)) return;
       state.page = message.page;
       account.pending = null;
       state.mac = message.mac || "";
@@ -141,6 +145,7 @@ function received(message) {
       break;
     case "home":
       drawHome(message);
+      saveHome(message);
       break;
     case "push-ok":
       break;

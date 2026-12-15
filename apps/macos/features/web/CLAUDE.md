@@ -72,7 +72,9 @@
 - `page/`: `page/index.html`, `page/app.css`, `page/app.js` (a conexão; caída, a última tela fica
   esmaecida sob "Reconectando ao Mac…" e o que o dono manda sem ela é avisado, nunca guardado), `page/home.js` (a tela Início:
   Trabalhando, Terminou e os projetos, atualizados no lugar por `syncList`; nome sempre como texto,
-  nunca HTML), `page/cards.js` (os cartões de Precisa de você, que se respondem ali), `page/home.css`
+  nunca HTML), `page/cards.js` (os cartões de Precisa de você, que se respondem ali), `page/saved.js`
+  (os nomes e estados da última tela de início guardados no telefone, nada mais, e os arquivos guardados
+  trocados quando o `hello` diz que mudaram), `page/home.css`
   (o desenho de `../../../../docs/design/web/index.html`), `page/icons.js` (os ícones Phosphor da
   página, gerados por `../../../../tools/icons/build_web_icons.py`, não editar), `page/term.js` (a tela do terminal: mede quantas
   colunas e linhas cabem a 13 px e manda ao Mac; o teclado aberto cobre as
@@ -92,7 +94,8 @@
   Baixar; o servidor local pela porta do Mac; um endereço da internet no Safari, aberto no próprio
   toque), `page/push.js` (o botão Ativar avisos, só em HTTPS e aberto pela Tela de Início; a
   inscrição vai ao Mac a cada conexão; um aviso tocado abre o terminal dele), `page/sw.js` (o service
-  worker: mostra o aviso e, no toque, abre a página no terminal), `page/manifest.webmanifest` e os
+  worker: guarda os arquivos da página, a lista dele conferida nos testes, mostra o aviso e, no toque,
+  abre a página no terminal), `page/manifest.webmanifest` e os
   ícones (gerados por `../../../../tools/design/web_icons.swift`) e `page/tokens.css` (gerado por
   `../../../../tools/design/build_tokens.py`, não editar). Uma conexão que religa sozinha ao voltar do fundo
   e ao trocar de rede (ping, e sem pong em 3 s abre outra). No app empacotado os arquivos vão soltos

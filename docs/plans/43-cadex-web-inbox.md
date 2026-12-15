@@ -58,8 +58,13 @@ preview, servindo a raiz do repositório); comportamento em `docs/spec/web.md`. 
   Avisos; voltaram aqui. Conferido contra um Mac falso no preview: o menu, a seleção, o tamanho
   mandado e o deslizar (com o quadro de animação simulado: o preview em segundo plano não anima).
   Falta o iPhone.
-- [ ] D. Abrir na hora: o service worker guarda os arquivos da página pela versão do `hello` e a
+- [x] D. Abrir na hora: o service worker guarda os arquivos da página pela versão do `hello` e a
   última tela de início (nomes e estados); a mensagem mandada sem conexão fica "Aguardando o Mac".
+  Feito (2026-12-15): `apps/macos/features/web/page/saved.js` e o `fetch` do `apps/macos/features/web/page/sw.js`;
+  no Início, o estado da conexão vai ao lado do nome do Mac. Conferido contra um Mac falso: a tela
+  guardada (sem pedidos nem o que os agentes dizem) aparece esmaecida com o Mac fora. O service
+  worker só roda no HTTPS: não conferido aqui, falta o iPhone. "Aguardando o Mac" é do campo de
+  mensagem, que vem na E.
 - [ ] E. Leitura e campo de mensagem: o Mac lê o registro da sessão do Claude Code (o mesmo formato
   que `AgentTranscript` já lê para os subagentes) e manda as últimas entradas e depois as novas; a
   página mostra texto, comandos e edições recolhidos com o diff; o controle Leitura | Terminal; o campo
