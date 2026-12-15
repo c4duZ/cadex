@@ -52,6 +52,86 @@ A caixa de entrada do trabalho dos agentes (`docs/adr/0049-cadex-web-inbox.md`; 
   atualização não se perde.
 - Entrar num terminal desliza a tela da direita; voltar, ao contrário (o gesto da borda do iPhone não
   anima duas vezes). Com "reduzir movimento", só troca.
+
+### Um terminal
+- A tela do terminal como no Mac, ao vivo, com as cores do tema; digitar nela chega no terminal do
+  Mac, e o que se digita no Mac aparece no telefone. Vale para o Claude (com o /model, o /resume, o
+  /config e os menus por setas) e para um shell qualquer.
+- O desenho (o dono, 2026-12-09, sobre as telas em https://claude.ai/artifact/Mx5xgMqJr8XrJ8KmRakvFU):
+  - **Na largura do telefone:** enquanto a página mostra um terminal, ele passa a ter as colunas e
+    as linhas que cabem no telefone (umas 44 colunas com a letra de 13 pt), e o programa (o Claude, um
+    shell) se redesenha nesse tamanho. A aba no Mac fica do mesmo tamanho nesse tempo, e volta ao
+    dela quando a página sai do terminal, vai para o fundo ou fecha. O cabeçalho diz o projeto e o
+    estado; as colunas saíram dele (2026-12-15: diziam nada ao dono).
+    O teclado aberto não muda o tamanho: cobre as linhas de cima e a página mostra as últimas (ou a
+    do cursor). Avisado a cada abrir e fechar, o Claude reimprimia a conversa no histórico a cada
+    toque (o dono, 2026-12-15).
+  - **Digitar como no Mac:** tocar na tela do terminal abre o teclado do iPhone e o que se digita
+    entra direto no terminal, com o cursor no prompt; não há campo de texto à parte. O corretor e o
+    ditado valem: uma palavra corrigida pelo iPhone vira apagar e digitar a certa.
+  - **Uma fileira de teclas, sempre a mesma** (o dono, 2026-12-10, depois de usar no iPhone: a
+    fileira que mudava com o teclado e com o agente fazia errar o toque): `esc` | ◀ ▲ ▼ ▶ | ⋯ ⏎, em
+    três grupos, cada tecla com 44 pt ou mais, cabendo num iPhone de 375 pt. Nenhuma tecla muda de
+    tamanho, lugar ou conjunto, com o teclado aberto ou fechado e o que quer que o agente faça; a
+    fileira fica colada em cima do teclado aberto e embaixo (área segura) com ele fechado.
+  - **As setas** são as teclas principais: as quatro sempre, do mesmo tamanho, e segurar repete
+    (depois de 400 ms, a cada 80 ms).
+  - **⏎ é o único jeito de enviar** (o Return), na cor de destaque. O retorno do teclado do iPhone
+    pula linha: manda ^J (LF), que no prompt do Claude Code é nova linha (conferido em 2026-12-10 no
+    Claude Code 2.1: duas linhas no prompt, nada enviado, e o ⏎ envia as duas) e num shell roda o
+    comando como o Enter.
+  - **⋯** abre um menu em cima da fileira, que cresce do botão e fecha na escolha, num toque fora ou
+    no Esc. Cada item diz o que faz, com o ícone e a tecla em cinza à direita (plano 43 C): Parar o
+    agente, em vermelho e primeiro (dois ^C a 150 ms, o que o Claude pede para parar ou sair),
+    Buscar no histórico (^R), Limpar a tela (^L), Sair (^D),
+    Ctrl + uma letra… (a próxima letra digitada vai com Ctrl; "Ctrl + _" na tela até a letra ou um
+    toque que cancela), Colar (a área de transferência do iPhone, que só se abre no endereço
+    HTTPS; recusada, uma linha diz). Não há Tab nem ^C na fileira; o teclado abre com um toque na
+    tela e fecha pelo ✓ do iPhone.
+  - **Modo:** com um agente no terminal (o estado dele na lista, ou o modo no rodapé do Claude), um
+    botão ao lado do nome manda o Shift-Tab, que troca o modo do Claude Code; ele mostra o modo lido
+    nas últimas linhas da tela (Manual, Editar, Plano, Auto) ou só "Modo".
+  - **A conta** (o dono, 2026-12-10): ao lado do Modo, a conta do terminal (a do Claude que roda
+    nele, senão a em que um `claude` digitado ali abre, como a barra de cima do Mac diz do terminal
+    com foco) com o uso dela (âmbar de 70 %, vermelho de 90 %), quando o Mac já o leu. O toque abre
+    um modal no meio da tela com um cartão por conta do Claude do Mac: o nome, "Neste terminal" na
+    de agora, e duas barras, a da sessão de 5 horas e a da semana, cada uma com o uso e quando
+    reinicia ("reinicia em 2 h 10 min", "reinicia ter., 11:27"), verde, âmbar de 70 % e vermelha de
+    90 %. Um toque fora dele fecha; o toque em qualquer ponto do cartão escolhe a conta (o dono,
+    2026-12-10: "qualquer clique no card já tem que fazer essa parada"). Escolher uma faz o
+    mesmo que o clique no cartão de contas do Mac (`docs/spec/agents.md`, Trocar de conta), só que
+    neste terminal, e sem trazê-lo para a frente no Mac: com o Claude, ele encerra e a mesma
+    conversa continua na outra conta no mesmo terminal ("Continuando em <conta>"); sem ele, a conta
+    vira a do próximo `claude` ("O próximo claude vai em <conta>"). Com o Claude, cada conta tem
+    também **Terminal novo**, no canto do cartão: a conversa continua naquela conta num terminal novo do projeto (o
+    mesmo comando da troca: a conversa copiada com `--fork-session`, senão o "Continue in…" da
+    memória), este fica como está, e a página entra no novo. O modal fecha e um aviso diz o que
+    houve; um erro fica numa linha dentro dele. Com o Claude, o topo do modal escolhe como ele
+    continua (o dono, 2026-12-10): **Mesma conversa** (o padrão, o caminho acima) ou **Com
+    briefing**, uma conversa nova na outra conta que começa do briefing da memória, como a linha
+    "nova, com o briefing" da troca de conta no ⌘K do Mac; vale para o toque no cartão e para
+    Terminal novo. Com o Claude, o título do modal é "Continuar em outra conta"; sem ele, "Contas". Uma conta que precisa de login de novo é recusada
+    ("abra pelo Mac"). O Mac manda só nome, id, uso e reinício das duas janelas de cada conta, nunca login, token ou e-mail, e
+    a página só pode nomear um terminal e uma conta que ele mostrou.
+  - Arrastar rola o histórico e, solto rápido, ele segue e desacelera como uma lista do iPhone
+    (com "reduzir movimento", para onde o dedo soltou); a pílula **Voltar ao fim** volta. Segurar
+    uma linha a seleciona, com as alças do iPhone para aumentar e a barra Copiar | Selecionar tudo |
+    Fechar. Caminhos e endereços são sublinhados e tocáveis. As teclas são os ícones Phosphor.
+    Deslizar de lado vai ao terminal vizinho do projeto (plano 43 G).
+
+### Abrir o que o terminal mostra
+- Um caminho de arquivo ou um endereço na tela do terminal é tocável, como o ⌘+clique no Mac.
+- Arquivo abre numa tela da página: HTML funcionando (com o CSS e as imagens da pasta dele), imagem,
+  PDF, vídeo, áudio, Markdown formatado, código como texto; Word, Excel e PowerPoint pelo Quick Look
+  do iPhone. Todo arquivo tem **Baixar**, que salva no telefone (Arquivos do iOS).
+- Um endereço local (`localhost:3000`, `127.0.0.1:5173`) abre passando pelo Mac, como no preview do
+  Cadex; um endereço de fora abre no Safari.
+
+### Avisos no telefone
+- Com a página na tela de início do iPhone e o HTTPS ligado, o telefone avisa quando um agente espera
+  você (permissão ou pergunta) e quando termina, mesmo com a página fechada; tocar no aviso abre o
+  terminal dele. O aviso vai cifrado pelos servidores de push da Apple, que não leem o texto (ADR
+  própria na fase F).
 - A primeira vez, a página pede a permissão de avisos do iOS com um botão (o iOS só pergunta a partir
   de um toque).
 

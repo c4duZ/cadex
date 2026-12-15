@@ -6,16 +6,17 @@
 // (Claude Code's mode) goes to a chip by the title, shown only with an agent.
 "use strict";
 
-// [label, what it does]. No "Continuar em outra conta" here: the account in the header already is
-// that with a Claude running (the owner, 2026-12-10).
+// [what it does, icon, the key in gray, the act]. No "Continuar em outra conta" here: the account in
+// the header already is that with a Claude running (the owner, 2026-12-10). Each item says what it
+// does, the key after it ("^D Sair" read as terminal talk, plan 43 C); Parar first, in red.
 function menuItems() {
   return [
-    ["Parar", stopAgent],
-    ["^D Sair", () => sendControl("d")],
-    ["^R Histórico", () => sendControl("r")],
-    ["^L Limpar", () => sendControl("l")],
-    ["Ctrl + letra…", armCtrl],
-    ["Colar", paste],
+    ["Parar o agente", "stop", "^C ^C", stopAgent],
+    ["Buscar no histórico", "magnifying-glass", "^R", () => sendControl("r")],
+    ["Limpar a tela", "broom", "^L", () => sendControl("l")],
+    ["Sair", "sign-out", "^D", () => sendControl("d")],
+    ["Ctrl + uma letra…", "command", "^", armCtrl],
+    ["Colar", "clipboard-text", "", paste],
   ];
 }
 
@@ -54,9 +55,10 @@ function toggleMenu() { if (menuOpen()) closeMenu(); else openMenu(); }
 function openMenu() {
   const menu = $("key-menu");
   menu.replaceChildren();
-  for (const [label, act] of menuItems()) {
+  for (const [label, iconName, key, act] of menuItems()) {
     // Parar in red: it ends the Claude's turn (or the Claude, at an empty prompt).
-    const item = el("button", act === stopAgent ? "menu-item stop" : "menu-item", label);
+    const item = el("button", act === stopAgent ? "menu-item stop" : "menu-item");
+    item.append(icon(iconName), el("span", "menu-label", label), el("span", "menu-key", key));
     item.type = "button";
     item.setAttribute("role", "menuitem");
     // pointerdown keeps the focus (and the keyboard) where it is; the click acts, so "Ctrl +

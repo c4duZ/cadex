@@ -18,15 +18,20 @@ function openTerminal(terminal, project) {
   $("cursor").hidden = true;
   $("term-name").textContent = terminal.name;
   drawTermState();
-  show("term");
   if (location.hash !== "#t") history.pushState({ terminal: terminal.id }, "", "#t");
-  measure();
-  sendView(true);
+  const id = terminal.id;
+  show("term").then(() => {
+    if (term.id !== id) return;
+    measure();
+    sendView(true);
+  });
 }
 
 function closeTerminal() {
   if (!term.id) return;
   term.id = null;
+  endSelection();
+  stopGlide();
   hideKeyboard();
   closeAccountSheet();
   send({ type: "leave" });
@@ -37,7 +42,8 @@ function closeTerminal() {
 function drawTermState() {
   const found = findTerminal(term.id);
   const words = found && found.state ? STATE_WORDS[found.state] : "shell";
-  $("term-sub").textContent = term.project + " · " + words + (term.cols ? " · " + term.cols + " col" : "");
+  // No "46 col": a terminal's width says nothing to the owner (plan 43 C).
+  $("term-sub").textContent = term.project + " · " + words;
   $("term-sub").dataset.state = (found && found.state) || "";
   term.agent = !!found && !!found.state;
   drawMode();
@@ -187,49 +193,17 @@ function drawRun(run) {
   return span;
 }
 
-// Dragging scrolls the history by whole rows; a touch that does not move opens the keyboard.
-function startDrag(event) {
-  const touch = event.touches[0];
-  term.drag = { y: touch.clientY, x0: touch.clientX, y0: touch.clientY, moved: false, rest: 0 };
-}
-
-function moveDrag(event) {
-  if (!term.drag) return;
-  event.preventDefault();
-  const y = event.touches[0].clientY;
-  const passed = y - term.drag.y + term.drag.rest;
-  const rows = Math.trunc(passed / term.lineH);
-  if (Math.abs(y - term.drag.y) > 6) term.drag.moved = true;
-  if (rows !== 0) {
-    send({ type: "scroll", terminal: term.id, rows: -rows });
-    term.drag.y = y;
-    term.drag.rest = passed - rows * term.lineH;
-  }
-}
-
-// A tap cancels the mouse events iOS makes after it: their mousedown on the screen, which cannot
-// take the focus, took it from the field the tap had just focused, and the keyboard did not open
-// (the owner, 2026-12-10: only "Mostrar teclado" opened it).
-function endDrag(event) {
-  const drag = term.drag;
-  term.drag = null;
-  if (!drag || drag.moved) return;
-  event.preventDefault();
-  tapped(drag.x0, drag.y0);
-}
-
 function setupTerminal() {
   const screen = $("screen");
-  screen.addEventListener("touchstart", startDrag, { passive: true });
-  screen.addEventListener("touchmove", moveDrag, { passive: false });
-  screen.addEventListener("touchend", endDrag);
+  setupTouch(screen);
+  $("to-end-icon").replaceWith(icon("arrow-down"));
   screen.addEventListener("click", (event) => { if (!("ontouchstart" in window)) tapped(event.clientX, event.clientY); });
   screen.addEventListener("wheel", (event) => {
     event.preventDefault();
     const rows = Math.round(event.deltaY / term.lineH);
     if (rows) send({ type: "scroll", terminal: term.id, rows });
   }, { passive: false });
-  $("to-end").addEventListener("click", () => send({ type: "scroll", terminal: term.id }));
+  $("to-end").addEventListener("click", () => { stopGlide(); send({ type: "scroll", terminal: term.id }); });
   $("back").addEventListener("click", () => history.back());
   window.addEventListener("popstate", (event) => {
     // The iPhone's own edge swipe already moved the screen: no second animation (Safari 18).

@@ -75,13 +75,15 @@
   nunca HTML), `page/cards.js` (os cartões de Precisa de você, que se respondem ali), `page/home.css`
   (o desenho de `../../../../docs/design/web/index.html`), `page/icons.js` (os ícones Phosphor da
   página, gerados por `../../../../tools/icons/build_web_icons.py`, não editar), `page/term.js` (a tela do terminal: mede quantas
-  colunas e linhas cabem a 13 px e manda ao Mac, arrastar rola o histórico; o teclado aberto cobre as
+  colunas e linhas cabem a 13 px e manda ao Mac; o teclado aberto cobre as
   linhas de cima sem mudar o tamanho, atrás do visualizador não mede, e a página no fundo manda
-  `leave` em `page/app.js`: cada tamanho novo faz o Claude reimprimir a conversa, 2026-12-15), `page/keys.js` (digitar
+  `leave` em `page/app.js`: cada tamanho novo faz o Claude reimprimir a conversa, 2026-12-15), `page/touch.js` (o dedo na tela: arrastar rola o histórico e, solto rápido, segue e
+  desacelera; o toque abre o teclado ou o link; segurar seleciona a linha, com a barra Copiar), `page/keys.js` (digitar
   direto: um campo invisível guarda a palavra para o corretor e o ditado, e cada mudança vira
   apagar e digitar; o retorno do iPhone manda ^J, nova linha; a fileira única esc | ◀ ▲ ▼ ▶ | ⋯ ⏎,
   montada uma vez, setas que repetem segurando, ⏎ o único envio; onde o terminal fica com o teclado
-  aberto ou fechado), `page/menu.js` (o menu do ⋯: Parar, ^D, ^R, ^L, Ctrl + letra e Colar; o teclado abre com um toque na tela;
+  aberto ou fechado), `page/menu.js` (o menu do ⋯, cada item com o que faz, o ícone e a tecla em cinza: Parar o agente,
+  Buscar no histórico, Limpar a tela, Sair, Ctrl + uma letra e Colar; o teclado abre com um toque na tela;
   o botão Modo, que manda Shift-Tab e lê o modo no rodapé do Claude), `page/account.js` e
   `page/account.css` (a conta do terminal no cabeçalho, com o uso, e o modal das contas: um cartão
   por conta com as barras da sessão e da semana, Mesma conversa | Com briefing no topo com

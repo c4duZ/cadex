@@ -48,9 +48,16 @@ preview, servindo a raiz do repositório); comportamento em `docs/spec/web.md`. 
   Mac falso no preview em 390x844: Permitir manda o pedido, confirma e o cartão sai no lugar; a opção
   responde; o projeto abre; a linha entra no terminal e voltar volta. As animações não foram vistas
   em movimento (o preview em segundo plano as segura). Falta o iPhone.
-- [ ] C. O terminal novo, a fileira intacta: o cabeçalho sem "46 col"; o menu ⋯ com o que cada item
+- [x] C. O terminal novo, a fileira intacta: o cabeçalho sem "46 col"; o menu ⋯ com o que cada item
   faz e o atalho em cinza; segurar seleciona e copia; links sublinhados; a queda apaga as teclas;
   a primeira inércia barata ao soltar o dedo.
+  Feito (2026-12-15): `apps/macos/features/web/page/touch.js` (arrastar, deslizar, segurar e copiar),
+  o menu e as teclas com Phosphor, a pílula Voltar ao fim. Achado no caminho: com a transição da fase
+  B, entrar num terminal não mandava o tamanho ao Mac (a tela ainda escondida não mede); `show` agora
+  espera a tela estar no lugar. E a spec perdeu, no commit da B, as seções Um terminal, Abrir e
+  Avisos; voltaram aqui. Conferido contra um Mac falso no preview: o menu, a seleção, o tamanho
+  mandado e o deslizar (com o quadro de animação simulado: o preview em segundo plano não anima).
+  Falta o iPhone.
 - [ ] D. Abrir na hora: o service worker guarda os arquivos da página pela versão do `hello` e a
   última tela de início (nomes e estados); a mensagem mandada sem conexão fica "Aguardando o Mac".
 - [ ] E. Leitura e campo de mensagem: o Mac lê o registro da sessão do Claude Code (o mesmo formato

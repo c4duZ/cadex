@@ -105,26 +105,16 @@ function stopRepeat() {
   keys.repeat = null;
 }
 
-// Drawn, not characters: the system font's arrows and return differ in size and weight.
-const SVG = (path) => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">' + path + "</svg>";
-const ICONS = {
-  left: SVG('<path d="M15 5l-7 7 7 7"/>'),
-  up: SVG('<path d="M5 15l7-7 7 7"/>'),
-  down: SVG('<path d="M5 9l7 7 7-7"/>'),
-  right: SVG('<path d="M9 5l7 7-7 7"/>'),
-  more: SVG('<circle cx="5" cy="12" r="1.3" fill="currentColor"/><circle cx="12" cy="12" r="1.3" fill="currentColor"/><circle cx="19" cy="12" r="1.3" fill="currentColor"/>'),
-  enter: SVG('<path d="M19 5v7a3 3 0 0 1-3 3H6"/><path d="M10 11l-4 4 4 4"/>'),
-};
-
-// [id, label (text or icon), name for VoiceOver, class, what it does, repeats when held].
+// [id, label: text, or a Phosphor icon as "icon:name", name for VoiceOver, class, what it does,
+// repeats when held]. The icons are Phosphor's, as everywhere in Cadex (they were drawn here).
 const ROW = [
   ["esc", "esc", "Esc", "", () => sendKey("escape")],
-  ["left", ICONS.left, "Seta para a esquerda", "arrow group", () => sendKey("left"), true],
-  ["up", ICONS.up, "Seta para cima", "arrow", () => sendKey("up"), true],
-  ["down", ICONS.down, "Seta para baixo", "arrow", () => sendKey("down"), true],
-  ["right", ICONS.right, "Seta para a direita", "arrow", () => sendKey("right"), true],
-  ["more", ICONS.more, "Mais teclas", "group", () => toggleMenu()],
-  ["enter", ICONS.enter, "Enviar", "go", submit],
+  ["left", "icon:arrow-left", "Seta para a esquerda", "arrow group", () => sendKey("left"), true],
+  ["up", "icon:arrow-up", "Seta para cima", "arrow", () => sendKey("up"), true],
+  ["down", "icon:arrow-down", "Seta para baixo", "arrow", () => sendKey("down"), true],
+  ["right", "icon:arrow-right", "Seta para a direita", "arrow", () => sendKey("right"), true],
+  ["more", "icon:dots-three", "Mais teclas", "group", () => toggleMenu()],
+  ["enter", "icon:arrow-elbow-down-left", "Enviar", "go", submit],
 ];
 
 // Built once: no key ever changes size, place or set. Each acts on pointerdown and never takes
@@ -136,7 +126,7 @@ function buildRow() {
     button.type = "button";
     button.dataset.key = id;
     button.setAttribute("aria-label", name);
-    if (label.startsWith("<svg")) button.innerHTML = label; else button.textContent = label;
+    if (label.startsWith("icon:")) button.append(icon(label.slice(5))); else button.textContent = label;
     button.addEventListener("pointerdown", (event) => {
       event.preventDefault();
       if (repeats) startRepeat(act); else act();

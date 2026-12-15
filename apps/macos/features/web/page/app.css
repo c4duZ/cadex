@@ -116,12 +116,28 @@ body.in-term > .bar { display: none; }
   width: 0.6em; height: calc(13px * 1.3);
   background: var(--text-primary); opacity: 0.7; pointer-events: none;
 }
+/* Back to the end: a pill over the screen, like a chat's (plan 43 C). */
 .to-end {
-  position: absolute; right: 14px; bottom: calc(env(safe-area-inset-bottom) + 72px);
-  padding: 8px 14px; border-radius: 18px;
-  border: 0.5px solid var(--line-popover); background: var(--bg-raised); color: var(--text-primary);
-  font: inherit; font-size: var(--font-size-body); box-shadow: 0 6px 18px var(--shadow-45);
+  position: absolute; left: 50%; transform: translateX(-50%); bottom: calc(env(safe-area-inset-bottom) + 76px);
+  min-height: 36px; padding: 0 14px 0 10px; border-radius: 18px; display: flex; align-items: center; gap: 6px;
+  border: 0; background: rgba(44, 46, 51, 0.92); color: var(--text-primary);
+  -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px);
+  font: inherit; font-size: var(--font-size-prompt); font-weight: var(--font-weight-semibold); box-shadow: 0 6px 18px var(--shadow-45);
+  animation: pill-in 0.25s cubic-bezier(0.32, 0.72, 0, 1);
 }
+.to-end .icon { color: var(--accent-link); }
+body.keyboard .to-end { bottom: 64px; }
+@keyframes pill-in { from { opacity: 0; transform: translate(-50%, 12px) scale(0.92); } }
+
+/* Holding a line selects it (touch.js): the iPhone's handles, and a bar to copy. */
+body.selecting .screen { -webkit-user-select: text; user-select: text; touch-action: auto; }
+.select-bar {
+  position: absolute; left: 50%; transform: translateX(-50%); top: calc(env(safe-area-inset-top) + 70px); z-index: 20;
+  display: flex; border-radius: var(--radius-pane); overflow: hidden; background: #2c2e33; box-shadow: 0 8px 24px var(--shadow-50);
+}
+.select-bar button { min-height: 40px; padding: 0 14px; border: 0; background: none; color: var(--text-primary); font: inherit; white-space: nowrap; }
+.select-bar button + button { border-left: 0.5px solid #44474d; }
+.select-bar button:active { background: rgba(255, 255, 255, 0.08); }
 
 /* The row of keys (the owner, 2026-12-10): one, the same with the keyboard open or closed.
    Esc | four arrows | ⋯ ⏎, at least 44 pt each, and it fits 375 pt: 6 keys of 44, ⏎ of 58 and the
@@ -149,21 +165,28 @@ body.keyboard .keys { padding-bottom: 6px; }
 .key.go { flex: 1.3 1 64px; min-width: 58px; background: var(--state-working); border-color: transparent; color: var(--text-on-accent); }
 .key:active, .key.on { background: var(--bg-selected); }
 .key.go:active { filter: brightness(0.85); background: var(--state-working); }
-.key svg { width: 22px; height: 22px; }
+.key .icon { width: 22px; height: 22px; }
 
 /* ⋯'s menu, above the row at its right; Ctrl armed, above it at the left. */
 .key-menu {
   position: absolute; right: calc(env(safe-area-inset-right) + 6px); bottom: calc(100% + 6px);
-  display: flex; flex-direction: column; min-width: 210px; padding: 4px;
+  display: flex; flex-direction: column; min-width: 250px; padding: 4px;
   border-radius: var(--radius-card); border: 0.5px solid var(--line-popover);
   background: var(--bg-raised); box-shadow: 0 8px 24px var(--shadow-50);
 }
+.key-menu:not([hidden]) { transform-origin: 90% 100%; animation: menu-in 0.18s cubic-bezier(0.32, 0.72, 0, 1); }
+@keyframes menu-in { from { opacity: 0; transform: scale(0.92); } }
 .menu-item {
-  min-height: 44px; padding: 0 12px; border: 0; border-radius: var(--radius-item);
-  background: none; color: var(--text-primary); font: inherit; text-align: left;
+  min-height: 46px; padding: 0 12px; border: 0; border-radius: var(--radius-item);
+  background: none; color: var(--text-primary); font: inherit; font-size: 16px; text-align: left;
+  display: flex; align-items: center; gap: 12px;
 }
+.menu-item .icon { color: var(--text-secondary); width: 19px; height: 19px; }
+.menu-label { flex: 1; }
+.menu-key { color: var(--text-muted); font: 12px ui-monospace, "SF Mono", Menlo, monospace; }
 .menu-item:active { background: var(--bg-selected); }
-.menu-item.stop { color: var(--accent-red-text); }
+.menu-item.stop, .menu-item.stop .icon { color: var(--accent-red-text); }
+@media (prefers-reduced-motion: reduce) { .key-menu:not([hidden]), .to-end { animation: none; } }
 .ctrl-pill {
   position: absolute; left: calc(env(safe-area-inset-left) + 6px); bottom: calc(100% + 6px);
   min-height: 44px; padding: 0 16px; border-radius: 22px;

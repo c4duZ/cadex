@@ -53,7 +53,10 @@
       <button class="account-chip" id="account" type="button" hidden><span class="account-name"></span><span class="account-used"></span></button>
     </header>
     <div class="screen" id="screen"><span class="cursor" id="cursor" hidden></span><div class="links" id="links"></div></div>
-    <button class="to-end" id="to-end" type="button" hidden>↓ fim</button>
+    <button class="to-end" id="to-end" type="button" hidden><span id="to-end-icon"></span>Voltar ao fim</button>
+    <div class="select-bar" id="select-bar" hidden>
+      <button type="button" id="select-copy">Copiar</button><button type="button" id="select-all">Selecionar tudo</button><button type="button" id="select-done">Fechar</button>
+    </div>
     <div class="keys" id="keys">
       <div class="key-menu" id="key-menu" role="menu" hidden></div>
       <button class="ctrl-pill" id="ctrl-pill" type="button" aria-label="Cancelar o Ctrl" hidden>Ctrl + _</button>
@@ -88,6 +91,7 @@
 <script src="/home.js"></script>
 <script src="/cards.js"></script>
 <script src="/term.js"></script>
+<script src="/touch.js"></script>
 <script src="/keys.js"></script>
 <script src="/menu.js"></script>
 <script src="/account.js"></script>

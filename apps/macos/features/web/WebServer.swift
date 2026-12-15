@@ -130,6 +130,7 @@ public final class WebServer: @unchecked Sendable {
         "/cards.js": ("cards.js", "text/javascript; charset=utf-8"),
         "/icons.js": ("icons.js", "text/javascript; charset=utf-8"),
         "/term.js": ("term.js", "text/javascript; charset=utf-8"),
+        "/touch.js": ("touch.js", "text/javascript; charset=utf-8"),
         "/keys.js": ("keys.js", "text/javascript; charset=utf-8"),
         "/menu.js": ("menu.js", "text/javascript; charset=utf-8"),
         "/account.js": ("account.js", "text/javascript; charset=utf-8"),

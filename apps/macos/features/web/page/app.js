@@ -17,6 +17,8 @@ function $(id) { return document.getElementById(id); }
 // One of the page's screens: "status", "home", "term" or "viewer". Going deeper (home to a terminal,
 // a terminal to a file) the new screen comes in from the right, back the other way (View
 // Transitions, Safari 18); with "reduce motion", or the browser without them, it just changes.
+// Resolves once the new screen is in place: with a transition that is a moment later, and a screen
+// still hidden measures nothing (the terminal opened without telling the Mac its size, 2026-12-15).
 const DEPTH = { status: 0, home: 0, term: 1, viewer: 2 };
 
 function show(view) {
@@ -26,11 +28,12 @@ function show(view) {
     state.view = view;
     document.body.classList.toggle("in-term", view === "term");
   };
+  if (state.view === view) return Promise.resolve();
   const moving = before && before !== view && DEPTH[before] !== DEPTH[view] && !state.instant;
   if (!moving || !document.startViewTransition || matchMedia("(prefers-reduced-motion: reduce)").matches
-      || document.visibilityState === "hidden") return swap();
+      || document.visibilityState === "hidden") { swap(); return Promise.resolve(); }
   document.documentElement.dataset.go = DEPTH[view] > DEPTH[before] ? "in" : "out";
-  document.startViewTransition(swap);
+  return document.startViewTransition(swap).updateCallbackDone.catch(() => {});
 }
 
 function showStatus(title, detail) {
