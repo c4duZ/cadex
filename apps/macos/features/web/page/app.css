@@ -77,6 +77,9 @@ body.offline .key-row .key { opacity: 0.35; }
   border: 0.5px solid var(--line-amber);
   color: var(--text-amber-note);
   font-size: 14px;
+  font-weight: 500;
+  -webkit-backdrop-filter: blur(16px);
+  backdrop-filter: blur(16px);
   box-shadow: 0 6px 20px var(--shadow-50);
 }
 .offline-spin { flex: none; width: 12px; height: 12px; border-radius: 50%; border: 2px solid currentColor; border-top-color: transparent; animation: spin 0.9s linear infinite; }
@@ -93,12 +96,23 @@ body.in-term > .bar { display: none; }
   background: var(--bg-chrome);
   border-bottom: 0.5px solid var(--line-default);
 }
-.back { width: 44px; height: 44px; border: 0; background: none; color: var(--text-primary); font-size: 30px; line-height: 1; }
+/* The header as the approved design (docs/design/web/index.html): the Phosphor caret in the link
+   color, the state as a colored dot before gray words (blue words read as a link, the owner's
+   screenshot, 2026-12-15). */
+.back { width: 44px; height: 44px; border: 0; background: none; color: var(--accent-link);
+  display: flex; align-items: center; justify-content: center; flex: none; }
+.back svg { width: 24px; height: 24px; }
+.back:active { opacity: 0.5; }
 .term-title { display: flex; flex-direction: column; min-width: 0; flex: 1; }
 .term-title > span:first-child { font-weight: var(--font-weight-semibold); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.term-sub { font-size: var(--font-size-meta); color: var(--text-secondary); }
+.term-sub { font-size: var(--font-size-meta); color: var(--text-secondary); overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.term-sub::before { content: ""; display: inline-block; width: 7px; height: 7px; margin: 0 5px 1px 0; border-radius: 50%;
+  vertical-align: middle; background: var(--text-tertiary); }
+.term-sub[data-state="needs"]::before { background: var(--state-needs); }
+.term-sub[data-state="working"]::before { background: var(--state-working); }
+.term-sub[data-state="done"]::before { background: var(--state-done); }
+.term-sub[data-state="failed"]::before { background: var(--state-failed, #E5534B); }
 .term-sub[data-state="needs"] { color: var(--text-amber-note); }
-.term-sub[data-state="working"] { color: var(--accent-live-text); }
 
 /* The screen scrolls by itself, the history kept above the live rows (past.js, plan 43 F); text is
    selectable as anywhere on the iPhone. */

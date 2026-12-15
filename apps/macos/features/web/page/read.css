@@ -5,10 +5,20 @@
 .term.reading .composer { display: block; }
 .term.reading .screen, .term.reading .keys, .term.reading .to-end, .term.reading .mode-chip { display: none !important; }
 
-.seg { position: relative; display: flex; margin: 0 12px 8px; padding: 2px; border-radius: 9px; background: var(--bg-segment); }
+/* The control sits in the navigation bar, as iOS puts one: room above and below, the bar's line under
+   it; it was glued to the header's line (the owner's screenshot, 2026-12-15). */
+.seg-bar { padding: 6px 12px 10px; background: var(--bg-chrome); border-bottom: 0.5px solid var(--line-default); }
+.seg-bar:has(> .seg[hidden]) { display: none; }
+.term-head:has(+ .seg-bar > .seg:not([hidden])) { border-bottom: 0; }
+.seg { position: relative; display: flex; padding: 2px; border-radius: 9px; background: var(--bg-segment); }
 .seg button { flex: 1; min-height: 32px; border: 0; border-radius: 7px; background: none; color: var(--text-secondary);
   font: inherit; font-size: var(--font-size-prompt); font-weight: var(--font-weight-semibold); transition: background 0.25s var(--ease-out), color 0.2s; }
-.seg button.on { background: #3a3e45; color: var(--text-strong); box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3); }
+.seg button { position: relative; z-index: 1; }
+.seg button.on { color: var(--text-strong); }
+/* The knob slides under the words, as in the approved design (it only swapped before). */
+.seg-knob { position: absolute; top: 2px; bottom: 2px; left: 2px; width: calc(50% - 2px); border-radius: 7px;
+  background: #3a3e45; box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3); transition: transform 0.3s var(--ease-out); }
+.seg:has(button[data-pane="term"].on) .seg-knob { transform: translateX(100%); }
 
 .read { flex: 1; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain;
   padding: 12px 18px 16px; -webkit-user-select: text; user-select: text; }
@@ -77,5 +87,5 @@ body.keyboard-msg .composer, .composer:focus-within { padding-bottom: 8px; }
 @media (prefers-reduced-motion: reduce) {
   .arrive, .shimmer { animation: none; }
   .shimmer { color: var(--text-secondary); background: none; }
-  .tool-body, .tool .chevron, .seg button { transition: none; }
+  .tool-body, .tool .chevron, .seg button, .seg-knob { transition: none; }
 }

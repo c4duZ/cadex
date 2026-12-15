@@ -14,8 +14,10 @@ function drawCards(all) {
   const waiting = all.filter((item) => !(now - (answeredAt.get(item.id) || 0) < 10000));
   const section = $("home-needs");
   const live = waiting.length + [...section.querySelectorAll(".card[data-leaving]")].length;
-  section.hidden = live === 0;
-  $("needs-count").textContent = waiting.length > 1 ? String(waiting.length) : "";
+  // Nothing waiting says so, calmly: a section that vanished left the doubt whether it had loaded.
+  section.hidden = false;
+  $("needs-calm").hidden = live > 0;
+  $("needs-count").textContent = waiting.length ? String(waiting.length) : "";
   syncList($("card-list"), waiting, (item) => item.id || item.terminal || item.ask, makeCard, updateCard);
 }
 
@@ -34,7 +36,10 @@ function updateCard(card, item) {
   card.querySelector(".who-where").textContent = item.project;
   card.querySelector(".who-when").textContent = ago(item.since);
   const permission = item.kind !== "question";
-  card.querySelector(".ask").textContent = permission ? permissionWords(item) : item.title || item.ask;
+  const ask = card.querySelector(".ask");
+  ask.textContent = permission ? permissionWords(item) : item.title || item.ask;
+  const risk = permission && riskWords(item.detail || "");
+  if (risk) ask.append(el("span", "risk", risk));
   const cmd = card.querySelector(".cmd");
   cmd.hidden = !permission || !item.detail;
   cmd.textContent = item.detail || "";
@@ -49,8 +54,17 @@ function updateCard(card, item) {
 }
 
 function permissionWords(item) {
-  if (item.title === "Bash") return "Quer rodar um comando";
-  return item.title ? "Quer usar " + item.title : item.ask;
+  if (item.title === "Bash") return "Rodar no terminal";
+  return item.title ? "Usar " + item.title : item.ask;
+}
+
+// What a command does past this Mac or past undoing, said beside the title: Permitir goes from the
+// phone for those too (ADR 0049), and the command alone asks for reading.
+function riskWords(command) {
+  if (/\brm\s+-\w*[rf]|\bgit\s+(reset\s+--hard|clean\s+-\w*f)|\bdrop\s+(table|database)\b/i.test(command)) return "Apaga";
+  if (/\bgit\s+push\b|\bdeploy\b|\bnpm\s+publish\b|\bgh\s+(pr|release)\s+create\b/i.test(command)) return "Sai do Mac";
+  if (/\bsudo\b|--force\b/.test(command)) return "Forçado";
+  return "";
 }
 
 function cardButtons(card, item, permission) {
@@ -60,9 +74,11 @@ function cardButtons(card, item, permission) {
   }
   const buttons = permission ? [] : (item.options || []).map((option, index) =>
     answerButton(card, option, "option", "answer", index, "Respondido: " + option));
-  const open = el("button", "option open-terminal");
+  // With options, leaving for the conversation is a link under them, not one of the answers.
+  const open = el("button", buttons.length ? "open-link open-terminal" : "open-solo open-terminal");
   open.type = "button";
-  open.append(el("span", null, buttons.length ? "Abrir a conversa" : "Abrir o terminal"), icon("caret-right", "chevron"));
+  open.append(el("span", null, buttons.length ? "Abrir a conversa" : "Abrir o terminal"));
+  if (buttons.length) open.append(icon("caret-right"));
   open.addEventListener("click", () => {
     if (!card.item.terminal || !openById(card.item.terminal)) toast("Esse terminal não está mais aberto no Mac");
   });

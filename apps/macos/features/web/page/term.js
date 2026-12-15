@@ -210,6 +210,8 @@ function setupTerminal() {
   const screen = $("screen");
   setupTouch(screen);
   $("to-end-icon").replaceWith(icon("arrow-down"));
+  $("back-icon").replaceWith(icon("caret-left"));
+  $("viewer-back-icon").replaceWith(icon("caret-left"));
   screen.addEventListener("click", (event) => { if (!("ontouchstart" in window)) tapped(event.clientX, event.clientY); });
   screen.addEventListener("scroll", onScreenScroll, { passive: true });
   $("to-end").addEventListener("click", () => toEnd(true));

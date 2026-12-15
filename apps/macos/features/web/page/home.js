@@ -25,6 +25,8 @@ function ago(seconds) {
 
 function drawHome(home) {
   state.home = home;
+  const calmIcon = $("needs-calm-icon");
+  if (calmIcon) calmIcon.replaceWith(icon("check"));
   if (term.id) drawTermState();
   const push = pushCard();
   $("push-slot").replaceChildren(...(push ? [push] : []));
@@ -80,8 +82,11 @@ function updateAgentRow(row, { terminal, project }) {
   row.terminal = terminal;
   row.projectName = project.name;
   const ring = row.querySelector(".ring");
-  ring.dataset.state = terminal.state || "";
-  ring.replaceChildren(...(terminal.state === "done" ? [icon("check")] : []));
+  // Only a new state redraws the ring: the redraw every 30 s replayed the check's entrance (2026-12-15).
+  if (ring.dataset.state !== (terminal.state || "")) {
+    ring.dataset.state = terminal.state || "";
+    ring.replaceChildren(...(terminal.state === "done" ? [icon("check")] : []));
+  }
   row.querySelector(".name").textContent = terminal.name;
   row.querySelector(".where").textContent = project.name;
   row.querySelector(".line2").textContent = doingWords(terminal);

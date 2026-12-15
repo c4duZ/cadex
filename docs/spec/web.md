@@ -35,8 +35,15 @@ A caixa de entrada do trabalho dos agentes (`docs/adr/0049-cadex-web-inbox.md`; 
 `docs/design/web/index.html`), com o título grande "Início" e o nome do Mac com a bolinha da conexão.
 - **Precisa de você**, em cima: cada pedido de agente é um cartão que se responde ali. Permissão com
   o hook esperando: a ferramenta, o comando ou arquivo inteiro, sem cortar, e **Negar** | **Permitir**
-  (agents.deny e agents.approve, pelo id do pedido); pergunta: as opções como botões (agents.answer) e
-  "Abrir a conversa"; o que não se responde daqui (sem hook, sem opções) tem "Abrir o terminal".
+  (agents.deny e agents.approve, pelo id do pedido), com o título "Rodar no terminal" e, quando o
+  comando apaga, sai do Mac ou força, um selo que diz ("Apaga", "Sai do Mac", "Forçado"); pergunta: as
+  opções numa lista só (agents.answer) e, embaixo, o link "Abrir a conversa", que nunca parece uma
+  resposta; o que não se responde daqui (sem hook, sem opções) tem "Abrir o terminal". Sem pedido, a
+  seção diz "Nada esperando você"; o número de pedidos vai num selo âmbar ao lado do título.
+  O desenho (o dono, 2026-12-15: "visualmente feio e inconsistente"): as listas agrupadas do iPhone,
+  cada seção um título sobre uma superfície arredondada, linhas separadas por fios; o cartão é a mesma
+  superfície, sem contorno colorido; Permitir é o botão cheio da tela, como Novo e Começar; quem
+  trabalha tem um ponto que respira devagar, não um círculo girando.
   Permitir é sempre botão, nunca gesto. Respondido, o cartão diz "Permitido", "Negado" ou
   "Respondido: …" no lugar, encolhe e sai, e os de baixo sobem. O Mac só responde um pedido que a
   última tela mostrou, no estado em que mostrou; senão, um aviso diz por quê ("Já respondido no Mac").
@@ -175,8 +182,8 @@ terminal enquanto a página está aberta.
   tem arquivos novos da página, os guardados saem e ela recarrega (plano 43 D).
 - A página religa sozinha quando volta do fundo ou a rede troca, e retoma onde estava, sem
   recarregar. Uma queda de menos de 1 s não mostra nada; depois, a última tela fica esmaecida sob a
-  linha "Sem conexão com o Mac", com a bolinha girando enquanto tenta de novo (no Início, "sem conexão"
-  ao lado do nome do Mac); só essas palavras, sem o porquê provável (o dono, 2026-12-15). O que se
+  pílula "Reconectando ao Mac…", com a bolinha girando (no Início, "reconectando…" ao lado do nome do
+  Mac); só essas palavras, sem o porquê provável (o dono, 2026-12-15). O que se
   toca ou digita sem conexão não vai para fila: um aviso diz que não foi enviado (2026-12-15). A
   exceção é a mensagem do campo da Leitura, que fica "Aguardando o Mac" e vai quando ele volta.
 
@@ -185,8 +192,8 @@ terminal enquanto a página está aberta.
 - **Sem Tailscale no Mac:** web.toggle diz "O Cadex Web precisa do Tailscale" e não liga.
 - **Carregando:** o esqueleto da lista de projetos; nunca uma tela branca.
 - **Vazio:** sem projeto aberto no Mac, "Nenhum projeto aberto no Cadex".
-- **Sem conexão:** a última tela fica, apagada, com "Sem conexão com o Mac", só isso. Só antes da primeira tela de início a
-  página mostra a tela "Sem conexão com o Mac" inteira.
+- **Sem conexão:** a última tela fica, apagada, com "Reconectando ao Mac…", só isso. Só antes da primeira tela de início a
+  página mostra a tela "Reconectando ao Mac…" inteira.
 
 ## Casos de borda
 - Aparelho de outra pessoa na tailnet (compartilhada) -> a conexão fecha sem resposta (WhoIs).

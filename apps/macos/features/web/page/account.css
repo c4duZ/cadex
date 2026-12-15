@@ -2,14 +2,19 @@
    app.css, whose .new buttons it reuses. */
 
 /* The chip (the owner, 2026-12-10): its name and usage, as the Mac's top bar; a tap opens the
-   sheet. 44 pt to tap; the name cut so the title keeps room on a 375 pt phone. */
+   sheet. A pill like the Modo chip, so it reads as a button: as plain gray words "Conta" looked
+   like a label (the owner's screenshot, 2026-12-15). The pill is 28 pt, ::after takes the touch to
+   44; the name cut so the title keeps room on a 375 pt phone. */
 .account-chip {
-  min-height: 44px; margin-left: 2px; padding: 0 2px; border: 0; background: none; flex: none;
-  display: flex; align-items: center; color: var(--text-secondary); font: inherit; font-size: var(--font-size-meta);
+  position: relative; height: 28px; margin-left: 6px; padding: 0 10px; flex: none;
+  display: flex; align-items: center; border-radius: 14px;
+  border: 0.5px solid var(--line-control); background: var(--bg-button);
+  color: var(--text-primary); font: inherit; font-size: var(--font-size-meta); font-weight: var(--font-weight-semibold);
 }
-.account-chip .account-name { max-width: 92px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.account-chip .account-used:not(:empty) { margin-left: 5px; }
-.account-chip:active { opacity: 0.6; }
+.account-chip::after { content: ""; position: absolute; inset: -8px -4px; }
+.account-chip .account-name { max-width: 96px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.account-chip .account-used:not(:empty) { margin-left: 6px; font-weight: var(--font-weight-regular, 400); }
+.account-chip:active { background: var(--bg-selected); }
 .account-used { font-variant-numeric: tabular-nums; color: var(--text-tertiary); }
 .account-used[data-state="needs"] { color: var(--state-needs); }
 .account-used[data-state="failed"] { color: var(--state-failed); }

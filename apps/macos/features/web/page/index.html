@@ -31,6 +31,7 @@
     <section class="home-section" id="home-needs" hidden>
       <h2>Precisa de você <span class="count" id="needs-count"></span></h2>
       <div id="card-list"></div>
+      <p class="calm" id="needs-calm" hidden><span id="needs-calm-icon"></span>Nada esperando você</p>
     </section>
     <section class="home-section" id="home-working" hidden>
       <h2>Trabalhando</h2>
@@ -49,12 +50,12 @@
   </section>
   <section class="term" id="term" hidden>
     <header class="term-head">
-      <button class="back" id="back" type="button" aria-label="Voltar aos projetos">‹</button>
+      <button class="back" id="back" type="button" aria-label="Voltar ao Início"><span id="back-icon"></span></button>
       <div class="term-title"><span id="term-name"></span><span class="term-sub" id="term-sub"></span></div>
       <button class="mode-chip" id="mode" type="button" hidden><span>Modo</span></button>
       <button class="account-chip" id="account" type="button" hidden><span class="account-name"></span><span class="account-used"></span></button>
     </header>
-    <div class="seg" id="seg" hidden><button type="button" data-pane="read">Leitura</button><button type="button" data-pane="term">Terminal</button></div>
+    <div class="seg-bar"><div class="seg" id="seg" hidden><span class="seg-knob"></span><button type="button" data-pane="read">Leitura</button><button type="button" data-pane="term">Terminal</button></div></div>
     <div class="read" id="read">
       <p class="read-none" id="read-none" hidden>Sem conversa para ler aqui. O terminal mostra tudo.</p>
       <div id="read-list"></div>
@@ -79,7 +80,7 @@
   </section>
   <section class="viewer" id="viewer" hidden>
     <header class="term-head">
-      <button class="back" id="viewer-back" type="button" aria-label="Voltar ao terminal">‹</button>
+      <button class="back" id="viewer-back" type="button" aria-label="Voltar ao terminal"><span id="viewer-back-icon"></span></button>
       <div class="term-title"><span id="viewer-name"></span><span class="term-sub" id="viewer-sub"></span></div>
       <nav class="viewer-actions" id="viewer-actions"></nav>
     </header>
@@ -110,7 +111,7 @@
   <button class="new-shell" id="new-shell" type="button"></button>
 </div>
 <p class="toast" id="toast" role="status" hidden></p>
-<p class="offline-line" id="offline" role="status" hidden><span class="offline-spin"></span><span id="offline-words">Sem conexão com o Mac</span></p>
+<p class="offline-line" id="offline" role="status" hidden><span class="offline-spin"></span><span id="offline-words">Reconectando ao Mac…</span></p>
 <script src="/icons.js"></script>
 <script src="/app.js"></script>
 <script src="/home.js"></script>
