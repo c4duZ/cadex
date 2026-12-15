@@ -32,6 +32,10 @@ enum AgentTranscriptParse {
         guard let object = (try? JSONSerialization.jsonObject(with: line)) as? [String: Any],
               let message = object["message"] as? [String: Any] else { return [] }
         let type = object["type"] as? String
+        // A main session's log (the phone's Leitura, plan 43 E) has lines that are not the owner's:
+        // Claude Code's own (isMeta: a hook's feedback), the summary after a compaction, the marks of
+        // a slash command or a background task's notice. A subagent's log has none of them.
+        if type == "user", object["isMeta"] as? Bool == true || object["isCompactSummary"] as? Bool == true { return [] }
         if type == "user", let text = message["content"] as? String { return prompt(text) }
         let parts = message["content"] as? [[String: Any]] ?? []
         return parts.flatMap { part -> [AgentTranscriptEntry] in
@@ -52,7 +56,14 @@ enum AgentTranscriptParse {
     /// Claude Code's own marks ("[Request interrupted…") are not yours.
     private static func prompt(_ text: String) -> [AgentTranscriptEntry] {
         let text = trimmed(text)
-        return text.isEmpty || text.hasPrefix("[Request interrupted") ? [] : [.prompt(text)]
+        return text.isEmpty || text.hasPrefix("[Request interrupted") || isMark(text) ? [] : [.prompt(text)]
+    }
+
+    /// "<command-name>/usage</command-name>", "<local-command-stdout>", "<task-notification>",
+    /// "<system-reminder>", "Caveat: The messages below…": what Claude Code writes as the user.
+    static func isMark(_ text: String) -> Bool {
+        let marks = ["<command-", "<local-command-", "<task-notification>", "<system-reminder>", "<bash-", "<user-memory-input>", "Caveat: "]
+        return marks.contains { text.hasPrefix($0) }
     }
 
     static func trimmed(_ text: String) -> String {

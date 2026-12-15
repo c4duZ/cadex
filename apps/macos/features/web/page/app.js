@@ -131,8 +131,9 @@ function received(message) {
       pushOnHello();
       $("mac").textContent = state.mac;
       document.title = "Cadex · " + state.mac;
-      if (term.id) { if (state.view !== "viewer") show("term"); sendView(true); }
+      if (term.id) { if (state.view !== "viewer") show("term"); resumePane(); }
       else if (!state.home) showStatus("Conectado ao " + state.mac, "");
+      flushOutbox();
       break;
     case "screen":
       drawScreen(message);
@@ -157,6 +158,12 @@ function received(message) {
       break;
     case "answered":
       answered(message);
+      break;
+    case "transcript":
+      drawTranscript(message);
+      break;
+    case "prompted":
+      prompted(message);
       break;
     case "pong":
       state.lastPong = Date.now();
@@ -188,10 +195,10 @@ function checkAlive() {
 // silent socket was let go, a minute later (2026-12-15).
 document.addEventListener("visibilitychange", () => {
   if (document.visibilityState === "hidden") {
-    if (term.id) send({ type: "leave" });
+    if (term.id) send({ type: reader.pane === "read" ? "unread" : "leave" });
     return;
   }
   checkAlive();
-  if (term.id) sendView(true);
+  resumePane();
 });
 window.addEventListener("online", checkAlive);

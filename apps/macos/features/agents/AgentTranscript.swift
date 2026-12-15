@@ -5,22 +5,23 @@ import Foundation
 /// the file (12 MB against 72 MB for the largest log, 2026-10-21), and only
 /// the new bytes when the subagent writes more. A long result is never
 /// held: its first 4 KB give the preview, its lines are counted as its
-/// bytes go by. Used from one queue at a time.
-final class AgentTranscriptReader: @unchecked Sendable {
+/// bytes go by. Used from one queue at a time. Public for the phone's Leitura (plan 43 E), which
+/// reads a main session's log the same way.
+public final class AgentTranscriptReader: @unchecked Sendable {
     static let chunk = 256 * 1024
     static let head = 4096
 
-    let path: String
+    public let path: String
     private(set) var offset: UInt64 = 0
     private var partial = Data()
     /// Inside a long line left out: its first bytes (a result's, for the
     /// preview; nil for an attachment) and the line breaks counted so far.
     private var skipping: (head: Data?, newlines: Int)?
 
-    init(path: String) { self.path = path }
+    public init(path: String) { self.path = path }
 
     /// The entries added since the last call; none if the file is gone.
-    func readNew() -> [AgentTranscriptEntry] {
+    public func readNew() -> [AgentTranscriptEntry] {
         guard let handle = FileHandle(forReadingAtPath: path) else { return [] }
         defer { try? handle.close() }
         try? handle.seek(toOffset: offset)

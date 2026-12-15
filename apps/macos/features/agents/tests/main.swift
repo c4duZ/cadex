@@ -330,6 +330,14 @@ let exitCode = await Checks.run([
                          "input": ["file_path": "/a/App.swift", "old_string": "let a = 1", "new_string": "let a = 2\nlet b = 3"]]]]])
         expect(AgentTranscriptReader.entries(Data(edit.utf8)) == [.tool(name: "Edit", subject: "App.swift", diff: [
             AgentDiffLine(added: false, text: "let a = 1"), AgentDiffLine(added: true, text: "let a = 2"), AgentDiffLine(added: true, text: "let b = 3")])])
+        // A main session's own lines are not the owner's words (the phone's Leitura, plan 43 E).
+        for skipped in [line(["type": "user", "isMeta": true, "message": ["content": "Stop hook feedback: …"]]),
+                        line(["type": "user", "isCompactSummary": true, "message": ["content": "This session is being continued…"]]),
+                        line(["type": "user", "message": ["content": "<command-name>/usage</command-name>"]]),
+                        line(["type": "user", "message": ["content": [["type": "text", "text": "<task-notification> done"]]]])] {
+            expect(AgentTranscriptReader.entries(Data(skipped.utf8)).isEmpty, skipped)
+        }
+        expect(AgentTranscriptReader.entries(Data(line(["type": "user", "message": ["content": "segue pra D"]]).utf8)) == [.prompt("segue pra D")])
         let markdown = AgentMarkdown.render("## Found\n- **bold** and `code`", font: .systemFont(ofSize: 12), bold: .boldSystemFont(ofSize: 12), colors: AgentColors())
         expect(markdown.string == "Found\n• bold and code", markdown.string)
     }),

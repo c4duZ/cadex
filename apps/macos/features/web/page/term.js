@@ -20,15 +20,18 @@ function openTerminal(terminal, project) {
   drawTermState();
   if (location.hash !== "#t") history.pushState({ terminal: terminal.id }, "", "#t");
   const id = terminal.id;
+  $("read-list").replaceChildren();
+  $("read-none").hidden = true;
+  reader.pane = "term";
   show("term").then(() => {
     if (term.id !== id) return;
-    measure();
-    sendView(true);
+    enterPane(paneFor(id));
   });
 }
 
 function closeTerminal() {
   if (!term.id) return;
+  leaveReading();
   term.id = null;
   endSelection();
   stopGlide();
@@ -48,6 +51,8 @@ function drawTermState() {
   term.agent = !!found && !!found.state;
   drawMode();
   drawAccount();
+  if (reader.pane === "read") drawReadState();
+  $("seg").hidden = !(found && found.claude);
 }
 
 function findTerminal(id) {
@@ -86,8 +91,9 @@ function fitSize() {
 function sendView(now) {
   clearTimeout(term.sizeTimer);
   const go = () => {
-    // A page in the background looks at nothing: the Mac has its own size back (app.js).
-    if (!term.id || document.visibilityState === "hidden") return;
+    // A page in the background looks at nothing: the Mac has its own size back (app.js). Reading,
+    // the terminal keeps the Mac's size (read.js).
+    if (!term.id || document.visibilityState === "hidden" || reader.pane === "read") return;
     const size = fitSize();
     if (!size.cols) return;
     const rows = keys.open && size.cols === term.cols ? Math.max(term.rows, size.rows) : size.rows;

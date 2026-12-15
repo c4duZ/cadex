@@ -83,7 +83,7 @@ extension WindowSession {
 
     /// The pane's conversation: what the hooks reported, its account and its file there (nil with
     /// no conversation known or no file yet, a session with no message).
-    private func conversationFile(_ terminal: TerminalView) -> (TerminalAgentResume, AgentAccount, String)? {
+    func conversationFile(_ terminal: TerminalView) -> (TerminalAgentResume, AgentAccount, String)? {
         guard let resume = terminal.agentResume, let from = claudeAccount(in: terminal) else { return nil }
         let transcript = AgentProjectFolder.path(for: resume.folder, in: from) + "/" + resume.sessionID + ".jsonl"
         return FileManager.default.fileExists(atPath: transcript) ? (resume, from, transcript) : nil

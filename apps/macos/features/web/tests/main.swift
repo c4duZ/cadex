@@ -327,6 +327,60 @@ let exitCode = await Checks.run([
         _ = publisher.accountAnswer(["type": "account", "terminal": "7", "account": "/h/.claude-work", "new": true, "carry": "briefing"])
         expect(asked.suffix(2) == ["7 /h/.claude-work briefing", "7 /h/.claude-work new briefing"])
     }),
+    ("the Leitura: the last entries at once, then only new ones, all again for a new conversation; once \"nothing to read\"", { @MainActor in
+        let reading = WebReading()
+        final class Box: @unchecked Sendable { var sent: [[String: Any]] = []; let lock = NSLock() }
+        let box = Box()
+        reading.send = { _, message in box.lock.lock(); box.sent.append(message); box.lock.unlock() }
+        var log: String? = "/a.jsonl"
+        final class Feed: @unchecked Sendable { var next: [[[String: Any]]] = [] }
+        let feed = Feed()
+        reading.path = { _ in log }
+        reading.source = { _ in
+            guard let log else { return nil }
+            return WebReading.Source(path: log) { feed.next.isEmpty ? [] : feed.next.removeFirst() }
+        }
+        let ends = pair()
+        let phone = WebConnection(fd: ends.server)
+        feed.next = [(0..<400).map { ["k": "say", "text": "\($0)"] }, [["k": "me", "text": "oi"]]]
+        expect(reading.received(["type": "read", "terminal": "7"], from: phone))
+        func settle() async { try? await Task.sleep(nanoseconds: 100_000_000) }
+        await settle()
+        reading.tick()
+        await settle()
+        reading.tick()
+        await settle()
+        log = "/b.jsonl"
+        feed.next = [[["k": "say", "text": "nova"]]]
+        reading.tick()
+        await settle()
+        log = nil
+        reading.tick(); reading.tick()
+        await settle()
+        let sent = box.sent
+        expect(sent.count == 4, "\(sent.count) messages")
+        let first = sent.first?["entries"] as? [[String: Any]]
+        expect(sent.first?["full"] as? Bool == true && first?.count == WebReading.keep && first?.last?["text"] as? String == "399")
+        expect(sent[1]["full"] as? Bool == false && (sent[1]["entries"] as? [[String: Any]])?.first?["text"] as? String == "oi")
+        expect(sent[2]["full"] as? Bool == true && (sent[2]["entries"] as? [[String: Any]])?.count == 1, "a new conversation, all again")
+        expect(sent[3]["none"] as? Bool == true, "nothing to read, said once")
+        expect(reading.received(["type": "unread"], from: phone) && reading.readers.isEmpty)
+        close(ends.server); close(ends.phone)
+    }),
+    ("a Leitura message goes only to a Claude the last home showed, not empty, not over 8 KB", { @MainActor in
+        let publisher = WebPublisher()
+        var typed: [String] = []
+        publisher.prompt = { terminal, text in typed.append(terminal + ": " + text); return true }
+        publisher.last = WebHome(projects: [WebProject(id: "/p", name: "p", terminals: [
+            WebTerminal(id: "7", name: "claude", state: "working", claude: true), WebTerminal(id: "8", name: "zsh")])])
+        expect(publisher.promptAnswer(["terminal": "7", "text": "e o modo escuro?", "id": "m1"])["ok"] as? Bool == true)
+        expect(publisher.promptAnswer(["terminal": "8", "text": "ls", "id": "m2"])["ok"] as? Bool == false, "no Claude there")
+        expect(publisher.promptAnswer(["terminal": "9", "text": "oi"])["ok"] as? Bool == false, "not shown")
+        expect(publisher.promptAnswer(["terminal": "7", "text": "  \n "])["ok"] as? Bool == false, "empty")
+        expect(publisher.promptAnswer(["terminal": "7", "text": String(repeating: "a", count: 9000)])["ok"] as? Bool == false, "too long")
+        expect(typed == ["7: e o modo escuro?"], "\(typed)")
+        expect(publisher.promptAnswer(["terminal": "7", "text": "oi", "id": "m3"])["id"] as? String == "m3")
+    }),
     ("an account message from the phone is answered and never run as a command", { @MainActor in
         let publisher = WebPublisher()
         var ran = 0

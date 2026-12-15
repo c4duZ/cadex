@@ -27,4 +27,20 @@ extension WebPublisher {
         guard respond?(action, id, option) == true else { return refused("O pedido mudou no Mac") }
         return ["type": "answered", "id": id, "ok": true, "action": action]
     }
+
+    /// A message from the Leitura's field (`{type: "prompt", terminal, text, id}`): only to a terminal
+    /// with a Claude that the last home showed, at most 8 KB, typed as the owner's words (ADR 0036).
+    func promptAnswer(_ message: [String: Any]) -> [String: Any] {
+        let id = message["id"] as? String ?? ""
+        func refused(_ why: String) -> [String: Any] { ["type": "prompted", "id": id, "ok": false, "error": why] }
+        guard let terminal = message["terminal"] as? String,
+              let shown = lastHome?.projects.flatMap(\.terminals).first(where: { $0.id == terminal }) else {
+            return refused("Esse terminal não está mais aberto no Mac")
+        }
+        guard shown.claude else { return refused("Sem Claude nesse terminal") }
+        guard let text = message["text"] as? String, !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
+              text.utf8.count <= 8192 else { return refused("Mensagem vazia ou longa demais") }
+        guard prompt?(terminal, text) == true else { return refused("O terminal não aceitou") }
+        return ["type": "prompted", "id": id, "ok": true]
+    }
 }

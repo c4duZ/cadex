@@ -29,6 +29,8 @@ public final class WebPublisher {
     /// Answers a request (`approve`, `deny`, or `answer` with an option's index) by its id, as the
     /// app's attention does; false when it no longer waits (WebRequests.swift).
     public var respond: ((_ action: String, _ id: String, _ option: Int?) -> Bool)?
+    /// Types a message of the Leitura into a terminal (by key) as the owner's words; false: not typed.
+    public var prompt: ((_ terminal: String, _ text: String) -> Bool)?
     /// A phone said yes to notices (the page's push subscription).
     public var subscribe: ((WebPush.Subscription) -> Void)?
     /// To every phone, and to one (tests put fakes).
@@ -50,6 +52,7 @@ public final class WebPublisher {
         server.onDisconnect = { connection in
             Task { @MainActor in
                 WebMirror.shared.leave(connection.id)
+                WebReading.shared.stop(connection.id)
                 WebPublisher.shared.disconnected()
             }
         }
@@ -93,6 +96,11 @@ public final class WebPublisher {
             connection.send(["type": "push-ok"])
             return
         }
+        if message["type"] as? String == "prompt" {
+            connection.send(promptAnswer(message))
+            return
+        }
+        if WebReading.shared.received(message, from: connection) { return }
         if message["type"] as? String == "request" {
             connection.send(requestAnswer(message))
             tick()

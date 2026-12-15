@@ -181,6 +181,17 @@ extension TerminalView {
     }
 
     /// Ctrl and a letter (^C, ^D, ^R), as the Mac's keyboard sends it.
+    /// A message from the phone's Leitura (plan 43 E, ADR 0036): pasted whole, as the owner's words, then
+    /// Enter a moment later, once the program took the paste (Claude Code reads it as one block).
+    public func phonePrompt(_ text: String) {
+        guard let session, !text.isEmpty else { return }
+        session.scrollToBottom()
+        session.paste(text)
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) { [weak self] in
+            MainActor.assumeIsolated { self?.phoneKey(.enter) }
+        }
+    }
+
     public func phoneControl(_ letter: Character) {
         guard let session, let scalar = letter.lowercased().unicodeScalars.first, scalar.isASCII else { return }
         session.scrollToBottom()

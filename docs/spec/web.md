@@ -53,6 +53,25 @@ A caixa de entrada do trabalho dos agentes (`docs/adr/0049-cadex-web-inbox.md`; 
 - Entrar num terminal desliza a tela da direita; voltar, ao contrário (o gesto da borda do iPhone não
   anima duas vezes). Com "reduzir movimento", só troca.
 
+### Leitura
+Ao lado do terminal de um agente, a aba **Leitura | Terminal** (`docs/adr/0049-cadex-web-inbox.md`,
+plano 43 E). Um agente abre na Leitura; um shell, no terminal; a escolha do dono vale para aquele
+terminal enquanto a página está aberta.
+- O trabalho do agente como texto, lido do registro da sessão do Claude Code: as palavras do dono em
+  balões, as do agente em parágrafos (listas, código e negrito do Markdown), cada ferramenta numa
+  linha com ícone ("Leu docs/spec/web.md", o comando do Bash, o arquivo editado com +N −M) que abre
+  no diff ou na saída; a que falhou fica marcada. No fim, o que o agente faz agora, enquanto trabalha.
+  Rolagem e seleção do iPhone. Vão as últimas 300 entradas e depois só as novas, a cada segundo.
+- Lendo, o terminal do Mac não muda de tamanho: só a aba Terminal o põe na largura do telefone.
+- **O campo de mensagem**: escrever, ditar e corrigir; cresce até 6 linhas; o retorno do iPhone pula
+  linha e o botão redondo envia. A mensagem entra na aba do Mac como as palavras do dono (ADR 0036),
+  colada de uma vez e com Enter. Com o agente trabalhando e nada escrito, o botão é **Parar** (Esc).
+  Sem conexão, a mensagem fica "Aguardando o Mac" e vai, uma vez, quando ele volta; recusada, diz
+  por quê e um toque tenta de novo. Esperando você, o campo dá lugar a "O Claude espera você" com
+  **Abrir o terminal** (o cartão do Início também responde).
+- Sem registro para ler (outro agente, um Claude sem sessão gravada), a Leitura diz que o terminal
+  mostra tudo.
+
 ### Um terminal
 - A tela do terminal como no Mac, ao vivo, com as cores do tema; digitar nela chega no terminal do
   Mac, e o que se digita no Mac aparece no telefone. Vale para o Claude (com o /model, o /resume, o

@@ -144,7 +144,9 @@ function buildRow() {
 function placeTerminal() {
   const box = $("term");
   const viewport = window.visualViewport;
-  if (keys.open && viewport) {
+  // The Leitura's field brings the keyboard up too: the field goes above it (compose.js).
+  const typing = keys.open || document.activeElement === $("msg");
+  if (typing && viewport) {
     box.style.height = viewport.height + "px";
     box.style.top = viewport.offsetTop + "px";
   } else {

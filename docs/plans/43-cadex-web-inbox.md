@@ -65,11 +65,19 @@ preview, servindo a raiz do repositório); comportamento em `docs/spec/web.md`. 
   guardada (sem pedidos nem o que os agentes dizem) aparece esmaecida com o Mac fora. O service
   worker só roda no HTTPS: não conferido aqui, falta o iPhone. "Aguardando o Mac" é do campo de
   mensagem, que vem na E.
-- [ ] E. Leitura e campo de mensagem: o Mac lê o registro da sessão do Claude Code (o mesmo formato
+- [x] E. Leitura e campo de mensagem: o Mac lê o registro da sessão do Claude Code (o mesmo formato
   que `AgentTranscript` já lê para os subagentes) e manda as últimas entradas e depois as novas; a
   página mostra texto, comandos e edições recolhidos com o diff; o controle Leitura | Terminal; o campo
   que cresce, com Parar enquanto o agente trabalha, colando o texto na aba do Mac e dando Enter.
   `make perf`.
+  Feito (2026-12-15): `apps/macos/features/web/WebReading.swift`, `promptAnswer`,
+  `apps/macos/app/WebReadWiring.swift`, `phonePrompt` no terminal; na página
+  `apps/macos/features/web/page/read.js`, `apps/macos/features/web/page/compose.js` e
+  `apps/macos/features/web/page/read.css`. Conferido contra um Mac falso no preview: abre na Leitura sem
+  mandar tamanho ao Mac; a ferramenta abre no diff; a mensagem vai, aparece no registro e a cópia
+  sai; Terminal manda o tamanho, Leitura o devolve; sem conexão fica "Aguardando o Mac" e vai uma vez
+  na volta. Não rodado: `make perf` (abre o app de release; fica para antes da versão) e nada num Claude
+  de verdade nem no iPhone.
 - [ ] F. O terminal que rola como o iPhone: o núcleo lê linhas do histórico sem mexer na vista; o
   telefone guarda um bloco acima da tela e rola nativo; a pílula "↓ N linhas novas"; o Mac não rola
   junto. `make perf`.

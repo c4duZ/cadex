@@ -44,6 +44,11 @@
   confere a cada 1 s e manda quando mudou. O `run` da página passa por `allowed`
   (project.new-terminal e project.new-claude); o resto é recusado. O `account` vai ao
   `accountAnswer` e dele ao `switchAccount` do app.
+- `WebReading.swift`: a Leitura (plano 43 E): o telefone diz que terminal lê (`read`, `unread`); o
+  app dá o caminho do log da conversa e um leitor (`Source`); vão as últimas 300 entradas, depois só
+  as novas a cada 1 s, e tudo de novo quando a conversa muda (outro log). Ler nunca muda o tamanho do
+  terminal no Mac. A mensagem do campo (`prompt`) passa por `promptAnswer` em `WebRequests.swift`: só
+  num terminal com Claude que a última `home` mostrou, até 8 KB; a resposta é `prompted`.
 - `WebScreen.swift`: puro. A tela de um terminal em linhas de trechos e a mensagem `screen`: inteira
   na primeira vez e quando o tamanho muda, depois só as linhas que mudaram.
 - `WebMirror.swift`: o terminal que cada telefone olha. `view` dá ao terminal o tamanho do telefone (o
@@ -79,7 +84,11 @@
   página, gerados por `../../../../tools/icons/build_web_icons.py`, não editar), `page/term.js` (a tela do terminal: mede quantas
   colunas e linhas cabem a 13 px e manda ao Mac; o teclado aberto cobre as
   linhas de cima sem mudar o tamanho, atrás do visualizador não mede, e a página no fundo manda
-  `leave` em `page/app.js`: cada tamanho novo faz o Claude reimprimir a conversa, 2026-12-15), `page/touch.js` (o dedo na tela: arrastar rola o histórico e, solto rápido, segue e
+  `leave` em `page/app.js`: cada tamanho novo faz o Claude reimprimir a conversa, 2026-12-15), `page/read.js` (a aba Leitura: o trabalho do agente como texto, cada ferramenta numa linha que abre
+  no diff ou na saída; agente abre nela, shell no terminal, e a escolha do dono por terminal vale),
+  `page/compose.js` (o campo de mensagem: cresce até 6 linhas, o retorno pula linha, o botão envia ou
+  é Parar, sem conexão a mensagem espera "Aguardando o Mac" e vai uma vez quando o Mac volta),
+  `page/read.css`, `page/touch.js` (o dedo na tela: arrastar rola o histórico e, solto rápido, segue e
   desacelera; o toque abre o teclado ou o link; segurar seleciona a linha, com a barra Copiar), `page/keys.js` (digitar
   direto: um campo invisível guarda a palavra para o corretor e o ditado, e cada mudança vira
   apagar e digitar; o retorno do iPhone manda ^J, nova linha; a fileira única esc | ◀ ▲ ▼ ▶ | ⋯ ⏎,
@@ -104,7 +113,8 @@
   machines.tailscale estão ligados, tenta de novo a cada 30 s enquanto não acha a tailnet, e mostra
   o endereço com o QR code. `../../app/WebHomeWiring.swift` monta a `WebHome` do que a barra
   lateral mostra e roda os comandos pelo mesmo caminho do `cadex attach`;
-  `../../app/WebTerminalWiring.swift` acha o terminal pela chave; `../../app/WebAccountWiring.swift`
+  `../../app/WebTerminalWiring.swift` acha o terminal pela chave; `../../app/WebReadWiring.swift` lê o
+  log da conversa do Claude do terminal e digita a mensagem da Leitura; `../../app/WebAccountWiring.swift`
   troca a conta do terminal que o telefone olha pelo caminho do cartão de contas, sem trazê-lo para
   a frente no Mac, ou continua o Claude dele num terminal novo do projeto; `../../app/WebOpenWiring.swift`
   acha os links como o ⌘+clique, compartilha o arquivo tocado pelo `cadex share` e abre as portas

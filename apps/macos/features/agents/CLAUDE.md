@@ -150,7 +150,8 @@
   (`../../app/AgentsHibernate.swift`).
 - A conversa de um subagente numa aba (`AgentTranscriptDocument.swift`, um `TabDocument`): só pelo
   clique num subagente (`onOpenSubagent`). `AgentTranscript.swift` lê o log em pedaços, só o novo,
-  e nunca guarda um resultado longo (prévia dos primeiros 4 KB, linhas contadas);
+  e nunca guarda um resultado longo (prévia dos primeiros 4 KB, linhas contadas); o leitor é público
+  porque a Leitura do Cadex Web lê assim o log da sessão principal (`../../app/WebReadWiring.swift`, plano 43 E);
   `AgentTranscriptParse.swift` transforma cada linha em entradas (tarefa, resposta, ferramenta com o
   diff de um Edit, prévia do resultado); `AgentTranscriptStyle.swift` e `AgentMarkdown.swift`
   escrevem no jeito do Claude Code ("● Bash(…)", "⎿", Markdown) e `AgentTranscriptView.swift` mostra
