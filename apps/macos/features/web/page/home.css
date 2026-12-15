@@ -15,9 +15,12 @@
 .chevron { color: var(--text-separator); width: 16px; height: 16px; }
 
 .home { padding: 0 0 calc(env(safe-area-inset-bottom) + 32px); }
-.large-title { padding: calc(env(safe-area-inset-top) + 18px) 20px 4px; }
-.large-title h1 { margin: 0; font-size: var(--phone-title); font-weight: var(--font-weight-bold); letter-spacing: -0.4px; }
-.conn { display: flex; align-items: center; gap: 7px; margin: 2px 0 0; color: var(--text-secondary); font-size: var(--phone-secondary); }
+/* The Mac's name on the title's line, at the right: the line under it pushed everything down (the
+   owner, 2026-12-15: "passar o Mac do Cadu pra direita… fica um pouco clean"). */
+.large-title { display: flex; align-items: baseline; justify-content: space-between; gap: 12px;
+  padding: calc(env(safe-area-inset-top) + 8px) 20px 0; }
+.large-title h1 { margin: 0; font-size: var(--phone-title); font-weight: var(--font-weight-bold); letter-spacing: -0.4px; flex: none; }
+.conn { display: flex; align-items: center; gap: 7px; margin: 0; min-width: 0; color: var(--text-secondary); font-size: var(--phone-secondary); }
 .conn .mac { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .conn-state { color: var(--text-amber-note); white-space: nowrap; }
 /* On Início the line under the title says it (conn-state): the floating line would cover it. */
@@ -27,7 +30,7 @@ body.offline:not(.in-term) .offline-line { display: none; }
    lists. Each section is a title over one rounded surface; rows inside are split by hairlines that
    start after the icon; a card is the same surface, with no colored outline. Color is kept for
    state: a dot, a count, a word. */
-.home-section h2 { display: flex; align-items: center; gap: 8px; margin: 28px 20px 8px;
+.home-section h2 { display: flex; align-items: center; gap: 8px; margin: 24px 20px 8px;
   font-size: var(--phone-section); font-weight: var(--font-weight-bold); }
 .home-section h2 .count:not(:empty) { min-width: 22px; height: 22px; padding: 0 7px; border-radius: 11px; display: inline-grid; place-items: center;
   background: var(--state-needs); color: var(--text-on-amber); font-size: 13px; font-weight: var(--font-weight-semibold); font-variant-numeric: tabular-nums; }

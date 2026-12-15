@@ -32,7 +32,7 @@ importante", e "o de continuar em outra conta também").
 
 ### Início
 A caixa de entrada do trabalho dos agentes (`docs/adr/0049-cadex-web-inbox.md`; desenho em
-`docs/design/web/index.html`), com o título grande "Início" e o nome do Mac com a bolinha da conexão.
+`docs/design/web/index.html`), com o título grande "Início" e, na mesma linha à direita, o nome do Mac com a bolinha da conexão (o dono, 2026-12-15).
 - **Precisa de você**, em cima: cada pedido de agente é um cartão que se responde ali. Permissão com
   o hook esperando: a ferramenta, o comando ou arquivo inteiro, sem cortar, e **Negar** | **Permitir**
   (agents.deny e agents.approve, pelo id do pedido), com o título "Rodar no terminal" e, quando o
