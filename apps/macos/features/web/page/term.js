@@ -5,7 +5,7 @@
 // Dragging the screen scrolls the history; "↓ fim" goes back to the end.
 "use strict";
 
-const term = { id: null, name: "", project: "", lines: [], links: [], bg: 0, fg: 0, charW: 8, lineH: 17, sizeTimer: null, cols: 0, rows: 0, drag: null };
+const term = { id: null, name: "", project: "", lines: [], links: [], bg: 0, fg: 0, charW: 8, lineH: 17, sizeTimer: null, cols: 0, rows: 0, cursorRow: 0, drag: null };
 
 function hex(color) { return "#" + color.toString(16).padStart(6, "0"); }
 
@@ -64,24 +64,44 @@ function measure() {
 
 function fitSize() {
   const area = $("screen").getBoundingClientRect();
+  // Behind the viewer the screen measures nothing, and the least size went to the Mac: a file
+  // opened from the terminal left it at 20 columns by 5 rows (2026-12-15).
+  if (!area.width) return { cols: term.cols, rows: term.rows };
   const style = getComputedStyle($("screen"));
   const width = area.width - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
   const height = area.height - parseFloat(style.paddingTop) - parseFloat(style.paddingBottom);
   return { cols: Math.max(20, Math.floor(width / term.charW)), rows: Math.max(5, Math.floor(height / term.lineH)) };
 }
 
-// The keyboard opening or the phone turning changes what fits: tell the Mac, once it settles.
+// The phone turning changes what fits: tell the Mac, once it settles. The keyboard does not: it
+// covers the top rows (showCursor) and the terminal keeps its size. Told each time it opened and
+// closed, Claude printed the conversation again into the history at every tap (the owner,
+// 2026-12-15: "celular quebra totalmente o terminal").
 function sendView(now) {
   clearTimeout(term.sizeTimer);
   const go = () => {
-    if (!term.id) return;
+    // A page in the background looks at nothing: the Mac has its own size back (app.js).
+    if (!term.id || document.visibilityState === "hidden") return;
     const size = fitSize();
+    if (!size.cols) return;
+    const rows = keys.open && size.cols === term.cols ? Math.max(term.rows, size.rows) : size.rows;
+    if (!now && size.cols === term.cols && rows === term.rows) return showCursor();
     term.cols = size.cols;
-    term.rows = size.rows;
-    send({ type: "view", terminal: term.id, cols: size.cols, rows: size.rows });
+    term.rows = rows;
+    send({ type: "view", terminal: term.id, cols: term.cols, rows: term.rows });
     drawTermState();
+    showCursor();
   };
   if (now) go(); else term.sizeTimer = setTimeout(go, 200);
+}
+
+// With the keyboard open fewer rows fit than the terminal has: the last ones show, or the ones
+// from the cursor's when it is above them (a menu's search field, vim).
+function showCursor() {
+  const screen = $("screen");
+  const hidden = Math.max(0, term.lines.length * term.lineH - (screen.clientHeight - 16));
+  const cursor = $("cursor").hidden ? Infinity : term.cursorRow * term.lineH;
+  screen.scrollTop = keys.open ? Math.min(hidden, cursor) : 0;
 }
 
 function drawScreen(message) {
@@ -111,9 +131,11 @@ function drawScreen(message) {
   const cursor = $("cursor");
   if (message.cursor) {
     cursor.hidden = false;
+    term.cursorRow = message.cursor[1];
     cursor.style.transform = "translate(" + message.cursor[0] * term.charW + "px," + message.cursor[1] * term.lineH + "px)";
   } else cursor.hidden = true;
   $("to-end").hidden = message.bottom;
+  showCursor();
 }
 
 // Each link underlined where its columns are, over the text: the columns are the Mac's, and a wide
@@ -140,7 +162,7 @@ function linkAt(x, y) {
   const box = $("screen").getBoundingClientRect();
   const style = getComputedStyle($("screen"));
   const col = Math.floor((x - box.left - parseFloat(style.paddingLeft)) / term.charW);
-  const row = Math.floor((y - box.top - parseFloat(style.paddingTop)) / term.lineH);
+  const row = Math.floor((y - box.top - parseFloat(style.paddingTop) + $("screen").scrollTop) / term.lineH);
   const link = (term.links[row] || []).find(([start, end]) => col >= start && col <= end);
   return link ? { col, row, kind: link[2], target: link[3] } : null;
 }

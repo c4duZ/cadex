@@ -48,6 +48,9 @@ importante", e "o de continuar em outra conta também").
     as linhas que cabem no telefone (umas 44 colunas com a letra de 13 pt), e o programa (o Claude, um
     shell) se redesenha nesse tamanho. A aba no Mac fica do mesmo tamanho nesse tempo, e volta ao
     dela quando a página sai do terminal, vai para o fundo ou fecha. O cabeçalho diz as colunas.
+    O teclado aberto não muda o tamanho: cobre as linhas de cima e a página mostra as últimas (ou a
+    do cursor). Avisado a cada abrir e fechar, o Claude reimprimia a conversa no histórico a cada
+    toque (o dono, 2026-12-15).
   - **Digitar como no Mac:** tocar na tela do terminal abre o teclado do iPhone e o que se digita
     entra direto no terminal, com o cursor no prompt; não há campo de texto à parte. O corretor e o
     ditado valem: uma palavra corrigida pelo iPhone vira apagar e digitar a certa.

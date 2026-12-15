@@ -122,7 +122,15 @@ function checkAlive() {
   }, 3000);
 }
 
+// The Mac's terminal has the phone's size only while the phone looks: leaving the page (another
+// app, the phone locked) gives it back at once. Unsaid, the Mac kept the narrow terminal until the
+// silent socket was let go, a minute later (2026-12-15).
 document.addEventListener("visibilitychange", () => {
-  if (document.visibilityState === "visible") checkAlive();
+  if (document.visibilityState === "hidden") {
+    if (term.id) send({ type: "leave" });
+    return;
+  }
+  checkAlive();
+  if (term.id) sendView(true);
 });
 window.addEventListener("online", checkAlive);

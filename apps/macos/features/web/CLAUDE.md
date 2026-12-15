@@ -66,7 +66,9 @@
   ligado e faz o trabalho.
 - `page/`: `page/index.html`, `page/app.css`, `page/app.js` (a conexão), `page/home.js` (a tela
   Projetos; nome sempre como texto, nunca HTML), `page/term.js` (a tela do terminal: mede quantas
-  colunas e linhas cabem a 13 px e manda ao Mac, arrastar rola o histórico), `page/keys.js` (digitar
+  colunas e linhas cabem a 13 px e manda ao Mac, arrastar rola o histórico; o teclado aberto cobre as
+  linhas de cima sem mudar o tamanho, atrás do visualizador não mede, e a página no fundo manda
+  `leave` em `page/app.js`: cada tamanho novo faz o Claude reimprimir a conversa, 2026-12-15), `page/keys.js` (digitar
   direto: um campo invisível guarda a palavra para o corretor e o ditado, e cada mudança vira
   apagar e digitar; o retorno do iPhone manda ^J, nova linha; a fileira única esc | ◀ ▲ ▼ ▶ | ⋯ ⏎,
   montada uma vez, setas que repetem segurando, ⏎ o único envio; onde o terminal fica com o teclado
