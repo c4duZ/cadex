@@ -1,0 +1,65 @@
+# Plano 43 — O Cadex Web como a caixa de entrada do trabalho dos agentes
+
+A página do telefone deixa de ser "os terminais no telefone" e vira o lugar onde o dono decide, lê e
+manda, com o terminal inteiro ao lado. O dono, 2026-12-15: "ele está duro de usar, cheira a antigo";
+"temos que seguir essa linha [a de apps web no geral], não de apps de terminais"; diante do mockup:
+"se conseguirmos fazer isso vai ser absurdo"; "sim pra tudo". Decisão em
+`docs/adr/0049-cadex-web-inbox.md`; desenho aprovado em `docs/design/web/index.html` (abrir pelo
+preview, servindo a raiz do repositório); comportamento em `docs/spec/web.md`. Continua o plano 41
+(`docs/plans/41-cadex-web.md`).
+
+## O que eu quero
+- Abrir e sentir um app de hoje: transições, listas vivas, toque que responde, visual do mockup.
+- Resolver um pedido de agente na tela de início, sem abrir nada.
+- Ler o que o agente fez como texto e mandar mensagem com ditado e corretor.
+- O terminal inteiro a um toque, rolando como o iPhone, com copiar.
+- Nunca perder o que escrevi nem a tela por uma queda de conexão.
+- Cada fase conferida no iPhone do dono antes da próxima.
+
+## O que eu não quero
+- Framework, biblioteca de animação ou emulador de terminal na página.
+- Mudar a fileira de teclas de 2026-12-10 ou o ⏎ como único envio no terminal.
+- Aprovar por gesto: Permitir é sempre um botão com o comando inteiro à vista.
+- Guardar no telefone a conversa ou a tela do terminal.
+- Custo no Mac com a página fechada; arquivo acima de 500 linhas.
+
+## Como eu quero
+- [ ] A. Consertos contra a spec de hoje, sem desenho novo: o cartão "Esperando você" abre o terminal
+  ao toque; a queda não apaga a tela de início (fica a última, esmaecida, com "Reconectando…"); no
+  terminal a queda aparece e o que se digita não some calado; o horário de um pedido sem hook não se
+  renova a cada leitura (fazia o Mac reenviar a tela de início a cada segundo,
+  `apps/macos/features/agents/AgentAttention.swift`); os terminais da pasta pessoal ("Sem projeto")
+  aparecem; a página vai com gzip.
+- [ ] B. A tela de início nova: o visual do mockup (título grande, texto de 17 px, alvos de 44 px,
+  sem maiúsculas espaçadas, a fonte Phosphor servida pela página); os cartões que se respondem
+  (Permitir, Negar, as opções de uma pergunta; "Abrir" quando não dá dali), com os comandos novos na
+  lista do telefone conferidos contra o pedido da última tela; as linhas de agente com o que faz e há
+  quanto tempo, na ordem precisa de você, trabalhando, terminou sem ver; os projetos com cor e emoji;
+  a lista atualizada sem ser refeita; as transições de tela (View Transitions) e "reduzir movimento".
+- [ ] C. O terminal novo, a fileira intacta: o cabeçalho sem "46 col"; o menu ⋯ com o que cada item
+  faz e o atalho em cinza; segurar seleciona e copia; links sublinhados; a queda apaga as teclas;
+  a primeira inércia barata ao soltar o dedo.
+- [ ] D. Abrir na hora: o service worker guarda os arquivos da página pela versão do `hello` e a
+  última tela de início (nomes e estados); a mensagem mandada sem conexão fica "Aguardando o Mac".
+- [ ] E. Leitura e campo de mensagem: o Mac lê o registro da sessão do Claude Code (o mesmo formato
+  que `AgentTranscript` já lê para os subagentes) e manda as últimas entradas e depois as novas; a
+  página mostra texto, comandos e edições recolhidos com o diff; o controle Leitura | Terminal; o campo
+  que cresce, com Parar enquanto o agente trabalha, colando o texto na aba do Mac e dando Enter.
+  `make perf`.
+- [ ] F. O terminal que rola como o iPhone: o núcleo lê linhas do histórico sem mexer na vista; o
+  telefone guarda um bloco acima da tela e rola nativo; a pílula "↓ N linhas novas"; o Mac não rola
+  junto. `make perf`.
+- [ ] G. Começar trabalho e trocar de agente: a folha Novo (pedido, projeto, conta, agente) pelo
+  caminho do ADR 0033; deslizar de lado para o agente vizinho; o aviso do telefone abre o cartão do
+  pedido e o ícone mostra quantos esperam.
+- [ ] H. Fechar: `docs/guides/phone.md` e o guia do agente; a linha do README; os termos no
+  `docs/CONTEXT.md`; `make perf`; o dono usa um dia pelo iPhone e marca os critérios da spec.
+
+Ordem: A a H. Depois da B o dono já sente a página nova; a E é a virada.
+
+## Como validar
+- `make check` ao fim de cada fase.
+- A página contra um Mac falso (um WebSocket de teste) no preview do Cadex (`browser_*`), em 390x844,
+  com prints; o lado do Mac pelos testes da feature `web`.
+- O dono no iPhone, pela tailnet, antes de fechar cada fase.
+- E e F: `make perf`, porque mexem no terminal e em leitura de disco.

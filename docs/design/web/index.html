@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Cadex Web · mockup</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="../../../apps/macos/features/web/page/tokens.css">
+<link rel="stylesheet" href="mockup.css">
+</head>
+<body>
+<div class="page">
+  <div class="phone" id="phone">
+    <div class="island"></div>
+    <div class="statusbar"><span>9:41</span><span style="font-size:14px">100%</span></div>
+
+    <!-- HOME -->
+    <section class="screen" id="home">
+      <div class="scroll">
+        <div class="large">
+          <h1>Início</h1>
+          <div class="conn"><span class="dot"></span>Mac do Cadu</div>
+        </div>
+
+        <div class="section"><h2>Precisa de você</h2><span class="count" id="needcount">2</span></div>
+        <div class="card" id="c1">
+          <div class="who"><span class="dot" style="background:var(--state-needs)"></span><b>Claude</b> cadex · feature/web<span class="t">agora</span></div>
+          <div class="ask">Quer rodar um comando</div>
+          <div class="cmd">make check &amp;&amp; git commit -am "feat: web inbox"</div>
+          <div class="acts"><button class="btn no" data-answer="Negado">Negar</button><button class="btn yes" data-answer="Permitido">Permitir</button></div>
+        </div>
+        <div class="card" id="c2">
+          <div class="who"><span class="dot" style="background:var(--state-needs)"></span><b>Claude</b> loja · main<span class="t">2 min</span></div>
+          <div class="ask">Qual banco usar para os pedidos?</div>
+          <div class="opts">
+            <button class="opt" data-answer="Respondido: Postgres">Postgres <span class="k">recomendado</span></button>
+            <button class="opt" data-answer="Respondido: SQLite">SQLite</button>
+            <button class="opt" data-open>Abrir a conversa <i class="i chev">&#xE13A;</i></button>
+          </div>
+        </div>
+
+        <div class="section"><h2>Trabalhando</h2></div>
+        <div class="row" data-go="agent"><span class="ring work"></span>
+          <div class="txt"><div class="n"><span style="view-transition-name: agent-title">Claude</span><span class="p">cadex</span></div><div class="s">rodando os testes · 3 min</div></div><i class="i chev">&#xE13A;</i></div>
+        <div class="sep"></div>
+        <div class="row" data-go="agent"><span class="ring work"></span>
+          <div class="txt"><div class="n">Claude<span class="p">api</span></div><div class="s">editando server/routes.ts · 1 min</div></div><i class="i chev">&#xE13A;</i></div>
+
+        <div class="section"><h2>Terminou</h2></div>
+        <div class="row" data-go="agent"><span class="ring ok"><i class="i">&#xE182;</i></span>
+          <div class="txt"><div class="n">Claude<span class="p">docs</span></div><div class="s">4 arquivos alterados · 12 min</div></div><span class="unseen"></span></div>
+
+        <div class="section"><h2>Projetos</h2></div>
+        <div class="proj"><span class="emoji" style="background:#1d2a44">⚡️</span><div class="txt"><div class="n">cadex</div><div class="s">3 terminais · 2 agentes</div></div><i class="i chev">&#xE13A;</i></div>
+        <div class="sep"></div>
+        <div class="proj"><span class="emoji" style="background:#3a2418">🛒</span><div class="txt"><div class="n">loja</div><div class="s">1 agente esperando</div></div><i class="i chev">&#xE13A;</i></div>
+        <div class="sep"></div>
+        <div class="proj"><span class="emoji" style="background:#22301f">📄</span><div class="txt"><div class="n">docs</div><div class="s">1 terminal</div></div><i class="i chev">&#xE13A;</i></div>
+        <div style="height:120px"></div>
+      </div>
+      <button class="fab" data-sheet><i class="i">&#xE3D4;</i>Novo</button>
+    </section>
+
+    <!-- AGENT -->
+    <section class="screen" id="agent" hidden>
+      <div class="nav">
+        <div class="navrow">
+          <button class="back" data-go="home"><i class="i">&#xE138;</i>Início</button>
+          <div class="title"><div class="n" style="view-transition-name: agent-title">Claude</div><div class="s" id="title-sub"><span class="dot" style="background:var(--state-working)"></span>cadex · trabalhando</div></div>
+        </div>
+        <span class="modechip"><i class="i">&#xE3D0;</i>auto</span>
+        <div class="seg" id="seg" data-on="read"><span class="knob"></span><button class="on" data-pane="read">Leitura</button><button data-pane="term">Terminal</button></div>
+      </div>
+
+      <div class="pane scroll read" id="read">
+        <div class="me">deixa o cadex web com cara de app de hoje, sem perder o terminal</div>
+        <p class="say">Comecei pela tela inicial. Os pedidos agora viram cartões que se respondem ali mesmo, e as linhas dizem o que cada agente está fazendo.</p>
+        <div class="tool"><button><i class="i">&#xE30C;</i>Leu 6 arquivos<i class="i car">&#xE13A;</i></button>
+          <div class="diff"><div><p class="c">page/home.js · page/app.js · page/app.css</p><p class="c">WebHome.swift · WebPublisher.swift · web.md</p></div></div></div>
+        <div class="tool open"><button><i class="i">&#xE3B4;</i>page/home.js <span class="add">+42</span><span class="del">−18</span><i class="i car">&#xE13A;</i></button>
+          <div class="diff"><div>
+            <p class="c">@@ -31,9 +31,14 @@</p>
+            <p class="d">-  const card = el("div", "waiting");</p>
+            <p class="a">+  const card = el("article", "card");</p>
+            <p class="a">+  card.append(askOf(item), actionsOf(item));</p>
+            <p class="a">+  card.onclick = () =&gt; openById(item.terminal);</p>
+            <p class="c">   root.append(card);</p>
+          </div></div></div>
+        <p class="say">Também corrigi o horário dos pedidos, que se renovava a cada segundo e fazia o Mac reenviar a tela inteira.</p>
+        <div class="tool"><button><i class="i">&#xE47E;</i>make check<span class="add">passou</span><i class="i car">&#xE13A;</i></button>
+          <div class="diff"><div><p class="c">manifestos ok</p><p class="c">85/85 passed</p></div></div></div>
+        <div id="sent"></div>
+        <div class="live"><span class="ring work" style="width:20px;height:20px"></span><span class="shimmer">Rodando os testes do app…</span></div>
+      </div>
+
+      <div class="pane term off" id="term"><span class="m">╭─── Claude Code v2.1.347 ─────────────────╮
+│  cadex · ~/Cadu/Trabalho/cadu/cadex       │
+╰───────────────────────────────────────────╯</span>
+
+<span class="me">&gt; o terminal do celular fica torto quando abro  </span>
+<span class="me">  o teclado                                   </span>
+
+<span class="b">⏺</span> Vou reproduzir com a página e um Mac falso.
+
+<span class="b">⏺</span> <span class="b">Bash</span>(python3 serve.py 48712)
+  ⎿  Running in the background
+
+<span class="b">⏺</span> <span class="b">Read</span>(apps/macos/features/web/page/term.js)
+  ⎿  Read 214 lines
+
+<span class="b">⏺</span> Achei: cada abrir e fechar do teclado manda
+  um tamanho novo ao Mac, e o Claude reimprime
+  a conversa no histórico.
+
+<span class="b">⏺</span> <span class="b">Update</span>(page/term.js)
+  ⎿  Updated with <span class="g">28 additions</span> and 6 removals
+
+<span class="b">⏺</span> <span class="b">Update</span>(page/app.js)
+  ⎿  Updated with <span class="g">9 additions</span> and 1 removal
+
+<span class="b">⏺</span> <span class="b">Bash</span>(make check)
+  ⎿  85/85 passed
+
+<span class="b">⏺</span> Pronto: o teclado não muda mais o tamanho,
+  e bloquear o telefone devolve o tamanho do
+  Mac na hora.
+
+<span class="me">&gt; deixa o cadex web com cara de app de hoje,  </span>
+<span class="me">  sem perder o terminal                       </span>
+
+<span class="b">⏺</span> Vou começar lendo a página e a spec.
+
+<span class="b">⏺</span> <span class="b">Read</span>(docs/spec/web.md)
+  ⎿  Read 214 lines
+
+<span class="b">⏺</span> <span class="b">Read</span>(apps/macos/features/web/page/home.js)
+  ⎿  Read 88 lines
+
+<span class="b">⏺</span> <span class="b">Bash</span>(git log --oneline -3 -- page/)
+  ⎿  0ee91d0 chore: version 3.2.2
+     3763dfe feat: keep awake's other ways
+     55c6348 chore: version 3.2.1
+
+<span class="b">⏺</span> O cartão "Esperando você" não tem clique.
+  Detalhes em <span class="u">docs/spec/web.md:99</span> e no
+  o preview em <span class="u">http://localhost:5173</span>
+
+<span class="b">⏺</span> <span class="b">Update</span>(page/home.js)
+  ⎿  Updated with <span class="g">42 additions</span> and 18 removals
+     31 <span style="color:var(--diff-del-text)">-  const card = el("div", "waiting");</span>
+     31 <span style="color:var(--diff-add-text)">+  const card = el("article", "card");</span>
+
+<span class="b">⏺</span> <span class="sel" id="selline">Os pedidos agora viram cartões que se</span>
+  <span class="sel">respondem ali mesmo.</span>
+
+<span class="b">⏺</span> <span class="b">Bash</span>(make check)
+  ⎿  manifestos ok
+     85/85 passed
+
+<span class="g">✻</span> Rodando os testes do app… <span class="m">(3m · esc)</span>
+
+<span class="box">╭───────────────────────────────────────────╮</span>
+<span class="box">│</span> &gt; <span id="typed"></span><span class="caret"></span>
+<span class="box">╰───────────────────────────────────────────╯</span>
+<span class="m">  ⏵⏵ auto mode · cadex · 41% · $2.10</span></div>
+      <span class="handle a" id="ha"></span><span class="handle b" id="hb"></span>
+      <div class="callout" id="callout"><button>Copiar</button><button>Selecionar tudo</button><button>Abrir no Mac</button></div>
+      <button class="newpill" id="newpill"><i class="i">&#xE03E;</i>12 linhas novas</button>
+      <div class="offhint" id="offhint">As teclas voltam quando o Mac responder</div>
+      <div class="menu" id="menu">
+        <button class="stop"><i class="i f">&#xE46C;</i>Parar o agente<span class="k">^C ^C</span></button>
+        <button><i class="i">&#xE30C;</i>Buscar no histórico<span class="k">^R</span></button>
+        <button><i class="i">&#xE00C;</i>Limpar a tela<span class="k">^L</span></button>
+        <button><i class="i">&#xE058;</i>Sair<span class="k">^D</span></button>
+        <button><i class="i">&#xE1C4;</i>Ctrl + uma letra…<span class="k">^</span></button>
+        <button><i class="i">&#xE198;</i>Colar<span class="k">⌘V</span></button>
+      </div>
+      <div class="keyboard" id="keyboard">
+        <div class="krow"><span>q</span><span>w</span><span>e</span><span>r</span><span>t</span><span>y</span><span>u</span><span>i</span><span>o</span><span>p</span></div>
+        <div class="krow"><span>a</span><span>s</span><span>d</span><span>f</span><span>g</span><span>h</span><span>j</span><span>k</span><span>l</span></div>
+        <div class="krow"><span class="w">⇧</span><span>z</span><span>x</span><span>c</span><span>v</span><span>b</span><span>n</span><span>m</span><span class="w">⌫</span></div>
+        <div class="krow"><span class="w">123</span><span class="w">🙂</span><span class="sp">espaço</span><span class="rt">retorno</span></div>
+      </div>
+
+      <div class="composer" id="composer">
+        <div class="chips"><button class="chip">Continuar</button><button class="chip">Mostra o diff</button><button class="chip">Roda o make check</button></div>
+        <div class="field">
+          <button class="plus"><i class="i">&#xE3D4;</i></button>
+          <textarea id="msg" rows="1" placeholder="Mensagem para o Claude"></textarea>
+          <button class="mic"><i class="i">&#xE326;</i></button>
+          <button class="send stop" id="send" title="Parar"><i class="i f">&#xE46C;</i></button>
+        </div>
+      </div>
+      <div class="keys" id="keys" hidden>
+        <button data-k="esc">esc</button><button><i class="i">&#xE058;</i></button><button><i class="i">&#xE08E;</i></button><button><i class="i">&#xE03E;</i></button><button><i class="i">&#xE06C;</i></button><button id="more"><i class="i">&#xE1FE;</i></button><button class="enter"><i class="i">&#xE044;</i></button>
+      </div>
+    </section>
+
+    <div class="dim" id="dim"></div>
+    <div class="sheet" id="sheet">
+      <div class="grab" id="grab"></div>
+      <h3>Novo trabalho</h3>
+      <textarea placeholder="O que o agente deve fazer?">corrige o layout do checkout no iPhone</textarea>
+      <div class="picks">
+        <button class="pick"><span class="l">Projeto</span>loja<i class="i">&#xE136;</i></button>
+        <button class="pick"><span class="l">Conta</span>pessoal<i class="i">&#xE136;</i></button>
+        <button class="pick"><span class="l">Agente</span>Claude<i class="i">&#xE136;</i></button>
+      </div>
+      <button class="go" data-close>Começar</button>
+      <button class="alt" data-close><i class="i">&#xE47E;</i>Só abrir um terminal</button>
+    </div>
+    <div class="banner" id="banner"><span class="spin"></span>Reconectando ao Mac…</div>
+  </div>
+
+  <div class="side">
+    <h1>Cadex Web · mockup</h1>
+    <p class="sub">Direção "caixa de entrada do trabalho". Tudo clicável; dados fictícios. Tamanho de iPhone (390×844).</p>
+    <div class="jump" id="jump">
+      <button data-j="home" class="on">Início</button>
+      <button data-j="read">Agente · Leitura</button>
+      <button data-j="term">Agente · Terminal</button>
+      <button data-j="sheet">Novo trabalho</button>
+      <button data-j="offline">Sem conexão</button>
+      <button data-j="reset">Recomeçar</button>
+    </div>
+    <p class="sub" style="margin:-6px 0 8px">No terminal</p>
+    <div class="jump" id="jump2">
+      <button data-j="t-scroll">Rolar o histórico</button>
+      <button data-j="t-select">Segurar e copiar</button>
+      <button data-j="t-kbd">Teclado aberto</button>
+      <button data-j="t-menu">Menu ⋯</button>
+      <button data-j="t-off">Terminal sem conexão</button>
+      <button data-j="term">Voltar ao fim</button>
+    </div>
+    <label class="toggle"><input type="checkbox" id="reduce"> Reduzir movimento (só esmaecer)</label>
+    <div class="notes" id="notes"></div>
+    <div class="today" id="today"></div>
+  </div>
+</div>
+
+<script src="mockup.js"></script>
+</body>
+</html>

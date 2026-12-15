@@ -212,6 +212,9 @@ numa conversa entra nesta lista. Entre parênteses, o nome usado no código.
 - **Cadex Web**: a página que o app do Mac serve na tailnet para o telefone do dono, aberta como um
   app pela Tela de Início: os projetos com os terminais abertos, a tela de cada terminal para ver e
   digitar, e o que o terminal mostra (`docs/adr/0043-cadex-web-on-the-tailnet.md`, `docs/spec/web.md`).
+  Desde 2026-12-15, a caixa de entrada do trabalho dos agentes (`docs/adr/0049-cadex-web-inbox.md`).
+  **Leitura**: no Cadex Web, o trabalho de um agente como texto, lido do registro da sessão, na aba
+  ao lado do terminal dele; o campo de mensagem fica nela.
   Só os aparelhos do dono (WhoIs; pelo HTTPS, o login que o Serve passa). **Tamanho do telefone**:
   enquanto a página olha um terminal, ele tem as colunas que cabem no telefone, e a aba do Mac fica
   assim até ela sair. **Serve**: o `tailscale serve` do dono, que dá o HTTPS do nome `.ts.net` e
