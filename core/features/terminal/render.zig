@@ -5,6 +5,7 @@
 
 const std = @import("std");
 const vt = @import("ghostty-vt");
+const agent_foot = @import("agent_foot.zig");
 const search = @import("search.zig");
 
 /// libghostty-vt style id of the default style (style.zig: default_id).
@@ -79,6 +80,8 @@ pub const Renderer = struct {
     text: std.ArrayList(u8) = .empty,
     frame: Frame = undefined,
     scrollbar: vt.PageList.Scrollbar = .zero,
+    /// Empty rows past the view's end, left out of the scroll total (agent_foot.zig).
+    skipped_rows: usize = 0,
 
     pub fn deinit(self: *Renderer, gpa: std.mem.Allocator) void {
         self.state.deinit(gpa);
@@ -102,16 +105,17 @@ pub const Renderer = struct {
     /// rows' dirty marks, and taking them first would leave that frame stale;
     /// this one rebuilds every row instead of reading them. False (nothing
     /// captured) when the view is at the bottom already.
-    pub fn captureBottom(self: *Renderer, gpa: std.mem.Allocator, terminal: *vt.Terminal) !bool {
+    pub fn captureBottom(self: *Renderer, gpa: std.mem.Allocator, terminal: *vt.Terminal, skipped: usize) !bool {
         const pages = &terminal.screens.active.pages;
         if (pages.viewport == .active) return false;
-        const shown = pages.viewport;
-        defer pages.viewport = shown;
-        pages.viewport = .active;
+        const shown = pages.getTopLeft(.viewport);
+        defer pages.scroll(.{ .pin = shown });
+        agent_foot.raise(pages, skipped);
         // A size that never matches: every row is built again (see above).
         self.state.rows = 0;
         try self.state.beginUpdate(gpa, terminal);
         self.scrollbar = pages.scrollbar();
+        self.skipped_rows = skipped;
         return true;
     }
 
@@ -162,7 +166,7 @@ pub const Renderer = struct {
             .cursor_visible = s.cursor.visible and s.cursor.viewport != null,
             .cursor_blinking = s.cursor.blinking,
             .cursor_style = cursorStyle(s.cursor.visual_style),
-            .scroll_total = @intCast(@min(self.scrollbar.total, std.math.maxInt(u32))),
+            .scroll_total = @intCast(@min(self.scrollbar.total - self.skipped_rows, std.math.maxInt(u32))),
             .scroll_offset = @intCast(@min(self.scrollbar.offset, std.math.maxInt(u32))),
         };
         return &self.frame;

@@ -296,7 +296,8 @@ _Static_assert(sizeof(cadex_terminal_frame) == 56, "cadex_terminal_frame layout"
 cadex_status cadex_terminal_update_frame(cadex_terminal *terminal, const cadex_terminal_frame **out);
 /* Whether update_frame also captures the screen's bottom (the active area)
  * while the view shows the history: a Claude pane pins its input box and
- * status line at the pane's foot as the owner scrolls. */
+ * status line at the pane's foot as the owner scrolls. With Claude in the pane,
+ * the empty rows under its box are also left out of the view. */
 cadex_status cadex_terminal_set_want_bottom(cadex_terminal *terminal, bool on);
 /* The screen's bottom from the last update_frame; *out is NULL when the view
  * was at the bottom or it was not asked for. Valid until the next update_frame. */

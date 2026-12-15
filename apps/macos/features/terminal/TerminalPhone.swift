@@ -71,6 +71,8 @@ extension TerminalView {
 
     /// The screen now, as lines of runs of the same look.
     public func phoneScreen() -> TerminalScreen? {
+        // As the Mac's own drawing asks: no empty half under Claude's box (agent_foot.zig).
+        session?.setWantBottom(agentStatus != nil)
         guard let frame = session?.currentFrame()?.pointee else { return nil }
         return Self.screen(frame)
     }

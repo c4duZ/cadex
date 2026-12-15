@@ -200,9 +200,15 @@ pub const Session = struct {
             self.unlock();
             return &self.renderer.frame;
         }
+        // The empty rows under Claude's box stay out of the view (agent_foot.zig).
+        const foot = &self.model.foot;
+        if (self.want_bottom and std.mem.startsWith(u8, self.model.agent.appName(), "claude")) {
+            foot.follow(&self.model.terminal);
+        } else foot.lower(&self.model.terminal);
         const captured = self.renderer.capture(self.gpa, &self.model.terminal, &self.model.search);
+        self.renderer.skipped_rows = foot.rows;
         // Right after, in the same lock: see Renderer.captureBottom.
-        const bottom = if (captured) |_| (if (self.want_bottom) self.bottom.captureBottom(self.gpa, &self.model.terminal) else false) else |_| false;
+        const bottom = if (captured) |_| (if (self.want_bottom and !foot.raised) self.bottom.captureBottom(self.gpa, &self.model.terminal, foot.rows) else false) else |_| false;
         self.unlock();
         try captured;
         self.has_frame = true;

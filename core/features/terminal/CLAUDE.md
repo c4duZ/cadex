@@ -31,6 +31,12 @@
   `c_api_view.zig`; o dono, 2026-11-24). Roda logo depois da captura do quadro, no mesmo lock, e
   reconstrói todas as linhas: uma captura consome as marcas de linha suja, e tirá-las antes deixava
   o quadro principal velho (teste em `render_test.zig`).
+- `agent_foot.zig`: as linhas vazias que o Claude deixa embaixo da caixa ao fechar o menu do / ou um
+  diálogo ficam fora da vista, que sobe e mostra o histórico no lugar (o dono, 2026-12-15: metade do
+  painel em branco); nada de antes do banner do Claude aparece, e o total da rolagem desconta essas
+  linhas. Só a vista muda: tirar as linhas da tela quebrava a caixa, porque o Claude as conta ao
+  mover o cursor. Quem move a vista pelo dono põe `raised` em false antes (testes em
+  `agent_foot_test.zig`).
 - `input.zig`: teclas (Key e Mods nossos, CADEX_KEY_* e CADEX_MOD_*) codificadas pelo encoder da
   libghostty com os modos atuais do terminal (setas em modo de aplicação, kitty). Lê os modos com a
   sessão travada (`session.zig:key`). Alt só chega quando o app trata o Option como Meta.

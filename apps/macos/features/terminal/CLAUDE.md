@@ -131,7 +131,9 @@
   Com a vista no fim, a tela do Claude desce até o pé do painel (`toFoot`): as linhas vazias que o
   renderizador clássico deixa embaixo quando o pé encolhe (o menu do /, um diálogo, a caixa de duas
   linhas enviada) vão para cima, e a caixa não fica flutuando (o dono, 2026-11-22); `rowTop` conta
-  esse deslocamento.
+  esse deslocamento. Com histórico para preencher, quem resolve é o núcleo, que sobe a vista
+  (`../../../../core/features/terminal/agent_foot.zig`): deslocada só no desenho, metade do painel
+  ficava em branco depois do menu do / (o dono, 2026-12-15).
   O `QuadBuilder.swift` desenha com o plano (DrawOverlay.dressClaude); o texto não muda. As linhas
   que o plano move (a tela inteira uma linha abaixo, para dentro da linha do modo escondida, e não só a caixa, que deixava uma linha vazia a mais acima dela, o dono, 2026-11-24; o banner à esquerda) voltam ao lugar escrito no mouse:
   o `TerminalRenderer.swift` guarda o `shift` do último quadro, ClaudeDress.source o desfaz, e

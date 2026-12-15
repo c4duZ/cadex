@@ -26,6 +26,7 @@ test {
     _ = @import("session_test.zig");
     _ = @import("render.zig");
     _ = @import("render_test.zig");
+    _ = @import("agent_foot_test.zig");
     _ = @import("input.zig");
     _ = @import("selection.zig");
     _ = @import("selection_test.zig");

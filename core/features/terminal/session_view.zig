@@ -54,6 +54,7 @@ pub fn selectDrag(s: *Session, p: Pointer) !Autoscroll {
 pub fn selectAutoscroll(s: *Session, p: Pointer) !Autoscroll {
     s.lock();
     defer s.unlock();
+    s.model.foot.raised = false;
     return s.model.selector.autoscroll(&s.model.terminal, p);
 }
 
@@ -112,6 +113,7 @@ pub fn searchStop(s: *Session) void {
 pub fn searchSelect(s: *Session, direction: SearchDirection) !bool {
     s.lock();
     defer s.unlock();
+    s.model.foot.raised = false;
     return s.model.search.select(&s.model.terminal, direction);
 }
 

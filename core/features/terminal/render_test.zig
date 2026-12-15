@@ -129,7 +129,7 @@ test "what is typed after the prompt's end (OSC 133 B) is marked as input, the p
 /// Main and bottom captures in the session's order (Session.updateFrame).
 fn frames(f: *Fixture, bottom: *render.Renderer) !struct { main: *const render.Frame, bottom: ?*const render.Frame } {
     try f.renderer.capture(testing.allocator, &f.model.terminal, null);
-    const got = try bottom.captureBottom(testing.allocator, &f.model.terminal);
+    const got = try bottom.captureBottom(testing.allocator, &f.model.terminal, 0);
     const main = try f.renderer.build(testing.allocator, null);
     return .{ .main = main, .bottom = if (got) try bottom.build(testing.allocator, null) else null };
 }

@@ -5,6 +5,7 @@
 const std = @import("std");
 const vt = @import("ghostty-vt");
 
+const agent_foot = @import("agent_foot.zig");
 const selection = @import("selection.zig");
 const search = @import("search.zig");
 
@@ -75,6 +76,8 @@ pub const Model = struct {
     selector: selection.Selector = .{},
     search: search.Search = .{},
     agent: AgentStatus = .{},
+    /// Where the view stops over the empty rows under Claude's box.
+    foot: agent_foot.Foot = .{},
     /// The command the shell runs, from its OSC 133 marks (shell_command.zig).
     command: ShellCommand = .{},
 
@@ -148,19 +151,23 @@ pub const Model = struct {
     }
 
     pub fn resize(self: *Model, size: Size) !void {
+        self.foot.lower(&self.terminal);
         try self.stream.handler.resize(.{ .cols = size.cols, .rows = size.rows });
     }
 
     /// Moves the viewport through the history; negative goes up.
     pub fn scroll(self: *Model, rows: isize) void {
+        self.foot.raised = false;
         self.terminal.scrollViewport(.{ .delta = rows });
     }
 
     pub fn scrollToTop(self: *Model) void {
+        self.foot.raised = false;
         self.terminal.scrollViewport(.top);
     }
 
     pub fn scrollToBottom(self: *Model) void {
+        self.foot.raised = false;
         self.terminal.scrollViewport(.bottom);
     }
 

@@ -309,7 +309,9 @@ célula fotografada (cor do texto, do fundo, negrito), nos temas "dark", "light"
   painel, vivas (o que se digita, o contexto e o custo seguem), sobre as últimas linhas do
   histórico, como na tela cheia do Claude, que o Cadex desliga; uma linha fina os separa do
   histórico, com "Voltar ao fim" (terminal.scroll-bottom) na ponta direita; um clique nelas volta ao fim. Sem
-  caixa no fim da tela (um diálogo, o menu do /), nada fica fixo (o dono, 2026-11-24). O que não bate com a medida fica como o Claude desenha; a
+  caixa no fim da tela (um diálogo, o menu do /), nada fica fixo (o dono, 2026-11-24). As linhas vazias
+  que o Claude deixa embaixo da caixa ao fechar o menu do / ou um diálogo não aparecem: a vista sobe e o
+  histórico preenche o painel, sem passar do banner do Claude (o dono, 2026-12-15). O que não bate com a medida fica como o Claude desenha; a
   dica "esc to interrupt" da linha do modo some junto com ela.
 - **O pedido de permissão** é um diálogo do Claude no lugar da caixa de entrada: uma linha inteira
   de "─", "Bash command" no destaque, o comando entre duas linhas de "╌", "Do you want to
