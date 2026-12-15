@@ -13,6 +13,7 @@ function setupComposer() {
   // Placing it follows the keyboard's own events (schedulePlace in keys.js); the text's end comes into
   // view once the keyboard is up.
   field.addEventListener("focus", () => { schedulePlace(); setTimeout(toReadEnd, 350); });
+  field.addEventListener("touchend", focusThroughBait);
   $("send").addEventListener("click", () => {
     const text = field.value;
     if (text.trim()) return queueMessage(text);
@@ -20,6 +21,35 @@ function setupComposer() {
   });
   $("needs-open").addEventListener("click", () => { reader.choice.set(term.id, "term"); enterPane("term"); });
   $("send").replaceChildren(icon("arrow-up"));
+}
+
+// Tapping the field near the bottom, Safari scrolled the page up to show it before the keyboard was
+// up, and the page put it back after: a jump each time (the owner, iPhone, 2026-12-15). The tap
+// focuses a field at the top instead, which needs no scroll; once the keyboard is up and the field
+// sits above it, the focus moves to the field, and iOS keeps the keyboard open across the move.
+function focusThroughBait(event) {
+  const field = $("msg");
+  if (document.activeElement === field) return;
+  event.preventDefault();
+  const bait = $("bait");
+  bait.focus();
+  let moved = false;
+  const move = () => {
+    if (moved || document.activeElement !== bait) return;
+    moved = true;
+    window.visualViewport && window.visualViewport.removeEventListener("resize", settle);
+    placeTerminal();
+    // What was typed before the move goes with it.
+    if (bait.value) { field.value += bait.value; bait.value = ""; field.dispatchEvent(new Event("input")); }
+    field.focus({ preventScroll: true });
+    const end = field.value.length;
+    field.setSelectionRange(end, end);
+  };
+  // The keyboard is up when the visible area stops shrinking; at most 600 ms either way.
+  let quiet = 0;
+  const settle = () => { clearTimeout(quiet); quiet = setTimeout(move, 120); };
+  if (window.visualViewport) window.visualViewport.addEventListener("resize", settle);
+  setTimeout(move, 600);
 }
 
 // Up to six lines, then it scrolls inside (field-sizing where Safari has it, 26.2; here by height).

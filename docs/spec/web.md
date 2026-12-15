@@ -159,10 +159,12 @@ terminal enquanto a página está aberta.
     elástico, sem mexer na vista do Mac (plano 43 F): o Mac manda uma tela de linhas por vez, pelo
     número da primeira, perto do topo vem mais, e o que a saída empurra para cima entra sozinho. Longe
     do fim, a pílula diz **N linhas novas** (ou **Voltar ao fim**) e um toque desce. Segurar uma linha
-    a seleciona com as alças e o Copiar do próprio iPhone. Caminhos e endereços são sublinhados e
+    a seleciona com as alças e o Copiar do próprio iPhone, com o teclado fechado; com ele aberto, o iOS
+    dá o toque longo ao campo com foco e nada se seleciona, o que o dono aceitou (2026-12-15). Caminhos e endereços são sublinhados e
     tocáveis. As teclas são os ícones Phosphor.
-    Deslizar de lado vai ao terminal vizinho, na ordem do Início (quem espera você, quem trabalha,
-    quem terminou, os outros), com a tela deslizando junto; as bordas de 24 px ficam com o iPhone e
+    Deslizar de lado num agente troca Leitura e Terminal, como o controle em cima os mostra (para a
+    esquerda, o Terminal; o dono, 2026-12-15); num shell, sem as duas, vai ao terminal vizinho, na
+    ordem do Início (quem espera você, quem trabalha, quem terminou, os outros), com a tela deslizando junto; as bordas de 24 px ficam com o iPhone e
     código ou diff que rolam de lado ficam com o gesto (plano 43 G).
 
 ### Abrir o que o terminal mostra

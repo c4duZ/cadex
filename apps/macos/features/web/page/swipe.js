@@ -1,5 +1,7 @@
-// Sliding sideways on a terminal goes to the next one (plan 43 G), in the order of Início: who needs
-// you, who works, who finished, then the projects' terminals. The gesture starts only when the finger
+// Sliding sideways on an agent turns its page, Leitura to the left of Terminal, as the control above
+// shows them: it went to the next agent instead, which the owner did not expect (iPhone, 2026-12-15).
+// On a shell, with no pages, it goes to the next terminal (plan 43 G), in the order of Início: who
+// needs you, who works, who finished, then the projects' terminals. The gesture starts only when the finger
 // moves more across than down, and never in the 24 px at the screen's edges, which are the iPhone's
 // (the left one goes back). Code and diffs that scroll sideways keep the gesture for themselves.
 "use strict";
@@ -29,8 +31,17 @@ function setupSwipe() {
     swipe.start = null;
     if (!start || !start.across) return;
     const dx = (event.changedTouches[0] || {}).clientX - start.x;
-    if (Math.abs(dx) >= SWIPE_DISTANCE) goNeighbor(dx < 0 ? 1 : -1);
+    if (Math.abs(dx) < SWIPE_DISTANCE) return;
+    if (!$("seg").hidden) return turnPage(dx < 0 ? "term" : "read");
+    goNeighbor(dx < 0 ? 1 : -1);
   });
+}
+
+// Leitura or Terminal by the finger; already there, nothing.
+function turnPage(pane) {
+  if (reader.pane === pane) return;
+  reader.choice.set(term.id, pane);
+  enterPane(pane);
 }
 
 // Every terminal of the home in the order of Início.

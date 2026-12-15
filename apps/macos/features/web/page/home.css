@@ -45,7 +45,7 @@ body.offline:not(.in-term) .offline-line { display: none; }
   font-size: var(--phone-section); font-weight: var(--font-weight-bold); }
 .home-section h2 .count:not(:empty) { min-width: 22px; height: 22px; padding: 0 7px; border-radius: 11px; display: inline-grid; place-items: center;
   background: var(--state-needs); color: var(--text-on-amber); font-size: 13px; font-weight: var(--font-weight-semibold); font-variant-numeric: tabular-nums; }
-.group, .home-section .rows, #project-list { margin: 0 16px; border-radius: 14px; background: var(--phone-surface); overflow: hidden; }
+.home-section .rows, #project-list { margin: 0 16px; border-radius: 14px; background: var(--phone-surface); overflow: hidden; }
 .home-section .rows:empty, #project-list:empty { display: none; }
 .calm { margin: 0 16px; min-height: 52px; padding: 0 16px; border-radius: 14px; background: var(--phone-surface); display: flex; align-items: center; gap: 10px;
   color: var(--text-secondary); font-size: var(--phone-secondary); }

@@ -94,6 +94,7 @@ function closeKeyboardOnTap(area) {
     if (getSelection().toString()) return;
     hideKeyboard();
     $("msg").blur();
+    $("bait").blur();
   });
 }
 
@@ -176,7 +177,7 @@ function placeTerminal() {
   const box = $("term");
   const viewport = window.visualViewport;
   // The Leitura's field brings the keyboard up too: the field goes above it (compose.js).
-  const typing = keys.open || document.activeElement === $("msg");
+  const typing = keys.open || document.activeElement === $("msg") || document.activeElement === $("bait");
   if (typing && viewport) {
     box.style.height = viewport.height + "px";
     box.style.top = viewport.offsetTop + "px";

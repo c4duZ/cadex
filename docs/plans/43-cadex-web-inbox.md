@@ -107,8 +107,13 @@ preview, servindo a raiz do repositório); comportamento em `docs/spec/web.md`. 
   ligado; falava com o app do dono, punha um terminal dele em 44 colunas durante o teste e media 0
   telas/s, que passava calado. Agora usa a 47302, recusa um app com mais de um terminal e falha
   abaixo de 5 telas/s (`tools/perf/plan41.py`). Fora do plano: `memory_tool_hook_ms` passa do
-  limite (2,35 a 2,6 ms contra 2,0; o engine da memória, que o plano 43 não toca). Falta o dono usar
-  pelo iPhone e marcar os critérios.
+  limite (2,35 a 2,6 ms contra 2,0; o engine da memória, que o plano 43 não toca).
+  Rodada no iPhone com o dono (2026-12-15): o Início e o cabeçalho no nível do desenho (listas
+  agrupadas, superfícies um degrau mais claras, Permitir cheio, selo de risco), a Leitura de uma
+  sessão longa (comandos pela descrição, leituras e comandos seguidos numa linha, passou/falhou,
+  sugestões), o teclado medido a cada quadro e aberto por um campo no topo, deslizar troca Leitura e
+  Terminal. Com o teclado aberto não se seleciona texto (o iOS dá o toque longo ao campo); o dono
+  aceitou. Falta marcar os critérios da spec.
 
 Ordem: A a H. Depois da B o dono já sente a página nova; a E é a virada.
 

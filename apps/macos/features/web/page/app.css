@@ -224,6 +224,10 @@ body.offline.in-term .toast { top: calc(env(safe-area-inset-top) + 108px); }
   opacity: 0; border: 0; padding: 0; resize: none; font-size: 16px;
 }
 
+/* The field the first tap on the message field focuses (compose.js): at the top, already in view, so
+   Safari opens the keyboard without scrolling the page up first. */
+.bait { position: fixed; left: 0; top: 0; width: 1px; height: 1px; opacity: 0; border: 0; padding: 0; resize: none; font-size: 16px; }
+
 /* Links on the terminal (plan 41 E): a line under each, over the text. */
 .links { position: absolute; inset: 0; pointer-events: none; }
 .link-mark {
