@@ -13,19 +13,38 @@
 <link rel="stylesheet" href="/tokens.css">
 <link rel="stylesheet" href="/app.css">
 <link rel="stylesheet" href="/account.css">
+<link rel="stylesheet" href="/home.css">
 </head>
 <body>
-<header class="bar">
-  <span class="mark">Cadex</span>
-  <span class="mac" id="mac"></span>
-  <span class="link" id="link" data-state="connecting"></span>
-</header>
 <main id="main">
   <section class="empty" id="status">
     <p class="title" id="status-title">Conectando ao Mac…</p>
     <p class="detail" id="status-detail"></p>
   </section>
-  <section class="home" id="home" hidden></section>
+  <section class="home" id="home" hidden>
+    <header class="large-title">
+      <h1>Início</h1>
+      <p class="conn"><span class="link" id="link" data-state="connecting"></span><span class="mac" id="mac"></span></p>
+    </header>
+    <div id="push-slot"></div>
+    <section class="home-section" id="home-needs" hidden>
+      <h2>Precisa de você <span class="count" id="needs-count"></span></h2>
+      <div id="card-list"></div>
+    </section>
+    <section class="home-section" id="home-working" hidden>
+      <h2>Trabalhando</h2>
+      <div class="rows"></div>
+    </section>
+    <section class="home-section" id="home-finished" hidden>
+      <h2>Terminou</h2>
+      <div class="rows"></div>
+    </section>
+    <section class="home-section">
+      <h2>Projetos</h2>
+      <div id="project-list"></div>
+      <p class="nothing" id="home-empty" hidden>Nenhum projeto aberto no Mac.</p>
+    </section>
+  </section>
   <section class="term" id="term" hidden>
     <header class="term-head">
       <button class="back" id="back" type="button" aria-label="Voltar aos projetos">‹</button>
@@ -64,8 +83,10 @@
 </div>
 <p class="toast" id="toast" role="status" hidden></p>
 <p class="offline-line" id="offline" role="status" hidden><span class="offline-spin"></span><span id="offline-words">Reconectando ao Mac…</span></p>
+<script src="/icons.js"></script>
 <script src="/app.js"></script>
 <script src="/home.js"></script>
+<script src="/cards.js"></script>
 <script src="/term.js"></script>
 <script src="/keys.js"></script>
 <script src="/menu.js"></script>

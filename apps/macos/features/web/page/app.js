@@ -14,11 +14,23 @@ const OWNER_ACTIONS = new Set(["key", "text", "ctrl", "scroll", "run", "account"
 
 function $(id) { return document.getElementById(id); }
 
-// One of the page's screens: "status", "home" or "term".
+// One of the page's screens: "status", "home", "term" or "viewer". Going deeper (home to a terminal,
+// a terminal to a file) the new screen comes in from the right, back the other way (View
+// Transitions, Safari 18); with "reduce motion", or the browser without them, it just changes.
+const DEPTH = { status: 0, home: 0, term: 1, viewer: 2 };
+
 function show(view) {
-  for (const name of ["status", "home", "term", "viewer"]) $(name).hidden = name !== view;
-  state.view = view;
-  document.body.classList.toggle("in-term", view === "term");
+  const before = state.view;
+  const swap = () => {
+    for (const name of ["status", "home", "term", "viewer"]) $(name).hidden = name !== view;
+    state.view = view;
+    document.body.classList.toggle("in-term", view === "term");
+  };
+  const moving = before && before !== view && DEPTH[before] !== DEPTH[view] && !state.instant;
+  if (!moving || !document.startViewTransition || matchMedia("(prefers-reduced-motion: reduce)").matches
+      || document.visibilityState === "hidden") return swap();
+  document.documentElement.dataset.go = DEPTH[view] > DEPTH[before] ? "in" : "out";
+  document.startViewTransition(swap);
 }
 
 function showStatus(title, detail) {
@@ -134,6 +146,9 @@ function received(message) {
       break;
     case "switched":
       switched(message);
+      break;
+    case "answered":
+      answered(message);
       break;
     case "pong":
       state.lastPong = Date.now();

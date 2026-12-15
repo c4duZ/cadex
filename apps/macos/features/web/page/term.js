@@ -231,8 +231,11 @@ function setupTerminal() {
   }, { passive: false });
   $("to-end").addEventListener("click", () => send({ type: "scroll", terminal: term.id }));
   $("back").addEventListener("click", () => history.back());
-  window.addEventListener("popstate", () => {
+  window.addEventListener("popstate", (event) => {
+    // The iPhone's own edge swipe already moved the screen: no second animation (Safari 18).
+    state.instant = !!event.hasUAVisualTransition;
     if (state.view === "viewer") closeViewer(); else if (term.id) closeTerminal();
+    state.instant = false;
   });
   // Where the terminal sits with the keyboard open or closed: placeTerminal in keys.js.
 }

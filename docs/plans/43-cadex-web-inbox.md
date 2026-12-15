@@ -35,12 +35,19 @@ preview, servindo a raiz do repositório); comportamento em `docs/spec/web.md`. 
   na página `setOffline` e o cartão tocável. Conferido com a página contra um Mac falso no preview, em
   390x844: o cartão abre o terminal; a queda deixa a tela esmaecida com a linha; a tecla sem conexão
   avisa; a conexão de volta limpa tudo. Falta o iPhone.
-- [ ] B. A tela de início nova: o visual do mockup (título grande, texto de 17 px, alvos de 44 px,
+- [x] B. A tela de início nova: o visual do mockup (título grande, texto de 17 px, alvos de 44 px,
   sem maiúsculas espaçadas, a fonte Phosphor servida pela página); os cartões que se respondem
   (Permitir, Negar, as opções de uma pergunta; "Abrir" quando não dá dali), com os comandos novos na
   lista do telefone conferidos contra o pedido da última tela; as linhas de agente com o que faz e há
   quanto tempo, na ordem precisa de você, trabalhando, terminou sem ver; os projetos com cor e emoji;
   a lista atualizada sem ser refeita; as transições de tela (View Transitions) e "reduzir movimento".
+  Feito (2026-12-15): `apps/macos/features/web/WebRequests.swift`, os campos novos de `WebHome`,
+  `agentStateSince` no terminal, `webRespond` em `apps/macos/app/WebHomeWiring.swift`; na página
+  `apps/macos/features/web/page/home.js`, `apps/macos/features/web/page/cards.js`,
+  `apps/macos/features/web/page/home.css` e `apps/macos/features/web/page/icons.js` (`tools/icons/build_web_icons.py`). Conferido contra um
+  Mac falso no preview em 390x844: Permitir manda o pedido, confirma e o cartão sai no lugar; a opção
+  responde; o projeto abre; a linha entra no terminal e voltar volta. As animações não foram vistas
+  em movimento (o preview em segundo plano as segura). Falta o iPhone.
 - [ ] C. O terminal novo, a fileira intacta: o cabeçalho sem "46 col"; o menu ⋯ com o que cada item
   faz e o atalho em cinza; segurar seleciona e copia; links sublinhados; a queda apaga as teclas;
   a primeira inércia barata ao soltar o dedo.

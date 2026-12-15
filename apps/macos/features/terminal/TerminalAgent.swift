@@ -43,6 +43,7 @@ extension TerminalView {
     func agentReported() {
         let before = signals.agent?.state
         signals.agent = session?.agentStatus()
+        if signals.agent?.state != before || signals.stateSince == nil { signals.stateSince = signals.agent == nil ? nil : Date() }
         switch signals.agent?.state {
         case .idle, .done: if signals.quietSince == nil || (before != .idle && before != .done) { signals.quietSince = Date() }
         default: signals.quietSince = nil
@@ -105,4 +106,7 @@ extension TerminalView {
 
     /// Since when the agent has been done or idle (nil while it works or waits).
     public var agentQuietSince: Date? { signals.quietSince }
+
+    /// Since when the agent has been in the state it reports now (the phone's "working · 3 min").
+    public var agentStateSince: Date? { signals.stateSince }
 }

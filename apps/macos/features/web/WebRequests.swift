@@ -1,0 +1,30 @@
+import Foundation
+
+/// Answering an agent's request from the phone (ADR 0049): Permitir and Negar on a permission whose
+/// hook waits, an option of a question. The same actions as agents.approve, agents.deny and
+/// agents.answer in ⌘K (ADR 0005), for the one request the card shows: the page names it by id, and
+/// only a request of the last home the phones got, in the state it showed, is answered.
+extension WebPublisher {
+    /// The page's `{type: "request", action, id, option}`; the reply is `answered`.
+    func requestAnswer(_ message: [String: Any]) -> [String: Any] {
+        let id = message["id"] as? String ?? ""
+        func refused(_ why: String) -> [String: Any] { ["type": "answered", "id": id, "ok": false, "error": why] }
+        guard let action = message["action"] as? String, let shown = lastHome?.waiting.first(where: { $0.id == id && !id.isEmpty }) else {
+            return refused("Já respondido no Mac")
+        }
+        var option: Int?
+        switch action {
+        case "approve", "deny":
+            guard shown.kind == "permission", shown.canAnswer else { return refused("Esse pedido se responde no terminal") }
+        case "answer":
+            guard shown.kind == "question", let index = message["option"] as? Int, shown.options.indices.contains(index) else {
+                return refused("Essa opção não está mais no pedido")
+            }
+            option = index
+        default:
+            return refused("not allowed from the phone")
+        }
+        guard respond?(action, id, option) == true else { return refused("O pedido mudou no Mac") }
+        return ["type": "answered", "id": id, "ok": true, "action": action]
+    }
+}

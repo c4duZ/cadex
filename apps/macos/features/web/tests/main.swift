@@ -230,6 +230,35 @@ let exitCode = await Checks.run([
         let waiting = (message["waiting"] as? [[String: Any]])?.first
         expect(waiting?["terminal"] as? String == "7" && waiting?["since"] as? Double == 100)
     }),
+    ("a request is answered from the phone only as the last home showed it: Permitir on a waiting hook, an option it listed", { @MainActor in
+        let publisher = WebPublisher()
+        var done: [String] = []
+        publisher.respond = { action, id, option in done.append("\(action) \(id) \(option.map(String.init) ?? "-")"); return true }
+        publisher.last = WebHome(waiting: [
+            WebWaiting(id: "p1", terminal: "7", who: "claude", project: "cadex", ask: "quer rodar rm -rf build", since: 1,
+                       title: "Bash", detail: "rm -rf build", canAnswer: true),
+            WebWaiting(id: "p2", terminal: "8", who: "claude", project: "cadex", ask: "quer rodar ls", since: 1, title: "Bash", detail: "ls"),
+            WebWaiting(id: "q1", terminal: "9", who: "claude", project: "loja", ask: "Qual banco?", since: 1, kind: "question",
+                       title: "Qual banco?", options: ["Postgres", "SQLite"]),
+        ])
+        expect(publisher.requestAnswer(["action": "approve", "id": "p1"])["ok"] as? Bool == true)
+        expect(publisher.requestAnswer(["action": "approve", "id": "p2"])["ok"] as? Bool == false, "no hook waits: only in the terminal")
+        expect(publisher.requestAnswer(["action": "deny", "id": "q1"])["ok"] as? Bool == false, "a question is not denied")
+        expect(publisher.requestAnswer(["action": "answer", "id": "q1", "option": 2])["ok"] as? Bool == false, "an option it did not list")
+        expect(publisher.requestAnswer(["action": "answer", "id": "q1", "option": 1])["ok"] as? Bool == true)
+        expect(publisher.requestAnswer(["action": "approve", "id": "gone"])["error"] as? String == "Já respondido no Mac")
+        expect(publisher.requestAnswer(["action": "run", "id": "p1"])["ok"] as? Bool == false)
+        expect(done == ["approve p1 -", "answer q1 1"], "\(done)")
+        publisher.respond = { _, _, _ in false }
+        expect(publisher.requestAnswer(["action": "deny", "id": "p1"])["error"] as? String == "O pedido mudou no Mac")
+        let json = publisher.last!.message()
+        let first = (json["waiting"] as? [[String: Any]])?.first
+        expect(first?["detail"] as? String == "rm -rf build" && first?["canAnswer"] as? Bool == true && first?["id"] as? String == "p1")
+        let project = WebProject(id: "/p", name: "p", terminals: [WebTerminal(id: "1", name: "c", state: "done", doing: "Ran tests", unseen: true)],
+                                 tint: "#5B9CF5", emoji: "⚡️").json
+        let terminal = (project["terminals"] as? [[String: Any]])?.first
+        expect(project["tint"] as? String == "#5B9CF5" && terminal?["doing"] as? String == "Ran tests" && terminal?["unseen"] as? Bool == true)
+    }),
     ("the page may run only the allowed commands, with a project", { @MainActor in
         let publisher = WebPublisher()
         var asked: [String] = []

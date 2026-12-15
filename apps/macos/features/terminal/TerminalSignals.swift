@@ -17,6 +17,8 @@ struct SignalState {
     var resume: TerminalAgentResume?
     var hibernated = false
     var quietSince: Date?
+    /// Since when the agent has been in its present state, for the phone's "3 min".
+    var stateSince: Date?
 }
 
 /// Signals between the view and the program: focus in and out (for

@@ -1,0 +1,110 @@
+/* Início (plan 43 B; the approved mockup in docs/design/web/index.html): the content leads, the frame
+   steps back. The phone's text scale is the iPhone's (17 px rows, 15 px secondary, 34 px large
+   title), larger than the Mac's tokens, which are for a 13 px desktop; colors, corners and states
+   stay the Cadex Night tokens. Only transform and opacity animate, and "reduce motion" fades. */
+:root {
+  --phone-title: 34px;
+  --phone-section: 20px;
+  --phone-row: 17px;
+  --phone-secondary: 15px;
+  --phone-target: 44px;
+  --ease-out: cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+.icon { width: 1.15em; height: 1.15em; flex: none; display: inline-block; vertical-align: -0.2em; }
+.chevron { color: var(--text-separator); width: 16px; height: 16px; }
+
+.home { padding: 0 0 calc(env(safe-area-inset-bottom) + 32px); }
+.large-title { padding: calc(env(safe-area-inset-top) + 18px) 20px 4px; }
+.large-title h1 { margin: 0; font-size: var(--phone-title); font-weight: var(--font-weight-bold); letter-spacing: -0.4px; }
+.conn { display: flex; align-items: center; gap: 7px; margin: 2px 0 0; color: var(--text-secondary); font-size: var(--phone-secondary); }
+.conn .mac { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.home-section h2 { display: flex; justify-content: space-between; align-items: baseline; margin: 22px 20px 6px;
+  font-size: var(--phone-section); font-weight: var(--font-weight-bold); }
+.home-section h2 .count { color: var(--text-muted); font-size: var(--phone-secondary); font-weight: 400; }
+
+/* The cards (cards.js). */
+.card { margin: 8px 16px; padding: 14px 16px; border-radius: 18px; background: var(--bg-card); overflow: hidden;
+  box-shadow: inset 0 0 0 0.5px var(--line-amber); }
+.card .who { display: flex; align-items: center; gap: 8px; font-size: var(--font-size-prompt); color: var(--text-secondary); min-width: 0; }
+.card .who-name { color: var(--text-primary); font-weight: var(--font-weight-semibold); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.card .who-where { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.card .who-when { margin-left: auto; color: var(--text-muted); flex: none; }
+.card .ask { margin: 8px 0 10px; font-size: var(--phone-row); font-weight: var(--font-weight-semibold); }
+.card .cmd { margin: 0; padding: 10px 12px; border-radius: var(--radius-pane); background: var(--bg-inset); color: var(--text-terminal-strong);
+  font: 13px/1.45 ui-monospace, "SF Mono", Menlo, monospace; white-space: pre-wrap; overflow-wrap: anywhere; }
+.acts { margin-top: 12px; }
+.acts.pair { display: flex; gap: 10px; }
+.acts.stack { display: flex; flex-direction: column; gap: 8px; }
+.answer, .option { min-height: var(--phone-target); border: 0; border-radius: var(--radius-card); font: inherit; font-size: var(--phone-row);
+  display: flex; align-items: center; gap: 6px; transition: transform 0.2s var(--ease-out), opacity 0.2s; }
+.answer { flex: 1; justify-content: center; font-weight: var(--font-weight-semibold); }
+.answer.no { background: var(--bg-button); color: var(--text-primary); }
+.answer.yes { background: var(--state-needs); color: var(--text-on-amber); }
+.option { justify-content: space-between; padding: 0 14px; background: var(--bg-button); color: var(--text-primary); text-align: left; }
+.answer:active, .option:active { transform: scale(0.97); transition-duration: 0.08s; }
+.acts button[disabled]:not(.pressed) { opacity: 0.4; }
+.confirmed { min-height: var(--phone-target); border-radius: var(--radius-card); display: flex; align-items: center; justify-content: center; gap: 6px;
+  font-size: var(--phone-row); font-weight: var(--font-weight-semibold); animation: appear 0.2s var(--ease-out); }
+.confirmed.allowed { background: var(--diff-add-bg); color: var(--accent-green-text); }
+.confirmed.denied { background: var(--bg-button); color: var(--text-secondary); }
+@keyframes appear { from { opacity: 0; transform: scale(0.96); } }
+
+/* The agents' rows (home.js). */
+.agent-row, .project-head, .terminal-row { width: 100%; border: 0; background: none; color: inherit; font: inherit; text-align: left;
+  display: flex; align-items: center; gap: 12px; }
+.agent-row { min-height: 64px; padding: 10px 20px; }
+.agent-row + .agent-row { box-shadow: inset 62px 0.5px 0 0 var(--bg-window), inset 0 0.5px 0 0 var(--line-subtle); }
+.agent-row:active, .project-head:active, .terminal-row:active { background: var(--bg-selected); }
+.ring { width: 30px; height: 30px; border-radius: 50%; flex: none; display: grid; place-items: center; background: var(--bg-chip); color: var(--text-muted); }
+.ring[data-state="working"] { background: rgba(91, 156, 245, 0.14); color: var(--state-working); }
+.ring[data-state="working"]::before { content: ""; width: 13px; height: 13px; border-radius: 50%; border: 2px solid currentColor;
+  border-top-color: transparent; animation: spin 0.9s linear infinite; }
+.ring[data-state="done"] { background: rgba(63, 185, 122, 0.14); color: var(--state-done); }
+.ring[data-state="done"] .icon { animation: appear 0.3s var(--ease-out); }
+.text { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.line1 { display: flex; gap: 6px; align-items: baseline; font-size: var(--phone-row); font-weight: var(--font-weight-medium); min-width: 0; }
+.line1 .name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.line1 .where { color: var(--text-muted); font-weight: 400; white-space: nowrap; }
+.line2 { font-size: var(--phone-secondary); color: var(--text-secondary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.agent-row.unseen::after { content: ""; width: 9px; height: 9px; border-radius: 50%; background: var(--state-working); flex: none; }
+.agent-row.unseen .chevron { display: none; }
+
+/* The projects (home.js), each opening to its terminals. */
+.project-head { min-height: 60px; padding: 10px 20px; }
+.project .mark { width: 30px; height: 30px; border-radius: var(--radius-item); flex: none; display: grid; place-items: center;
+  background: var(--bg-chip); color: var(--text-secondary); font-size: var(--font-size-glyph); font-weight: var(--font-weight-semibold); }
+.project-head .chevron { transition: transform 0.25s var(--ease-out); transform: rotate(-90deg); }
+.project.open .project-head .chevron { transform: none; }
+.project-body { display: grid; grid-template-rows: 0fr; transition: grid-template-rows 0.3s var(--ease-out); }
+.project.open .project-body { grid-template-rows: 1fr; }
+.project-inner { overflow: hidden; }
+.terminal-row { min-height: var(--phone-target); padding: 0 20px 0 62px; font-size: var(--phone-secondary); }
+.terminal-row .name { flex: 1; color: var(--text-row); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.terminal-row .note { color: var(--text-tertiary); font-size: var(--font-size-prompt); font-variant-numeric: tabular-nums; }
+.project-actions { display: flex; gap: 8px; padding: 6px 20px 14px 62px; }
+.project + .project { box-shadow: inset 0 0.5px 0 0 var(--line-subtle); }
+
+.new { min-height: 36px; padding: 0 12px; border-radius: var(--radius-item); border: 0; background: var(--bg-button); color: var(--text-primary);
+  font: inherit; font-size: var(--font-size-prompt); display: inline-flex; align-items: center; gap: 6px; text-decoration: none; }
+.project-actions .new { min-height: var(--phone-target); }
+.new:active { background: var(--bg-selected); }
+.new[disabled] { opacity: 0.5; }
+
+/* Moving between screens (show in app.js). */
+::view-transition-old(root), ::view-transition-new(root) { animation-duration: 0.35s; animation-timing-function: var(--ease-out); }
+[data-go="in"]::view-transition-old(root) { animation-name: screen-out-left; }
+[data-go="in"]::view-transition-new(root) { animation-name: screen-in-right; }
+[data-go="out"]::view-transition-old(root) { animation-name: screen-out-right; animation-duration: 0.3s; }
+[data-go="out"]::view-transition-new(root) { animation-name: screen-in-left; animation-duration: 0.3s; }
+@keyframes screen-in-right { from { transform: translateX(24px); opacity: 0; } }
+@keyframes screen-out-left { to { transform: translateX(-12px); opacity: 0; } }
+@keyframes screen-in-left { from { transform: translateX(-12px); opacity: 0; } }
+@keyframes screen-out-right { to { transform: translateX(24px); opacity: 0; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .ring[data-state="working"]::before { animation: none; border-top-color: currentColor; opacity: 0.6; }
+  .answer, .option, .project-head .chevron, .project-body { transition: none; }
+  .confirmed, .ring[data-state="done"] .icon { animation: none; }
+}

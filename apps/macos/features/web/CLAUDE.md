@@ -37,6 +37,9 @@
   `carry: "briefing"` (conversa nova do briefing da memória, em vez da mesma) só num terminal com
   Claude; responde `switched` com o texto do aviso ou o erro, e `opened`, a chave do
   terminal novo.
+- `WebRequests.swift`: o `{type: "request", action, id, option}` da página (ADR 0049): Permitir e
+  Negar só num pedido de permissão com hook, uma opção só de uma pergunta, os dois só como a última
+  `home` mostrou; o app responde pelo mesmo caminho do sino e do ⌘K (`respond`); a resposta é `answered`.
 - `WebPublisher.swift`: manda a `home` a cada telefone que entra e, só com telefone conectado,
   confere a cada 1 s e manda quando mudou. O `run` da página passa por `allowed`
   (project.new-terminal e project.new-claude); o resto é recusado. O `account` vai ao
@@ -67,8 +70,11 @@
 - `WebCommands.swift`: web.toggle e web.show-address (só com o Cadex Web ligado); o app diz se está
   ligado e faz o trabalho.
 - `page/`: `page/index.html`, `page/app.css`, `page/app.js` (a conexão; caída, a última tela fica
-  esmaecida sob "Reconectando ao Mac…" e o que o dono manda sem ela é avisado, nunca guardado), `page/home.js` (a tela
-  Projetos; nome sempre como texto, nunca HTML), `page/term.js` (a tela do terminal: mede quantas
+  esmaecida sob "Reconectando ao Mac…" e o que o dono manda sem ela é avisado, nunca guardado), `page/home.js` (a tela Início:
+  Trabalhando, Terminou e os projetos, atualizados no lugar por `syncList`; nome sempre como texto,
+  nunca HTML), `page/cards.js` (os cartões de Precisa de você, que se respondem ali), `page/home.css`
+  (o desenho de `../../../../docs/design/web/index.html`), `page/icons.js` (os ícones Phosphor da
+  página, gerados por `../../../../tools/icons/build_web_icons.py`, não editar), `page/term.js` (a tela do terminal: mede quantas
   colunas e linhas cabem a 13 px e manda ao Mac, arrastar rola o histórico; o teclado aberto cobre as
   linhas de cima sem mudar o tamanho, atrás do visualizador não mede, e a página no fundo manda
   `leave` em `page/app.js`: cada tamanho novo faz o Claude reimprimir a conversa, 2026-12-15), `page/keys.js` (digitar

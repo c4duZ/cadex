@@ -1,11 +1,12 @@
-// Projetos (docs/spec/web.md, plan 41 B): the projects in the Mac's order,
-// each terminal open in them with its state, and who waits for the owner.
-// The Mac sends the whole screen ("home") when something changed; this only
-// draws it. Every name is set as text, never as HTML: a terminal's title is
-// whatever the program in it chose.
+// Início (docs/spec/web.md; plan 43 B, docs/adr/0049-cadex-web-inbox.md): the inbox of the agents'
+// work. On top what needs the owner (cards.js), then the agents working and the ones that finished
+// unseen, each saying what it does and for how long, then the projects. The Mac sends the whole
+// screen ("home") when something changed; the rows already drawn are kept and updated in place, so a
+// tap is never lost to a redraw and a row can move to its new place. Every name is set as text,
+// never as HTML: a terminal's title is whatever the program in it chose.
 "use strict";
 
-const STATE_WORDS = { working: "trabalhando", needs: "esperando você", done: "pronto", failed: "falhou", idle: "parado" };
+const STATE_WORDS = { working: "trabalhando", needs: "esperando você", done: "terminou", failed: "falhou", idle: "parado" };
 
 function el(tag, className, text) {
   const node = document.createElement(tag);
@@ -18,63 +19,152 @@ function ago(seconds) {
   const passed = Math.max(0, Date.now() / 1000 - seconds);
   if (passed < 60) return "agora";
   if (passed < 3600) return Math.floor(passed / 60) + " min";
-  return Math.floor(passed / 3600) + " h";
+  if (passed < 86400) return Math.floor(passed / 3600) + " h";
+  return Math.floor(passed / 86400) + " d";
 }
 
 function drawHome(home) {
   state.home = home;
   if (term.id) drawTermState();
-  const root = $("home");
-  root.replaceChildren();
-  const card = pushCard();
-  if (card) root.append(card);
-  if (home.waiting.length) {
-    root.append(el("h2", "group-title", "Esperando você"));
-    for (const item of home.waiting) {
-      // A tap goes to the terminal where the agent asks (the spec's "chegar neles com um toque"): the
-      // card was a plain box and did nothing (2026-12-15).
-      const card = el(item.terminal ? "button" : "div", "waiting");
-      if (item.terminal) {
-        card.type = "button";
-        card.addEventListener("click", () => { if (!openById(item.terminal)) toast("Esse terminal não está mais aberto no Mac"); });
-      }
-      const top = el("span", "who", item.who + " · " + item.project + " · " + ago(item.since));
-      card.append(top, el("span", "ask", item.ask));
-      root.append(card);
-    }
-  }
-  root.append(el("h2", "group-title", "Projetos"));
-  for (const project of home.projects) root.append(drawProject(project));
-  if (!home.projects.length) root.append(el("p", "nothing", "Nenhum projeto aberto no Mac."));
+  const push = pushCard();
+  $("push-slot").replaceChildren(...(push ? [push] : []));
+  drawCards(home.waiting);
+  const agents = home.projects.flatMap((project) => project.terminals.map((terminal) => ({ terminal, project })));
+  const working = agents.filter(({ terminal }) => terminal.state === "working");
+  const finished = agents.filter(({ terminal }) => terminal.state === "done" && terminal.unseen);
+  drawSection("working", working);
+  drawSection("finished", finished);
+  drawProjects(home.projects);
+  $("home-empty").hidden = home.projects.length > 0;
   if (state.openAfterHome && openById(state.openAfterHome)) { state.openAfterHome = null; return; }
   if (state.view !== "term" && state.view !== "viewer") show("home");
 }
 
-function drawProject(project) {
-  const box = el("section", "project");
-  const head = el("div", "project-head");
-  head.append(el("span", "project-name", project.name),
-              newButton("+ Terminal", "project.new-terminal", project), newButton("+ Claude", "project.new-claude", project));
-  box.append(head);
-  for (const terminal of project.terminals) {
-    const row = el("button", "terminal");
-    row.type = "button";
-    row.addEventListener("click", () => openTerminal(terminal, project.name));
-    const dot = el("span", "dot");
-    if (terminal.state) dot.dataset.state = terminal.state;
-    dot.setAttribute("aria-label", STATE_WORDS[terminal.state] || "shell");
-    row.append(dot, el("span", "name", terminal.name));
-    if (terminal.note) row.append(el("span", "note", terminal.note));
-    box.append(row);
+// Keeps `box`'s children in step with `items`: a node per key, made once, updated after, moved only
+// when its place changed, removed when its item went (unless it is still leaving, cards.js).
+function syncList(box, items, keyOf, make, update) {
+  const old = new Map([...box.children].map((node) => [node.dataset.key, node]));
+  const keys = new Set(items.map(keyOf));
+  let place = box.firstElementChild;
+  for (const item of items) {
+    const key = keyOf(item);
+    // A node still leaving keeps its place while it goes.
+    while (place && place.dataset.leaving && !keys.has(place.dataset.key)) place = place.nextElementSibling;
+    let node = old.get(key);
+    if (node) old.delete(key); else { node = make(item); node.dataset.key = key; }
+    update(node, item);
+    if (node !== place) box.insertBefore(node, place); else place = place.nextElementSibling;
   }
-  if (!project.terminals.length) box.append(el("p", "nothing", "Nenhum terminal aberto."));
+  for (const node of old.values()) if (!node.dataset.leaving) node.remove();
+}
+
+function drawSection(name, agents) {
+  const section = $("home-" + name);
+  section.hidden = agents.length === 0;
+  syncList(section.querySelector(".rows"), agents, ({ terminal }) => terminal.id, makeAgentRow, updateAgentRow);
+}
+
+function makeAgentRow() {
+  const row = el("button", "agent-row");
+  row.type = "button";
+  row.append(el("span", "ring"), el("span", "text"), icon("caret-right", "chevron"));
+  row.querySelector(".text").append(el("span", "line1"), el("span", "line2"));
+  row.querySelector(".line1").append(el("span", "name"), el("span", "where"));
+  row.addEventListener("click", () => openTerminal(row.terminal, row.projectName));
+  return row;
+}
+
+function updateAgentRow(row, { terminal, project }) {
+  row.terminal = terminal;
+  row.projectName = project.name;
+  const ring = row.querySelector(".ring");
+  ring.dataset.state = terminal.state || "";
+  ring.replaceChildren(...(terminal.state === "done" ? [icon("check")] : []));
+  row.querySelector(".name").textContent = terminal.name;
+  row.querySelector(".where").textContent = project.name;
+  row.querySelector(".line2").textContent = doingWords(terminal);
+  row.classList.toggle("unseen", !!terminal.unseen);
+}
+
+// "rodando os testes · 3 min": what the agent says it does, else its state, and since when.
+function doingWords(terminal) {
+  const words = terminal.doing || STATE_WORDS[terminal.state] || terminal.note || "shell";
+  return terminal.since ? words + " · " + ago(terminal.since) : words;
+}
+
+// The projects, each a row that opens to its terminals and its two buttons. Open ones stay open
+// across updates (state.openProjects); with a single project it starts open.
+function drawProjects(projects) {
+  if (!state.openProjects) state.openProjects = new Set(projects.length === 1 ? [projects[0].id] : []);
+  syncList($("project-list"), projects, (project) => project.id, makeProject, updateProject);
+}
+
+function makeProject() {
+  const box = el("section", "project");
+  const head = el("button", "project-head");
+  head.type = "button";
+  head.append(el("span", "mark"), el("span", "text"), icon("caret-down", "chevron"));
+  head.querySelector(".text").append(el("span", "line1"), el("span", "line2"));
+  head.addEventListener("click", () => {
+    const id = box.dataset.key;
+    if (state.openProjects.has(id)) state.openProjects.delete(id); else state.openProjects.add(id);
+    box.classList.toggle("open", state.openProjects.has(id));
+  });
+  const body = el("div", "project-body");
+  const inner = el("div", "project-inner");
+  inner.append(el("div", "terminals"), el("div", "project-actions"));
+  body.append(inner);
+  box.append(head, body);
   return box;
 }
 
-function newButton(label, command, project) {
-  const button = el("button", "new", label);
+function updateProject(box, project) {
+  box.classList.toggle("open", state.openProjects.has(project.id));
+  const mark = box.querySelector(".mark");
+  mark.textContent = project.emoji || (project.name[0] || "?").toUpperCase();
+  mark.style.background = project.tint ? project.tint + "33" : "";
+  mark.style.color = project.tint || "";
+  box.querySelector(".project-head .line1").textContent = project.name;
+  const agents = project.terminals.filter((terminal) => terminal.state).length;
+  const waiting = project.terminals.filter((terminal) => terminal.state === "needs").length;
+  const count = project.terminals.length;
+  box.querySelector(".project-head .line2").textContent = !count ? "nenhum terminal aberto"
+    : waiting ? waiting + (waiting > 1 ? " esperando você" : " esperando você") + " · " + count + (count > 1 ? " terminais" : " terminal")
+    : count + (count > 1 ? " terminais" : " terminal") + (agents ? " · " + agents + (agents > 1 ? " agentes" : " agente") : "");
+  syncList(box.querySelector(".terminals"), project.terminals, (terminal) => terminal.id, makeTerminalRow,
+           (row, terminal) => updateTerminalRow(row, terminal, project));
+  const actions = box.querySelector(".project-actions");
+  if (!actions.children.length) {
+    actions.append(newButton("Novo terminal", "terminal-window", "project.new-terminal", box),
+                   newButton("Novo Claude", "sparkle", "project.new-claude", box));
+  }
+  box.project = project;
+}
+
+function makeTerminalRow() {
+  const row = el("button", "terminal-row");
+  row.type = "button";
+  row.append(el("span", "dot"), el("span", "name"), el("span", "note"));
+  row.addEventListener("click", () => openTerminal(row.terminal, row.projectName));
+  return row;
+}
+
+function updateTerminalRow(row, terminal, project) {
+  row.terminal = terminal;
+  row.projectName = project.name;
+  const dot = row.querySelector(".dot");
+  dot.dataset.state = terminal.state || "";
+  dot.setAttribute("aria-label", STATE_WORDS[terminal.state] || "shell");
+  row.querySelector(".name").textContent = terminal.name;
+  row.querySelector(".note").textContent = terminal.note || (terminal.state && terminal.since ? ago(terminal.since) : "");
+}
+
+function newButton(label, iconName, command, box) {
+  const button = el("button", "new");
   button.type = "button";
+  button.append(icon(iconName), el("span", null, label));
   button.addEventListener("click", () => {
+    const project = box.project;
     button.disabled = true;
     state.pendingRun = { button, name: project.name, claude: command === "project.new-claude" };
     send({ type: "run", command, project: project.id });
@@ -99,3 +189,6 @@ function toast(words) {
   clearTimeout(state.toastTimer);
   state.toastTimer = setTimeout(() => { node.hidden = true; }, 3000);
 }
+
+// The minutes in the rows go on while nothing else changes.
+setInterval(() => { if (state.home && state.view === "home") drawHome(state.home); }, 30000);

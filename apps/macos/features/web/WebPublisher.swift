@@ -26,13 +26,18 @@ public final class WebPublisher {
     /// True when the first phone connects, false when the last one leaves: the app reads what
     /// the page needs (the agents' sessions, for each terminal's account) only meanwhile.
     public var onPhones: ((Bool) -> Void)?
+    /// Answers a request (`approve`, `deny`, or `answer` with an option's index) by its id, as the
+    /// app's attention does; false when it no longer waits (WebRequests.swift).
+    public var respond: ((_ action: String, _ id: String, _ option: Int?) -> Bool)?
     /// A phone said yes to notices (the page's push subscription).
     public var subscribe: ((WebPush.Subscription) -> Void)?
     /// To every phone, and to one (tests put fakes).
     var broadcast: ([String: Any]) -> Void = { WebServer.shared.broadcast($0) }
     var phones: () -> Int = { WebServer.shared.count }
 
-    private var last: WebHome?
+    var last: WebHome?
+    /// The home the phones have now: a request is answered only if they were shown it.
+    var lastHome: WebHome? { last }
     private var timer: Timer?
 
     init() {}
@@ -86,6 +91,11 @@ public final class WebPublisher {
                   let p256dh = message["p256dh"] as? String, let auth = message["auth"] as? String else { return }
             subscribe?(WebPush.Subscription(endpoint: endpoint, p256dh: p256dh, auth: auth))
             connection.send(["type": "push-ok"])
+            return
+        }
+        if message["type"] as? String == "request" {
+            connection.send(requestAnswer(message))
+            tick()
             return
         }
         if message["type"] as? String == "account" {

@@ -27,14 +27,24 @@ public struct WebProject: Equatable, Sendable {
     public var id: String
     public var name: String
     public var terminals: [WebTerminal]
+    /// The project's color as on the Mac ("#5B9CF5") and its emoji, for its mark on the phone.
+    public var tint: String?
+    public var emoji: String?
 
-    public init(id: String, name: String, terminals: [WebTerminal]) {
+    public init(id: String, name: String, terminals: [WebTerminal], tint: String? = nil, emoji: String? = nil) {
         self.id = id
         self.name = name
         self.terminals = terminals
+        self.tint = tint
+        self.emoji = emoji
     }
 
-    var json: [String: Any] { ["id": id, "name": name, "terminals": terminals.map(\.json)] }
+    var json: [String: Any] {
+        var out: [String: Any] = ["id": id, "name": name, "terminals": terminals.map(\.json)]
+        if let tint { out["tint"] = tint }
+        if let emoji, !emoji.isEmpty { out["emoji"] = emoji }
+        return out
+    }
 }
 
 public struct WebTerminal: Equatable, Sendable {
@@ -54,9 +64,15 @@ public struct WebTerminal: Equatable, Sendable {
     public var account: String?
     /// A Claude runs in it now: choosing another account goes on with the same conversation.
     public var claude: Bool
+    /// What its agent says it is doing ("Running tests…"), as it reported it.
+    public var doing: String
+    /// It finished while nobody looked.
+    public var unseen: Bool
 
     public init(id: String, name: String, state: String? = nil, note: String = "", waiting: String = "", since: Double? = nil,
-                account: String? = nil, claude: Bool = false) {
+                account: String? = nil, claude: Bool = false, doing: String = "", unseen: Bool = false) {
+        self.doing = doing
+        self.unseen = unseen
         self.account = account
         self.claude = claude
         self.id = id
@@ -75,29 +91,52 @@ public struct WebTerminal: Equatable, Sendable {
         if let since { out["since"] = since.rounded() }
         if let account { out["account"] = account }
         if claude { out["claude"] = true }
+        if !doing.isEmpty { out["doing"] = doing }
+        if unseen { out["unseen"] = true }
         return out
     }
 }
 
 public struct WebWaiting: Equatable, Sendable {
+    /// The request's id in the app (AgentRequest.id): what the page's answer names.
+    public var id: String
     /// The terminal that waits, when the app knows it (a click goes there).
     public var terminal: String?
     public var who: String
     public var project: String
     public var ask: String
     public var since: Double
+    /// "permission" or "question".
+    public var kind: String
+    /// For a permission, the tool ("Bash") and the whole command or file, never cut (ADR 0049: the
+    /// owner sees what Permitir allows); for a question, its text and options.
+    public var title: String
+    public var detail: String
+    /// Allow and Deny answer it from the phone: its hook waits (ADR 0023).
+    public var canAnswer: Bool
+    public var options: [String]
 
-    public init(terminal: String?, who: String, project: String, ask: String, since: Double) {
+    public init(id: String = "", terminal: String?, who: String, project: String, ask: String, since: Double, kind: String = "permission",
+                title: String = "", detail: String = "", canAnswer: Bool = false, options: [String] = []) {
+        self.id = id
         self.terminal = terminal
         self.who = who
         self.project = project
         self.ask = ask
         self.since = since
+        self.kind = kind
+        self.title = title
+        self.detail = detail
+        self.canAnswer = canAnswer
+        self.options = options
     }
 
     var json: [String: Any] {
-        var out: [String: Any] = ["who": who, "project": project, "ask": ask, "since": since.rounded()]
+        var out: [String: Any] = ["id": id, "who": who, "project": project, "ask": ask, "since": since.rounded(), "kind": kind, "title": title]
         if let terminal { out["terminal"] = terminal }
+        if !detail.isEmpty { out["detail"] = detail }
+        if canAnswer { out["canAnswer"] = true }
+        if !options.isEmpty { out["options"] = options }
         return out
     }
 }
