@@ -145,5 +145,7 @@
   texto, HTML e caixa sem a página enxergá-lo; o agente (`tests/Agent.swift`): a árvore, o clique
   confiável num botão que só aceita `isTrusted`, o preencher e enviar, a referência velha recusada,
   o Esc soltando o agente, nenhum `WKUserScript`, e a aba fora da janela lendo, clicando e tirando
-  print sem ficar presa à janela emprestada.
+  print sem ficar presa à janela emprestada; a página emprestada à janela dos bastidores e devolvida
+  ao painel (`tests/AgentBackstage.swift`), inclusive o dono voltando à aba no meio de um pedido do
+  agente, a tela preta da 3.2.0 (2026-12-15).
 - No app: `Cadex <pasta> http://localhost:8000/` abre o endereço numa aba de preview.
