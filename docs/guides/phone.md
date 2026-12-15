@@ -48,7 +48,7 @@ O Cadex Web é a caixa de entrada do trabalho dos agentes (`docs/adr/0049-cadex-
 
 **O terminal**
 - Na aba **Terminal** (um shell abre direto nela), a tela fica na largura do telefone enquanto você
-  olha e volta ao tamanho no Mac quando você sai. Tocar na tela abre o teclado; o ✓ do iPhone fecha.
+  olha e volta ao tamanho no Mac quando você sai. Tocar na tela abre o teclado; tocar de novo, no cabeçalho ou no ✓ do iPhone fecha.
 - Role como qualquer página: o histórico vem do Mac sem mexer na vista dele. Longe do fim, a pílula
   diz quantas linhas novas chegaram; um toque desce. Segure uma linha para selecionar e copiar.
 - A fileira de baixo é sempre a mesma: **esc**, as quatro setas (segure para repetir), **⋯** e

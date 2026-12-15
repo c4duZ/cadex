@@ -185,9 +185,11 @@ function linkAt(x, y) {
 }
 
 // A tap: a link opens, anywhere else the keyboard comes up.
+// A tap opens the keyboard, and with it open closes it, as tapping outside the field does in the
+// iPhone's own apps: only the ✓ closed it and the owner looked for the tap (2026-12-15).
 function tapped(x, y) {
   const link = linkAt(x, y);
-  if (link) openLink(link); else showKeyboard();
+  if (link) openLink(link); else if (keys.open) hideKeyboard(); else showKeyboard();
 }
 
 // [text, fg, bg, style]: -1 is the screen's own color; style bits 1 bold, 2 italic, 4 faint,

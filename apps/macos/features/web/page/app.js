@@ -72,7 +72,7 @@ function connect() {
     // Once the home was drawn it stays, dimmed, with a line saying so: the whole screen went blank for
     // "Sem conexão com o Mac" at every drop, and in a terminal nothing said it (2026-12-15).
     if (state.home || term.id) setOffline(true);
-    else showStatus("Sem conexão com o Mac", "O Cadex fechado, o Mac dormindo ou o Tailscale desligado. Tentando de novo…");
+    else showStatus("Sem conexão com o Mac");
     state.retryTimer = setTimeout(connect, state.retry);
     state.retry = Math.min(state.retry * 2, RETRY_MAX);
   };
@@ -89,8 +89,9 @@ function send(message) {
   return false;
 }
 
-// A drop under a second (a network change) shows nothing; past that, the screen dims and a line says
-// it is reconnecting; past eight seconds, why it may be.
+// A drop under a second (a network change) shows nothing; past that, the screen dims under one line,
+// "Sem conexão com o Mac", its spinner saying it tries again. It said "Reconectando…" and, past
+// eight seconds, the likely reasons: the owner wanted the plain words (2026-12-15).
 function setOffline(on) {
   const line = $("offline");
   if (!on) {
@@ -105,14 +106,10 @@ function setOffline(on) {
   if (state.offline) return;
   state.offline = true;
   state.offlineTimer = setTimeout(() => {
-    $("offline-words").textContent = "Reconectando ao Mac…";
-    $("conn-state").textContent = "· reconectando…";
+    $("offline-words").textContent = "Sem conexão com o Mac";
+    $("conn-state").textContent = "· sem conexão";
     line.hidden = false;
     document.body.classList.add("offline");
-    state.offlineTimer = setTimeout(() => {
-      $("offline-words").textContent = "Sem conexão: o Cadex fechado, o Mac dormindo ou o Tailscale desligado";
-      $("conn-state").textContent = "· sem conexão";
-    }, 7000);
   }, 1000);
 }
 

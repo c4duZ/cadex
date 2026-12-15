@@ -85,6 +85,18 @@ function showKeyboard() {
 
 function hideKeyboard() { $("typing").blur(); }
 
+// A tap outside any field (the header, Leitura's text) closes the keyboard, the terminal's or the
+// message field's; a button there still does its own thing. iOS keeps a field focused when the
+// tap lands on something that cannot take the focus (the owner, 2026-12-15).
+function closeKeyboardOnTap(area) {
+  area.addEventListener("click", (event) => {
+    if (event.target.closest("button, a, input, textarea, select, summary, [data-tap]")) return;
+    if (getSelection().toString()) return;
+    hideKeyboard();
+    $("msg").blur();
+  });
+}
+
 // Ctrl armed for the next letter typed, from the ⋯ menu; the pill says so and a tap cancels it.
 function setCtrl(on) {
   keys.ctrl = on;
@@ -166,6 +178,8 @@ function setKeyboard(open) {
 }
 
 function setupKeys() {
+  for (const head of document.querySelectorAll(".term-head")) closeKeyboardOnTap(head);
+  closeKeyboardOnTap($("read"));
   const field = $("typing");
   field.setAttribute("enterkeyhint", "enter");
   field.addEventListener("input", typed);

@@ -112,7 +112,8 @@ terminal enquanto a página está aberta.
     Ctrl + uma letra… (a próxima letra digitada vai com Ctrl; "Ctrl + _" na tela até a letra ou um
     toque que cancela), Colar (a área de transferência do iPhone, que só se abre no endereço
     HTTPS; recusada, uma linha diz). Não há Tab nem ^C na fileira; o teclado abre com um toque na
-    tela e fecha pelo ✓ do iPhone.
+    tela e fecha com outro, com um toque no cabeçalho ou pelo ✓ do iPhone; na Leitura, um toque no
+    texto fecha o do campo de mensagem (o dono, 2026-12-15: tocar fora não fechava).
   - **Modo:** com um agente no terminal (o estado dele na lista, ou o modo no rodapé do Claude), um
     botão ao lado do nome manda o Shift-Tab, que troca o modo do Claude Code; ele mostra o modo lido
     nas últimas linhas da tela (Manual, Editar, Plano, Auto) ou só "Modo".
@@ -174,7 +175,8 @@ terminal enquanto a página está aberta.
   tem arquivos novos da página, os guardados saem e ela recarrega (plano 43 D).
 - A página religa sozinha quando volta do fundo ou a rede troca, e retoma onde estava, sem
   recarregar. Uma queda de menos de 1 s não mostra nada; depois, a última tela fica esmaecida sob a
-  linha "Reconectando ao Mac…" (no Início, ao lado do nome do Mac), e com 8 s diz o porquê provável. O que se
+  linha "Sem conexão com o Mac", com a bolinha girando enquanto tenta de novo (no Início, "sem conexão"
+  ao lado do nome do Mac); só essas palavras, sem o porquê provável (o dono, 2026-12-15). O que se
   toca ou digita sem conexão não vai para fila: um aviso diz que não foi enviado (2026-12-15). A
   exceção é a mensagem do campo da Leitura, que fica "Aguardando o Mac" e vai quando ele volta.
 
@@ -183,8 +185,7 @@ terminal enquanto a página está aberta.
 - **Sem Tailscale no Mac:** web.toggle diz "O Cadex Web precisa do Tailscale" e não liga.
 - **Carregando:** o esqueleto da lista de projetos; nunca uma tela branca.
 - **Vazio:** sem projeto aberto no Mac, "Nenhum projeto aberto no Cadex".
-- **Sem conexão:** a última tela fica, apagada, com "Sem conexão com o Mac" e o porquê, quando se sabe
-  (Mac dormindo, Cadex fechado, Tailscale desligado no telefone). Só antes da primeira tela de início a
+- **Sem conexão:** a última tela fica, apagada, com "Sem conexão com o Mac", só isso. Só antes da primeira tela de início a
   página mostra a tela "Sem conexão com o Mac" inteira.
 
 ## Casos de borda

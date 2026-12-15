@@ -79,7 +79,7 @@
 - `WebCommands.swift`: web.toggle e web.show-address (só com o Cadex Web ligado); o app diz se está
   ligado e faz o trabalho.
 - `page/`: `page/index.html`, `page/app.css`, `page/app.js` (a conexão; caída, a última tela fica
-  esmaecida sob "Reconectando ao Mac…" e o que o dono manda sem ela é avisado, nunca guardado), `page/home.js` (a tela Início:
+  esmaecida sob "Sem conexão com o Mac" e o que o dono manda sem ela é avisado, nunca guardado), `page/home.js` (a tela Início:
   Trabalhando, Terminou e os projetos, atualizados no lugar por `syncList`; nome sempre como texto,
   nunca HTML), `page/cards.js` (os cartões de Precisa de você, que se respondem ali), `page/new.js` (o botão Novo e
   a folha de baixo: pedido, projeto e conta, Começar ou Só abrir um terminal), `page/swipe.js` (deslizar
