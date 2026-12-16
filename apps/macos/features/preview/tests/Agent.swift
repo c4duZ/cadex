@@ -236,16 +236,17 @@ let agentChecks: [(name: String, body: Checks.Body)] = [
         // A 16:10 laptop: the screen a tablet layout broke on (the owner's portfolio, 2026-12-14).
         guard case .ok(let laptop) = resize("1440x900") else { return expect(false, "no answer for 1440x900") }
         expect(laptop.hasPrefix("the page now sees 1440x900 at devicePixelRatio"), laptop)
-        expect(doc.web.frame.size == CGSize(width: 1440, height: 900) && doc.screenTag.stringValue == "1440 × 900" && !doc.screenTag.isHidden)
+        // The size chooser says it (the tag in the address box said it until 2026-12-15).
+        expect(doc.web.frame.size == CGSize(width: 1440, height: 900) && doc.sizeLook.name == "1440 × 900", doc.sizeLook.name)
         guard case .ok(let wide) = resize("3440×1440") else { return expect(false, "no answer for a 34-inch ultrawide") }
         expect(wide.hasPrefix("the page now sees 3440x1440"), wide)
         guard case .ok(let phone) = resize("phone") else { return expect(false, "no answer for phone") }
-        expect(phone.hasPrefix("the page now sees 390x844") && doc.screenTag.isHidden && doc.size == .phone, phone)
+        expect(phone.hasPrefix("the page now sees 390x844") && doc.sizeLook.name == "iPhone" && doc.size == .phone, phone)
         guard case .failed(let reason) = resize("100x100") else { return expect(false, "a screen out of range was taken") }
         expect(reason.contains("WIDTHxHEIGHT"), reason)
         _ = resize("2560x1440")
         doc.setSize(.fit)
-        expect(doc.screen == nil && doc.screenTag.isHidden, "the owner's size button takes the screen back")
+        expect(doc.screen == nil && [ "Pane", "Painel" ].contains(doc.sizeLook.name), "the owner's size button takes the screen back")
         expect(PreviewSize.screen("1512 x 982") == CGSize(width: 1512, height: 982) && PreviewSize.screen("1920") == nil && PreviewSize.screen("9000x900") == nil)
     }),
     ("the DevTools' console: an expression's value, statements with return, await, objects, elements, a throw; the code runs once", {

@@ -86,6 +86,11 @@ public enum SettingsFile {
                     reader.problems.append("preview.browserSize: \"\(size)\" não é <largura>x<altura> entre 640x480 e 7680x4320")
                 }
             }
+            if let size = reader.string(v, "preview.phoneSize") {
+                if Settings.phoneSize(size) != nil { settings.preview.phoneSize = size } else {
+                    reader.problems.append("preview.phoneSize: \"\(size)\" não é <largura>x<altura> entre 320x240 e 7680x4320")
+                }
+            }
         }
         if let p = reader.section(root, "power") {
             settings.power.mode = reader.choice(p, "power.mode", Settings.keepAwakeModes) ?? settings.power.mode
@@ -317,7 +322,7 @@ public enum SettingsFile {
             "explorer": ["showHidden": s.explorer.showHidden, "followTerminal": s.explorer.followTerminal],
             "markdown": ["openAs": s.markdown.openAs],
             "preview": ["pickTarget": s.preview.pickTarget, "pickScreenshot": s.preview.pickScreenshot, "defaultSize": s.preview.defaultSize,
-                        "browserSize": s.preview.browserSize, "keepData": s.preview.keepData],
+                        "browserSize": s.preview.browserSize, "phoneSize": s.preview.phoneSize, "keepData": s.preview.keepData],
             "power": ["mode": s.power.mode, "onAtLaunch": s.power.onAtLaunch, "keepDisplayOn": s.power.keepDisplayOn,
                       "lidOnBattery": s.power.lidOnBattery, "minBattery": s.power.minBattery],
             "inspector": ["visible": s.inspector.visible, "tab": s.inspector.tab, "width": s.inspector.width, "order": s.inspector.order],

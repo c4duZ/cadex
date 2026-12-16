@@ -21,9 +21,17 @@
 - `PopupMenu.swift`: `PopupMenu.show(_:at:in:)`, `show(_:below:)` (menu de botão) e `show(_:above:)`
   (barra de status, embaixo da janela); `MenuLayout`
   são as medidas e as setas, separadas do desenho para os testes.
-- `PopupMenuPanel.swift`: a janela do menu (pega o teclado: setas, Return, Esc; fecha ao perder o
-  foco, que é o clique fora; o painel entrega cada movimento do ponteiro à lista, que acende a linha) e a lista desenhada à mão. A ação roda depois de fechar, com o
-  teclado já de volta na janela de onde o menu abriu. Com a janela translúcida, a lista vai numa
+- `PopupMenuPanel.swift`: a janela do menu, que nunca pega o teclado da janela de baixo, como o menu
+  do sistema (pegar apagava o título e o cursor do terminal e dizia ao Claude Code que o foco saiu, a
+  cada menu: o dono em 2026-12-15, "o clique está duro"), e a lista desenhada à mão.
+  `PopupMenuEvents.swift`: monitores locais dão as setas, Return e Esc (um atalho com ⌘ fecha e
+  segue; outra tecla fica no menu), acendem a linha sob o ponteiro, fecham no clique fora ou na
+  troca de app, e o clique no botão que abriu o menu só fecha (reabria); aberto por um aperto
+  (`openedByPress`), soltar sobre uma linha a escolhe. Ao escolher, a linha pisca e o menu esmaece
+  (0,1 s e 0,15 s; na hora com Reduzir movimento), e a ação roda.
+  `show(_:below:)` e `above:` alinham pela direita do botão quando o menu passaria da janela (ia para
+  a borda da tela), escondem a dica do botão e o deixam aceso enquanto o menu está aberto
+  (HoverHighlight.hold). Com a janela translúcida, a lista vai numa
   caixa com o vidro (Glass, de `../looks/`), como o popover do `AnchoredPanel.swift`. O cartão
   (`HoverCard.swift`) desenha o próprio fundo com a seta: sob o vidro, o fosco recortado no formato
   dele e a cor na opacidade de Glass.panelTint; com o desfoque forte também o fosco recortado, porque o desfoque da janela seria um quadrado em volta

@@ -388,7 +388,7 @@ let exitCode = await Checks.run(groupChecks + mosaicChecks + [
         expect(ok, "\(tabs.snapshot())")
         tabs.closeAll()
     }),
-    ("a terminal and a document side by side come back side by side; a gone document becomes a terminal", {
+    ("a terminal and a document side by side come back side by side; a gone document leaves its room to the others", {
         let tmp = String(cString: realpath(NSTemporaryDirectory(), nil))
         let layout = TabsSnapshot.Layout.split(sideBySide: true, ratio: 0.5, first: .pane(folder: "/"), second: .document(identity: tmp + "/a.md"))
         let saved = TabsSnapshot(items: [.terminal(title: nil, layout: layout, focus: 1)], active: 0)
@@ -398,8 +398,9 @@ let exitCode = await Checks.run(groupChecks + mosaicChecks + [
         expect(same && tabs.activeDocument?.identity == tmp + "/a.md", "\(tabs.snapshot())")
         let gone = makeTabs()
         gone.restore(saved) { _ in nil }
-        let asTerminal = TabsSnapshot.Layout.split(sideBySide: true, ratio: 0.5, first: .pane(folder: "/"), second: .pane(folder: tmp))
-        let ok = await eventually { gone.snapshot().items == [.terminal(title: nil, layout: asTerminal, focus: 1)] }
+        // No terminal in its place (the owner, 2026-12-15): the terminal alone, with the whole tab.
+        let alone = TabsSnapshot.Layout.pane(folder: "/")
+        let ok = await eventually { gone.snapshot().items == [.terminal(title: nil, layout: alone, focus: 0)] }
         expect(ok, "\(gone.snapshot())")
         tabs.closeAll()
         gone.closeAll()

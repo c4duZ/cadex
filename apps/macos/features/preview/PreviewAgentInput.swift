@@ -1,4 +1,3 @@
-import AgentBand
 import AppKit
 import UILooks
 import WebKit
@@ -99,24 +98,17 @@ enum PreviewAgentInput {
     }
 }
 
-/// The marks the owner sees while the agent drives the tab: the band on
-/// top (`AgentBandView`, the same as computer use's, with an `esc` key cap)
-/// and a dot where it clicks.
+/// The mark the owner sees while the agent drives the tab: a dot where it clicks. The band that
+/// said "Agent using this tab" in the middle of the page's top covered what the owner looked at,
+/// and an agent nearly always holds the tab (the owner, 2026-12-15): the page's tab and the
+/// address's dot say it now (PreviewAgent.acting).
 @MainActor
 final class PreviewAgentMarks: NSView {
-    private let band = AgentBandView(trailing: .key("esc"), inWindow: true)
     private let dot = NSView()
 
     init() {
         super.init(frame: .zero)
         wantsLayer = true
-        band.translatesAutoresizingMaskIntoConstraints = false
-        addSubview(band)
-        NSLayoutConstraint.activate([
-            band.topAnchor.constraint(equalTo: topAnchor, constant: 10),
-            band.centerXAnchor.constraint(equalTo: centerXAnchor),
-            band.widthAnchor.constraint(lessThanOrEqualTo: widthAnchor, constant: -24),
-        ])
         dot.wantsLayer = true
         dot.layer?.backgroundColor = DesignTokens.Color.stateWorking.withAlphaComponent(0.55).cgColor
         dot.layer?.borderColor = NSColor.white.cgColor
@@ -133,10 +125,7 @@ final class PreviewAgentMarks: NSView {
     override func hitTest(_ point: NSPoint) -> NSView? { nil }
     override var isFlipped: Bool { true }
 
-    func show(_ text: String) {
-        band.text = text
-        isHidden = false
-    }
+    func show() { isHidden = false }
 
     /// The agent's dot at a point of the web view (same coordinates).
     func point(at location: NSPoint) {

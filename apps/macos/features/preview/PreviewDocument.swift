@@ -21,10 +21,11 @@ public final class PreviewDocument: NSObject, TabDocument, WKNavigationDelegate,
     let pick = NSButton(title: "", target: nil, action: nil)
     /// The page's dot in the address box (PreviewBar.swift).
     let dot = NSView()
-    /// The page's sizes, two toggles (PreviewSize; the owner, 2026-12-08): on, the page at a
-    /// browser's or a phone's size; both off, the pane's.
-    let browser = PreviewBar.icon(.monitor, PreviewSize.browser.title)
-    let phone = PreviewBar.icon(.deviceMobile, PreviewSize.phone.title)
+    /// The size chooser, an icon whose menu has the pane's size, the phones and the screens
+    /// (PreviewBarSend.swift; the owner, 2026-12-15: it was two toggles, browser and phone).
+    let browser = PreviewBar.icon(.frameCorners, PreviewSize.browser.title)
+    /// Pick element's crosshair, beside the camera (`pick`); blue while picking.
+    let sendMore = PreviewBar.icon(.crosshair, T("Pick an element", "Escolher elemento"))
     /// The size shown, from preview.defaultSize at opening.
     var size = PreviewSize.defaultSize
     /// A screen of the agent's choosing (browser_resize), over `size` while set: any width and
@@ -43,7 +44,11 @@ public final class PreviewDocument: NSObject, TabDocument, WKNavigationDelegate,
     let stage = NSLayoutGuide()
     lazy var picker = PreviewPicker(web: web, overlay: overlay)
     /// Runs a command by id: the bar's pick button fires preview.pick-element.
+    /// The page's dot as the page last set it (loading, failed), under the agent's blue.
+    var dotState: (loading: Bool, failed: Bool) = (false, false)
     public var runCommand: ((String) -> Bool)?
+    /// The same with arguments (preview.set-screen kind= size=, the bar's right-click menu).
+    public var runCommandWith: ((String, [String: String]) -> Bool)?
     /// More controls at the end of the bar, given by the app (plan 23:
     /// sharing the page on the tailnet); their menus run commands by id. The
     /// preview does not know what they are (PreviewBarFit.swift).
@@ -51,7 +56,7 @@ public final class PreviewDocument: NSObject, TabDocument, WKNavigationDelegate,
     /// The app's controls for this page, asked once.
     lazy var extras: [PreviewBarExtra] = Self.barExtras?(self) ?? []
     /// The sizes and the app's controls, at the bar's end until it is narrow.
-    lazy var tools: [NSButton] = [browser, phone] + extras.enumerated().map { makeExtraButton($1, at: $0) }
+    lazy var tools: [NSButton] = extras.enumerated().map { makeExtraButton($1, at: $0) }
     /// "…": the tools' menu when the bar has no room for them.
     lazy var more = PreviewBar.icon(.dotsThree, T("More", "Mais"))
     var barFit = PreviewBarFit.full
@@ -175,7 +180,7 @@ public final class PreviewDocument: NSObject, TabDocument, WKNavigationDelegate,
         agentController = made
         return made
     }
-    private var agentController: PreviewAgent?
+    private(set) var agentController: PreviewAgent?
     /// The key of the terminal whose agent drives this tab (the app sets
     /// it with the agent's first goto).
     public var agentTerminal: String? {
@@ -220,7 +225,7 @@ public final class PreviewDocument: NSObject, TabDocument, WKNavigationDelegate,
     public func stopPicking() { picker.stop() }
 
     private func showPicking() {
-        PreviewBar.pickChip(pick, picking: picker.isPicking, available: pick.isEnabled, compact: barFit != .full)
+        styleSend(compact: barFit != .full)
     }
 
     /// Loads an address; without a scheme, http:// for local servers and

@@ -7,14 +7,15 @@ import UILooks
 /// The preview's bar as the PreviewOne and PreviewMany mockups draw it (plan 28 phase E;
 /// components.preview): it is the pane's header (the pane draws no other), 40 pt with its line,
 /// back, forward and reload small and dim, the address in its box with the page's dot (green
-/// loaded, gray loading, red failed), "Pick element" in blue, and the page's sizes (desktop, phone).
+/// loaded, gray loading, red failed, blue while an agent works the page), then the size chooser, the
+/// camera (the page's picture to Claude) and Pick element's crosshair, as plain icons (2026-12-15).
 @MainActor
 enum PreviewBar {
     typealias B = DesignTokens.Preview
 
     /// A small dim icon button of the bar.
     static func icon(_ icon: Icon, _ tip: String) -> NSButton {
-        let button = NSButton(image: icon.image(size: UILooks.pt(B.Url.dot * 2)), target: nil, action: nil)
+        let button = PreviewBarButton(image: icon.image(size: UILooks.pt(B.Url.dot * 2)), target: nil, action: nil)
         // No title: NSButton(image:) carries "Button", which macOS 27 draws truncated over the
         // glyph ("B‹." in the bar, the owner 2026-12-03).
         button.title = ""
@@ -58,46 +59,6 @@ enum PreviewBar {
         return box
     }
 
-    /// "Pick element": the blue chip; lit (the stronger fill) while picking. The glyph and the words
-    /// together in the middle: the glyph sat on the chip's left edge and the words off center. With
-    /// no page, gray words and no fill: the blue chip dimmed read as a smudge (the owner, 2026-11-18).
-    /// `compact`: the glyph alone, the first thing a narrow bar gives up (PreviewBarFit).
-    static func pickChip(_ button: NSButton, picking: Bool, available: Bool = true, compact: Bool = false) {
-        typealias P = B.Pick
-        let color = available ? P.color : DesignTokens.Color.textTertiary
-        button.isBordered = false
-        button.wantsLayer = true
-        let glyph = Icon.crosshair.image(size: UILooks.pt(P.fontSize))
-        button.image = glyph
-        button.imagePosition = compact ? .imageOnly : .imageLeading
-        button.imageHugsTitle = true
-        button.alignment = .center
-        button.contentTintColor = color
-        button.attributedTitle = pickTitle(compact: compact, color: color)
-        button.layer?.cornerRadius = UILooks.pt(P.radius)
-        button.layer?.backgroundColor = available ? (picking ? P.color.withAlphaComponent(0.28) : P.bg).cgColor : nil
-        let width = pickWidth(compact: compact)
-        if let old = button.constraints.first(where: { $0.firstAttribute == .width }) { old.constant = width } else {
-            button.widthAnchor.constraint(equalToConstant: width).isActive = true
-        }
-        // Once: each restyle (picking on and off) added another.
-        if !button.constraints.contains(where: { $0.firstAttribute == .height }) {
-            button.heightAnchor.constraint(equalToConstant: UILooks.pt(B.Url.height)).isActive = true
-        }
-    }
-
-    static func pickTitle(compact: Bool, color: NSColor = B.Pick.color) -> NSAttributedString {
-        NSAttributedString(string: compact ? "" : " " + T("Pick element", "Escolher elemento"), attributes: [
-            .font: UILooks.font(B.Pick.fontSize, weight: B.Pick.weight), .foregroundColor: color,
-        ])
-    }
-
-    /// The chip's width with its words or without (the glyph and the padding).
-    static func pickWidth(compact: Bool) -> CGFloat {
-        let glyph = UILooks.pt(B.Pick.fontSize)
-        return (glyph + pickTitle(compact: compact).size().width + UILooks.pt(B.Pick.padding.left + B.Pick.padding.right)).rounded(.up)
-    }
-
     /// The page's dot: what the page is doing.
     static func dotColor(loading: Bool, failed: Bool) -> NSColor {
         failed ? DesignTokens.Color.stateFailed : loading ? DesignTokens.Color.stateIdle : DesignTokens.Color.stateDone
@@ -105,30 +66,66 @@ enum PreviewBar {
 
 }
 
+/// A button of the bar (the owner, 2026-12-15, "o clique está duro"): once `roomy`, a 26 pt square
+/// to hit (the glyph's 19 × 14 pt let near misses fall on the bar), a soft fill under the pointer
+/// and a stronger one while pressed or while its menu is open; `opensMenu`, its action runs on the
+/// press, as a system menu button's, so the menu can be dragged into and released on a row.
+final class PreviewBarButton: NSButton {
+    var opensMenu = false
+
+    func roomy() {
+        let side = UILooks.pt(PreviewBar.B.Url.height)
+        if let width = constraints.first(where: { $0.firstAttribute == .width }) { width.constant = side } else {
+            widthAnchor.constraint(equalToConstant: side).isActive = true
+        }
+        if !constraints.contains(where: { $0.firstAttribute == .height }) { heightAnchor.constraint(equalToConstant: side).isActive = true }
+        HoverHighlight.attach(self)
+    }
+
+    override func mouseDown(with event: NSEvent) {
+        guard opensMenu, isEnabled else { return pressed(event) }
+        layer?.backgroundColor = NSColor.labelColor.withAlphaComponent(0.14).cgColor
+        sendAction(action, to: target)
+    }
+
+    private func pressed(_ event: NSEvent) {
+        let rest = layer?.backgroundColor
+        if isEnabled { layer?.backgroundColor = NSColor.labelColor.withAlphaComponent(0.14).cgColor }
+        super.mouseDown(with: event)
+        // NSButton tracked the press to its release; back to the hover fill if the pointer stayed.
+        let inside = window.map { bounds.contains(convert($0.mouseLocationOutsideOfEventStream, from: nil)) } ?? false
+        layer?.backgroundColor = inside ? rest : nil
+    }
+}
+
 extension PreviewDocument {
     /// The bar, the progress line and the page; the bar is the pane's header (no other is drawn).
     func layoutBar() {
         let reload = PreviewBar.icon(.arrowClockwise, T("Reload", "Recarregar"))
         for (button, selector) in [(back, #selector(backPressed)), (forward, #selector(forwardPressed)),
-                                   (reload, #selector(reloadPressed)), (pick, #selector(pickPressed)),
-                                   (browser, #selector(browserPressed)), (phone, #selector(phonePressed)),
+                                   (reload, #selector(reloadPressed)), (pick, #selector(sendPressed)),
+                                   (sendMore, #selector(pickPressed)), (browser, #selector(sizeChooserPressed)),
                                    (more, #selector(morePressed))] {
             button.target = self
             button.action = selector
         }
         back.isEnabled = false
         forward.isEnabled = false
+        for button in [back, forward, reload, browser, pick, sendMore, more] + tools {
+            (button as? PreviewBarButton)?.roomy()
+        }
+        for button in [browser, more] + tools { (button as? PreviewBarButton)?.opensMenu = true }
         address.delegate = self
         // Dim, and plainly a hint: "http://localhost:3000" read as the page's address (2026-11-18).
         address.placeholderAttributedString = NSAttributedString(string: T("Address or localhost:port", "Endereço ou localhost:porta"), attributes: [
             .font: UILooks.font(PreviewBar.B.Url.fontSize), .foregroundColor: DesignTokens.Color.textTertiary,
         ])
-        PreviewBar.pickChip(pick, picking: false)
+        styleSend(compact: false)
         progress.style = .bar
         progress.isIndeterminate = false
         progress.controlSize = .small
         progress.isHidden = true
-        let bar = PreviewBarStack(views: [back, forward, reload, PreviewBar.urlBox(address, dot: dot, tag: screenTag), pick] + tools + [more])
+        let bar = PreviewBarStack(views: [back, forward, reload, PreviewBar.urlBox(address, dot: dot, tag: screenTag), browser, pick, sendMore] + tools + [more])
         more.isHidden = true
         bar.onWidth = { [weak self] width in self?.fitBar(width) }
         bar.spacing = UILooks.pt(PreviewBar.B.Bar.gap)
@@ -183,10 +180,9 @@ extension PreviewDocument {
         let fixed = pageCanvas != nil
         NSLayoutConstraint.deactivate(fixed ? sizes.fill : sizes.fixed)
         NSLayoutConstraint.activate(fixed ? sizes.fixed : sizes.fill)
-        browser.contentTintColor = size == .browser && screen == nil ? DesignTokens.Color.textPrimary : DesignTokens.Color.textTertiary
-        phone.contentTintColor = size == .phone && screen == nil ? DesignTokens.Color.textPrimary : DesignTokens.Color.textTertiary
-        screenTag.stringValue = screen.map { "\(Int($0.width)) × \(Int($0.height))" } ?? ""
-        screenTag.isHidden = screen == nil
+        // The chooser says the size, the agent's screen too (the tag in the address said it before).
+        styleSizeChooser(compact: barFit == .overflow)
+        screenTag.isHidden = true
         fitPage()
         view.needsLayout = true
     }
@@ -207,7 +203,32 @@ extension PreviewDocument {
     }
 
     func showDot(loading: Bool, failed: Bool) {
-        dot.layer?.backgroundColor = PreviewBar.dotColor(loading: loading, failed: failed).cgColor
+        dotState = (loading, failed)
+        paintDot()
+    }
+
+    /// The page's state, or blue and breathing while the agent works the page (the owner,
+    /// 2026-12-15: the address's blue dot said it well, without the band over the page).
+    func paintDot() {
+        let acting = agentController?.acting == true
+        dot.layer?.backgroundColor = (acting ? DesignTokens.Color.stateWorking : PreviewBar.dotColor(loading: dotState.loading, failed: dotState.failed)).cgColor
+        if acting, dot.layer?.animation(forKey: "breathe") == nil, !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion {
+            let breathe = CABasicAnimation(keyPath: "opacity")
+            breathe.fromValue = 1
+            breathe.toValue = 0.35
+            breathe.duration = 0.8
+            breathe.autoreverses = true
+            breathe.repeatCount = .infinity
+            dot.layer?.add(breathe, forKey: "breathe")
+        } else if !acting {
+            dot.layer?.removeAnimation(forKey: "breathe")
+        }
+    }
+
+    /// The agent began or stopped working the page: the dot here and the page's tab in the strip.
+    func agentActingChanged() {
+        paintDot()
+        deck?.refreshStrip()
     }
 
     /// No page yet: the gray dot, and "Pick element" and the sizes dim (nothing to pick or size).
@@ -217,9 +238,9 @@ extension PreviewDocument {
     }
 
     func showHasPage(_ has: Bool) {
-        for button in [pick, browser, phone] { button.isEnabled = has }
-        for button in [browser, phone] { button.alphaValue = has ? 1 : 0.4 }
-        PreviewBar.pickChip(pick, picking: picker.isPicking, available: has, compact: barFit != .full)
+        for button in [pick, browser, sendMore] { button.isEnabled = has }
+        browser.alphaValue = has ? 1 : 0.4
+        styleSend(compact: barFit != .full)
         if !has { dot.layer?.backgroundColor = DesignTokens.Color.stateIdle.cgColor }
     }
 

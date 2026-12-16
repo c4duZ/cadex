@@ -31,6 +31,11 @@ public enum PreviewCommands {
                     action: .run { active()?.goBack() }, unavailableReason: needsPreview),
             Command(id: "preview.forward", title: T("Go Forward in Preview", "Avançar no preview"), keywords: ["forward", "next", "próxima"], category: .view,
                     action: .run { active()?.goForward() }, unavailableReason: needsPreview),
+            setScreen(active: active, needsPreview: needsPreview),
+            // The page's picture to the agent's chat, the bar's Send to Claude (the owner, 2026-12-15).
+            Command(id: "preview.send-page", title: T("Send the Page's Picture to Claude", "Enviar o print da página ao Claude"),
+                    keywords: ["screenshot", "print", "picture", "send", "claude", "página", "enviar", "captura", "imagem"], category: .view,
+                    defaultShortcut: "cmd+alt+p", action: .run { active()?.sendPage() }, unavailableReason: needsPreview),
             // The deck's pages (PreviewDeck: the owner's and one per agent terminal, 2026-12-03).
             Command(id: "preview.new-page", title: T("New Page in Preview", "Nova página no preview"),
                     keywords: ["page", "tab", "new", "página", "aba", "nova"], category: .view,
@@ -83,5 +88,23 @@ public enum PreviewCommands {
         alert.addButton(withTitle: T("Cancel", "Cancelar"))
         guard alert.runModal() == .alertFirstButtonReturn else { return }
         PreviewData.clear()
+    }
+
+    /// preview.set-screen: `kind=` browser or phone and `size=` 1440x900 make it that button's screen
+    /// and show the page at it (the bar's right-click menu, 2026-12-15); without `size`, or from ⌘K,
+    /// it asks for one (the browser's from ⌘K).
+    @MainActor
+    static func setScreen(active: @escaping @MainActor () -> PreviewDocument?, needsPreview: @escaping @MainActor () -> String?) -> Command {
+        var command = Command(id: "preview.set-screen", title: T("Choose the Preview's Screen Size…", "Escolher o tamanho de tela do preview…"),
+                              keywords: ["resolution", "screen", "size", "width", "resolução", "tela", "tamanho", "largura", "celular", "navegador"],
+                              category: .view, action: .run { active()?.askScreen(.browser) }, unavailableReason: needsPreview)
+        command.withArguments = { request in
+            guard let page = active() else { return .failed("no preview open") }
+            let kind: PreviewSize = request["kind"] == "phone" ? .phone : .browser
+            if let size = request["size"], PreviewSize.screen(size) == nil { return .failed("size: WIDTHxHEIGHT, 320x240 to 7680x4320") }
+            page.setScreen(kind, size: request["size"])
+            return .ok("done")
+        }
+        return command
     }
 }

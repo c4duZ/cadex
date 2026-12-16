@@ -94,6 +94,16 @@ public enum Icon: UInt32, CaseIterable, Sendable {
     case caretLeft = 0xE138
     case deviceMobile = 0xE1E0
     case monitor = 0xE32E
+    // The preview's screens menu (the right-click on its sizes, 2026-12-15).
+    case laptop = 0xE586
+    case desktop = 0xE560
+    case televisionSimple = 0xEAE6
+    case deviceTablet = 0xE1E6
+    case frameCorners = 0xE626
+    // The preview's Send to Claude (the page's picture, the notes; 2026-12-15).
+    case camera = 0xE10E
+    case notePencil = 0xE34C
+    case paperPlaneTilt = 0xE398
     case arrowElbowDownLeft = 0xE044
     case diamond = 0xE1EC
     case flag = 0xE244

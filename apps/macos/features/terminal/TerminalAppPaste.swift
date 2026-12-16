@@ -11,8 +11,9 @@ extension TerminalView {
     /// (several lines into a program without bracketed paste): the caller
     /// falls back to the clipboard.
     public func pasteFromApp(_ text: String, images: [URL] = []) -> Bool {
-        guard let session, !text.isEmpty, session.isPasteSafe(text) else { return false }
-        session.paste(text)
+        // A picture alone (the preview's page picture, 2026-12-15) goes with no text before it.
+        guard let session, !text.isEmpty || !images.isEmpty, session.isPasteSafe(text) else { return false }
+        if !text.isEmpty { session.paste(text) }
         for image in images {
             session.paste(TerminalSession.quotePaths([image.path]))
             notePastedImage(image)

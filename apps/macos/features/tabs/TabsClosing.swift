@@ -16,6 +16,7 @@ extension TabsController {
         }
         switch tab.focused {
         case .document(let document):
+            if document.closeInner() { return refreshBar() }
             document.confirmClose(in: window, then: close)
         case .terminal(let terminal):
             CloseConfirmation.confirm(running: terminal.hasForegroundProcess, busyAgent: Self.busyAgent([terminal]), in: window,

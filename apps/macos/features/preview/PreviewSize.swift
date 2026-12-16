@@ -1,4 +1,5 @@
 import AppKit
+import Icons
 import Strings
 
 /// The page's size in the preview (docs/spec/preview.md, Tamanhos; the owner, 2026-12-08): the
@@ -14,12 +15,29 @@ public enum PreviewSize: String, CaseIterable, Sendable {
 
     /// The browser size's screen (preview.browserSize, set by the app; 1920 × 1080 by default).
     @MainActor public static var browserScreen = CGSize(width: 1920, height: 1080) // token-exempt: a Full HD screen, not a design value
+    /// The phone size's screen (preview.phoneSize, set by the app; 390 × 844 by default).
+    @MainActor public static var phoneScreen = CGSize(width: 390, height: 844) // token-exempt: the iPhone's screen in points, not a design value
+    /// A screen the owner picked in the bar's right-click menu; the app keeps it as the setting.
+    @MainActor public static var onScreenChosen: ((PreviewSize, CGSize) -> Void)?
+
+    /// The screens the right-click menus offer (the owner, 2026-12-15), each with its name and the
+    /// Phosphor glyph of the device (laptop, monitor, the wide screen, tablet, phone).
+    static let browserScreens: [(String, CGSize, Icon)] = [
+        ("Notebook", CGSize(width: 1280, height: 800), .laptop), ("MacBook Air 13\"", CGSize(width: 1440, height: 900), .laptop), // token-exempt: screens
+        ("MacBook Air 15\"", CGSize(width: 1512, height: 982), .laptop), ("Full HD", CGSize(width: 1920, height: 1080), .monitor), // token-exempt: screens
+        ("2K", CGSize(width: 2560, height: 1440), .desktop), ("Ultrawide", CGSize(width: 3440, height: 1440), .televisionSimple), // token-exempt: screens
+        ("Tablet", CGSize(width: 820, height: 1180), .deviceTablet), // token-exempt: a tablet's screen
+    ]
+    static let phoneScreens: [(String, CGSize, Icon)] = [
+        ("iPhone", CGSize(width: 390, height: 844), .deviceMobile), ("iPhone Pro Max", CGSize(width: 430, height: 932), .deviceMobile), // token-exempt: phones
+        ("iPhone SE", CGSize(width: 375, height: 667), .deviceMobile), ("Android", CGSize(width: 412, height: 915), .deviceMobile), // token-exempt: phones
+    ]
 
     /// The page's own size in CSS pixels; nil: the pane's.
     @MainActor var canvas: CGSize? {
         switch self {
         case .fit: nil
-        case .phone: CGSize(width: 390, height: 844) // token-exempt: the iPhone's screen in points, not a design value
+        case .phone: Self.phoneScreen
         case .browser: Self.browserScreen
         }
     }
@@ -40,11 +58,13 @@ public enum PreviewSize: String, CaseIterable, Sendable {
 
     /// The bar's tooltip and the menu's line.
     @MainActor var title: String {
-        let screen = "\(Int(Self.browserScreen.width)) × \(Int(Self.browserScreen.height))"
+        let browser = "\(Int(Self.browserScreen.width)) × \(Int(Self.browserScreen.height))"
+        let phone = "\(Int(Self.phoneScreen.width)) × \(Int(Self.phoneScreen.height))"
+        let more = T(" · right-click for other sizes", " · clique direito para outros tamanhos")
         switch self {
         case .fit: return T("Fit the pane", "No tamanho do painel")
-        case .phone: return T("Phone 390 × 844", "Celular 390 × 844")
-        case .browser: return T("Browser ", "Navegador ") + screen
+        case .phone: return T("Phone ", "Celular ") + phone + more
+        case .browser: return T("Browser ", "Navegador ") + browser + more
         }
     }
 

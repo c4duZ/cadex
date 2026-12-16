@@ -258,10 +258,20 @@ public final class TabsController {
         document.onChange = { [weak self] in self?.refreshBar() }
         document.view.gestureRecognizers.filter { $0 is PanePressRecognizer }.forEach(document.view.removeGestureRecognizer)
         let press = PanePressRecognizer()
-        press.onPress = { [weak self, weak tab] in
-            guard let tab, tab.focusedPane != pane else { return }
-            tab.noteFocus(pane)
-            self?.refreshBar()
+        press.onPress = { [weak self, weak tab, weak document] in
+            guard let tab else { return }
+            if tab.focusedPane != pane {
+                tab.noteFocus(pane)
+                self?.refreshBar()
+            }
+            // The glow and the keyboard go together: a press on a part of the document that takes no
+            // keyboard (the preview's page strip, its bar, the empty canvas) moved the glow and left
+            // the keys in the terminal (the owner, 2026-12-15: back to the preview, the keys still
+            // went to the terminal); a click back on that terminal, already holding the keyboard,
+            // said no focus change, and the glow stayed stuck on the preview.
+            guard let document, let window = document.view.window else { return }
+            let holder = (window.firstResponder as? NSView).map { $0.isDescendant(of: document.view) } ?? false
+            if !holder { document.focus() }
         }
         document.view.addGestureRecognizer(press)
     }

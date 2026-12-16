@@ -73,26 +73,29 @@ extension PreviewDocument {
         PopupMenu.show(extras[sender.tag].entries(), below: sender)
     }
 
-    /// "…": Pick element, the sizes, then each of the app's controls after a line.
+    /// "…": the page's picture, Pick element, the size, then each of the app's controls after a line.
     @objc func morePressed() {
         let picking = picker.isPicking
-        let pickEntry = MenuEntry(picking ? T("Stop Picking", "Parar de escolher") : T("Pick element", "Escolher elemento"),
-                                  icon: .crosshair, shortcut: "⌘⇧C", isEnabled: pick.isEnabled) { [weak self] in self?.pickPressed() }
-        var sizes = [
-            MenuEntry(PreviewSize.browser.title, icon: .monitor) { [weak self] in self?.browserPressed() },
-            MenuEntry(PreviewSize.phone.title, icon: .deviceMobile) { [weak self] in self?.phonePressed() },
+        let entries: [MenuEntry] = [
+            MenuEntry(T("Send the Page's Picture", "Enviar o print da página"), icon: .camera, shortcut: "⌥⌘P", isEnabled: pick.isEnabled) { [weak self] in self?.sendPressed() },
+            MenuEntry(picking ? T("Stop Picking", "Parar de escolher") : T("Pick an Element", "Escolher elemento"),
+                      icon: .crosshair, shortcut: "⇧⌘C", isEnabled: pick.isEnabled) { [weak self] in self?.pickPressed() },
+            MenuEntry(T("The Page's Size…", "Tamanho da página…"), icon: .frameCorners, isEnabled: pick.isEnabled) { [weak self] in
+                guard let self else { return }
+                self.showSizeChooser(below: self.more)
+            },
         ]
-        // The toggle that is on says so (choosing it again goes back to the pane's size).
-        for (index, each) in [PreviewSize.browser, .phone].enumerated() where size == each && screen == nil { sizes[index].detail = T("On", "Ligado") }
-        PopupMenu.show(MenuEntry.tidy([pickEntry, .separator] + sizes + extras.flatMap { [.separator] + $0.entries() }), below: more)
+        PopupMenu.show(MenuEntry.tidy(entries + extras.flatMap { [.separator] + $0.entries() }), below: more)
     }
 
     /// Shows what fits `width`. Later on the main queue: the stack is in its layout pass.
     func fitBar(_ width: CGFloat) {
         typealias B = PreviewBar.B
-        let icon = UILooks.pt(B.Url.height - B.Url.dot)
+        let icon = UILooks.pt(B.Url.height) // the roomy buttons (PreviewBarButton)
         let widths = PreviewBarFit.Widths(
-            fixed: [icon, icon, icon], pickFull: PreviewBar.pickWidth(compact: false), pickCompact: PreviewBar.pickWidth(compact: true),
+            fixed: [icon, icon, icon],
+            // The size, the camera and the crosshair, three icons with their gaps.
+            pickFull: icon * 3 + UILooks.pt(B.Bar.gap) * 2, pickCompact: icon * 3 + UILooks.pt(B.Bar.gap) * 2,
             tools: tools.map { _ in icon }, more: icon, urlRoomy: UILooks.pt(B.Url.roomyWidth),
             gap: UILooks.pt(B.Bar.gap), padding: UILooks.pt(B.Bar.padding.left + B.Bar.padding.right))
         let fit = PreviewBarFit.choose(width: width, widths)
@@ -102,8 +105,9 @@ extension PreviewDocument {
             self.barFit = fit
             for tool in self.tools { tool.isHidden = fit == .overflow }
             self.more.isHidden = fit != .overflow
-            self.pick.isHidden = fit == .overflow
-            PreviewBar.pickChip(self.pick, picking: self.picker.isPicking, available: self.pick.isEnabled, compact: fit != .full)
+            for button in [self.pick, self.sendMore, self.browser] { button.isHidden = fit == .overflow }
+            self.styleSend(compact: fit != .full)
+            self.styleSizeChooser(compact: fit != .full)
         }
     }
 }

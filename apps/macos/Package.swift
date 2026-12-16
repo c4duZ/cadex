@@ -286,7 +286,7 @@ let package = Package(
         ),
         .target(
             name: "Preview",
-            dependencies: ["AgentBand", "CommandPalette", "Icons", "Menus", "Tabs", "Strings", "TempImages", "UILooks"],
+            dependencies: ["CommandPalette", "Icons", "Menus", "Tabs", "Strings", "TempImages", "UILooks"],
             path: "features/preview",
             exclude: ["CLAUDE.md", "tests"],
             swiftSettings: [.unsafeFlags(["-enable-testing"], .when(configuration: .debug))]

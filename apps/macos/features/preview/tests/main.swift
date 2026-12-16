@@ -412,12 +412,12 @@ let exitCode = await Checks.run([
     ("each page's × is always shown, the only page's too, at the same place at the tab's right end whatever the title", {
         // The owner, 2026-12-14: the × followed a short title and the last page had none.
         let strip = PreviewPageStrip(frame: NSRect(x: 0, y: 0, width: 900, height: 40))
-        strip.show([.init(title: "a", isAgent: false, isCurrent: true, hasNews: false)])
+        strip.show([.init(title: "a", agent: nil, isCurrent: true, hasNews: false)])
         strip.layoutSubtreeIfNeeded()
         guard let only = strip.tabs.first else { return expect(false, "no tab") }
         expect(!only.closeButton.isHidden && only.closeButton.superview === only, "the only page has its ×")
-        strip.show([.init(title: "a", isAgent: false, isCurrent: true, hasNews: false),
-                    .init(title: String(repeating: "a long page title ", count: 6), isAgent: true, isCurrent: false, hasNews: true)])
+        strip.show([.init(title: "a", agent: nil, isCurrent: true, hasNews: false),
+                    .init(title: String(repeating: "a long page title ", count: 6), agent: .acting, isCurrent: false, hasNews: true)])
         strip.layoutSubtreeIfNeeded()
         let ends = strip.tabs.map { $0.bounds.maxX - $0.closeButton.frame.maxX }
         expect(ends.count == 2 && abs(ends[0] - ends[1]) < 0.5 && ends[0] < 8, "the × at the right end of both: \(ends)")

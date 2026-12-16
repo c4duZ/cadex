@@ -43,7 +43,8 @@ public final class PreviewAgent {
         isAttached = true
         stoppedByOwner = false
         if !was { listenToConsole() }
-        marks.show(T("Agent using this tab", "Agente usando esta aba"))
+        marks.show()
+        noteActing()
         // Esc runs preview.stop-agent by id, as a button does (ADR 0005).
         web?.onEscape = { [weak self] in
             guard let self, isAttached else { return false }
@@ -59,10 +60,28 @@ public final class PreviewAgent {
         isAttached = false
         stoppedByOwner = true
         marks.isHidden = true
+        quiet?.invalidate()
+        acting = false
         web?.onEscape = nil
         navigationWaiters.forEach { $0("the owner stopped you on this tab") }
         navigationWaiters = []
         return true
+    }
+
+    /// The agent calls the page's tools now: true from a request until `quietAfter` with none (the
+    /// owner, 2026-12-15: blue while it works the browser, green once it stopped calling it).
+    private(set) var acting = false {
+        didSet { if acting != oldValue { document?.agentActingChanged() } }
+    }
+    private var quiet: Timer?
+    static let quietAfter: TimeInterval = 4
+
+    func noteActing() {
+        acting = true
+        quiet?.invalidate()
+        quiet = Timer.scheduledTimer(withTimeInterval: Self.quietAfter, repeats: false) { [weak self] _ in
+            MainActor.assumeIsolated { self?.acting = false }
+        }
     }
 
     func pageChanged() {
@@ -264,7 +283,10 @@ public final class PreviewAgent {
     /// The web view takes the keyboard for the agent's keys, then the
     /// owner's focus goes back where it was.
     private func withKeyboard(_ web: PickingWebView, _ body: () -> Void) {
-        let before = web.window?.firstResponder
+        var before = web.window?.firstResponder
+        // A text field being edited answers through the window's field editor: give the keyboard
+        // back to the field, or the loose editor took it and keys went nowhere (2026-12-15).
+        if let editor = before as? NSTextView, editor.isFieldEditor, let field = editor.delegate as? NSResponder { before = field }
         if before !== web { web.window?.makeFirstResponder(web) }
         body()
         if let before, before !== web { web.window?.makeFirstResponder(before) }

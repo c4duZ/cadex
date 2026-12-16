@@ -23,6 +23,7 @@ final class FileOpener {
     var onEditorOpened: ((EditorDocument) -> Void)?
     /// Runs a command by id, for tabs whose menus fire commands (history).
     var runCommand: ((String) -> Bool)?
+    var runCommandWith: ((String, [String: String]) -> Bool)?
     /// A file's diff is the review opened on that file (plan 31 A): the app opens it.
     var onReview: ((SourceControlController.DiffRequest) -> Void)?
     /// Hands an element picked in a preview over (ElementPickDelivery).
@@ -178,6 +179,7 @@ final class FileOpener {
     private func makePreview(_ url: String) -> PreviewDocument {
         let preview = PreviewDocument(url: url)
         preview.runCommand = { [weak self] id in self?.runCommand?(id) ?? false }
+        preview.runCommandWith = { [weak self] id, arguments in self?.runCommandWith?(id, arguments) ?? false }
         preview.onPickElement = { [weak self] delivery in self?.onPickElement?(delivery) ?? .copied(note: nil) }
         preview.takesPictures = { [weak self] in self?.picksScreenshot?() ?? true }
         return preview

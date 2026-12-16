@@ -66,9 +66,11 @@ agora sempre com a pasta (`../adr/0035-work-frame.md`).
   ela também sumiu.
 - Pasta do projeto apagada -> a linha fica, sem aviso próprio ainda (o Locate… da árvore de
   antes saiu com ela); Remove from the Sidebar o tira.
-- Arquivo aberto que sumiu -> a aba dele não volta; num painel dividido, o painel vira um terminal
-  na pasta do arquivo, para o layout não mudar. O resto volta.
-- Diff, preview web e janelas de mensagem não são restaurados (são passageiros).
+- Arquivo aberto que sumiu -> a aba dele não volta; num painel dividido, o painel sai e os outros
+  ficam com o espaço dele. O resto volta.
+- Diff, preview web e janelas de mensagem não são restaurados (são passageiros): o painel deles sai e
+  os outros ficam com o espaço, como antes de ele abrir (o dono, 2026-12-15: no lugar do preview
+  voltava um terminal).
 - Projeto salvo sem nenhuma aba -> volta com um terminal na pasta dele.
 - Terminal que dá `cd` para a pasta de outro projeto aberto (ou terminal sem projeto que entra na
   pasta de um) -> continua no projeto em que abriu e mostra "Mover para <projeto>" no pé; o clique

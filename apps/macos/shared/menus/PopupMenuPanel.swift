@@ -2,13 +2,23 @@ import AppKit
 import Icons
 import UILooks
 
-/// The window of one open menu. It takes the keyboard (arrows, Return,
-/// Esc) and closes when it loses it, as a click outside does.
+/// The window of one open menu. It never takes the keyboard from the window under it, as a system
+/// menu does not: taking it dimmed the title, hollowed the terminal's cursor and told Claude Code
+/// the focus left, at each menu (the owner, 2026-12-15: "o clique está duro"). The keys (arrows,
+/// Return, Esc) and the clicks outside come through local monitors (PopupMenuEvents.swift): a click
+/// outside closes it, and one on the button that opened it only closes it (it used to reopen).
 final class PopupMenuPanel: NSPanel {
     var onClose: (@MainActor () -> Void)?
-    private let list: PopupMenuList
-    private weak var opener: NSWindow?
-    private var closed = false
+    let list: PopupMenuList
+    weak var opener: NSWindow?
+    /// The button it opened under: a click on it closes the menu and does nothing else.
+    weak var openerView: NSView?
+    /// Opened by a press (PopupMenu.pressed): releasing over a row chooses it, as a system menu does.
+    var openedByPress = false
+    var monitors: [Any] = []
+    /// Cadex going to the back closes the menu, as a system menu does.
+    var appAway: NSObjectProtocol?
+    var closed = false
 
     init(entries: [MenuEntry], parent: NSWindow) {
         let size = NSSize(width: MenuLayout.width(entries), height: MenuLayout.totalHeight(entries))
@@ -41,7 +51,7 @@ final class PopupMenuPanel: NSPanel {
         contentView = box
     }
 
-    override var canBecomeKey: Bool { true }
+    override var canBecomeKey: Bool { false }
 
     /// The pointer's moves, read here: the list's tracking area, in this floating panel, missed
     /// them, and no row lit under the mouse (the palette's same fault, logged 2026-11-18).
@@ -59,37 +69,8 @@ final class PopupMenuPanel: NSPanel {
         if !upward, origin.y < screen.minY { origin.y = min(point.y, screen.maxY - frame.height) }
         origin.x = min(max(origin.x, screen.minX), screen.maxX - frame.width)
         setFrameOrigin(origin)
-        makeKeyAndOrderFront(nil)
-    }
-
-    override func resignKey() {
-        super.resignKey()
-        close(running: nil)
-    }
-
-    override func keyDown(with event: NSEvent) {
-        switch event.keyCode {
-        case 125: list.move(by: 1)                      // ↓
-        case 126: list.move(by: -1)                     // ↑
-        case 36, 76: list.chooseSelected()              // Return, keypad Enter
-        case 53: close(running: nil)                    // Esc
-        default: super.keyDown(with: event)
-        }
-    }
-
-    override func cancelOperation(_ sender: Any?) {
-        close(running: nil)
-    }
-
-    /// Hides the menu, gives the keyboard back to the window it opened
-    /// over, then runs the chosen action there.
-    func close(running action: (@MainActor () -> Void)?) {
-        guard !closed else { return }
-        closed = true
-        orderOut(nil)
-        if let opener, opener.isVisible { opener.makeKey() }
-        action?()
-        onClose?()
+        orderFront(nil)
+        listen()
     }
 }
 
@@ -141,6 +122,27 @@ final class PopupMenuList: NSView {
     }
 
     override func rightMouseUp(with event: NSEvent) { mouseUp(with: event) }
+
+    /// The pointer at a screen point, read by the panel's monitor (the menu is not the key window,
+    /// so its own moves do not come here).
+    func pointer(atScreen point: NSPoint, inside: Bool) {
+        guard inside, let window else { return setSelected(nil) }
+        let local = convert(window.convertPoint(fromScreen: point), from: nil)
+        let index = MenuLayout.frames(entries, width: bounds.width).firstIndex { $0.contains(local) }
+        setSelected(index.flatMap { entries[$0].isSeparator || entries[$0].isCaption || !entries[$0].isEnabled ? nil : $0 })
+    }
+
+    /// The chosen row off and on again, then `done`.
+    func blink(then done: @escaping @MainActor () -> Void) {
+        let row = selected
+        setSelected(nil)
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.05) { [weak self] in
+            MainActor.assumeIsolated {
+                self?.setSelected(row)
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.05) { MainActor.assumeIsolated { done() } }
+            }
+        }
+    }
 
     func move(by step: Int) {
         setSelected(MenuLayout.next(from: selected, by: step, in: entries))

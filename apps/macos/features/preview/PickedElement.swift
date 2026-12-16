@@ -158,6 +158,12 @@ public struct PickDelivery: Sendable {
     /// The owner's note for each element (preview.send-notes), said before
     /// its block: the owner's words, not the page's.
     public var notes: [String] = []
+    /// The whole page as a picture instead of elements (preview.send-page, 2026-12-15).
+    public struct PagePicture: Sendable, Equatable {
+        public let url: String
+        public let picture: String
+    }
+    public var page: PagePicture?
 
     public init(elements: [PickedElement], toClipboard: Bool, agentTerminal: String? = nil, notes: [String] = []) {
         self.elements = elements
@@ -175,13 +181,17 @@ public struct PickDelivery: Sendable {
     /// The text for the clipboard: one block per element, in the order
     /// clicked, each picture by its path.
     public func text(relativeTo folder: String? = nil) -> String {
-        elements.enumerated().map { noted($0, $1.payload(relativeTo: folder)) }.joined(separator: "\n\n")
+        if let page { return page.picture }
+        return elements.enumerated().map { noted($0, $1.payload(relativeTo: folder)) }.joined(separator: "\n\n")
     }
+
 
     /// For a terminal: each element's block and its picture, to paste as an
     /// image after the block (one image per element).
     public func pieces(relativeTo folder: String? = nil) -> [(text: String, picture: URL?)] {
-        elements.enumerated().map { index, element in
+        // The picture alone: the owner writes the prompt over it (2026-12-15).
+        if let page { return [("", URL(fileURLWithPath: page.picture))] }
+        return elements.enumerated().map { index, element in
             let picture = element.screenshot.map { URL(fileURLWithPath: $0) }
             let text = noted(index, element.payload(relativeTo: folder, attached: picture != nil))
             return (index == 0 ? text : "\n\n" + text, picture)

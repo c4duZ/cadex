@@ -136,6 +136,16 @@ final class SettingsBridge {
         if let screen = Settings.screenSize(store.settings.preview.browserSize) {
             PreviewSize.browserScreen = CGSize(width: screen.width, height: screen.height)
         }
+        if let screen = Settings.phoneSize(store.settings.preview.phoneSize) {
+            PreviewSize.phoneScreen = CGSize(width: screen.width, height: screen.height)
+        }
+        // The bar's right-click menu chooses a screen: it is the setting from then on.
+        PreviewSize.onScreenChosen = { [weak self] kind, size in
+            let text = "\(Int(size.width))x\(Int(size.height))"
+            self?.store.update { settings in
+                if kind == .phone { settings.preview.phoneSize = text } else { settings.preview.browserSize = text }
+            }
+        }
     }
 
     /// The window's looks from the settings; none of them in high contrast (no transparency).

@@ -76,6 +76,9 @@ extension TabsController {
         if isShown, id == list.active {
             tab.focus(pane)
             open(document, beside: true)
+            // Opened without the keyboard: open(beside:) focused the page, and the blank page put
+            // the owner's typing into its address (the owner, 2026-12-15).
+            tab.focus(pane)
             return true
         }
         tab.noteFocus(pane)

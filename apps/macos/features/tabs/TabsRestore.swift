@@ -39,11 +39,12 @@ extension TabsController {
     private func restoreTab(title: String?, layout: TabsSnapshot.Layout, focus: Int,
                             makeDocument: (String) -> TabDocument?) -> Int? {
         var counter = nextPane
-        let tree = PaneTree.from(layout) {
+        var tree = PaneTree.from(layout) {
             defer { counter += 1 }
             return counter
         }
         var panes: [Int: Pane] = [:]
+        var gone: [Int] = []
         for (pane, leaf) in zip(tree.leaves, layout.leaves) {
             switch leaf {
             case .pane(let folder, let session, let agent):
@@ -52,17 +53,19 @@ extension TabsController {
                 // The shell the daemon still had: its Claude runs on in it, nothing to type.
                 if let agent { Self.restoreAgent(terminal, agent, session != nil && terminal.keptID == session) }
             case .document(let identity):
-                if let document = makeDocument(identity) {
-                    panes[pane] = .document(document)
-                } else if tree.leaves.count > 1 {
-                    let folder = identity.hasPrefix("/") ? (identity as NSString).deletingLastPathComponent : home
-                    panes[pane] = .terminal(makeTerminal(cwd: folder))
-                }
+                // A document that does not come back (a web preview, a diff, a file that went) leaves
+                // no pane: the others take its room as before it opened. A terminal in its place read
+                // as a stray big terminal where the preview was (the owner, 2026-12-15).
+                if let document = makeDocument(identity) { panes[pane] = .document(document) } else { gone.append(pane) }
             case .split:
                 break
             }
         }
-        guard panes.count == tree.leaves.count else { return nil }
+        for pane in gone {
+            guard let rest = tree.removing(pane) else { return nil }
+            tree = rest
+        }
+        guard !panes.isEmpty, panes.count == tree.leaves.count else { return nil }
         nextPane = counter
         let leaves = tree.leaves
         let tab = Tab(id: nextId, tree: tree, panes: panes, focused: leaves[min(max(focus, 0), leaves.count - 1)])

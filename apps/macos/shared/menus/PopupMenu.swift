@@ -14,13 +14,24 @@ public enum PopupMenu {
     /// coordinates; above it when there is no room below.
     public static func show(_ entries: [MenuEntry], at point: NSPoint, in view: NSView, upward: Bool = false,
                             onClose: (@MainActor () -> Void)? = nil) {
+        show(entries, at: point, in: view, upward: upward, opener: nil, onClose: onClose)
+    }
+
+    static func show(_ entries: [MenuEntry], at point: NSPoint, in view: NSView, upward: Bool, opener: NSView?,
+                     onClose: (@MainActor () -> Void)? = nil) {
         let entries = MenuEntry.tidy(entries)
         guard !entries.isEmpty, let window = view.window else { return }
         panel?.close(running: nil)
+        // The button's tip would sit over the menu's top (it came 0.2 s into a held click).
+        HoverTip.hide()
         let panel = PopupMenuPanel(entries: entries, parent: window)
+        panel.openerView = opener
+        panel.openedByPress = NSApp.currentEvent?.type == .leftMouseDown
+        if let opener { HoverHighlight.hold(opener, true) }
         // An action may open another menu before this one's onClose runs.
-        panel.onClose = { [weak panel] in
+        panel.onClose = { [weak panel, weak opener] in
             if Self.panel === panel { Self.panel = nil }
+            if let opener { HoverHighlight.hold(opener, false) }
             onClose?()
         }
         self.panel = panel
@@ -28,17 +39,28 @@ public enum PopupMenu {
         panel.show(at: screenPoint, upward: upward)
     }
 
-    /// Under `view`, its left edges lined up (a button's menu).
+    /// Under `view` (a button's menu): their left edges lined up, or their right edges when the
+    /// menu would pass the window's right side (the preview's buttons, at the pane's right end, put
+    /// the menu against the screen's edge; the owner, 2026-12-15). A click on `view` while it is
+    /// open closes it.
     public static func show(_ entries: [MenuEntry], below view: NSView) {
         let y = view.isFlipped ? view.bounds.maxY + 4 : -4
-        show(entries, at: NSPoint(x: 0, y: y), in: view)
+        show(entries, at: NSPoint(x: leading(of: entries, under: view), y: y), in: view, upward: false, opener: view)
     }
 
     /// Over `view`, growing up from its top edge (the status bar's menus,
     /// at the bottom of the window).
     public static func show(_ entries: [MenuEntry], above view: NSView) {
         let y = view.isFlipped ? -4 : view.bounds.maxY + 4
-        show(entries, at: NSPoint(x: 0, y: y), in: view, upward: true)
+        show(entries, at: NSPoint(x: leading(of: entries, under: view), y: y), in: view, upward: true, opener: view)
+    }
+
+    /// The menu's left edge in `view`: 0, or right-aligned when it would pass the window's side.
+    static func leading(of entries: [MenuEntry], under view: NSView) -> CGFloat {
+        guard let window = view.window else { return 0 }
+        let width = MenuLayout.width(MenuEntry.tidy(entries))
+        let left = view.convert(NSPoint(x: 0, y: 0), to: nil).x
+        return left + width > window.frame.width ? view.bounds.width - width : 0
     }
 
     public static var isOpen: Bool { panel != nil }

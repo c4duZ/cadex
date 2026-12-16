@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Cadex · a barra do preview, do zero · mockup</title>
+<style>
+  /* Cadex Night. Mockup only: the app draws the bar in AppKit. Glyphs here stand in for Phosphor. */
+  :root { --bg-window:#0C0D0F; --bg-chrome:#121316; --bg-card:#15171A; --bg-raised:#17191C; --bg-button:#1A1C20; --bg-chip:#1D1F23;
+    --line-default:#25282D; --line-control:#2A2D33; --text-primary:#E7E8EA; --text-secondary:#9BA0A8; --text-tertiary:#7C828B;
+    --needs:#F2A93B; --done:#3FB97A; --working:#5B9CF5; --link:#9BC1FF; --accent-bg:#1A2333; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #08090A; color: var(--text-primary); font: 13px -apple-system, BlinkMacSystemFont, sans-serif; padding: 24px; }
+  h1 { font-size: 21px; margin: 0 0 4px; } .lede { color: var(--text-secondary); max-width: 1000px; line-height: 1.5; margin: 0 0 14px; }
+  .controls { display: flex; gap: 20px; flex-wrap: wrap; margin-bottom: 16px; }
+  .group { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; } .group b { color: var(--text-secondary); font-weight: 500; margin-right: 4px; }
+  .group button { background: var(--bg-button); color: var(--text-primary); border: .5px solid var(--line-control); border-radius: 8px; padding: 6px 11px; font: inherit; cursor: pointer; }
+  .group button.on { background: var(--accent-bg); color: var(--link); border-color: #2c3d5c; }
+  .stage { display: grid; grid-template-columns: 1fr 310px; gap: 20px; align-items: start; }
+  .narrow .pane { max-width: 500px; }
+  .pane { border-radius: 12px; overflow: hidden; border: .5px solid var(--line-default); background: var(--bg-card); position: relative; }
+  .strip { display: flex; gap: 2px; padding: 6px 8px 0; background: var(--bg-chrome); }
+  .ptab { display: flex; align-items: center; gap: 7px; height: 28px; padding: 0 10px; border-radius: 7px 7px 0 0; color: var(--text-secondary); font-size: 12px; }
+  .ptab.on { background: var(--bg-card); color: var(--text-primary); } .ptab .x { color: var(--text-tertiary); margin-left: 4px; }
+  .pulse { width: 7px; height: 7px; border-radius: 50%; background: var(--working); animation: pulse 1.6s infinite; flex: none; }
+  @keyframes pulse { 0% { box-shadow: 0 0 0 0 rgba(91,156,245,.6); } 70%,100% { box-shadow: 0 0 0 6px rgba(91,156,245,0); } }
+  .bar { display: flex; align-items: center; gap: 6px; padding: 7px 8px; background: var(--bg-card); border-bottom: .5px solid var(--line-default); }
+  .ib { width: 26px; height: 26px; border-radius: 6px; display: grid; place-items: center; color: var(--text-secondary); font-size: 14px; flex: none; cursor: default; }
+  .ib:hover { background: var(--bg-chip); color: var(--text-primary); }
+  .addr { flex: 1; min-width: 110px; height: 28px; border-radius: 7px; background: var(--bg-window); border: .5px solid var(--line-control); display: flex; align-items: center; gap: 8px; padding: 0 9px; color: var(--text-secondary); font-size: 12px; white-space: nowrap; overflow: hidden; }
+  .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--done); flex: none; }
+  .agent { margin-left: auto; display: flex; align-items: center; gap: 6px; color: var(--link); font-size: 11.5px; }
+  .key { font: 10.5px ui-monospace, monospace; color: var(--text-tertiary); border: .5px solid var(--line-control); border-radius: 4px; padding: 0 4px; }
+  .chip { height: 28px; padding: 0 9px; border-radius: 7px; background: var(--bg-button); border: .5px solid var(--line-control); color: var(--text-secondary); display: flex; align-items: center; gap: 6px; font-size: 12px; white-space: nowrap; flex: none; position: relative; cursor: default; }
+  .chip:hover { color: var(--text-primary); }
+  .send { display: flex; flex: none; position: relative; }
+  .send .main { height: 28px; padding: 0 11px; border-radius: 7px 0 0 7px; background: var(--accent-bg); color: var(--link); display: flex; align-items: center; gap: 6px; font-size: 12px; white-space: nowrap; cursor: pointer; }
+  .send .more { height: 28px; width: 22px; border-radius: 0 7px 7px 0; background: var(--accent-bg); color: var(--link); display: grid; place-items: center; border-left: .5px solid #2c3d5c; cursor: pointer; }
+  .menu { position: absolute; top: 32px; right: 0; z-index: 5; min-width: 230px; background: var(--bg-raised); border: .5px solid var(--line-control); border-radius: 10px; padding: 5px; box-shadow: 0 10px 30px rgba(0,0,0,.5); display: none; }
+  .menu.up { top: auto; bottom: 32px; }
+  .menu div { display: flex; justify-content: space-between; gap: 16px; padding: 7px 9px; border-radius: 6px; color: var(--text-primary); font-size: 12.5px; white-space: nowrap; }
+  .menu div:hover { background: var(--accent-bg); } .menu div i { color: var(--text-tertiary); font-style: normal; font-size: 11.5px; }
+  .menu hr { border: 0; border-top: .5px solid var(--line-default); margin: 4px 0; }
+  .open .menu { display: block; }
+  .device { display: flex; align-items: center; gap: 8px; justify-content: center; padding: 5px 8px; background: var(--bg-chrome); border-bottom: .5px solid var(--line-default); color: var(--text-secondary); font-size: 12px; }
+  .device .sep { color: var(--line-control); }
+  .foot { display: flex; align-items: center; gap: 6px; padding: 5px 8px; background: var(--bg-card); border-top: .5px solid var(--line-default); }
+  .foot .spacer { flex: 1; } .foot .meta { color: var(--text-tertiary); font-size: 11.5px; }
+  .tool { height: 26px; padding: 0 9px; border-radius: 6px; display: flex; align-items: center; gap: 6px; color: var(--text-secondary); font-size: 12px; white-space: nowrap; position: relative; cursor: default; }
+  .tool:hover { background: var(--bg-chip); color: var(--text-primary); } .tool.primary { color: var(--link); background: var(--accent-bg); }
+  .page { height: 330px; background: #e9ebee; position: relative; overflow: hidden; display: grid; place-items: center; }
+  .canvas { background: #f6f7f9; color: #1a1d21; padding: 20px 24px; width: 100%; height: 100%; position: relative; }
+  .phone .canvas { width: 160px; height: 300px; border-radius: 18px; box-shadow: 0 6px 20px rgba(0,0,0,.18); padding: 14px; font-size: 11px; }
+  .canvas h2 { margin: 0 0 6px; font-size: 20px; } .phone .canvas h2 { font-size: 15px; } .canvas p { margin: 0 0 12px; color: #4a5058; }
+  .canvas .nav { display: flex; gap: 16px; font-size: 12.5px; color: #4a5058; margin-bottom: 22px; } .canvas .nav b { color: #1a1d21; }
+  .canvas .btn { display: inline-block; background: #1a1d21; color: #fff; border-radius: 8px; padding: 8px 13px; font-size: 12.5px; }
+  .toast { position: absolute; bottom: 10px; left: 50%; transform: translateX(-50%); background: rgba(20,24,32,.92); color: #e7e8ea; border-radius: 9px; padding: 7px 12px; font-size: 12px; display: none; white-space: nowrap; z-index: 6; }
+  .notes { color: var(--text-secondary); font-size: 12.5px; line-height: 1.55; } .notes h3 { color: var(--text-primary); font-size: 13.5px; margin: 0 0 6px; } .notes p { margin: 0 0 11px; }
+  .notes ul { margin: 0 0 11px; padding-left: 18px; } .notes li { margin: 3px 0; }
+</style>
+</head>
+<body>
+<h1>A barra do preview, do zero</h1>
+<p class="lede">O dono (2026-12-15): refazer a estrutura toda, menos as abas e o endereço. O print da página deve ser o mais usado, o Pick element quase não é usado, o aviso do agente não pode cobrir a página, e os tamanhos (celular, navegador, as telas do clique direito) precisam de um lugar. Três estruturas, cada uma de um padrão que já funciona: clique nas peças (⌖, ▾, o tamanho) para abrir os menus.</p>
+<div class="controls">
+  <div class="group" id="g-dir"><b>Estrutura</b></div>
+  <div class="group" id="g-size"><b>Tamanho</b></div>
+  <div class="group" id="g-agent"><b>Agente</b></div>
+  <div class="group" id="g-width"><b>Largura</b></div>
+</div>
+<div class="stage" id="stage"><div class="pane" id="pane"></div><div class="notes" id="notes"></div></div>
+<script>
+const DIR = {
+  a: ["A · Endereço no centro", "Como o Safari: uma linha. À direita do endereço, o tamanho num seletor só e o botão azul \"Enviar ao Claude\", cujo clique manda o print da página; a setinha dele tem Escolher elemento, Notas e Print da página inteira (rolando). Compartilhar e limpar dados no \"…\".",
+      ["Uma linha só: a página fica com o máximo de altura.", "O print a um clique, o Pick a dois.", "Estreita: o seletor de tamanho vira só o ícone, o Enviar só a câmera."]],
+  b: ["B · Barra de aparelho", "Como o modo de dispositivo do Chrome: a linha de cima é navegar, o endereço e Enviar. Os tamanhos ganham uma linha fina própria, que só aparece fora do tamanho do painel: o aparelho, a medida, girar e o zoom em que a página é desenhada.",
+      ["No tamanho do painel, a barra é a mais limpa das três.", "Num celular ou tela fixa, a linha do aparelho diz tudo: qual, quanto, o zoom.", "Uma linha a mais quando há aparelho."]],
+  c: ["C · Ferramentas no pé", "A linha de cima é só navegar e o endereço, como um navegador. Embaixo da página, uma barra fina e fixa (não cobre nada) com as ferramentas de levar ao Claude e o tamanho: Print, Elemento, Notas, e à direita o aparelho e a medida.",
+      ["Separa navegar (em cima) de mandar ao Claude (embaixo).", "As ferramentas ficam perto do terminal, que costuma estar ao lado e embaixo.", "Duas faixas sempre."]],
+};
+const SIZE = { painel: "No painel", iphone: "iPhone 390 × 844", tela: "MacBook Air 13\" 1440 × 900" };
+const AGENT = { off: "Sem agente", on: "Agente usando" };
+const WIDTH = { larga: "Larga", estreita: "Estreita" };
+let st = { dir: "a", size: "painel", agent: "on", width: "larga" };
+const narrow = () => st.width === "estreita";
+const sizeLabel = () => st.size === "painel" ? "Painel" : st.size === "iphone" ? "iPhone" : "1440 × 900";
+const sizeIcon = () => st.size === "painel" ? "▭" : st.size === "iphone" ? "▯" : "🖥";
+function sizeMenu(up) {
+  return `<span class="menu${up ? " up" : ""}"><div onclick="pick('painel')">▭ No tamanho do painel <i>⌥⌘0</i></div><hr><div onclick="pick('iphone')">▯ iPhone <i>390 × 844</i></div><div>▯ iPhone Pro Max <i>430 × 932</i></div><div>▯ Android <i>412 × 915</i></div><hr><div>💻 Notebook <i>1280 × 800</i></div><div onclick="pick('tela')">💻 MacBook Air 13" <i>1440 × 900</i></div><div>🖥 Full HD <i>1920 × 1080</i></div><div>🖥 Ultrawide <i>3440 × 1440</i></div><hr><div>⛶ Outro tamanho…</div></span>`;
+}
+function sendMenu() {
+  return `<span class="menu"><div onclick="shot('Print da página')">📷 Print da página <i>⇧⌘S</i></div><div onclick="shot('Print da página inteira (rolando)')">📷 Página inteira, rolando <i>⌥⇧⌘S</i></div><hr><div>⌖ Escolher elemento <i>⇧⌘C</i></div><div>✎ Nota num elemento <i>⌘clique</i></div></span>`;
+}
+function addr() {
+  const on = st.agent === "on";
+  return `<span class="addr">${on ? '<span class="pulse"></span>' : '<span class="dot"></span>'}localhost:3000/dashboard${on && !narrow() ? '<span class="agent">Claude usando <span class="key">esc</span></span>' : ""}</span>`;
+}
+const nav = `<span class="ib">‹</span><span class="ib">›</span><span class="ib">↻</span>`;
+function send() {
+  return `<span class="send"><span class="main" onclick="shot('Print da página')">📷${narrow() ? "" : " Enviar ao Claude"}</span><span class="more" onclick="toggle(this.parentNode)">▾</span>${sendMenu()}</span>`;
+}
+function bar() {
+  if (st.dir === "a") return `<div class="bar">${nav}${addr()}<span class="chip" onclick="toggle(this)">${sizeIcon()}${narrow() ? "" : " " + sizeLabel()} ▾${sizeMenu(false)}</span>${send()}<span class="ib">…</span></div>`;
+  if (st.dir === "b") return `<div class="bar">${nav}${addr()}<span class="chip" onclick="toggle(this)" title="Tamanho">${sizeIcon()} ▾${sizeMenu(false)}</span>${send()}<span class="ib">…</span></div>`
+    + (st.size === "painel" ? "" : `<div class="device"><span class="chip" onclick="toggle(this)">${sizeIcon()} ${st.size === "iphone" ? "iPhone" : "MacBook Air 13\""} ▾${sizeMenu(false)}</span><span>${st.size === "iphone" ? "390 × 844" : "1440 × 900"}</span><span class="sep">|</span><span class="ib" title="Girar">⟲</span><span class="sep">|</span><span>${st.size === "iphone" ? "100%" : "52%"}</span><span class="ib" title="Voltar ao painel" onclick="pick('painel')">✕</span></div>`);
+  return `<div class="bar">${nav}${addr()}<span class="ib">…</span></div>`;
+}
+function foot() {
+  if (st.dir !== "c") return "";
+  return `<div class="foot"><span class="tool primary" onclick="shot('Print da página')">📷 ${narrow() ? "" : "Print"}</span><span class="tool">⌖ ${narrow() ? "" : "Elemento"}</span>${narrow() ? "" : '<span class="tool">✎ Notas</span>'}<span class="spacer"></span><span class="tool" onclick="toggle(this)">${sizeIcon()} ${narrow() ? "" : sizeLabel() + (st.size === "painel" ? "" : st.size === "iphone" ? " · 390 × 844" : " · 52%")} ▴${sizeMenu(true)}</span></div>`;
+}
+function page() {
+  return `<div class="page${st.size === "iphone" ? " phone" : ""}"><div class="canvas"><div class="nav"><b>Acme</b><span>Dashboard</span>${st.size === "iphone" ? "" : "<span>Pedidos</span><span>Clientes</span>"}</div><h2>Bom dia, Cadu</h2><p>Os pedidos de hoje e o que vence esta semana.</p><span class="btn">Novo pedido</span></div><div class="toast" id="toast"></div></div>`;
+}
+function strip() {
+  const pulse = st.agent === "on" ? '<span class="pulse"></span>' : "";
+  return `<div class="strip"><span class="ptab on">${pulse}Claude · cadex<span class="x">×</span></span><span class="ptab">localhost:3000<span class="x">×</span></span><span class="ptab" style="color:var(--text-tertiary)">+</span></div>`;
+}
+function toggle(el) { const was = el.classList.contains("open"); document.querySelectorAll(".open").forEach((n) => n.classList.remove("open")); if (!was) el.classList.add("open"); event.stopPropagation(); }
+document.addEventListener("click", () => document.querySelectorAll(".open").forEach((n) => n.classList.remove("open")));
+function pick(k) { st.size = k; draw(); }
+function shot(what) { const t = document.getElementById("toast"); t.textContent = what + " enviado ao Claude · cadex"; t.style.display = "block"; setTimeout(() => t.style.display = "none", 1800); }
+function draw() {
+  document.getElementById("pane").innerHTML = strip() + bar() + page() + foot();
+  document.getElementById("stage").className = "stage" + (narrow() ? " narrow" : "");
+  const d = DIR[st.dir];
+  document.getElementById("notes").innerHTML = `<h3>${d[0]}</h3><p>${d[1]}</p><ul>${d[2].map((x) => `<li>${x}</li>`).join("")}</ul><h3>Nas três</h3><p>O aviso do agente sai de cima da página: o ponto do endereço pulsa e diz "Claude usando · esc", e a aba dele pulsa na faixa. O print vai como o elemento: a imagem colada no terminal do agente dono do preview, sem Enter, e um aviso diz que foi. O tamanho é um seletor só, com as telas do clique direito dentro.</p>`;
+  for (const [g, map, key] of [["g-dir", DIR, "dir"], ["g-size", SIZE, "size"], ["g-agent", AGENT, "agent"], ["g-width", WIDTH, "width"]]) {
+    document.querySelectorAll(`#${g} button`).forEach((b) => b.classList.toggle("on", b.dataset.k === st[key]));
+  }
+}
+for (const [g, map, key] of [["g-dir", DIR, "dir"], ["g-size", SIZE, "size"], ["g-agent", AGENT, "agent"], ["g-width", WIDTH, "width"]]) {
+  const box = document.getElementById(g);
+  for (const k of Object.keys(map)) {
+    const b = document.createElement("button"); b.dataset.k = k; b.textContent = Array.isArray(map[k]) ? map[k][0] : map[k];
+    b.onclick = () => { st[key] = k; draw(); }; box.append(b);
+  }
+}
+draw();
+</script>
+</body>
+</html>

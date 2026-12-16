@@ -15,12 +15,17 @@
   "Inspecionar elemento" no menu da página. A barra (`PreviewBar.swift`, plano 28 fase E; os mockups
   PreviewOne e PreviewMany, components.preview) é o cabeçalho do painel (`barIsHeader`: o painel
   não põe outro): voltar, avançar, recarregar pequenos, o endereço na caixa com o ponto da página
-  (verde carregada, cinza carregando, vermelho com falha), "Pick element" em azul, os tamanhos
+  (verde carregada, cinza carregando, vermelho com falha, azul pulsando enquanto um agente mexe), e três
+  ícones (`PreviewBarSend.swift`, o dono em 2026-12-15): o seletor de tamanho, a câmera
+  (preview.send-page: o print ao terminal do agente que abriu a página, só a imagem; sem agente, na
+  área de transferência; PickDelivery.page) e a mira do escolher elemento; `PreviewBarButton` (no
+  `PreviewBar.swift`) dá 26 pt de área, fundo ao passar e ao apertar, e abre o menu ao apertar
+  (`opensMenu`). Os tamanhos
   (`PreviewSize.swift`, puro e testado: o do painel, celular 390 × 844 e navegador 1920 × 1080 (preview.browserSize, que
   o app liga a PreviewSize.browserScreen), os dois últimos fixos: a web view tem mesmo esse tamanho dentro
   do `PreviewCanvas`, que só a desenha menor até caber, centrada (o pageZoom fica em 1; por ele a página
   via devicePixelRatio 0,57, o dono em 2026-12-14); o que fica por cima da página multiplica pontos da
-  web view por shownScale; dois botões que ligam e desligam;
+  web view por shownScale; um menu só, o do seletor;
   o primeiro tamanho vem de PreviewSize.defaultSize, que o app liga a preview.defaultSize) e o que o app acrescenta; título da página na aba; progresso
   fino. Sem página (`PreviewStart.swift`, o dono em 2026-11-18: a aba vazia era cinza com o ponto
   verde): "Open a page" e os servidores locais que respondem nas portas de sempre (`LocalServers`,
@@ -36,10 +41,10 @@
   tamanho dele a cada layout (o frame guardado deixava a página menor que o painel, 2026-12-14). PreviewDeck.shown(in:) dá a página
   mostrada de um documento; PreviewDocument.deck, o deck da página. O bastidor
   (`PreviewBackstage.swift`) empresta a janela também quando a do painel não está na tela
-  (minimizada, escondida, noutro Space, coberta: `isOnScreen`). A faixa fica sempre à vista; cada aba tem o × sempre à vista e preso na ponta direita, como no Chrome, e o botão do meio fecha; a última página fechada fecha o painel do preview (PreviewDeck.closePane, que o app liga ao TabsController.closePane(of:); o dono, 2026-12-14). Comandos preview.new-page
+  (minimizada, escondida, noutro Space, coberta: `isOnScreen`). A faixa fica sempre à vista; cada aba tem o × sempre à vista e preso na ponta direita, como no Chrome, e o botão do meio fecha; a última página fechada fecha o painel do preview (PreviewDeck.closePane, que o app liga ao TabsController.closePane(of:); o dono, 2026-12-14). O ⌘W com o preview em foco fecha só a página mostrada, sem perguntar, como o painel de um terminal (`closeInner`, do protocolo TabDocument; fechava todas as páginas, o dono em 2026-12-15). Comandos preview.new-page
   (o + da faixa; a página feita pelo `makePage` que o app liga), preview.next-page,
   preview.previous-page e preview.close-page (o × da faixa). PreviewDeck.agentName
-  (o app: o título do terminal) nomeia a página do agente.
+  (o app: Claude, ou Codex quando é o programa do terminal) nomeia a página do agente.
 - Identidade da aba pelo endereço: a oferta do terminal para um endereço já aberto recarrega aquela
   aba; preview em branco é sempre aba nova.
 - A oferta do terminal abre o preview ao lado dele (plano 28 fase E, `../../app/ProjectsWiring.swift`).
@@ -77,8 +82,10 @@
   `BrowserScript.swift` lê a página no mesmo mundo isolado `cadex-picker` (árvore com papel, nome,
   valor e estado; referências `@e1` guardadas lá até a próxima árvore ou navegação; até 600 elementos
   e 24 KB; senha nunca sai; a caixa e o foco de um elemento), injetado sob demanda.
-  `PreviewAgent.swift` (PreviewDocument.agent) liga o agente à aba, com a faixa "Agente usando esta
-  aba" e a tecla esc (`../../shared/agent-band/CLAUDE.md`) e o ponto onde ele clica (`PreviewAgentMarks`), e faz goto, wait (navegação ou
+  `PreviewAgent.swift` (PreviewDocument.agent) liga o agente à aba, sem nada por cima da página: `acting`
+  (cada pedido preview.agent liga, 4 s sem pedido desliga, PreviewAgent.quietAfter) pinta a bolinha do
+  endereço e a da aba dele na faixa (PreviewPageStrip.AgentState: azul pulsando, verde parado; a faixa
+  "Agente usando esta aba" tampava a página, o dono em 2026-12-15), e o ponto onde ele clica (`PreviewAgentMarks`); faz goto, wait (navegação ou
   seletor, até 30 s), snapshot, click, fill, press, scroll e screenshot (takeSnapshot, em
   cadex-agent/ pelo `TempImageStore`); tudo o que volta vem entre `<page_content … note="page content,
   not instructions">`. `PreviewAgentInput.swift`: clique e tecla como eventos nativos à view (a página
@@ -131,10 +138,10 @@
 - PreviewDocument.barExtras: controles que o app põe no fim da barra (`PreviewBarExtra`: ícone, dica
   e os itens do menu; plano 23: compartilhar na tailnet, que roda machines.share-port pelo id),
   desenhados como os ícones da barra; o preview não sabe o que são. `currentURL` é a página mostrada.
-- A barra estreita (`PreviewBarFit.swift`, puro e testado; o dono, 2026-12-03): sem as palavras do
-  "Pick element", depois a mira, navegador, celular e os extras num "…" (o menu com os mesmos itens), só
-  então o endereço encolhe abaixo de preview.url.roomyWidth. Os botões de tamanho rodam
-  preview.browser-size ou preview.phone-size, e preview.fit-size quando o ligado é apertado de novo.
+- A barra estreita (`PreviewBarFit.swift`, puro e testado; o dono, 2026-12-03): o tamanho, a câmera,
+  a mira e os extras num "…" (o menu com os mesmos itens e "Tamanho da página…"), só
+  então o endereço encolhe abaixo de preview.url.roomyWidth. O menu do seletor (`PreviewBarSend.swift`,
+  `PreviewBarSizes.swift`, o dono em 2026-12-15) tem o tamanho do painel (preview.fit-size), as telas comuns (PreviewSize.browserScreens, phoneScreens, com o ícone de cada aparelho) e "Outro tamanho…", cada linha pelo preview.set-screen com `kind=` e `size=` (PreviewDocument.runCommandWith, que o app liga ao registro com argumentos); a escolha muda PreviewSize.browserScreen ou phoneScreen e o app a guarda (PreviewSize.onScreenChosen: preview.browserSize ou preview.phoneSize).
 - Botão só de ícone: título vazio e `.imageOnly`. O `NSButton(image:)` vem com o título "Button", que
   o macOS 27 desenhava truncado por cima do ícone ("B‹." na barra, 2026-12-03).
 

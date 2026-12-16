@@ -127,6 +127,14 @@ final class PickingWebView: WKWebView {
         }
     }
 
+    /// An Esc the page did not use went on through WebKit's own command path to AppKit, which left
+    /// the system full screen without asking the window (the owner, 2026-12-15, clicking in the
+    /// preview). The page still got the key; only the leftover command stops here.
+    override func doCommand(by selector: Selector) {
+        if selector == #selector(NSResponder.cancelOperation(_:)), window?.styleMask.contains(.fullScreen) == true { return }
+        super.doCommand(by: selector)
+    }
+
     override func keyDown(with event: NSEvent) {
         if event.keyCode == 53, onEscape?() == true { return }
         super.keyDown(with: event)

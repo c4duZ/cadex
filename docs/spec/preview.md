@@ -8,24 +8,37 @@ Ver no Cadex a página do servidor que um agente subiu no terminal (`npm run dev
 - Comando "Abrir preview web" (⇧⌘P; foi ⇧⌘H de 2026-10-21 a 2026-12-03, que o boringNotch pega no sistema todo, o dono) abre, ao lado ou em nova aba pela configuração "Abrir arquivos", um
   documento com uma barra de endereço e a página; "Abrir preview web em nova aba" escolhe a aba
   na hora. Onde houver o preview (o "+" e o topo do ⌘K) aparecem os dois (o dono, 2026-10-20). A barra tem voltar,
-  avançar, recarregar e o endereço editável; Enter carrega. Sem esquema, vale `http://` para servidor local (localhost, 127.x, rede
+  avançar, recarregar e o endereço editável; Enter carrega. Depois do endereço, três ícones discretos
+  como os outros (o dono, 2026-12-15, `docs/design/preview-bar/index.html`; o botão azul "Pick
+  element" e os dois botões de tamanho pesavam demais): o **tamanho** (o menu com o do painel, os
+  celulares, as telas e "Outro tamanho…"; o nome na dica, aceso fora do tamanho do painel), a
+  **câmera** (o print do que a página mostra, preview.send-page, ⌥⌘P: vai sozinho, sem texto, ao
+  terminal do agente que abriu a página, colado sem Enter, porque o dono escreve o pedido por cima;
+  numa página que nenhum agente abriu, vai para a área de transferência; um contorno em volta da
+  página diz para onde foi) e a **mira** do escolher elemento (azul só escolhendo). Cada botão tem
+  26 pt para acertar, fundo ao passar o mouse e mais forte ao apertar; o menu do tamanho abre ao
+  apertar e aceita apertar, arrastar e soltar, e o botão fica aceso com ele aberto. Sem esquema, vale `http://` para servidor local (localhost, 127.x, rede
   local) e `https://` para o resto. Sites só em http também abrem. Um erro some quando a página
   seguinte carrega.
-- A barra estreita cede nesta ordem (o dono, 2026-12-03): primeiro "Pick element" fica só com a mira;
-  depois a mira, desktop, celular e o que o app acrescenta (o globo da tailnet) vão para um "…", cujo menu
-  tem os mesmos itens; só então o endereço encolhe abaixo da largura confortável (240 pt, o token
+- A barra estreita cede nesta ordem (o dono, 2026-12-03): o tamanho, a câmera, a mira e o que o app
+  acrescenta (o globo da tailnet) vão para um "…", cujo menu tem os mesmos itens ("Tamanho da página…"
+  abre o menu dos tamanhos); só então o endereço encolhe abaixo da largura confortável (240 pt, o token
   preview.url.roomyWidth). Os botões do app são desenhados como os da barra.
 - **Tamanhos** (o dono, 2026-12-08): a página aparece em um de três tamanhos.
   1. **Painel** (o padrão): a página ocupa o painel e acompanha a janela.
-  2. **Celular**, 390 × 844.
+  2. **Celular**, 390 × 844 (`preview.phoneSize`).
   3. **Navegador**, 1920 × 1080 (`preview.browserSize`), seja qual for o tamanho do terminal ao lado.
+  O menu do tamanho tem as telas comuns, a atual com "· atual"
+  (navegador: Notebook 1280 × 800, MacBook Air 13" 1440 × 900 e 15" 1512 × 982, Full HD, 2K,
+  Ultrawide 3440 × 1440, Tablet 820 × 1180; celular: iPhone, iPhone Pro Max 430 × 932, iPhone SE
+  375 × 667, Android 412 × 915) e "Outro tamanho…" (largura × altura, de 320 × 240 a 7680 × 4320);
+  a escolha vira a tela daquele tamanho e a configuração (preview.set-screen, também no ⌘K; o dono,
+  2026-12-15). A nitidez (1x, 2x) é a da tela do Mac: o WebKit não a troca.
   Celular e navegador mantêm o tamanho: a página é montada numa tela daquele tamanho de verdade, como
   num monitor de 24" (ela vê 1920 × 1080 e o devicePixelRatio da sua tela, nítida), e, num painel
   menor, só aparece menor até caber, centrada, com faixas em volta (o dono, 2026-12-14: pelo zoom da
   página ela via devicePixelRatio 0,57, como numa tela de baixa resolução); num painel
-  maior, fica em 1:1 no meio, sem crescer. Os dois são botões da barra que ligam e desligam (o monitor e o
-  celular): ligar um desliga o outro, e apertar o ligado volta ao tamanho do painel. No "…" da barra
-  estreita, o ligado diz "Ligado". Cada tamanho é um comando (preview.fit-size, preview.phone-size,
+  maior, fica em 1:1 no meio, sem crescer. Cada tamanho é um comando (preview.fit-size, preview.phone-size,
   preview.browser-size). O tamanho em que o preview abre vem de `preview.defaultSize` ("fit",
   "phone" ou "browser"), em Configurações › Geral › Preview web. Seletor de elemento, notas e o agente
   continuam acertando o lugar com a página encolhida (as caixas da página passam pela escala do desenho).
@@ -194,8 +207,12 @@ vê, no lugar do Claude in Chrome ou do Playwright, pelo `cadex mcp` ou pela CLI
   janela que nunca aparece e a devolve: também com a janela do Cadex minimizada, escondida (⌘H),
   noutro Space ou coberta por outras, onde o WebKit para de desenhar. Sem espaço ao lado do terminal,
   o preview vai numa aba nova atrás da que o dono olha. Com o Cadex fechado, o pedido abre o app em
-  segundo plano. Enquanto o agente está ligado, uma faixa no
-  topo diz "Agente usando esta aba", com a tecla esc desenhada ao lado, e um ponteiro mostra onde ele clica. Esc com o
+  segundo plano. Nada cobre a página enquanto o agente a usa (a faixa
+  "Agente usando esta aba" no meio do topo tampava o que o dono olhava, e o agente quase sempre está
+  lá, o dono em 2026-12-15): a aba da página dele na faixa diz o nome do agente (Claude ou Codex) com
+  uma bolinha azul que pulsa enquanto ele chama as ferramentas do navegador e fica verde 4 s depois da
+  última chamada; a bolinha do endereço também pulsa azul enquanto ele mexe e volta à cor da página
+  quando ele para; um ponteiro mostra onde ele clica. Esc com o
   preview focado, ou preview.stop-agent, desliga: o próximo pedido dele é recusado com "the owner
   stopped you on this tab" até ele chamar `browser_goto` de novo.
 - O dono noutra aba ou noutro projeto não tira o navegador do agente (o dono, 2026-11-26: trocar de
@@ -243,8 +260,8 @@ vê, no lugar do Claude in Chrome ou do Playwright, pelo `cadex mcp` ou pela CLI
 - **Carregando:** barra de progresso fina embaixo do endereço.
 - **Erro:** servidor fora do ar: "Não foi possível conectar a <endereço>" com o motivo; recarregar tenta de novo.
 - **Pronto:** a página.
-- **Escolhendo:** cursor de cruz, faixa no topo, o botão de mira marcado.
-- **Agente usando a aba:** faixa "Agente usando esta aba" com a tecla esc e o ponteiro do agente.
+- **Escolhendo:** cursor de cruz, faixa no topo, a mira azul.
+- **Agente usando a aba:** o nome dele com a bolinha azul pulsando na aba da faixa e no endereço; verde na aba quando ele para; o ponteiro dele.
 
 ## Casos de borda
 - Servidor reinicia (hot reload) -> a página do próprio servidor cuida; o Cadex não interfere.

@@ -29,10 +29,14 @@ public protocol TabDocument: AnyObject {
     var isPage: Bool { get }
     /// Its share of the tab when it docks beside the terminals (0.5: half).
     var besideShare: CGFloat { get }
+    /// ⌘W on the pane: a document with tabs of its own (the preview's pages) closes the one shown and
+    /// says true; false lets the pane close (the owner, 2026-12-15: ⌘W closed every page at once).
+    func closeInner() -> Bool
 }
 
 public extension TabDocument {
     var barIsHeader: Bool { false }
     var isPage: Bool { false }
     var besideShare: CGFloat { 0.5 }
+    func closeInner() -> Bool { false }
 }

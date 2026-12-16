@@ -185,6 +185,11 @@ final class WindowSession: NSObject, NSWindowDelegate {
                                 opensBeside: { [weak self] in self?.settings.opensBeside ?? true })
         opener.onEditorOpened = { [weak self] document in self?.markdown?.attach(document) }
         opener.runCommand = { [weak self] id in self?.commands.run(id) ?? false }
+        opener.runCommandWith = { [weak self] id, arguments in
+            guard let self else { return false }
+            if case .ok = self.commands.run(id, request: CommandRequest(arguments: arguments, folder: self.folder.root)) { return true }
+            return false
+        }
         opener.onReview = { [weak self] request in self?.openReview(diff: request) }
         opener.onPickElement = { [weak self] delivery in
             let driving = delivery.agentTerminal.flatMap { key in self?.app.locate { AppDelegate.key($0) == key }?.terminal }

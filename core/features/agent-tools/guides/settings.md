@@ -90,6 +90,7 @@ Type, default, allowed values or range, and what it does.
 - `preview.pickScreenshot` (bool, `true`): a PNG of the picked element goes with it.
 - `preview.defaultSize` (`"fit"`, `"phone"` or `"browser"`; `"fit"`): the size a preview opens at: the pane's, a phone's (390 × 844) or a browser's (1920 × 1080); the last two keep their size, shrunk to fit the pane.
 - `preview.browserSize` (`"<width>x<height>"`, 640x480 to 7680x4320; `"1920x1080"`): the screen the browser size emulates: the page sees that screen at the display's pixel ratio and is drawn smaller to fit the pane.
+- `preview.phoneSize` (`"<width>x<height>"`, 320x240 to 7680x4320; `"390x844"`): the same for the phone size. Both are also chosen by right-clicking the preview bar's browser or phone button.
 - `preview.keepData` (bool, `true`): the sites' logins, storage and cache kept on disk in one profile for every preview page, the agents' too; `false` keeps them only while Cadex is open. ⌘K "Clear the Preview's Site Data" logs out of everything.
 
 ### power (keep the Mac awake)

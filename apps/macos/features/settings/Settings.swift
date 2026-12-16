@@ -120,6 +120,8 @@ public struct Settings: Equatable, Sendable {
         /// The browser size's screen, "<width>x<height>" in points: the page sees that screen and
         /// is drawn smaller to fit (the owner, 2026-12-14: "as if it were open on a 24-inch screen").
         public var browserSize = "1920x1080"
+        /// The phone size's screen, "<width>x<height>" (the right-click on the bar's phone, 2026-12-15).
+        public var phoneSize = "390x844"
         /// The sites' logins, storage and cache kept on disk, one profile for every page
         /// (docs/adr/0047-preview-keeps-site-data.md); false: only while Cadex is open.
         public var keepData = true
@@ -351,11 +353,16 @@ public struct Settings: Equatable, Sendable {
 
     /// "1920x1080" (or with ×) as width and height, each between a small laptop's and a 8K
     /// screen's; nil otherwise.
-    public static func screenSize(_ text: String) -> (width: Int, height: Int)? {
+    public static func screenSize(_ text: String) -> (width: Int, height: Int)? { size(text, from: (640, 480)) }
+
+    /// A phone's screen, from 320 × 240 (an iPhone SE is 375 wide).
+    public static func phoneSize(_ text: String) -> (width: Int, height: Int)? { size(text, from: (320, 240)) }
+
+    private static func size(_ text: String, from least: (Int, Int)) -> (width: Int, height: Int)? {
         let parts = text.lowercased().replacingOccurrences(of: "×", with: "x").split(separator: "x")
             .map { $0.trimmingCharacters(in: .whitespaces) }
         guard parts.count == 2, let width = Int(parts[0]), let height = Int(parts[1]),
-              (640...7680).contains(width), (480...4320).contains(height) else { return nil }
+              (least.0...7680).contains(width), (least.1...4320).contains(height) else { return nil }
         return (width, height)
     }
     static let documentSides = ["right", "left"]

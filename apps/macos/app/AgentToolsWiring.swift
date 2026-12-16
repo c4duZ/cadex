@@ -17,8 +17,13 @@ import Worktrees
 extension AppDelegate {
     func startAgentTools() {
         // An agent's page in the preview is named by its terminal's title (what Claude Code says it does).
+        // The agent's name, Claude or Codex, not the title its conversation gave the tab (the owner,
+        // 2026-12-15: "com o nome Claude, Codex").
         PreviewDeck.agentName = { [weak self] key in
-            self?.locate({ AppDelegate.key($0) == key })?.terminal.programTitle.trimmingCharacters(in: .whitespaces)
+            guard let terminal = self?.locate({ AppDelegate.key($0) == key })?.terminal else { return nil }
+            var name = [CChar](repeating: 0, count: 64)
+            if terminal.foregroundGroup > 0 { proc_name(terminal.foregroundGroup, &name, UInt32(name.count)) }
+            return String(cString: name) == "codex" ? "Codex" : "Claude"
         }
         AgentToolsServer.shared.onCommand = { [weak self] request, reply in
             guard let self else { return reply(.failed("Cadex is closing")) }

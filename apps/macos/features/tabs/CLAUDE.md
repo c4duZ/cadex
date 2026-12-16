@@ -38,7 +38,7 @@
   painel: `PaneDragBoard.swift` mostra cada painel como janela cinza que desliza ao vivo, a etiqueta
   de `PaneDragChip.swift` segue o ponteiro e `PaneDrop.swift` decide onde cai, no layout do começo
   (diagonais, centro e cabeçalho trocam); os painéis de verdade só mudam ao soltar.
-  `PanePressRecognizer.swift`: o clique num documento dá o foco ao painel sem tomar o clique. Título
+  `PanePressRecognizer.swift`: o clique num documento dá o foco ao painel sem tomar o clique, e o teclado junto quando ele não está dentro do documento (o brilho e o teclado andam juntos; separados, o brilho ficava preso no preview e as teclas iam ao terminal, 2026-12-15). `openQuietly` devolve o foco ao terminal depois de abrir ao lado (o preview do agente abria com o teclado na barra de endereço). Título
   e ícone da aba vêm do painel com foco; "●" se qualquer painel tem mudança não salva. A oferta de preview de cada terminal sai por
   `onOpenPreview`. `TabList.swift`: as regras puras (ordem, ativa, recentes, mover), testadas.
 - `TabBarView.swift`: a barra de abas desenhada à mão (dica de cada aba e do × por HoverTip.hover,
@@ -72,7 +72,7 @@
 - `TabsSnapshot.swift` e `TabsRestore.swift`: o estado das abas para salvar (ordem, árvore de cada
   aba com a pasta de cada terminal ou a identidade de cada documento e as proporções, nome dado,
   painel com foco, aba ativa) e reconstruir com shells novos e os documentos feitos pelo app
-  (`restore(_:makeDocument:)`; documento sumido ao lado de outros vira terminal na pasta dele). O
+  (`restore(_:makeDocument:)`; documento que não volta, como o preview web, sai e os outros painéis ficam com o espaço dele, como antes de ele abrir: no lugar dele vinha um terminal, o dono em 2026-12-15). O
   item `.document` do plano 7 ainda é lido, como aba de um painel; `setShown` e `closeAll` para os spaces.
   O painel guarda também o Claude que roda nele ou hibernou (`.pane(folder:session:agent:)`,
   `PaneAgent`: a conversa, a pasta, a conta e a sessão do kit com as flags); ao restaurar, o app o

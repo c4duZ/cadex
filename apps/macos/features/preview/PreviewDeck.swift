@@ -124,6 +124,13 @@ public final class PreviewDeck: NSObject, TabDocument {
     public var title: String { current.title }
     public var hasUnsavedChanges: Bool { false }
     public var barIsHeader: Bool { true }
+
+    /// ⌘W closes the page shown and nothing else, never asking, as a terminal's pane closes alone; the
+    /// last page takes the pane with it (closePage). It closed every page at once (the owner, 2026-12-15).
+    public func closeInner() -> Bool {
+        closePage(current)
+        return true
+    }
     public var besideShare: CGFloat { current.besideShare }
     public func focus() { current.focus() }
     public func confirmClose(in window: NSWindow?, then close: @escaping @MainActor () -> Void) { close() }
@@ -165,10 +172,13 @@ public final class PreviewDeck: NSObject, TabDocument {
         }
     }
 
+    /// An agent began or stopped working one of the pages.
+    func refreshStrip() { drawStrip() }
+
     private func drawStrip() {
         stripHeight?.constant = strip.height
         strip.show(pages.map { page in
-            PreviewPageStrip.Item(title: label(of: page), isAgent: page.agentTerminal != nil,
+            PreviewPageStrip.Item(title: label(of: page), agent: page.agentTerminal == nil ? nil : (page.agentController?.acting == true ? .acting : .idle),
                                   isCurrent: page === current, hasNews: unseen.contains(ObjectIdentifier(page)))
         })
     }

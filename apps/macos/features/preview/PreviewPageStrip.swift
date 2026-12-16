@@ -12,9 +12,13 @@ import UILooks
 final class PreviewPageStrip: NSView {
     typealias P = DesignTokens.Preview.Pages
 
+    enum AgentState: Equatable { case acting, idle }
+
     struct Item: Equatable {
         var title: String
-        var isAgent: Bool
+        /// An agent's page: blue while it works the page, green once it stopped (the owner,
+        /// 2026-12-15); nil, the owner's own page.
+        var agent: AgentState?
         var isCurrent: Bool
         var hasNews: Bool
     }
@@ -107,7 +111,7 @@ final class PreviewPageTab: NSView {
         label.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
         var views: [NSView] = []
         if item.hasNews { views.append(Self.dot()) }
-        if item.isAgent { views.append(Self.glyph(.sparkle, color: color)) }
+        if let state = item.agent { views.append(Self.agentDot(state)) }
         views.append(label)
         closeButton.contentTintColor = color
         closeButton.target = self
@@ -155,6 +159,27 @@ final class PreviewPageTab: NSView {
         let view = NSImageView(image: icon.image(size: UILooks.pt(P.fontSize)))
         view.contentTintColor = color
         return view
+    }
+
+    /// The agent's state before its name: blue and breathing while it acts, green once it stopped.
+    private static func agentDot(_ state: PreviewPageStrip.AgentState) -> NSView {
+        let side = UILooks.pt(DesignTokens.Preview.Url.dot)
+        let dot = NSView()
+        dot.wantsLayer = true
+        dot.layer?.cornerRadius = side / 2
+        dot.layer?.backgroundColor = (state == .acting ? DesignTokens.Color.stateWorking : DesignTokens.Color.stateDone).cgColor
+        dot.widthAnchor.constraint(equalToConstant: side).isActive = true
+        dot.heightAnchor.constraint(equalToConstant: side).isActive = true
+        if state == .acting, !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion {
+            let breathe = CABasicAnimation(keyPath: "opacity")
+            breathe.fromValue = 1
+            breathe.toValue = 0.35
+            breathe.duration = 0.8
+            breathe.autoreverses = true
+            breathe.repeatCount = .infinity
+            dot.layer?.add(breathe, forKey: "breathe")
+        }
+        return dot
     }
 
     private static func dot() -> NSView {

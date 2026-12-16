@@ -36,7 +36,9 @@ public enum PreviewAgentCommands {
         let found = action == "goto" && request["url"]?.isEmpty == false ? tab(request) ?? open(request) : tab(request)
         // The page keeps a window while the agent acts, also with the owner on another tab.
         let giveBack = found?.agent.lendWindow() ?? {}
-        let reply: @MainActor (CommandReply) -> Void = { giveBack(); answer($0) }
+        // Every request of the browser's tools lights the page's dot blue, as long as they come.
+        if found?.agent.isAttached == true { found?.agent.noteActing() }
+        let reply: @MainActor (CommandReply) -> Void = { giveBack(); found?.agent.noteActing(); answer($0) }
         if action == "goto" {
             guard let url = request["url"], !url.isEmpty else { return reply(.failed("url= is needed")) }
             guard let doc = found else { return reply(.failed("the preview could not open")) }
