@@ -61,8 +61,14 @@
 - Redimensionar: um terminal com agente (agentStatus) só recebe o tamanho novo quando ele para de
   mudar por 150 ms (`agentResizeSettle`); o Claude Code redesenha a cada largura que recebe, e a janela
   arrastada deixava na tela as réguas da caixa, linhas quebradas e a status line de cada passo (o dono,
-  2026-11-20). Um shell segue na hora. O dressing acha a linha do modo também com a dica de esforço
-  ("◐ medium · /effort") numa linha própria embaixo dela, como o Claude a põe num painel largo.
+  2026-11-20). Um shell segue na hora. O dressing tira a linha do modo do lugar só no caso limpo
+  (inteira, logo abaixo da status line, embaixo só vazio e a lista de agentes do Claude, `isListRow`, e
+  tudo cabendo: o modo à direita, o que vem depois dele depois da pasta); em qualquer outro caso o pé
+  fica como o Claude desenha, nas cores do tema (o dono, 2026-12-16: os casos difíceis quebravam um a um).
+  `ClaudeTopFill.swift`: as linhas que o dress desce são preenchidas com o histórico logo acima da tela
+  (`cadex_terminal_history_frame`), o conjunto vestido junto e desenhado `above` linhas acima; as
+  linhas do histórico ficam guardadas entre os quadros (`Rows`, pedidas de novo só quando a tela rola),
+  porque pedir ao núcleo faz o quadro seguinte refazer todas as linhas.
 - Programas que pedem mouse recebem cliques, arrastos e a roda (`TerminalMouse.swift`); Shift
   força a seleção local. Foco, título da janela, sino (pisca a view, sem som) e cursor piscando em
   `TerminalSignals.swift`; o timer do cursor só roda com a janela na frente e o programa pedindo.
@@ -175,7 +181,8 @@
   300 ms de silêncio, no máximo 5 s desde a abertura: o zsh descarta a entrada pendente ao montar a
   linha de edição, e um shell rápido perdia o comando (achado pelo `make perf`, 2026-11-16).
 - `TerminalNotify.swift`: a notificação que um programa pediu (OSC 777, OSC 9) sai como o aviso
-  TerminalView.programDidNotify; `isLookedAt` diz se você olha o terminal. O app posta
+  TerminalView.programDidNotify; `isLookedAt` diz se o terminal tem o foco do teclado (a hibernação). O app posta, pela regra
+  dele de quem olha (`../../app/OwnerPresence.swift`)
   (`../../app/ProgramNotifications.swift`).
 - Hibernação (plano 19, fase F), em `TerminalAgent.swift`: `agentResume` (o que traz o agente de volta,
   preenchido pelo app pelos hooks), `isHibernated`, `agentQuietSince` (desde quando está done ou

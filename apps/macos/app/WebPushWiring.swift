@@ -20,14 +20,8 @@ extension AppDelegate {
         let store = Self.webPushStore
         WebServer.shared.pushKey = { store.publicKey }
         WebPublisher.shared.subscribe = { store.add($0) }
-        var seen = Date()
-        _ = AgentAttention.shared.watch { [weak self] in
-            guard let self, self.settings.store.settings.web.https, WebWiring.enabled else { return }
-            let fresh = AgentAttention.shared.feed.filter { $0.at > seen }
-            guard let newest = fresh.first?.at else { return }
-            seen = newest
-            for entry in fresh.prefix(3).reversed() { Self.notifyPhones(entry, store: store) }
-        }
+        // When each stop goes to the phones: AgentStopRouter.swift.
+        startStopRouter()
     }
 
     /// One feed line as a notice: who, in which project, and what.

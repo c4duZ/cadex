@@ -16,6 +16,8 @@ final class ImageViewer: NSView {
 
     init(path: String) {
         super.init(frame: .zero)
+        // First: the background and the image go into it (CenteringClipView).
+        scroll.contentView = CenteringClipView()
         scroll.hasVerticalScroller = true
         scroll.hasHorizontalScroller = true
         scroll.autohidesScrollers = true

@@ -259,8 +259,8 @@ de leitura (só enquanto aparece) passam a valer para o lugar novo.
   ("checkout-copy precisa de você"); com o app atrás de outros, a notificação do sistema e o número
   no ícone do Dock (agents.dockBadge), que contam só pedidos. A barra de baixo não os conta. Os
   agentes que terminaram sem você ver ficam no feed, quietos, fora do número: somados, um "3" âmbar
-  não dizia se algo esperava (plano 37, a auditoria de UX). "Terminou" não dá banner nem som com o
-  Cadex na frente; permissão e pergunta dão. Ir ao terminal do agente marca como visto; "Mark as
+  não dizia se algo esperava (plano 37, a auditoria de UX). Quando avisa, no Mac e no telefone:
+  Notificações, abaixo. Ir ao terminal do agente marca como visto; "Mark as
   Unread" (agents.mark-unread, ou o clique direito numa linha do feed) volta. Hibernar entra no
   feed. Um agente cujo processo some no meio do trabalho aparece como "falhou".
 - O popover da atenção (400 pt; `../design/work-frame/screens.md`, seção Bell; agents.show-attention,
@@ -341,10 +341,21 @@ de leitura (só enquanto aparece) passam a valer para o lugar novo.
   Permission" (Question, Finished), onde o sistema procura os sons de um app fora de sandbox.
 - Ao ir ao terminal de um agente, a notificação dele sai da Central de Notificações.
 - Todo tipo avisa com o som dele, também com o Cadex na frente; só o terminal que você está olhando
-  não avisa. Antes o "terminou" não avisava nada com o Cadex na frente, e quem passa o dia no Cadex
-  perdia quase toda parada (o dono, 2026-11-24).
-- Clicar leva ao terminal do agente, trazendo a janela, o projeto e a aba. Não avisa enquanto você
-  olha aquele terminal na janela da frente. Uma notificação por sessão: a nova troca a anterior.
+  não avisa. Olhando quer dizer: o Cadex na frente, a tela acordada e desbloqueada, a janela dele à
+  vista neste Space (a da frente, ou a principal sob um painel como o ⌘K) e ele o terminal com foco
+  ali; o painel ao lado, outra aba e outro projeto avisam (o dono, 2026-12-15). A mesma regra vale
+  para a notificação de um programa (OSC 9 e 777) e para o `cadex notify`. Antes o "terminou" não
+  avisava nada com o Cadex na frente, e quem passa o dia no Cadex perdia quase toda parada (o dono,
+  2026-11-24).
+- Uma fonte só para a parada de um agente num terminal do Cadex: o que ele relata ao terminal (OSC
+  7501), decidido um segundo depois, se ele ainda espera, para o Mac e o telefone juntos
+  (`apps/macos/app/AgentStopRouter.swift`). O Mac lia o arquivo de status do Claude e perdia paradas
+  que o telefone via: duas permissões seguidas, uma leitura no meio da escrita do arquivo (o dono, no
+  Chrome, sem aviso, 2026-12-15). O arquivo de status ainda avisa das sessões de fora do Cadex. Nos
+  15 s depois de o Cadex abrir, as paradas que os terminais restaurados relatam não avisam.
+- Permissão e pergunta furam o Foco do macOS (sensíveis ao tempo); "terminou" não.
+- Clicar leva ao terminal do agente, trazendo a janela, o projeto e a aba. Uma notificação por
+  sessão: a nova troca a anterior.
 - Três chaves, cada tipo desligável sozinho: agents.notifyPermission, agents.notifyQuestion e
   agents.notifyFinished, ligadas por padrão; com agents.sessions desligado, nenhuma. Os sons em
   agents.soundPermission, agents.soundQuestion e agents.soundFinished ("none", "default", o nome de

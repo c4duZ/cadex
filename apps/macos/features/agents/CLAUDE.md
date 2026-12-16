@@ -58,7 +58,7 @@
   `remote`, e `pageShown`/`onWatching` dizem ao app quando uma página de projeto está aberta (plano
   30 D; antes era a página Agents): ela mostra essas sessões entre as conversas. O silêncio por máquina
   (agents.mutedMachines: "local" e o nome de cada máquina) é conferido por sessão no
-  `AgentNotifier.swift` (`mutedMachines`): a sessão de uma máquina silenciada para sem notificação,
+  `AgentNotifier.swift` (`mutedMachines`; `inCadex`: a sessão num terminal do Cadex é avisada pelo app, que decide uma vez para o Mac e o telefone, e `postStop` posta o que ele decidiu; permissão e pergunta sensíveis ao tempo): a sessão de uma máquina silenciada para sem notificação,
   e o sininho e o feed continuam.
 - A página Agents (AgentsView, AgentSessionList, AgentsLayout) saiu no plano 27
   fase D: os agentes estão nos terminais da árvore; a seta que girava e o sinal da página saíram no

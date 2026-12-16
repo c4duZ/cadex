@@ -289,9 +289,9 @@ célula fotografada (cor do texto, do fundo, negrito), nos temas "dark", "light"
   sessões (▐▛███▜▌ e ▐▛███▛█ vistos). À direita, "Claude Code v…", o modelo e a pasta.
 - **A caixa de entrada:** duas linhas inteiras de "─" (U+2500) na cor das linhas, uma acima e uma
   abaixo da linha que começa com "❯" (com um espaço sem quebra depois).
-- **A linha do modo:** a última da tela, "⏵⏵ accept edits on (shift+tab to cycle)", "⏵⏵ auto mode
-  on (…)", "⏸ plan mode on (…)", "⏸ manual mode on", às vezes com " · esc to interrupt" ou
-  " · ← for agents" no fim. O modo vem em cor própria, o resto apagado.
+- **A linha do modo:** embaixo da caixa de entrada, depois da status line, "⏵⏵ accept edits on (shift+tab to cycle)", "⏵⏵ auto mode
+  on (…)", "⏸ plan mode on (…)", "⏸ manual mode on", às vezes com " · 1 shell · ↓ to manage",
+  " · 2 background tasks", " · esc to interrupt" no fim. O modo vem em cor própria, o resto apagado.
 - **O modo não chega ao Cadex por outro caminho na hora:** os hooks trazem `permission_mode`, mas
   só nos eventos (pedido, ferramenta, parada), e o ⇧⇥ não dispara hook; a status line roda de novo
   a cada ⇧⇥, mas o JSON dela não traz o modo. Quem sabe o modo na hora é a própria linha do modo:
@@ -311,7 +311,17 @@ célula fotografada (cor do texto, do fundo, negrito), nos temas "dark", "light"
   histórico, com "Voltar ao fim" (terminal.scroll-bottom) na ponta direita; um clique nelas volta ao fim. Sem
   caixa no fim da tela (um diálogo, o menu do /), nada fica fixo (o dono, 2026-11-24). As linhas vazias
   que o Claude deixa embaixo da caixa ao fechar o menu do / ou um diálogo não aparecem: a vista sobe e o
-  histórico preenche o painel, sem passar do banner do Claude (o dono, 2026-12-15). O que não bate com a medida fica como o Claude desenha; a
+  histórico preenche o painel, sem passar do banner do Claude (o dono, 2026-12-15). A linha do modo só
+  sai do lugar no caso limpo: inteira numa linha logo abaixo da status line, embaixo dela só linhas
+  vazias e a lista de agentes do Claude ("● main", "○ general-purpose …"), e tudo cabendo na status
+  line; aí o modo vai para a direita dela e as contagens que vêm depois dele ("1 shell", "2 background
+  tasks", acesas quando o ↓ as escolhe) logo depois da pasta, sem as dicas de tecla ("↓ to manage"),
+  para o caso limpo valer em painéis mais estreitos (o dono, 2026-12-16). Em qualquer outro caso (painel estreito, a linha cortada ou
+  quebrada pelo Claude, a dica de teclas da lista em foco, um aviso embaixo), o pé fica como o Claude o
+  desenha, nas cores do tema: redistribuir esses casos quebrava de um jeito novo a cada vez (o dono,
+  2026-12-16). As linhas que descem são preenchidas com o histórico logo acima da tela, sem faixa
+  vazia no alto do painel; sem histórico acima (o Claude recém-aberto, um /clear), o pé fica no fim do
+  painel com o espaço vazio em cima (a escolha do dono, 2026-12-15). O que não bate com a medida fica como o Claude desenha; a
   dica "esc to interrupt" da linha do modo some junto com ela.
 - **O pedido de permissão** é um diálogo do Claude no lugar da caixa de entrada: uma linha inteira
   de "─", "Bash command" no destaque, o comando entre duas linhas de "╌", "Do you want to

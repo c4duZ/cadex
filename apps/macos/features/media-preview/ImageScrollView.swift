@@ -75,3 +75,24 @@ final class ImageScrollView: NSScrollView {
         return NSPoint(x: start.x - (to.x - from.x) / scale, y: start.y - (to.y - from.y) / scale)
     }
 }
+
+/// The image's room: an image smaller than it, at any zoom, stays in its middle. NSClipView pins a
+/// smaller document to its bottom-left corner, and every zoom, pinch or drag after the first fit put
+/// the image there, where it could not be moved again (the owner, 2026-12-16). Bigger than the room,
+/// it moves freely up to its edges, as before.
+final class CenteringClipView: NSClipView {
+    override func constrainBoundsRect(_ proposed: NSRect) -> NSRect {
+        var rect = super.constrainBoundsRect(proposed)
+        guard let document = documentView?.frame else { return rect }
+        rect.origin = Self.centered(rect, document: document)
+        return rect
+    }
+
+    /// Each axis where the document is smaller than the visible rect: centered on it.
+    static func centered(_ rect: NSRect, document: NSRect) -> NSPoint {
+        var origin = rect.origin
+        if document.width < rect.width { origin.x = document.minX - (rect.width - document.width) / 2 }
+        if document.height < rect.height { origin.y = document.minY - (rect.height - document.height) / 2 }
+        return origin
+    }
+}

@@ -366,8 +366,15 @@
   rodando ou terminada há menos de 2 min (o custo final): concluída quando o agente para depois de
   trabalhar, falhou quando sai, no teto o agente é encerrado ("hit the cap", ou "stopped waiting"
   esperando permissão); o id do Claude e o caminho do transcript; o aviso no feed e na notificação.
+- `OwnerPresence.swift` e `AgentStopRouter.swift` (`../../../docs/spec/agents.md`, Notificações; o dono,
+  2026-12-15): `ownerLooks(at:)`, a regra única de quem olha um terminal (o Cadex na frente, a tela
+  acordada e desbloqueada, a janela à vista, ele com o foco nela), e OwnerPresence.away (tela dormindo
+  ou bloqueada, ou 2 min sem tocar no Mac); cada parada de um agente num terminal do Cadex (as linhas
+  do feed da atenção) é decidida 1 s depois para o Mac (AgentNotifier.postStop, fora do terminal
+  olhado) e para o telefone (na hora longe do Mac; senão o pedido depois de 30 s e o resto depois de
+  2 min, se ainda espera); as sessões de fora do Cadex seguem pelo AgentNotifier (inCadex).
 - `ProgramNotifications.swift`: a notificação pedida por um programa num terminal (OSC 777, OSC 9)
-  vira uma do macOS (terminal.programNotifications), uma por terminal, não enquanto você o olha; o
+  vira uma do macOS (terminal.programNotifications), uma por terminal, não enquanto você o olha (`ownerLooks`); o
   clique vem pelo AgentNotifier.onOpenTerminal (o único delegate do centro) e leva ao terminal.
 - `HomeWiring.swift` (plano 29 fase A): a tela de início da feature `home` no centro
   (WorkspaceView.showHome: sem as abas e o "+", o painel da direita fechado e devolvido depois),

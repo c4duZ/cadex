@@ -78,8 +78,15 @@ final class TerminalRenderer {
     private func dress(_ frame: cadex_terminal_frame, _ overlay: DrawOverlay, atBottom: Bool? = nil) -> ClaudeDress.Plan? {
         guard overlay.dressClaude, let palette = claudePalette, let cells = frame.cells, let text = frame.text else { return nil }
         return ClaudeDress.plan(cells: cells, text: text, cols: Int(frame.cols), rows: Int(frame.rows), palette: palette,
-                                atBottom: atBottom ?? (frame.scroll_offset + UInt32(frame.rows) >= frame.scroll_total), cursorRow: Int(frame.cursor_y))
+                                atBottom: atBottom ?? (frame.scroll_offset + UInt32(frame.rows) >= frame.scroll_total),
+                                // A hidden cursor is not where Claude writes: with ↓ on its "1 shell", it
+                                // parks it at the bottom and the foot stayed up with half the pane empty
+                                // under it (the owner, 2026-12-15).
+                                cursorRow: frame.cursor_visible ? Int(frame.cursor_y) : nil)
     }
+
+    /// The history rows last put over the screen (ClaudeTopFill), asked again only when it scrolls.
+    private var topRows: ClaudeTopFill.Rows?
 
     /// The drawn row where Claude's pinned foot starts while the view is scrolled; nil when nothing
     /// is pinned. A click there goes back to the bottom first (TerminalMouse).
@@ -88,7 +95,7 @@ final class TerminalRenderer {
     /// The quads of a frame, with Claude's foot pinned over the history when `bottom` (the screen's
     /// bottom while the view is scrolled) has one.
     private func quads(_ frame: cadex_terminal_frame, bottom: cadex_terminal_frame?, padding: SIMD2<Float>, size: CGSize,
-                       overlay: DrawOverlay) -> [QuadInstance] {
+                       overlay: DrawOverlay, history: ((Int) -> UnsafePointer<cadex_terminal_frame>?)?) -> [QuadInstance] {
         let viewSize = SIMD2(Float(size.width), Float(size.height))
         if overlay.dressClaude, let bottom, let palette = claudePalette,
            let pin = ClaudeFootPin.compose(view: frame, bottom: bottom, palette: palette) {
@@ -96,6 +103,11 @@ final class TerminalRenderer {
                 let plan = dress(composite, overlay, atBottom: true)
                 lastShift = plan.map(\.shift)
                 pinnedFrom = pin.from + (plan.map { $0.shift[pin.from].dy } ?? 0)
+                // Scrolled up too, the rows the dress moves down take the history above (the owner,
+                // 2026-12-15: the gap came back as soon as he scrolled).
+                if let filled = filledTop(composite, plan: plan, overlay: overlay, history: history, padding: padding, viewSize: viewSize) {
+                    return filled
+                }
                 return builder.build(frame: composite, atlas: atlas, metrics: font.metrics, padding: padding, viewSize: viewSize,
                                      overlay: overlay, selection: selectionColor, dress: plan)
             }
@@ -103,8 +115,30 @@ final class TerminalRenderer {
         let plan = dress(frame, overlay)
         lastShift = plan.map(\.shift)
         pinnedFrom = nil
+        if let filled = filledTop(frame, plan: plan, overlay: overlay, history: history, padding: padding, viewSize: viewSize) {
+            return filled
+        }
         return builder.build(frame: frame, atlas: atlas, metrics: font.metrics, padding: padding, viewSize: viewSize,
                              overlay: overlay, selection: selectionColor, dress: plan)
+    }
+
+    /// The rows the dress moved down, filled from the history above the frame's first row
+    /// (ClaudeTopFill); nil when nothing moved or there is no history. The mouse keeps the frame's
+    /// own plan: a click on those history rows lands nowhere.
+    private func filledTop(_ frame: cadex_terminal_frame, plan: ClaudeDress.Plan?, overlay: DrawOverlay,
+                           history: ((Int) -> UnsafePointer<cadex_terminal_frame>?)?, padding: SIMD2<Float>,
+                           viewSize: SIMD2<Float>) -> [QuadInstance]? {
+        guard let plan, let history, let moved = plan.shift.first?.dy, moved > 0,
+              let key = ClaudeTopFill.key(view: frame, moved: moved),
+              let older = topRows?.key == key ? topRows : ClaudeTopFill.rows(for: key, history: history),
+              let fill = ClaudeTopFill.compose(view: frame, older: older) else { return nil }
+        topRows = older
+        return fill.with { composite in
+            guard var whole = dress(composite, overlay, atBottom: true) else { return [] }
+            fill.lift(&whole)
+            return builder.build(frame: composite, atlas: atlas, metrics: font.metrics, padding: padding, viewSize: viewSize,
+                                 overlay: overlay, selection: selectionColor, dress: whole)
+        }
     }
 
     /// The display scale or font changed: the atlas for the new one.
@@ -113,9 +147,12 @@ final class TerminalRenderer {
         atlas = newAtlas
     }
 
+    /// `history`: a screenful of the history from a row (cadex_terminal_history_frame), for the rows
+    /// Claude's dress moves down (ClaudeTopFill).
     func draw(_ frame: cadex_terminal_frame, bottom: cadex_terminal_frame? = nil, padding: SIMD2<Float>, in drawable: CAMetalDrawable,
-              size: CGSize, overlay: DrawOverlay = DrawOverlay(), synchronously: Bool = false) {
-        let quads = quads(frame, bottom: bottom, padding: padding, size: size, overlay: overlay)
+              size: CGSize, overlay: DrawOverlay = DrawOverlay(), synchronously: Bool = false,
+              history: ((Int) -> UnsafePointer<cadex_terminal_frame>?)? = nil) {
+        let quads = quads(frame, bottom: bottom, padding: padding, size: size, overlay: overlay, history: history)
 
         inFlight.wait()
         bufferIndex = (bufferIndex + 1) % Self.buffersInFlight
@@ -162,7 +199,7 @@ final class TerminalRenderer {
                overlay: DrawOverlay = DrawOverlay()) -> CGImage? {
         let width = Int(size.width), height = Int(size.height)
         guard width > 0, height > 0 else { return nil }
-        let quads = quads(frame, bottom: bottom, padding: padding, size: size, overlay: overlay)
+        let quads = quads(frame, bottom: bottom, padding: padding, size: size, overlay: overlay, history: nil)
         let described = MTLTextureDescriptor.texture2DDescriptor(pixelFormat: .bgra8Unorm, width: width, height: height, mipmapped: false)
         described.usage = [.renderTarget]
         described.storageMode = .shared

@@ -8,6 +8,9 @@ import Checks
 
 let exitCode = await Checks.run([
     ("⌘+scroll zooms around the pointer; dragging moves the image with the hand", {
+        // A smaller image stays in the middle; a bigger one keeps its place (2026-12-16).
+        let centered = CenteringClipView.centered(NSRect(x: 0, y: 0, width: 400, height: 300), document: NSRect(x: 0, y: 0, width: 200, height: 500))
+        expect(centered == NSPoint(x: -100, y: 0), "\(centered)")
         expect(ImageScrollView.zoomFactor(deltaY: 10, precise: true) == 1.1)
         expect(ImageScrollView.zoomFactor(deltaY: -10, precise: true) == 0.9)
         expect(ImageScrollView.zoomFactor(deltaY: 500, precise: true) == 2, "a fling zooms at most 2× a step")

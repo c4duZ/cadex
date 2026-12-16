@@ -25,7 +25,7 @@ extension AppDelegate {
     }
 
     private func postProgramNotification(from view: TerminalView, title: String, body: String) {
-        guard settings.store.settings.terminal.programNotifications, AgentNotifier.canPost, !view.isLookedAt else { return }
+        guard settings.store.settings.terminal.programNotifications, AgentNotifier.canPost, !ownerLooks(at: view) else { return }
         guard !title.isEmpty || !body.isEmpty else { return }
         // OSC 9 has only a body: the terminal's name is the title then.
         let place = Self.conversationName(view)

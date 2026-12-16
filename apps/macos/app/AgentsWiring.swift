@@ -178,6 +178,7 @@ extension WindowSession {
 extension AppDelegate {
     func startAgentNotifications() {
         let notifier = AgentNotifier.shared
+        notifier.inCadex = { [weak self] session in self?.sessions.contains { $0.terminal(of: session) != nil } ?? false }
         notifier.isLooking = { [weak self] session in
             guard NSApp.isActive, let key = self?.sessions.first(where: { $0.window.isKeyWindow }),
                   let found = key.terminal(of: session) else { return false }

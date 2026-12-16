@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Cadex · shells e subagentes na status line · mockup</title>
+<style>
+  /* Cadex Night, the terminal dressed as ClaudeDress draws it. Mockup only. */
+  :root { --bg:#0C0D0F; --pane:#121316; --box:#17191C; --line:#2A2D33; --text:#E7E8EA; --dim:#7C828B; --soft:#9BA0A8;
+    --blue:#5B9CF5; --green:#3FB97A; --mode:#B48EF6; --sel:#1A2333; --link:#9BC1FF; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #08090A; color: var(--text); font: 13px -apple-system, sans-serif; padding: 22px; }
+  h1 { font-size: 20px; margin: 0 0 4px; } .lede { color: var(--soft); max-width: 1000px; line-height: 1.5; margin: 0 0 14px; }
+  .stage { display: grid; grid-template-columns: 1fr 320px; gap: 20px; align-items: start; }
+  .pane { position: relative; height: 560px; border-radius: 12px; border: .5px solid var(--line); background: var(--pane); overflow: hidden;
+    font: 13px/20px "SF Mono", ui-monospace, monospace; outline: none; }
+  .pane:focus { border-color: #3a4a66; }
+  .head { height: 30px; display: flex; align-items: center; gap: 10px; padding: 0 12px; border-bottom: .5px solid var(--line);
+    font: 12px -apple-system, sans-serif; color: var(--soft); }
+  .head b { color: var(--text); }
+  .convo { position: absolute; top: 30px; left: 0; right: 0; bottom: 140px; padding: 10px 16px; overflow: hidden; }
+  .convo p { margin: 0; white-space: pre; } .bullet { color: var(--text); } .muted { color: var(--dim); }
+  .user { background: #1A1C20; border-radius: 6px; padding: 2px 8px; margin: 8px 0 !important; display: inline-block; }
+  .foot { position: absolute; left: 0; right: 0; bottom: 0; padding: 8px 12px 12px; }
+  .box { border: 1px solid #3A3E45; border-radius: 8px; background: var(--box); padding: 6px 10px; min-height: 34px; }
+  .caret { display: inline-block; width: 8px; height: 16px; background: var(--text); vertical-align: -3px; animation: blink 1s steps(1) infinite; }
+  @keyframes blink { 50% { opacity: 0; } }
+  .status { display: flex; align-items: center; gap: 14px; padding: 8px 4px 0; color: var(--soft); white-space: nowrap; }
+  .bar { display: inline-block; width: 110px; height: 3px; background: #2a2d33; vertical-align: middle; border-radius: 2px; }
+  .bar i { display: block; width: 54%; height: 100%; background: var(--text); border-radius: 2px; }
+  .items { display: inline-flex; gap: 2px; margin-left: -6px; }
+  .item { padding: 0 6px; border-radius: 5px; color: var(--soft); cursor: pointer; }
+  .item:hover { color: var(--text); }
+  .item.on { background: var(--sel); color: var(--link); box-shadow: inset 0 0 0 1px #2c3d5c; }
+  .sep { color: var(--dim); }
+  .mode { margin-left: auto; color: var(--mode); }
+  .hint { position: absolute; right: 16px; bottom: 118px; font: 11.5px -apple-system, sans-serif; color: var(--dim); }
+  .over { position: absolute; top: 30px; left: 0; right: 0; bottom: 140px; background: var(--pane); border-bottom: .5px solid var(--line);
+    display: none; flex-direction: column; }
+  .over.show { display: flex; }
+  .tabs { display: flex; gap: 6px; padding: 8px 12px; border-bottom: .5px solid var(--line); font: 12px -apple-system, sans-serif; align-items: center; }
+  .tab { padding: 3px 9px; border-radius: 6px; color: var(--soft); display: flex; gap: 6px; align-items: center; cursor: pointer; }
+  .tab.on { background: var(--sel); color: var(--text); }
+  .dot { width: 7px; height: 7px; border-radius: 50%; }
+  .tabs .esc { margin-left: auto; color: var(--dim); }
+  .key { font: 10.5px ui-monospace, monospace; border: .5px solid var(--line); border-radius: 4px; padding: 0 4px; color: var(--dim); }
+  .body { padding: 10px 16px; overflow: hidden; }
+  .notes { color: var(--soft); font-size: 12.5px; line-height: 1.55; } .notes h3 { color: var(--text); font-size: 13.5px; margin: 0 0 6px; } .notes p { margin: 0 0 10px; }
+  .keys { display: grid; grid-template-columns: 70px 1fr; gap: 4px 10px; margin-bottom: 12px; } .keys span:nth-child(odd) { color: var(--text); font-family: ui-monospace, monospace; }
+  .controls { display: flex; gap: 8px; align-items: center; margin-bottom: 14px; color: var(--soft); }
+  .controls button { background: #1A1C20; color: var(--text); border: .5px solid var(--line); border-radius: 8px; padding: 6px 11px; font: inherit; cursor: pointer; }
+  .controls button.on { background: var(--sel); color: var(--link); }
+  .narrow .pane { max-width: 560px; }
+  .narrow .mode { display: none; }
+  .row2 { padding-top: 2px; } .row2 .items { margin-left: -6px; }
+  .boxitems { display: none; float: right; color: var(--soft); }
+  .narrow .boxitems { display: inline; }
+  .toast { position: absolute; left: 50%; transform: translateX(-50%); bottom: 130px; background: rgba(20,24,32,.95); padding: 7px 12px; border-radius: 8px;
+    font: 12px -apple-system, sans-serif; display: none; }
+</style>
+</head>
+<body>
+<h1>Shells e subagentes na status line</h1>
+<p class="lede">O pedido do dono (2026-12-15): ver que há shells e subagentes sem apertar nada, e abrir pelo teclado; numa linha própria embaixo da status line, que existe só enquanto há algum. Clique no terminal e use as teclas: ↓ com a caixa vazia acende os itens depois da pasta, ↓ ↑ ou → ← andam entre eles, Enter abre, Esc volta. O subagente aparece por cima da conversa, sem escrever nada no terminal: nada empilha no histórico.</p>
+<div class="controls">Largura <button id="wide" class="on">Larga</button><button id="narrow">Estreita (como o print)</button></div>
+<div class="stage" id="stage">
+  <div class="pane" id="pane" tabindex="0">
+    <div class="head"><b>Claude</b><span>cadex · Opus 5.5 · fba. + BKDG</span><span style="margin-left:auto">US$ 135.31 · 2 h 46 min</span></div>
+    <div class="convo">
+      <p class="user">corrige o teste do preview e roda a suíte inteira</p>
+      <p class="bullet">● Vou separar em duas frentes: um subagente lê os testes do preview,</p>
+      <p class="bullet">  outro roda a suíte, enquanto eu corrijo o código.</p>
+      <p>&nbsp;</p>
+      <p class="bullet">● Agent(Ler os testes do preview)</p>
+      <p class="muted">  ⎿  rodando · 41s · ↓ 12.4k tokens</p>
+      <p class="bullet">● Agent(Rodar make check)</p>
+      <p class="muted">  ⎿  rodando · 2m 10s · ↓ 3.1k tokens</p>
+      <p class="bullet">● Bash(npm run dev)</p>
+      <p class="muted">  ⎿  em segundo plano</p>
+      <p>&nbsp;</p>
+      <p class="bullet">● Enquanto eles trabalham, ajustei o PreviewBarSend.swift.</p>
+    </div>
+    <div class="over" id="over">
+      <div class="tabs" id="tabs"></div>
+      <div class="body" id="body"></div>
+    </div>
+    <div class="hint" id="hint">↓ shells e subagentes</div>
+    <div class="toast" id="toast"></div>
+    <div class="foot">
+      <div class="box">❯ <span class="caret"></span></div>
+      <div class="status">
+        <span>Opus 5.5</span><span>context <span class="bar"><i></i></span> 54%</span><span>US$ 135.31</span>
+        <span>bkdg-center</span>
+        <span class="mode">bypass permissions</span>
+      </div>
+      <div class="status row2"><span class="items"><span class="item" data-i="0">1 shell</span><span class="sep">·</span><span class="item" data-i="1">2 subagentes</span></span></div>
+    </div>
+  </div>
+  <div class="notes">
+    <h3>Teclas</h3>
+    <div class="keys"><span>↓</span><span>com a caixa vazia: acende "1 shell" (era a lista do Claude)</span>
+      <span>↓ ↑ → ←</span><span>andam entre os itens; com um subagente aberto, ← → trocam de subagente</span>
+      <span>Enter</span><span>subagentes: a conversa por cima · shell: a lista de shells do próprio Claude</span>
+      <span>Esc</span><span>fecha e volta à caixa</span></div>
+    <h3>O que muda</h3>
+    <p>Os números aparecem depois da pasta enquanto existirem. A conversa do subagente é a aba de leitura do Cadex (a tarefa, as respostas, cada ferramenta), desenhada por cima da área da conversa, ao vivo; a caixa e a status line ficam à vista. Nada é escrito no terminal: o histórico não empilha, e não é preciso guardar e devolver nada no núcleo.</p>
+    <p>O clique faz o mesmo que o teclado. Com a caixa com texto, o ↓ continua do Claude.</p>
+    <h3>Uma linha própria</h3>
+    <p>Os itens ficam numa linha embaixo da status line, como a linha do modo do Claude: o pé cresce uma linha para baixo enquanto há shells ou subagentes, e volta ao tamanho quando acabam. A status line fica como o Claude a escreve, em qualquer largura.</p>
+  </div>
+</div>
+<script>
+const subs = [
+  { name: "Ler os testes do preview", live: true, lines: [
+    ["user", "Leia apps/macos/features/preview/tests/Agent.swift e diga o que o teste de resize espera."],
+    ["b", "● Read(apps/macos/features/preview/tests/Agent.swift)"], ["m", "  ⎿  Read 412 lines"],
+    ["b", "● O teste espera \"1440 × 900\" escrito no screenTag do endereço;"], ["b", "  a barra nova diz o tamanho no seletor."],
+    ["b", "● Grep(sizeLook)"], ["m", "  ⎿  3 matches"], ["m", "  ✻ pensando…"] ] },
+  { name: "Rodar make check", live: true, lines: [
+    ["user", "Rode make check e resuma as falhas."], ["b", "● Bash(make check)"],
+    ["m", "  ⎿  manifestos ok"], ["m", "     paridade de comandos ok (107 do Mac)"], ["m", "     85/85 passed"], ["m", "     … +214 lines"], ["m", "  ✻ rodando…"] ] },
+];
+let mode = "type"; // type, pick, view
+let sel = 0, sub = 0;
+let items = [...document.querySelectorAll(".row2 .item")];
+function setWidth(narrow) {
+  document.getElementById("stage").classList.toggle("narrow", narrow);
+  document.getElementById("wide").classList.toggle("on", !narrow);
+  document.getElementById("narrow").classList.toggle("on", narrow);
+  items = [...document.querySelectorAll(".row2 .item")];
+  items.forEach((el) => el.onclick = () => { sel = +el.dataset.i; pane.focus(); open(); });
+  draw(); pane.focus();
+}
+function draw() {
+  items.forEach((el, i) => el.classList.toggle("on", mode !== "type" && i === sel));
+  document.getElementById("hint").style.display = mode === "type" ? "block" : "none";
+  const over = document.getElementById("over");
+  over.classList.toggle("show", mode === "view");
+  if (mode === "view") {
+    document.getElementById("tabs").innerHTML = subs.map((s, i) => `<span class="tab${i === sub ? " on" : ""}" data-s="${i}"><span class="dot" style="background:${s.live ? "var(--blue)" : "var(--green)"}"></span>${s.name}</span>`).join("")
+      + `<span class="esc"><span class="key">← →</span> trocar &nbsp; <span class="key">esc</span> voltar</span>`;
+    document.getElementById("body").innerHTML = subs[sub].lines.map(([k, t]) => `<p class="${k === "user" ? "user" : k === "m" ? "muted" : "bullet"}">${t}</p>`).join("");
+    document.querySelectorAll(".tab").forEach((t) => t.onclick = () => { sub = +t.dataset.s; draw(); });
+  }
+}
+function toast(t) { const el = document.getElementById("toast"); el.textContent = t; el.style.display = "block"; setTimeout(() => el.style.display = "none", 1800); }
+function open() {
+  if (sel === 1) { mode = "view"; sub = 0; draw(); }
+  else { mode = "type"; draw(); toast("↓ passada ao Claude: a lista de shells dele abre na caixa"); }
+}
+const pane = document.getElementById("pane");
+pane.addEventListener("keydown", (e) => {
+  if (mode === "type" && e.key === "ArrowDown") { mode = "pick"; sel = 0; }
+  else if (mode === "pick" && (e.key === "ArrowDown" || e.key === "ArrowRight")) sel = Math.min(1, sel + 1);
+  else if (mode === "pick" && (e.key === "ArrowUp" || e.key === "ArrowLeft")) { if (sel === 0 && e.key === "ArrowUp") mode = "type"; else sel = Math.max(0, sel - 1); }
+  else if (mode === "pick" && e.key === "Enter") return open(), e.preventDefault();
+  else if (mode === "view" && e.key === "ArrowRight") sub = Math.min(subs.length - 1, sub + 1);
+  else if (mode === "view" && e.key === "ArrowLeft") sub = Math.max(0, sub - 1);
+  else if (e.key === "Escape") mode = "type";
+  else return;
+  e.preventDefault(); draw();
+});
+document.getElementById("wide").onclick = () => setWidth(false);
+document.getElementById("narrow").onclick = () => setWidth(true);
+setWidth(false);
+</script>
+</body>
+</html>

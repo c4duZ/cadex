@@ -236,7 +236,8 @@ public final class TerminalView: NSView {
         let overlay = DrawOverlay(linkCells: hoveredLinkCells, hideCursor: !signals.cursorShown, flash: isFlashing,
                                   dressClaude: agentStatus != nil)
         renderer.draw(frame.pointee, bottom: session.bottomFrame()?.pointee, padding: SIMD2(padding, padding), in: drawable, size: canvas.drawableSize,
-                      overlay: overlay, synchronously: synchronously)
+                      overlay: overlay, synchronously: synchronously,
+                      history: { [weak session] top in session?.historyFrame(top: top) })
         let shown = frame.pointee
         lastCursorRow = Int(shown.cursor_y)
         placeFootDivider()

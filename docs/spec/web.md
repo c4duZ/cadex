@@ -185,6 +185,13 @@ terminal enquanto a página está aberta.
 - O aviso de um pedido (permissão ou pergunta) abre o Início com o cartão dele em vista, aceso por
   um instante, pronto para responder; os outros abrem o terminal. O ícone mostra quantos esperam
   você. Um terminal que o telefone já está olhando não avisa (plano 43 G).
+- Quando o telefone avisa (o dono, 2026-12-15: avisava de tudo na hora, com ele no Mac): na hora,
+  se você está longe do Mac (a tela dormindo ou bloqueada, ou nada tocado há 2 min); senão, um pedido
+  que segue sem resposta depois de 30 s e uma parada ("terminou", "falhou") que segue sem você ver
+  depois de 2 min, para o agente que acabou logo depois de você sair não se perder. O que vai é o de
+  sempre: pedidos, "terminou" e "falhou". O texto é o do Mac (AgentNotifyText): o que houve e a conversa no título
+  ("Claude terminou · Handoff sobre os testes"), o que ele disse e o projeto no corpo (a primeira
+  linha da última resposta; "1 shell still running" não dizia nada, o dono em 2026-12-15).
 
 ### Ficar ligada
 - Pelo HTTPS, o ícone abre na hora, mesmo com o Mac longe: o service worker guarda os arquivos da

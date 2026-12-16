@@ -20,6 +20,10 @@
 - Spec: `docs/spec/media-preview.md`. Status: plano 5, fase D pronta.
 - Fontes e medidas principais da interface vêm de UILooks (`../../shared/looks/CLAUDE.md`): zoom, densidade e fonte da interface, lidos ao montar a tela.
 
+- `CenteringClipView` (em `ImageScrollView.swift`): a imagem menor que a área fica no meio, em qualquer
+  zoom; o NSClipView a prendia no canto de baixo à esquerda depois de cada zoom, pinça ou arrasto, e ela
+  não se mexia mais (o dono, 2026-12-16).
+
 ## Como validar
 - `make macos-test` passa: tipo de arquivo -> visualizador; imagem abre dentro e não abre fora do
   workspace.

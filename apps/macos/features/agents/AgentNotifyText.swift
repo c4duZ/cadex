@@ -22,7 +22,7 @@ public struct AgentNotifyText: Equatable, Sendable {
         }
     }
 
-    static func make(_ stop: AgentStop, agent: String, project: String, session: String, account: String) -> AgentNotifyText {
+    public static func make(_ stop: AgentStop, agent: String, project: String, session: String, account: String) -> AgentNotifyText {
         let subtitle = [project, session, account].filter { !$0.isEmpty }.joined(separator: " · ")
         switch stop {
         case .permission(let tool, let subject):

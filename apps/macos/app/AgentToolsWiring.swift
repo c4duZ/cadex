@@ -131,7 +131,7 @@ extension WindowSession {
         guard !text.isEmpty else { return .failed("text=<one sentence> is needed") }
         let project = ((WorktreesCore.repository(of: request.folder) ?? request.folder) as NSString).lastPathComponent
         AgentAttention.shared.note(.note, text: text, project: project, session: request.session, key: request.terminal)
-        let looked = tabs?.allTerminals.first { AppDelegate.key($0) == request.terminal }?.isLookedAt ?? false
+        let looked = tabs?.allTerminals.first { AppDelegate.key($0) == request.terminal }.map(app.ownerLooks(at:)) ?? false
         if AgentNotifier.canPost, !looked {
             app.postTerminalNotification(title: request.session.isEmpty ? "Agent" : request.session, subtitle: project, body: text, key: request.terminal)
         }

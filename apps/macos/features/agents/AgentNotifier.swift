@@ -33,6 +33,9 @@ public final class AgentNotifier: NSObject {
     /// agents.mutedMachines: "local" (this Mac) or a machine's name; a
     /// session of a muted machine stops without a notification.
     public var mutedMachines: Set<String> = []
+    /// The session runs in a Cadex terminal: its stops come from the terminal's own report through
+    /// the app (AgentStopRouter), decided once for the Mac and the phone; here only the others.
+    public var inCadex: (AgentSession) -> Bool = { _ in false }
     /// A click on a notification: go to the session, by its id.
     public var onOpen: ((String) -> Void)?
     /// A click on a program's notification (posted by the app): its terminal's key.
@@ -114,7 +117,7 @@ public final class AgentNotifier: NSObject {
         // read (plan 19); the end of the log only for sessions in other terminals.
         let stop = reportedStop?(session) ?? AgentStop.read(session)
         if stop == .loginExpired { AgentUsageController.shared.loginFailed(session.account.dir) }
-        guard wants(stop), !isLooking(session) else { return }
+        guard !inCadex(session), wants(stop), !isLooking(session) else { return }
         didStop?(session, stop)
         guard !mutedMachines.contains(session.machine ?? "local") else { return }
         // Every kind notifies as usual, sound included, unless you look at that terminal (above).
@@ -124,7 +127,7 @@ public final class AgentNotifier: NSObject {
         post(session, stop)
     }
 
-    func wants(_ stop: AgentStop) -> Bool {
+    public func wants(_ stop: AgentStop) -> Bool {
         switch stop {
         case .permission: kinds.permission
         case .question, .unknown, .loginExpired: kinds.question
@@ -177,6 +180,11 @@ public final class AgentNotifier: NSObject {
         }
     }
 
+    /// A stop the app decided to tell (AgentStopRouter), with the agent's session id when known.
+    public func postStop(id: String, agent: String, project: String, account: String, name: String, _ stop: AgentStop) {
+        post(id: id, agent: agent, project: project, account: account, name: name, stop)
+    }
+
     private func post(id: String, agent: String, project: String, account: String, name: String, _ stop: AgentStop) {
         guard Self.canPost else { return }
         let center = UNUserNotificationCenter.current()
@@ -189,6 +197,9 @@ public final class AgentNotifier: NSObject {
         let kind = AgentNotifyText.kind(of: stop)
         content.sound = AgentNotifySound.sound(sounds[kind] ?? "default", kind: kind)
         content.threadIdentifier = id
+        // A request passes the Mac's Focus; a finished turn does not (the owner, 2026-12-15).
+        if case .permission = stop { content.interruptionLevel = .timeSensitive }
+        if case .question = stop { content.interruptionLevel = .timeSensitive }
         content.userInfo = ["session": id]
         // One per session: a new stop replaces the one before it.
         center.add(UNNotificationRequest(identifier: "agent-" + id, content: content, trigger: nil))

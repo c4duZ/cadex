@@ -63,6 +63,9 @@ struct ClaudeDress {
         /// box and the status line under it), which stays at the pane's bottom as the owner scrolls
         /// (ClaudeFootPin).
         var footTop: Int?
+        /// The row of that box's bottom rule: the status line, the mode line and Claude's hints are
+        /// under it (modeLine).
+        var footBottom: Int?
     }
 
     /// Words drawn over a row from a column: the mode at the status line's right end, the
@@ -141,6 +144,7 @@ extension ClaudeDress {
             plan.shapes.append(Shape(top: r, bottom: end, left: 0, right: cols - 1, color: p.boxFill, outline: false, midRows: true))
             plan.shapes.append(Shape(top: r, bottom: end, left: 0, right: cols - 1, color: p.boxLine, outline: true, midRows: true))
             plan.footTop = r
+            plan.footBottom = end
             r = end + 1
         }
     }
@@ -160,27 +164,34 @@ extension ClaudeDress {
         }
     }
 
-    /// The mode line ("⏵⏵ accept edits on (shift+tab to cycle)") read, not drawn, and its words put
-    /// at the right of the row above (the status line), when that end is free.
+    /// The mode line ("⏵⏵ accept edits on (shift+tab to cycle) · 1 shell · ↓ to manage") read, not
+    /// drawn: its mode at the status line's right end and what follows it right after the folder, but
+    /// only in the clean case: whole on one row under the status line, nothing but blank rows and
+    /// Claude's list of agents under it, and all of it fitting on the status line. Anything else (a
+    /// narrow pane where Claude cuts or wraps it, its keys' hint while the list has the focus, a
+    /// hint under it): as Claude draws it, in the theme's colors. Moving it in those cases broke a new
+    /// way each time (the owner, 2026-12-16: "corrigindo situaçãozinha por situaçãozinha").
     static func modeLine(_ plan: inout Plan, lines: [String], cols: Int, palette p: Palette) {
-        guard var r = lines.lastIndex(where: { !$0.trimmingCharacters(in: .whitespaces).isEmpty }), r > 0 else { return }
-        // In a wider pane Claude puts its effort hint ("◐ medium · /effort") on a row of its own under
-        // the mode line: the mode line is the row above, and the hint's words go with its extras (the
-        // pane was left undressed after the window grew, the owner, 2026-11-20).
-        var effort: String?
-        let last = lines[r].trimmingCharacters(in: .whitespaces)
-        if last.hasSuffix("/effort"), r > 1 {
-            effort = last.replacingOccurrences(of: " · /effort", with: "").trimmingCharacters(in: .whitespaces)
-            for c in 0..<cols { plan.hidden[r * cols + c] = true }
-            r -= 1
-        }
+        func blank(_ r: Int) -> Bool { lines[r].trimmingCharacters(in: .whitespaces).isEmpty }
+        guard let last = lines.indices.last(where: { !blank($0) }), last > 0 else { return }
+        // Under the box, the row after the status line; without one (a test's screen), the last row.
+        let r = plan.footBottom.map { $0 + 2 } ?? last
+        guard r <= last, r >= 1, isMode(lines[r]), !blank(r - 1), r - 1 != plan.footBottom,
+              r == last || ((r + 1)...last).allSatisfy({ blank($0) || isListRow(lines[$0]) }) else { return }
         let line = lines[r].trimmingCharacters(in: .whitespaces)
-        guard line.hasPrefix("⏵⏵ ") || line.hasPrefix("⏸ "), let on = line.range(of: " on") else {
-            if effort != nil { for c in 0..<cols { plan.hidden[(r + 1) * cols + c] = false } }
-            return
-        }
+        guard let on = line.range(of: " on") else { return }
         let words = String(line[line.index(line.startIndex, offsetBy: 2)..<on.lowerBound]).trimmingCharacters(in: .whitespaces)
         guard !words.isEmpty, words.count < 30 else { return }
+        // The counts only ("1 shell", "2 background tasks"): the keys' hints ("↓ to manage", "enter to
+        // view tasks") left out, so the clean case holds in narrower panes too (the owner, 2026-12-16);
+        // the keys work the same.
+        let extras = modeExtras(String(line[on.upperBound...])).filter { !$0.contains(" to ") && !$0.hasSuffix(" to") }
+            .joined(separator: " · ")
+        let status = r - 1
+        let above = Array(lines[status])
+        let start = (above.lastIndex(where: { $0 != " " }) ?? -1) + 3
+        let room = extras.isEmpty ? start : start + extras.count + 2
+        guard above.suffix(words.count + 2).allSatisfy({ $0 == " " }), room + words.count + 1 <= cols else { return }
         let first = Array(lines[r]).firstIndex(where: { $0 != " " }) ?? 0
         let color = plan.cells[r * cols + min(first, cols - 1)].fg
         for c in 0..<cols { plan.hidden[r * cols + c] = true }
@@ -188,25 +199,33 @@ extension ClaudeDress {
         // pane's foot, as in the mockup. Only the box and the status line went down at first, and
         // the empty row they left above the box doubled Claude's own gap under the last answer
         // (the owner, 2026-11-24: "um espaço entre Baked for 2m 11s e a caixa").
-        for row in 0..<r { plan.shift[row].dy = 1 }
+        for row in 0..<r { plan.shift[row].dy += 1 }
         for j in plan.shapes.indices {
             plan.shapes[j].top += 1
             plan.shapes[j].bottom += 1
         }
-        let above = Array(lines[r - 1])
-        var free = cols
-        if above.suffix(words.count + 2).allSatisfy({ $0 == " " }) {
-            free = cols - words.count - 1
-            plan.labels.append(Label(text: words, row: r, col: free, color: Fixed.mode[color].map { $0 == .plan ? p.modePlan : p.modeEdits } ?? p.modeEdits))
+        // On the status line's row (drawn with its shift). ↓ on Claude's "1 shell" gives it a
+        // background in the mode line: the words lit, Enter opens.
+        let picked = (0..<cols).contains { c in
+            let cell = plan.cells[r * cols + c]
+            return cell.flags & UInt16(CADEX_CELL_HAS_BACKGROUND) != 0 && !Background.user.contains(cell.bg)
         }
-        // What follows the mode ("1 shell · ↓ to manage") goes right after the status line's last
-        // word: hidden with the row, the background shells could not be found and ↓ seemed to do
-        // nothing (the owner, 2026-11-20).
-        let extras = (modeExtras(String(line[on.upperBound...])) + [effort].compactMap { $0 }.filter { !$0.isEmpty }).joined(separator: " · ")
-        let start = (above.lastIndex(where: { $0 != " " }) ?? -1) + 3
-        if !extras.isEmpty, start + extras.count + 2 <= free {
-            plan.labels.append(Label(text: extras, row: r, col: start, color: p.dim))
-        }
+        if !extras.isEmpty { plan.labels.append(Label(text: extras, row: status, col: start, color: picked ? p.strong : p.dim)) }
+        plan.labels.append(Label(text: words, row: status, col: cols - words.count - 1,
+                                 color: Fixed.mode[color].map { $0 == .plan ? p.modePlan : p.modeEdits } ?? p.modeEdits))
+    }
+
+    /// "⏵⏵ accept edits on…", "⏸ plan mode on…" ("▸▸" where the font draws ⏵⏵ so).
+    static func isMode(_ line: String) -> Bool {
+        let text = line.trimmingCharacters(in: .whitespaces)
+        return ["⏵⏵ ", "▸▸ ", "⏸ "].contains(where: text.hasPrefix) && text.contains(" on")
+    }
+
+    /// A row of Claude's list of agents and shells under its foot ("● main", "○ general-purpose …").
+    static func isListRow(_ line: String) -> Bool {
+        let text = line.trimmingCharacters(in: .whitespaces)
+        let item = text.hasPrefix("❯") ? String(text.dropFirst()).trimmingCharacters(in: .whitespaces) : text
+        return ["⏺ ", "◯ ", "● ", "○ "].contains(where: item.hasPrefix)
     }
 
     /// Everything down by the empty rows under Claude's last one, so its input box and status line
