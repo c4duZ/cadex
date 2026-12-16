@@ -56,9 +56,13 @@ public extension AgentUsage {
     /// The account's usage as its last session's status line wrote it, read now (one small
     /// file): the New Task sheet's "84% used" without the usage watch running. Nil when no session
     /// of it wrote any.
-    static func current(of account: AgentAccount) -> AgentUsage? {
+    static func current(of account: AgentAccount) -> AgentUsage? { read(of: account)?.usage }
+
+    /// The same with when a session wrote it: the bars dim a number older than 10 minutes and
+    /// say its age (after a relaunch an old number looked live, the owner, 2026-12-15).
+    static func read(of account: AgentAccount) -> (usage: AgentUsage, at: Date)? {
         guard let data = FileManager.default.contents(atPath: AgentUsageFile.path(of: account, in: AgentUsageFile.folder())) else { return nil }
-        return parseFile(data)?.0
+        return parseFile(data).map { ($0.0, $0.1) }
     }
 }
 
@@ -125,5 +129,6 @@ public enum AgentUsageState: Equatable, Sendable {
     }
 }
 
-/// Numbers older than this are shown dimmed, with their age.
-let agentUsageOld: TimeInterval = 600
+/// Numbers older than this are drawn less opaque, never with their age (the owner, 2026-12-15: "não
+/// fala de idade nunca, só apaga um pouco", and only past a day: ten minutes dimmed a quiet account).
+public let agentUsageOld: TimeInterval = 24 * 60 * 60

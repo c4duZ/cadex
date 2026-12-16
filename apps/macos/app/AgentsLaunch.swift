@@ -32,6 +32,30 @@ extension WindowSession {
     /// in any window (the owner, 2026-10-21: a click should not open another
     /// one). Else it opens in the focused terminal when its shell is at the
     /// prompt, or in a new tab in that terminal's folder.
+    /// agents.open-account (⌘K's Agent…) with no Claude in the focused terminal: the account becomes
+    /// the next `claude`'s, as the title bar's click makes it, and `claude` is typed there, or in a new
+    /// tab when a program runs in it: the same as typing it, with the kit, the memory and the flags of
+    /// any session (the owner, 2026-12-15). A login to renew, or none, and Codex still open the
+    /// account's agent.
+    func startClaude(in account: AgentAccount) {
+        switch AgentUsageController.shared.states[account.dir] {
+        case .expired?, .noLogin?: return launchAgent(for: account)
+        default: break
+        }
+        guard account.provider == .claude, let tabs else { return launchAgent(for: account) }
+        let cwd = tabs.activeTerminal?.currentDirectory ?? folder.root
+        makeNextAccount(account, cwd: cwd)
+        refreshTitleAccount()
+        showFocusedAccount()
+        if let terminal = tabs.activeTerminal, !terminal.hasForegroundProcess {
+            terminal.session?.write("claude\n")
+            tabs.focus(terminal)
+            return
+        }
+        tabs.newTab(cwd: cwd)
+        tabs.activeTerminal?.typeWhenReady("claude\n")
+    }
+
     func launchAgent(for account: AgentAccount) {
         if let session = lastUsedSession(of: account) { return openAgent(session) }
         guard let tabs else { return }

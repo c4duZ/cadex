@@ -46,7 +46,15 @@ extension AppDelegate {
         let key = sessions.filter { $0.window.isKeyWindow || $0.window.isMainWindow }
         let focused = (key.isEmpty ? sessions : key).compactMap { $0.tabs?.activeTerminal?.shellPid }.filter { $0 > 0 }
         guard request.comesFrom(shells: focused) else { return }
-        let projectKey = SettingsBridge.tilde(AgentProject.of(request.cwd).root)
+        rememberLastAccount(dir, cwd: request.cwd)
+    }
+
+    /// Makes `dir` the account the next `claude` and new terminals open in, unless the project of
+    /// `cwd` has its own. Also when the owner looks at a terminal whose Claude runs in another account
+    /// (the owner, 2026-12-15: "the account of the terminal I looked at last"), so a new terminal
+    /// follows what they were working in, and reopening Cadex leaves it at the tab they were on.
+    func rememberLastAccount(_ dir: String, cwd: String) {
+        let projectKey = SettingsBridge.tilde(AgentProject.of(cwd).root)
         guard settings.store.settings.agents.projectAccounts[projectKey] == nil else { return }
         let home = FileManager.default.homeDirectoryForCurrentUser.path + "/.claude"
         let value = dir.isEmpty || dir == home ? "" : SettingsBridge.tilde(dir)

@@ -50,11 +50,13 @@ public enum AgentSwitch {
     /// numbers, why ("usage shows after a session in Cadex").
     public static func detail(_ account: AgentAccount, usage: AgentUsage? = nil, now: Date = Date()) -> String {
         let numbers = usage ?? AgentUsage.current(of: account)
+        // As the bars say it (the owner, 2026-12-15): "5h 15% 23:30 · wk 22% Wed 21:10", each window
+        // with when it resets, always.
         var parts: [String] = []
-        if let session = numbers?.session { parts.append(T("session \(Int(session.percent.rounded()))%", "sessão \(Int(session.percent.rounded()))%")) }
-        if let week = numbers?.week { parts.append(T("week \(Int(week.percent.rounded()))%", "semana \(Int(week.percent.rounded()))%")) }
-        if let back = numbers?.session?.resets, back > now, (numbers?.session?.percent ?? 0) >= 50 {
-            parts.append(T("back at ", "volta às ") + back.formatted(date: .omitted, time: .shortened))
+        for (label, window) in [(T("5h", "5h"), numbers?.session), (T("wk", "sem"), numbers?.week)] {
+            guard let window else { continue }
+            let resets = window.resets.map { " " + AgentResetTime.short($0, now: now) } ?? ""
+            parts.append("\(label) \(Int(window.percent.rounded()))%" + resets)
         }
         if parts.isEmpty { parts.append(T("usage shows after a session in Cadex", "o uso aparece depois de uma sessão no Cadex")) }
         let home = FileManager.default.homeDirectoryForCurrentUser.path
@@ -74,20 +76,20 @@ public enum AgentSwitch {
         let logo = PaletteItem.Tile.logo(ProviderLogo.claude.image(size: 12), ProviderLogo.claude.brandColor ?? .systemOrange)
         guard inSession else {
             return accounts.map { account in
-                let used = AgentSwitch.used(AgentUsage.current(of: account))
+                let used = sessionUsed(account)
                 var item = PaletteItem(id: account.dir, title: account.name)
                 item.note = detail(account)
                 item.tile = logo
                 if account.dir == current { item.chip = T("chosen", "escolhida") }
                 item.meter = used.map { Double($0) / 100 }
-                item.meterText = used.map { "\($0)%" } ?? "—"
+                item.meterText = used.map { "5h \($0)%" } ?? "—"
                 return item
             }
         }
         // Two rows per other account: the same conversation first, then a new one with the briefing.
         return (accounts.filter { $0.dir != current } + accounts.filter { $0.dir == current }).flatMap { account -> [PaletteItem] in
             let inUse = account.dir == current
-            let used = AgentSwitch.used(AgentUsage.current(of: account))
+            let used = sessionUsed(account)
             if inUse { return [row(account, carry: nil, used: used, logo: logo)] }
             return [row(account, carry: .conversation, used: used, logo: logo), row(account, carry: .briefing, used: used, logo: logo)]
         }
@@ -107,9 +109,15 @@ public enum AgentSwitch {
             item.chip = T("in use", "em uso")
         } else {
             item.meter = used.map { Double($0) / 100 }
-            item.meterText = used.map { "\($0)%" } ?? "—"
+            item.meterText = used.map { "5h \($0)%" } ?? "—"
         }
         return item
+    }
+
+    /// The bar on the right is the 5 hour session's, labeled; the week is in the line (it showed the
+    /// larger of the two, unlabeled, as the title bar did).
+    private static func sessionUsed(_ account: AgentAccount) -> Int? {
+        AgentUsage.current(of: account)?.session.map { Int($0.percent.rounded()) }
     }
 
     /// "32% used", or nothing with no numbers.

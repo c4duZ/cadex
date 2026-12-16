@@ -100,12 +100,15 @@ extension WindowSession {
         return AgentsController.shared.sessions.first { self.terminal(of: $0)?.terminal === terminal && $0.account.provider == .claude }?.account
     }
 
-    /// The title bar's account (shownAccountDir, the same as the status bar's usage item), with how
-    /// much of its limit it used.
+    /// The title bar's account (shownAccountDir, the same as the status bar's usage item), with its
+    /// session and its week as a session last wrote them, and when; "next" with no agent in the
+    /// focused terminal.
     func refreshTitleAccount() {
         let dir = shownAccountDir()
         let account = AgentsController.shared.everyAccount().first { $0.dir == dir }
-        workspace?.titleBar.setAccount(name: account?.name, used: account.flatMap { AgentSwitch.used(AgentUsage.current(of: $0)) },
+        let read = account.flatMap { AgentUsage.read(of: $0) }
+        let isNext = account != nil && !focusedRunsAgent()
+        workspace?.titleBar.setAccount(name: account?.name, usage: read?.usage, at: read?.at, isNext: isNext,
                                        provider: account?.provider == .codex ? .codex : .claude)
     }
 

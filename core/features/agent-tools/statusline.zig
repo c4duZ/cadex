@@ -85,6 +85,9 @@ pub const Files = struct {
     account: ?[]u8 = null,
     session: ?[]u8 = null,
     session_id: ?[]const u8 = null,
+    /// When the 5 hour session of `account` resets: a file with a later one was written by a newer
+    /// session, and this call's numbers are older than it (save keeps that file).
+    session_resets: ?f64 = null,
 
     pub fn deinit(self: Files, gpa: std.mem.Allocator) void {
         if (self.account) |a| gpa.free(a);
@@ -100,6 +103,7 @@ pub fn files(gpa: std.mem.Allocator, parsed: std.json.Value, config_dir: []const
     if (parsed != .object) return out;
     const root = parsed.object;
     if (root.get("rate_limits")) |limits| if (limits == .object) {
+        out.session_resets = sessionResets(limits);
         out.account = try std.fmt.allocPrint(gpa, "{{\"at\":{d},\"config_dir\":{f},\"rate_limits\":{f}}}\n", .{
             now, std.json.fmt(config_dir, .{}), std.json.fmt(limits, .{}),
         });
@@ -206,6 +210,38 @@ fn unixSeconds() i64 {
     return time(null);
 }
 
+/// `rate_limits.five_hour.resets_at` as a number (seconds or milliseconds, as Claude Code gives it).
+fn sessionResets(limits: std.json.Value) ?f64 {
+    if (limits != .object) return null;
+    const five = limits.object.get("five_hour") orelse return null;
+    if (five != .object) return null;
+    const at = five.object.get("resets_at") orelse return null;
+    return switch (at) {
+        .integer => |n| @floatFromInt(n),
+        .float => |f| f,
+        else => null,
+    };
+}
+
+/// The account file at `path` was written with a 5 hour session that resets after `incoming`: a
+/// session idle since before the reset redrawing its line would put its old numbers over the new
+/// ones, and the bars showed an old session (the owner, 2026-12-15).
+fn newerOnDisk(path: []const u8, incoming: ?f64) bool {
+    const mine = incoming orelse return false;
+    const file = fs.File.openRead(path, .{}) catch return false;
+    defer file.close();
+    var buf: [8192]u8 = undefined;
+    const n = fs.readAll(file, &buf) catch return false;
+    var arena = std.heap.FixedBufferAllocator.init(&parse_buf);
+    const parsed = std.json.parseFromSliceLeaky(std.json.Value, arena.allocator(), buf[0..n], .{}) catch return false;
+    if (parsed != .object) return false;
+    const limits = parsed.object.get("rate_limits") orelse return false;
+    const theirs = sessionResets(limits) orelse return false;
+    return theirs > mine;
+}
+
+threadlocal var parse_buf: [32 * 1024]u8 = undefined;
+
 fn save(env: Env, out: Files) void {
     if (env.usage_len == 0) return;
     var key_buf: fs.Buffer = undefined;
@@ -217,7 +253,7 @@ fn save(env: Env, out: Files) void {
         const key = accountKey(&key_buf, env.configDir());
         const p = std.fmt.bufPrint(&path, "{s}/{s}.json", .{ env.usageDir(), key }) catch return;
         const t = std.fmt.bufPrint(&tmp, "{s}.{d}.tmp", .{ p, pid }) catch return;
-        fs.writeThenRename(t, p, data, 0o644) catch {};
+        if (!newerOnDisk(p, out.session_resets)) fs.writeThenRename(t, p, data, 0o644) catch {};
     }
     if (out.session) |data| {
         var dir: fs.Buffer = undefined;
@@ -273,6 +309,31 @@ test "files keep rate_limits per account and context and cost per session" {
     try testing.expectEqualStrings("abc-123", out.session_id.?);
     try testing.expect(std.mem.indexOf(u8, out.session.?, "\"total_cost_usd\":0.25") != null);
     try testing.expect(std.mem.indexOf(u8, out.session.?, "\"display_name\":\"Opus\"") != null);
+}
+
+test "an older session does not write its numbers over a newer one" {
+    var dir = try TestDir.init();
+    defer dir.deinit();
+    try dir.makeDir("account");
+    var config: fs.Buffer = undefined;
+    var usage: fs.Buffer = undefined;
+    const env = Env.make(try dir.joinInto(&config, "account"), try dir.joinInto(&usage, "usage"));
+    const newer = std.mem.replaceOwned(u8, testing.allocator, sample, "1763100000", "1763200000") catch unreachable;
+    defer testing.allocator.free(newer);
+    const newer_with = std.mem.replaceOwned(u8, testing.allocator, newer, "42.5", "7") catch unreachable;
+    defer testing.allocator.free(newer_with);
+    testing.allocator.free(try run(testing.allocator, newer_with, env));
+    // The old session (resets 1763100000, 42.5 %) redraws later: the file keeps the newer numbers.
+    testing.allocator.free(try run(testing.allocator, sample, env));
+    var key: fs.Buffer = undefined;
+    var name: fs.Buffer = undefined;
+    const file_name = try std.fmt.bufPrint(&name, "usage/{s}.json", .{accountKey(&key, env.configDir())});
+    const file = try fs.File.openRead(try dir.join(file_name), .{});
+    defer file.close();
+    var buf: [4096]u8 = undefined;
+    const n = try fs.readAll(file, &buf);
+    try testing.expect(std.mem.indexOf(u8, buf[0..n], "1763200000") != null);
+    try testing.expect(std.mem.indexOf(u8, buf[0..n], "42.5") == null);
 }
 
 test "a JSON without rate_limits or with a strange id writes nothing for them" {

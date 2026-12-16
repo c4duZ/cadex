@@ -123,7 +123,7 @@
   `PlaceWiring.swift`: o main e as tarefas do projeto, a página do projeto, os outros projetos e
   Trocar de projeto…; nos terminais da pasta pessoal, "Sem projeto ▾" em vez do lugar escondido, que
   deixava um buraco na barra), as abas do lugar e o "+", Revisar (`TitleBarReview`, git.review-open) só numa
-  tarefa depois de um fio; à direita, a pílula, a conta (`TitleBarAccount.swift`, o uso; o clique
+  tarefa depois de um fio; à direita, a pílula, a conta (`TitleBarAccount.swift`, a sessão de 5 h e a semana empilhadas, cada uma com a barra, o número e a hora do reinício, relidas quando uma sessão grava o uso (`titleUsageWatch`), menos opacas com o número de mais de um dia, sem dizer a idade, e nada ao lado delas (o "próximo" fica na dica); o clique
   troca, agents.switch-account; o cartão das contas ao passar o mouse), a busca e a engrenagem
   (settings.open): a conta e a engrenagem saíram no plano 38 e voltaram em 2026-11-20 (o dono, sem
   elas não trocava de conta nem achava as configurações); o quadro saiu; o item da tarefa, o "‹ projeto" e o Review das
@@ -208,7 +208,9 @@
   sessão nova ali (`newSessionAccount`: a do projeto, a ativa, a padrão) vai no kit (`config_dir`);
   com agents.launchSkipPermissions, SessionKit.skipPermissions põe a flag. Um `claude` digitado no
   terminal com foco faz da conta dele a ativa (`noteTypedAccount`; um projeto com conta própria a
-  mantém): o próximo terminal segue o último Claude. A conta da barra de cima é a do terminal com
+  mantém): o próximo terminal segue o último Claude. Olhar um terminal com Claude faz o mesmo
+  (`followFocusedAccount` em `AgentsWiring.swift`, `rememberLastAccount`; o dono, 2026-12-15: a conta
+  do terminal que olhei por último). A conta da barra de cima é a do terminal com
   foco (`shownAccountDir`: o Claude dele, senão a de um `claude` digitado ali); sem Claude no foco,
   a lista dela escolhe essa conta (`chooseAccount` em `AgentsAccounts.swift`), sem encerrar nada. O `main.swift` põe as variáveis da integração do zsh no
   ambiente antes de abrir qualquer terminal (`exportTypedClaudeEnvironment`; numa instância de teste,

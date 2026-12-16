@@ -62,7 +62,11 @@ public enum AgentLaunch {
     /// agents.open-account (the accounts in ⌘K), agents.continue-in-agent and
     /// agents.customize-accounts.
     @MainActor
+    /// `instead`: true when it did something else (a Claude in the focused terminal: agents.open-account
+    /// is then agents.switch-account, the title bar's click; the owner, 2026-12-15: every place that
+    /// changes the account works the same).
     public static func commands(palette: CommandPaletteController, launch: @escaping @MainActor (AgentAccount) -> Void,
+                                instead: @escaping @MainActor () -> Bool = { false },
                                 continueIn: @escaping @MainActor (AgentAccount?) -> Void,
                                 customize: @escaping @MainActor () -> Void) -> [Command] {
         [
@@ -70,7 +74,7 @@ public enum AgentLaunch {
                     keywords: ["claude", "codex", "agent", "account", "agente", "conta", "abrir"], category: .terminal,
                     // The Agent card of the home screen (plan 29; the Home mockup).
                     defaultShortcut: "cmd+shift+a",
-                    action: .run { palette.open(AccountSource(launch: launch)) }),
+                    action: .run { if !instead() { palette.open(AccountSource(launch: launch)) } }),
             Command(id: "agents.continue-in-agent", title: T("Continue in…", "Continuar em…"),
                     keywords: ["continue", "workstream", "handoff", "claude", "codex", "memory", "continuar", "memória"], category: .terminal,
                     action: .run { palette.open(AccountSource(launch: { continueIn($0) }, automatic: { continueIn(nil) }, placeholder: T("The agent and account that continue this project's work",
@@ -104,7 +108,11 @@ final class AccountSource: PaletteSource {
     func search(_ query: String, show: @escaping @MainActor ([PaletteItem], String?) -> Void) {
         let accounts = AgentUsageController.shared.visibleAccounts()
         var items = accounts.filter { query.isEmpty || $0.name.localizedCaseInsensitiveContains(query) }.map { account in
-            PaletteItem(id: account.dir, title: account.name, detail: account.provider == .codex ? "codex" : "claude", icon: .terminalWindow)
+            // Each with its session and week as the bars say them (the owner, 2026-12-15).
+            let usage = AgentUsageStrip.windowsText(for: account)
+            return PaletteItem(id: account.dir, title: account.name,
+                               detail: [account.provider == .codex ? "codex" : "claude", usage].filter { !$0.isEmpty }.joined(separator: " · "),
+                               icon: .terminalWindow)
         }
         let lastTitle = T("The agent that worked here last", "O último agente que trabalhou aqui")
         if automatic != nil, query.isEmpty || lastTitle.localizedCaseInsensitiveContains(query) {

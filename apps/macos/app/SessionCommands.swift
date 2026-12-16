@@ -178,7 +178,12 @@ extension WindowSession {
             id: "memory.configure-project", title: T("Configure This Project's Memory", "Configurar a memória deste projeto"),
             keywords: ["memory", "ai-memory.toml", "briefing", "ignore", "memória", "configurar", "projeto"], category: .app,
             action: .run { [weak self] in _ = self?.commands.run("project.show-settings") }))
-        commands.register(AgentLaunch.commands(palette: palette, launch: { [weak self] account in self?.launchAgent(for: account) },
+        commands.register(AgentLaunch.commands(palette: palette, launch: { [weak self] account in self?.startClaude(in: account) },
+                                               instead: { [weak self] in
+                                                   guard let self, let terminal = self.tabs?.activeTerminal, self.claudeAccount(in: terminal) != nil else { return false }
+                                                   _ = self.commands.run("agents.switch-account")
+                                                   return true
+                                               },
                                                continueIn: { [weak self] account in self?.continueInAgent(account) },
                                                customize: { [weak self] in self?.openCustomize("accounts") }))
         commands.register(AgentAccountCommands.commands(palette: palette, actions: accountActions()))
@@ -329,7 +334,9 @@ extension WindowSession {
     func connectStatusBar(_ bar: StatusBarView, to tabs: TabsController) {
         tabs.onActiveChange = { [weak self, weak tabs, weak bar] in
             let terminal = tabs?.activeTerminal
-            // The title bar's account follows the focused agent (the owner, 2026-11-18).
+            // The title bar's account follows the focused agent (the owner, 2026-11-18), and the
+            // next terminal's account too (2026-12-15).
+            self?.followFocusedAccount()
             self?.refreshTitleAccount()
             // A read that fails for a moment keeps the last folder: the
             // trail emptied and came back, moving the whole bar (2026-10-22).

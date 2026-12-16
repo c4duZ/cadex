@@ -255,12 +255,14 @@ let exitCode = await Checks.run([
         expect(strip.shown()?.dir == "/a")
         strip.focused = nil
         expect(strip.shown()?.dir == "/a", "no agent in the terminal: the last one")
-        // The new frame's line: who and the 5 hour session; the amber chip only above 80%.
-        expect(AgentUsageStrip.line(for: b).text == "Codex B 10%" && !AgentUsageStrip.line(for: b).warn)
-        usage.states["/b"] = .ready(AgentUsage(session: .init(percent: 80, resets: nil), week: nil, sonnetWeek: nil), Date())
-        expect(!AgentUsageStrip.line(for: b).warn, "80% is not above 80%")
-        usage.states["/b"] = .ready(AgentUsage(session: .init(percent: 84, resets: nil), week: nil, sonnetWeek: nil), Date())
-        expect(AgentUsageStrip.line(for: b).warn && AgentUsageStrip.line(for: b).text == "Codex B 84%")
+        // The line names both windows (the owner, 2026-12-15): who, the 5 hour session and the week,
+        // each labeled; amber from 70 %, as the title bar's.
+        expect(AgentUsageStrip.line(for: b).text == "Codex B · 5h 10%" && !AgentUsageStrip.line(for: b).warn, AgentUsageStrip.line(for: b).text)
+        usage.states["/b"] = .ready(AgentUsage(session: .init(percent: 69, resets: nil), week: .init(percent: 40, resets: nil), sonnetWeek: nil), Date())
+        let both = AgentUsageStrip.line(for: b).text
+        expect(!AgentUsageStrip.line(for: b).warn && both.hasPrefix("Codex B · 5h 69% · ") && both.hasSuffix(" 40%"), both)
+        usage.states["/b"] = .ready(AgentUsage(session: .init(percent: 12, resets: nil), week: .init(percent: 77, resets: nil), sonnetWeek: nil), Date())
+        expect(AgentUsageStrip.line(for: b).warn, "a week at 77% warns though the session is low")
         expect(AgentUsageStrip.line(for: nil).text == "Usage")
         if let dir = ProcessInfo.processInfo.environment["CADEX_SNAPSHOT_DIR"] {
             usage.plans["/a"] = "team"

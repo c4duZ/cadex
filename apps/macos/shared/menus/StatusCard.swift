@@ -50,7 +50,10 @@ public enum StatusCard {
         /// A row with its bar (0 to 1, in a color; nil: no bar) and one short line under it, one block
         /// that lights and takes the click as a whole (an account in the accounts card: the row, the
         /// bar and the note at three different insets read as clutter, the owner 2026-11-20).
-        case meter(Row, bar: Double?, color: NSColor, caption: String?, captionWarn: Bool = false)
+        /// `second`: a thinner bar under the first (an account's week under its session); `dim`: an
+        /// old reading, drawn faded (2026-12-15).
+        case meter(Row, bar: Double?, color: NSColor, caption: String?, captionWarn: Bool = false,
+                   second: (Double, NSColor)? = nil, dim: Bool = false)
         /// A picture in the middle and a line under it that can be selected (the phone's QR code
         /// and its link, 2026-12-14).
         case picture(NSImage, caption: String?)
@@ -101,8 +104,10 @@ public enum StatusCard {
                 note.textColor = warn ? DesignTokens.Color.accentAmberText : DesignTokens.Color.textMuted
                 note.preferredMaxLayoutWidth = width
                 views.append(note)
-            case .meter(let row, let bar, let color, let caption, let warn):
-                views.append(meterView(row, bar: bar, color: color, caption: caption, warn: warn, close: close))
+            case .meter(let row, let bar, let color, let caption, let warn, let second, let dim):
+                let view = meterView(row, bar: bar, color: color, caption: caption, warn: warn, second: second, close: close)
+                if dim { view.alphaValue = 0.5 }
+                views.append(view)
             case .picture(let image, let caption):
                 views.append(pictureView(image, caption: caption, width: width))
             case .actions(let actions):
@@ -195,7 +200,7 @@ public enum StatusCard {
     }
 
     private static func meterView(_ row: Row, bar: Double?, color: NSColor, caption: String?, warn: Bool,
-                                  close: @escaping () -> Void) -> NSView {
+                                  second: (Double, NSColor)? = nil, close: @escaping () -> Void) -> NSView {
         var top: [NSView] = [label(row.title, DesignTokens.FontSize.meta, .semibold, DesignTokens.Color.textPrimary)]
         if let detail = row.detail { top.append(label(detail, DesignTokens.FontSize.small, .regular, DesignTokens.Color.textMuted)) }
         top.append(NSView())
@@ -210,6 +215,7 @@ public enum StatusCard {
         top.first?.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
         var views: [NSView] = [line]
         if let bar { views.append(BarView(parts: [(bar, color)])) }
+        if let second { views.append(BarView(parts: [second], height: 3)) }
         if let caption {
             let c = label(caption, DesignTokens.FontSize.small, .regular, warn ? DesignTokens.Color.accentAmberText : DesignTokens.Color.textMuted)
             c.lineBreakMode = .byTruncatingTail
@@ -266,10 +272,10 @@ public enum StatusCard {
 private final class BarView: NSView {
     private let parts: [(Double, NSColor)]
 
-    init(parts: [(Double, NSColor)]) {
+    init(parts: [(Double, NSColor)], height: CGFloat = 6) {
         self.parts = parts
         super.init(frame: .zero)
-        heightAnchor.constraint(equalToConstant: UILooks.pt(6)).isActive = true
+        heightAnchor.constraint(equalToConstant: UILooks.pt(height)).isActive = true
     }
 
     @available(*, unavailable)

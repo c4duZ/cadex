@@ -29,7 +29,9 @@
   regras do `prompt_file.zig`, depois de "--"; o `codex` de verdade pelo `findReal` do
   `claude_wrap.zig` (genérico pelo nome; CADEX_CODEX_BIN numa instância de teste). Sem kit.
 - `statusline.zig`: `files` monta o arquivo da conta (`rate_limits`) e o da sessão (`context_window`,
-  `cost`, `model`); `accountKey` dá o nome do arquivo da conta (todo byte que não é letra ou dígito
+  `cost`, `model`); o da conta não é regravado por uma sessão cujo reinício da janela de 5 h é mais
+  antigo que o do arquivo (`newerOnDisk`: uma sessão parada desde antes do reinício punha números
+  velhos por cima, 2026-12-15); `accountKey` dá o nome do arquivo da conta (todo byte que não é letra ou dígito
   ASCII vira "-", a mesma regra do SessionKit.accountKey no app); `run` grava primeiro e depois
   imprime `line`, a linha do painel do mockup (plano 28 fase C: modelo, contexto com barra, custo,
   pasta, em ANSI); a status line da conta não roda mais nas sessões do Cadex.

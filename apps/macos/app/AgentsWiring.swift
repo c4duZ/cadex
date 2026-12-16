@@ -21,6 +21,7 @@ extension WindowSession {
         strip.onSetActive = { [weak self] account in self?.setActiveAccount(account) }
         strip.onLaunch = { [weak self] account in self?.chooseFromCard(account) }
         strip.chosen = { [weak self] in self?.shownAccountDir() }
+        strip.chosenInSession = { [weak self] in self?.focusedRunsAgent() ?? false }
         strip.onRun = { [weak self] id in _ = self?.commands.run(id) }
         let item = StatusItem(id: "usage", title: T("Agent usage", "Uso dos agentes"),
                               subtitle: T("Each account's 5 h session and week", "A sessão de 5 h e a semana de cada conta"),
@@ -58,8 +59,26 @@ extension WindowSession {
     /// with none.
     func shownAccountDir() -> String? { accountDir(of: tabs?.activeTerminal) }
 
+    /// Looking at a terminal whose Claude runs in an account makes it the last one (rememberLastAccount).
+    func followFocusedAccount() {
+        guard let terminal = tabs?.activeTerminal, let dir = agentAccountDir(of: terminal),
+              !dir.hasSuffix("/.codex") else { return }
+        app.rememberLastAccount(dir, cwd: terminal.currentDirectory ?? folder.root)
+    }
+
+    /// The focused terminal runs an agent (a Claude session or Codex): its account is that agent's,
+    /// not the next `claude`'s.
+    func focusedRunsAgent() -> Bool { agentAccountDir(of: tabs?.activeTerminal) != nil }
+
     /// The same for any terminal (the Cadex Web's chip shows the one the phone looks at).
     func accountDir(of terminal: TerminalView?) -> String? {
+        if let running = agentAccountDir(of: terminal) { return running }
+        let cwd = terminal?.currentDirectory ?? folder.root
+        return app.newSessionAccount(cwd: cwd)?.dir
+    }
+
+    /// The account of the agent running in `terminal`, nil with none.
+    func agentAccountDir(of terminal: TerminalView?) -> String? {
         if let terminal, terminal.foregroundGroup > 0 {
             let group = terminal.foregroundGroup
             if let session = AgentsController.shared.sessions.first(where: { getpgid($0.pid) == group }) { return session.account.dir }
@@ -67,8 +86,7 @@ extension WindowSession {
             proc_name(group, &name, UInt32(name.count))
             if String(cString: name) == "codex" { return NSHomeDirectory() + "/.codex" }
         }
-        let cwd = terminal?.currentDirectory ?? folder.root
-        return app.newSessionAccount(cwd: cwd)?.dir
+        return nil
     }
 
     /// The terminal an agent runs in: the one whose foreground process

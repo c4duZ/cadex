@@ -20,6 +20,8 @@ public final class AgentUsageStrip: NSView {
     public var onRun: ((String) -> Void)?
     /// The account the card marks "chosen": the focused Claude's, or the next `claude`'s.
     public var chosen: (() -> String?)?
+    /// The chosen account is the focused Claude's (the card says "in this terminal"), not the next's.
+    public var chosenInSession: (() -> Bool)?
 
     /// agents.show-accounts: the card at once, without the pointer over the item.
     public func openCard() { card?.openPinned() }
@@ -66,7 +68,7 @@ public final class AgentUsageStrip: NSView {
         ])
         render()
         card = HoverCard(over: self) { [weak self] in
-            AgentAccountsCard.make(chosen: self?.chosen?(), launch: { account in self?.onLaunch?(account); self?.card?.close() }, run: { self?.onRun?($0) }, close: { self?.card?.close() })
+            AgentAccountsCard.make(chosen: self?.chosen?(), inSession: self?.chosenInSession?() ?? false, launch: { account in self?.onLaunch?(account); self?.card?.close() }, run: { self?.onRun?($0) }, close: { self?.card?.close() })
         }
     }
 
@@ -85,32 +87,63 @@ public final class AgentUsageStrip: NSView {
     public func render() {
         if !stack.arrangedSubviews.isEmpty, window != nil { fade() }
         stack.arrangedSubviews.forEach { $0.removeFromSuperview() }
-        let line = Self.line(for: shown())
-        let text = AgentText.label(line.text, size: DesignTokens.StatusBar.fontSize, color: DesignTokens.StatusBar.color)
-        text.font = UILooks.monospacedDigits(DesignTokens.StatusBar.fontSize, weight: line.warn ? Chip.weight : .regular)
-        text.textColor = line.warn ? Chip.color : DesignTokens.StatusBar.color
+        let account = shown()
+        let text = AgentText.label("", size: DesignTokens.StatusBar.fontSize, color: DesignTokens.StatusBar.color)
+        text.attributedStringValue = Self.attributed(for: account)
         // A long account name is cut, not pushing the bar (the owner, 2026-10-22).
         text.lineBreakMode = .byTruncatingMiddle
         text.widthAnchor.constraint(lessThanOrEqualToConstant: UILooks.pt(DesignTokens.Tab.maxTitle) * 2).isActive = true
         stack.addArrangedSubview(text)
-        chip.layer?.backgroundColor = line.warn ? Chip.bg.cgColor : nil
+        chip.layer?.backgroundColor = nil
         card?.refresh()
     }
 
     typealias Chip = DesignTokens.StatusBar.UsageChip
 
-    /// "Claude bkdg 84% · resets 3h": the account and its 5 hour session, as the mockup writes
-    /// it; `warn` from the chip's threshold (80%), when the item becomes the amber chip
-    /// (docs/spec/status-bar.md).
-    static func line(for account: AgentAccount?, usage: AgentUsageController = .shared) -> (text: String, warn: Bool) {
-        guard let account else { return (T("Usage", "Uso"), false) }
-        let who = (account.provider == .codex ? "Codex " : "Claude ") + account.name
-        guard let numbers = usage.states[account.dir]?.usage, let window = numbers.session ?? numbers.week else {
-            return (who + " –", false)
+    /// "Claude bkdg · 5h 27% 23:30 · wk 77% Wed 21:10": the account, its 5 hour session and its
+    /// week, each with when it resets (the approved mockup B, docs/design/accounts-usage/index.html;
+    /// the owner, 2026-12-15: a bare "28%" never said which); `warn` from 70 %, as the title bar's.
+    static func line(for account: AgentAccount?, usage: AgentUsageController = .shared, now: Date = Date()) -> (text: String, warn: Bool) {
+        let parts = self.parts(for: account, usage: usage, now: now)
+        return (parts.map(\.text).joined(), parts.contains { $0.level > 0 })
+    }
+
+    /// Only the windows, "5h 27% 23:30 · wk 77% Wed 21:10", for a list that already names the account.
+    static func windowsText(for account: AgentAccount, usage: AgentUsageController = .shared, now: Date = Date()) -> String {
+        let parts = self.parts(for: account, usage: usage, now: now).dropFirst()
+        return parts.map(\.text).joined().replacingOccurrences(of: " · ", with: "", options: .anchored)
+    }
+
+    /// The same, the numbers colored by how much is used (amber from 70 %, red from 90 %) and the
+    /// whole less opaque when no session wrote it for a day (agentUsageOld), its age never said.
+    static func attributed(for account: AgentAccount?, usage: AgentUsageController = .shared, now: Date = Date()) -> NSAttributedString {
+        let font = UILooks.monospacedDigits(DesignTokens.StatusBar.fontSize)
+        let out = NSMutableAttributedString()
+        var at: Date?
+        if let account, case .ready(_, let read)? = usage.states[account.dir] { at = read }
+        let old = at.map { now.timeIntervalSince($0) > agentUsageOld } ?? false
+        for part in parts(for: account, usage: usage, now: now) {
+            let color: NSColor = part.level == 2 ? DesignTokens.Color.stateFailed : part.level == 1 ? DesignTokens.Color.stateNeeds
+                : part.quiet ? DesignTokens.Color.textTertiary : DesignTokens.StatusBar.color
+            out.append(NSAttributedString(string: part.text, attributes: [.font: font, .foregroundColor: old ? color.withAlphaComponent(0.5) : color]))
         }
-        let percent = Int(window.percent.rounded())
-        let resets = window.resets.map { T(" · resets ", " · reinicia ") + AgentResetTime.text($0) } ?? ""
-        return ("\(who) \(percent)%\(resets)", window.percent > Chip.showAbovePercent)
+        return out
+    }
+
+    /// The line in pieces: level 1 amber, 2 red; quiet, the labels and the times.
+    private static func parts(for account: AgentAccount?, usage: AgentUsageController, now: Date) -> [(text: String, level: Int, quiet: Bool)] {
+        guard let account else { return [(T("Usage", "Uso"), 0, false)] }
+        let who = (account.provider == .codex ? "Codex " : "Claude ") + account.name
+        guard let numbers = usage.states[account.dir]?.usage, numbers.session != nil || numbers.week != nil else { return [(who + " –", 0, false)] }
+        var parts: [(text: String, level: Int, quiet: Bool)] = [(who, 0, false)]
+        for (label, window) in [(T("5h", "5h"), numbers.session), (T("wk", "sem"), numbers.week)] {
+            guard let window else { continue }
+            let percent = Int(window.percent.rounded())
+            parts.append((" · " + label + " ", 0, true))
+            parts.append(("\(percent)%", percent >= 90 ? 2 : percent >= 70 ? 1 : 0, false))
+            if let resets = window.resets { parts.append((" " + AgentResetTime.short(resets, now: now), 0, true)) }
+        }
+        return parts
     }
 
     /// The account's switch fades in, as the bar's other texts do.

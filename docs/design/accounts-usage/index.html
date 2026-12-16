@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Cadex · a conta e o uso · mockup</title>
+<style>
+  /* Cadex Night (apps/macos/features/web/page/tokens.css). Mockup only: the app draws these in AppKit. */
+  :root { --bg-window:#0C0D0F; --bg-chrome:#121316; --bg-card:#15171A; --bg-raised:#17191C; --bg-button:#1A1C20;
+    --line-default:#25282D; --line-control:#2A2D33; --text-primary:#E7E8EA; --text-secondary:#9BA0A8; --text-muted:#8A9099;
+    --text-tertiary:#7C828B; --needs:#F2A93B; --done:#3FB97A; --failed:#EF5B5B; --link:#9BC1FF; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #08090A; color: var(--text-primary); font: 13px -apple-system, BlinkMacSystemFont, sans-serif; padding: 28px; }
+  h1 { font-size: 22px; margin: 0 0 4px; } .lede { color: var(--text-secondary); margin: 0 0 18px; max-width: 900px; line-height: 1.5; }
+  .states { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 22px; }
+  .states button { background: var(--bg-button); color: var(--text-primary); border: .5px solid var(--line-control); border-radius: 8px; padding: 7px 12px; font: inherit; cursor: pointer; }
+  .states button.on { background: #1A2333; color: var(--link); border-color: #2c3d5c; }
+  .row { display: grid; grid-template-columns: 170px 1fr; gap: 16px; align-items: start; margin-bottom: 18px; }
+  .tag { color: var(--text-secondary); font-size: 12px; padding-top: 14px; line-height: 1.4; }
+  .tag b { color: var(--text-primary); display: block; font-size: 13px; }
+  .frame { border-radius: 10px; overflow: hidden; border: .5px solid var(--line-default); background: var(--bg-window); }
+  /* The title bar: 44 pt, the right side as TitleBarView: needs pill, account, search, gear. */
+  .titlebar { height: 44px; background: var(--bg-chrome); display: flex; align-items: center; justify-content: flex-end; gap: 6px; padding: 0 10px; border-bottom: .5px solid var(--line-default); }
+  .lights { margin-right: auto; display: flex; gap: 8px; padding-left: 4px; } .lights i { width: 12px; height: 12px; border-radius: 50%; background: #3a3d42; display: block; }
+  .search { color: var(--text-tertiary); border: .5px solid var(--line-control); border-radius: 7px; padding: 5px 10px; font-size: 12px; }
+  .gear { width: 30px; height: 30px; display: grid; place-items: center; color: var(--text-tertiary); }
+  .acct { display: flex; align-items: center; gap: 8px; height: 30px; padding: 0 8px; border-radius: 7px; color: var(--text-secondary); cursor: pointer; position: relative; }
+  .acct:hover { background: var(--bg-button); color: var(--text-primary); }
+  .logo { width: 14px; height: 14px; border-radius: 3px; background: #D97757; flex: none; }
+  .bar { width: 34px; height: 4px; border-radius: 2px; background: var(--line-control); position: relative; overflow: hidden; flex: none; }
+  .bar i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 2px; }
+  .num { font-variant-numeric: tabular-nums; }
+  .lab { color: var(--text-tertiary); font-size: 11px; }
+  .stack { display: grid; grid-template-columns: auto 30px auto auto; column-gap: 5px; row-gap: 3px; align-items: center; font-size: 11px; line-height: 1; }
+  .when { color: var(--text-tertiary); font-variant-numeric: tabular-nums; }
+  .stack .bar { width: 30px; height: 3px; }
+  .stale { opacity: .45; }
+  .meter { display: grid; gap: 2px; width: 22px; }
+  .meter span { display: block; background: var(--line-control); border-radius: 2px; position: relative; overflow: hidden; }
+  .meter span i { position: absolute; left: 0; top: 0; bottom: 0; }
+  .c3 { display: grid; grid-template-columns: auto 16px auto; column-gap: 4px; row-gap: 2px; align-items: center; font-size: 11px; line-height: 1; }
+  .c3 .bar { width: 16px; height: 3px; }
+  .age { color: var(--text-tertiary); font-size: 11px; }
+  /* The status bar: 24 pt, the left item as AgentUsageStrip. */
+  .body { height: 70px; background: var(--bg-window); }
+  .statusbar { height: 26px; background: var(--bg-chrome); border-top: .5px solid var(--line-default); display: flex; align-items: center; gap: 14px; padding: 0 10px; font-size: 11px; color: var(--text-secondary); }
+  .chip { display: flex; align-items: center; gap: 6px; padding: 2px 6px; border-radius: 5px; }
+  .chip.warn { background: rgba(242,169,59,.14); color: var(--needs); font-weight: 600; }
+  .muted { color: var(--text-tertiary); }
+  .note { color: var(--text-secondary); font-size: 12px; margin: 6px 0 0; line-height: 1.45; max-width: 900px; }
+  .tip { position: absolute; right: 0; top: 36px; z-index: 5; width: 250px; background: var(--bg-raised); border: .5px solid var(--line-control); border-radius: 10px;
+    padding: 10px 12px; font-size: 12px; color: var(--text-secondary); box-shadow: 0 10px 30px rgba(0,0,0,.5); display: none; line-height: 1.5; }
+  .acct:hover .tip { display: block; } .tip b { color: var(--text-primary); }
+</style>
+</head>
+<body>
+<h1>A conta e o uso: em cima à direita e embaixo à esquerda</h1>
+<p class="lede">O pedido do dono (2026-12-15): ver a sessão de 5 h e a semana nos dois lugares, como o cartão de contas já mostra, sem nunca ficar em dúvida do que é cada número; o número velho tem que parecer velho. Troque o estado para ver cada caso. Passe o ponteiro na conta de cima para a dica.</p>
+<div class="states" id="states"></div>
+
+<div class="row"><div class="tag"><b>Hoje</b>em cima o maior dos dois, sem dizer qual; embaixo a sessão</div>
+  <div class="frame"><div class="titlebar" id="today-top"></div><div class="body"></div><div class="statusbar" id="today-bottom"></div></div></div>
+
+<div class="row"><div class="tag"><b>Proposta A</b>as duas em linha, rotuladas</div>
+  <div class="frame"><div class="titlebar" id="a-top"></div><div class="body"></div><div class="statusbar" id="a-bottom"></div></div></div>
+
+<div class="row"><div class="tag"><b>Proposta B</b>as duas empilhadas, mais estreita no topo</div>
+  <div class="frame"><div class="titlebar" id="b-top"></div><div class="body"></div><div class="statusbar" id="b-bottom"></div></div></div>
+
+<h2 style="font-size:17px;margin:34px 0 6px">Revisão (o dono, 2026-12-15: a B ficou grande e "bugada")</h2>
+<p class="lede" style="margin-bottom:14px">Como os medidores de uso no topo costumam fazer (CodexBar, ClaUse Bar): o mínimo no topo, o detalhe no cartão ao passar o ponteiro. A ordem é sempre a mesma, a sessão em cima e a semana embaixo. A idade do dado sai; o número velho só esmaece.</p>
+<div class="row"><div class="tag"><b>C1 · Medidor</b>duas barras sem texto, a de 5 h mais grossa; o número da sessão ao lado</div>
+  <div class="frame"><div class="titlebar" id="c1-top"></div></div></div>
+<div class="row"><div class="tag"><b>C2 · Uma linha</b>só texto, as horas só perto do fim</div>
+  <div class="frame"><div class="titlebar" id="c2-top"></div></div></div>
+<div class="row"><div class="tag"><b>C3 · B enxuta</b>barras curtas grudadas no número, sem horas (só perto do fim)</div>
+  <div class="frame"><div class="titlebar" id="c3-top"></div></div></div>
+
+<p class="note">Nas duas propostas: <b>5h</b> é a sessão, <b>sem</b> a semana; âmbar a partir de 70 % e vermelho a partir de 90 % nos três lugares (hoje o topo usa 70/90 e a barra de baixo 80); a hora em que cada uma reinicia sempre ao lado dela, em cima e embaixo, sem a palavra "reinicia": só o horário se for hoje, o dia e o horário se for outro dia ("qua 21:10"); uso com mais de 10 min esmaece e diz a idade, que é o "congelado" visível; sem Claude no terminal com foco, diz que é a conta do próximo <code>claude</code>.</p>
+
+<script>
+const STATES = {
+  normal:  { label: "Normal", name: "bkdg", s: 27, w: 77, reset: "23:30", wreset: "qua 21:10", age: 0 },
+  sessao:  { label: "Sessão perto do fim", name: "bkdg", s: 92, w: 80, reset: "23:30", wreset: "qua 21:10", age: 0 },
+  semana:  { label: "Semana perto do fim", name: "bhband", s: 12, w: 94, reset: "21:10", wreset: "22:00", age: 0 },
+  velho:   { label: "Dado velho (reaberto)", name: "bkdg", s: 27, w: 77, reset: "18:30", wreset: "qua 21:10", age: 132 },
+  proximo: { label: "Terminal sem Claude", name: "bhband", s: 3, w: 41, reset: "22:00", wreset: "sex 09:00", age: 0, next: true },
+};
+const color = (p) => p >= 90 ? "var(--failed)" : p >= 70 ? "var(--needs)" : "var(--done)";
+const bar = (p, cls = "bar") => `<span class="${cls}"><i style="width:${Math.max(p, 4)}%;background:${color(p)}"></i></span>`;
+const num = (p, warnAt = 70) => `<span class="num" style="color:${p >= warnAt ? color(p) : "inherit"}">${p}%</span>`;
+const ageText = (m) => m >= 60 ? `há ${Math.round(m / 60)} h` : `há ${m} min`;
+const chrome = (acct) => `<span class="lights"><i></i><i></i><i></i></span>${acct}<span class="search">Search ⌘K</span><span class="gear">⚙︎</span>`;
+const tip = (st) => `<span class="tip"><b>${st.name}${st.next ? " · próximo claude" : ""}</b><br>Sessão de 5 h: ${st.s}% · reinicia ${st.reset}<br>Semana: ${st.w}% · reinicia ${st.wreset}${st.age > 10 ? `<br>Lido ${ageText(st.age)}: nenhum Claude desta conta escreveu desde então` : ""}<br><span class="muted">Clique para trocar de conta</span></span>`;
+
+function draw(key) {
+  const st = STATES[key];
+  document.querySelectorAll("#states button").forEach((b) => b.classList.toggle("on", b.dataset.k === key));
+  const stale = st.age > 10 ? " stale" : "";
+  const max = Math.max(st.s, st.w);
+  // Today: the max, unlabeled; the bottom the session, amber chip over 80.
+  document.getElementById("today-top").innerHTML = chrome(`<span class="acct"><span class="logo"></span>${st.name}${bar(max)}${num(max)}</span>`);
+  document.getElementById("today-bottom").innerHTML = `<span class="chip${st.s > 80 ? " warn" : ""}">Claude ${st.name} ${st.s}% · reinicia ${st.reset}</span><span class="muted">main</span><span class="muted">2 trabalhando</span>`;
+  // A: both inline, labeled.
+  const who = `${st.name}${st.next ? ` <span class="lab">próximo</span>` : ""}`;
+  document.getElementById("a-top").innerHTML = chrome(`<span class="acct"><span class="logo"></span>${who}<span class="${stale.trim()}" style="display:flex;align-items:center;gap:6px"><span class="lab">5h</span>${bar(st.s)}${num(st.s)}<span class="lab" style="margin-left:4px">sem</span>${bar(st.w)}${num(st.w)}</span>${st.age > 10 ? `<span class="age">${ageText(st.age)}</span>` : ""}${tip(st)}</span>`);
+  // Only the number that is high takes the color: the whole line amber read as the session's.
+  const bottom = `<span class="chip${stale}">Claude ${st.name}${st.next ? " (próximo)" : ""} · <span class="lab">5h</span> ${num(st.s)} <span class="when">${st.reset}</span> · <span class="lab">sem</span> ${num(st.w)} <span class="when">${st.wreset}</span></span>${st.age > 10 ? `<span class="age">${ageText(st.age)}</span>` : ""}<span class="muted">main</span><span class="muted">2 trabalhando</span>`;
+  document.getElementById("a-bottom").innerHTML = bottom;
+  // B: stacked, narrower.
+  document.getElementById("b-top").innerHTML = chrome(`<span class="acct"><span class="logo"></span>${who}<span class="stack${stale}"><span class="lab">5h</span>${bar(st.s)}${num(st.s)}<span class="when">${st.reset}</span><span class="lab">sem</span>${bar(st.w)}${num(st.w)}<span class="when">${st.wreset}</span></span>${st.age > 10 ? `<span class="age">${ageText(st.age)}</span>` : ""}${tip(st)}</span>`);
+  document.getElementById("b-bottom").innerHTML = bottom;
+  // C1: CodexBar-like meter, no text but the session's number.
+  const fill = (p) => `<i style="width:${Math.max(p, 6)}%;background:${p >= 70 ? color(p) : "var(--text-tertiary)"}"></i>`;
+  const near = (p, t) => p >= 70 ? ` <span class="when">${t}</span>` : "";
+  document.getElementById("c1-top").innerHTML = chrome(`<span class="acct"><span class="logo"></span>${who}<span class="meter${stale}"><span style="height:4px">${fill(st.s)}</span><span style="height:2px">${fill(st.w)}</span></span><span class="${stale.trim()}">${num(st.s)}${near(st.s, st.reset)}</span>${tip(st)}</span>`);
+  // C2: one line of text.
+  document.getElementById("c2-top").innerHTML = chrome(`<span class="acct"><span class="logo"></span>${who}<span class="${stale.trim()}"><span class="lab">5h</span> ${num(st.s)}${near(st.s, st.reset)} <span class="muted">·</span> <span class="lab">sem</span> ${num(st.w)}${near(st.w, st.wreset)}</span>${tip(st)}</span>`);
+  // C3: B, short bars next to the number, times only near the end.
+  document.getElementById("c3-top").innerHTML = chrome(`<span class="acct"><span class="logo"></span>${who}<span class="c3${stale}"><span class="lab">5h</span>${bar(st.s)}<span>${num(st.s)}${near(st.s, st.reset)}</span><span class="lab">sem</span>${bar(st.w)}<span>${num(st.w)}${near(st.w, st.wreset)}</span></span>${tip(st)}</span>`);
+}
+const box = document.getElementById("states");
+for (const [k, st] of Object.entries(STATES)) {
+  const b = document.createElement("button"); b.dataset.k = k; b.textContent = st.label; b.onclick = () => draw(k); box.append(b);
+}
+draw("normal");
+</script>
+</body>
+</html>

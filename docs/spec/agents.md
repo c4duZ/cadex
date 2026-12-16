@@ -89,8 +89,26 @@ de leitura (só enquanto aparece) passam a valer para o lugar novo.
 - O uso do Codex vem dos logs do próprio Codex (os limites que ele grava a cada uso), sem
   requisição nem token: é o número do último uso, com "em <hora>"; janela que já reiniciou desde
   então mostra 0%.
-- O item Agent usage da barra de status mostra a conta do agente que roda no terminal com foco (o
-  Claude Code pela sessão, o Codex pelo nome do programa); sem agente, a última mostrada. O ponteiro
+- O item Agent usage da barra de status e a conta da barra de cima mostram a conta do agente que roda
+  no terminal com foco (o Claude Code pela sessão, o Codex pelo nome do programa); sem agente, a do
+  próximo `claude` (dito na dica do ponteiro: nada ao lado das barras faz a de cima crescer; o dono, 2026-12-15). Os dois mostram a sessão de 5 h e a semana, rotuladas, cada
+  uma com a hora em que reinicia (em cima, empilhadas; o dono, 2026-12-15: o topo mostrava só o maior
+  dos dois, sem dizer qual, e a sessão sumia embaixo da semana); a barra de cima relê quando uma
+  sessão grava o uso, e número sem sessão gravando há mais de um dia fica menos opaco, sem dizer a idade.
+- O cartão de contas (ao passar o ponteiro na conta de cima ou no item de baixo, 2026-12-15): a conta
+  escolhida primeiro, marcada "neste terminal" (a do Claude em foco) ou "próximo claude", depois as
+  outras da de mais folga à de menos; cada uma com "5h 27%" à direita, a barra da sessão e, embaixo,
+  uma mais fina da semana, nas cores de 70 e 90%, e a linha "5h 23:30 · sem 77% qua 21:10"; leitura
+  velha apagada. Olhar um
+  terminal com Claude faz da conta dele a das abas novas e do próximo `claude` (a "última"), menos
+  num projeto com conta própria.
+- Todo lugar que troca de conta age igual (o dono, 2026-12-15): o clique na conta de cima, o cartão
+  de contas e o "Agente…" do ⌘K (agents.open-account, ⇧⌘A). Com um Claude no terminal com foco, os
+  três continuam a conversa noutra conta (a mesma conversa ou nova, com o briefing); sem ele, a conta
+  escolhida vira a do próximo `claude`, e o "Agente…" ainda digita `claude` ali (ou numa aba nova, se
+  um programa roda no terminal), com o kit, a memória e as flags de qualquer sessão. As listas mostram
+  cada conta com a sessão de 5 h e a semana e a hora de cada reinício ("5h 27% 23:30 · sem 77% qua
+  21:10"); a barra à direita é a da sessão. O ponteiro
   sobre ele abre um popover com todas as contas de todos os provedores, com plano, sessão e semana.
 - O uso do Claude Code vem do `rate_limits` que o próprio Claude Code entrega à status line, nas
   sessões que o Cadex abre (o kit da sessão põe a status line do Cadex, que chama a do dono). Cada

@@ -1,3 +1,4 @@
+import Agents
 import AppKit
 import Icons
 import Menus
@@ -5,19 +6,20 @@ import Strings
 import UILooks
 
 /// The account on the title bar's right (the owner, 2026-11-18, after the Zed and JetBrains
-/// toolbars and the AI usage meters): the provider's logo (ADR 0020), the account's name, a thin
-/// bar of how much of its limit it used and the number (green, amber from 70 %, red from 90 %, as
-/// the usage card's bars). The focused agent's account, else the active one; a click runs
-/// agents.switch-account. Hidden with no account to say. (A gauge icon, then a ring, read as a
-/// loose label and as a mouse's battery, the owner said.)
+/// toolbars and the AI usage meters): the provider's logo (ADR 0020), the account's name and, stacked,
+/// its 5 hour session and its week, each with a thin bar, the number and when it resets (the approved
+/// mockup B, docs/design/accounts-usage/index.html; the owner, 2026-12-15: one unlabeled number, the
+/// larger of the two, never said which and hid the session under the week). Green, amber from 70 %,
+/// red from 90 %, as the usage card's bars. A number older than a day is less opaque, its age never
+/// said (agentUsageOld). The focused agent's account, else the one the next
+/// `claude` opens in (said in the tip); a click runs agents.switch-account. Hidden with no account to say.
 final class TitleBarAccount: NSView {
     typealias Look = DesignTokens.TitleIconButton
 
     var onPress: (() -> Void)?
     private let logo = NSImageView()
     private let label = NSTextField(labelWithString: "")
-    private let bar = UsageBar()
-    private let number = NSTextField(labelWithString: "")
+    private let rows = UsageRows()
     private var hovered = false { didSet { restyle() } }
     private var pressed = false { didSet { restyle() } }
 
@@ -30,14 +32,12 @@ final class TitleBarAccount: NSView {
         // A long name ("Liderhub Development", an e-mail) no wider than a tab's title; whole in the tip.
         label.widthAnchor.constraint(lessThanOrEqualToConstant: UILooks.pt(DesignTokens.Tab.maxTitle)).isActive = true
         label.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
-        number.font = UILooks.monospacedDigits(DesignTokens.Breadcrumb.fontSize)
         let side = UILooks.pt(Look.icon)
         logo.widthAnchor.constraint(equalToConstant: side).isActive = true
         logo.heightAnchor.constraint(equalToConstant: side).isActive = true
-        // As wide as two glyphs of the bar's text and as thick as the state glyph's line.
-        bar.widthAnchor.constraint(equalToConstant: side * 2.5).isActive = true
-        bar.heightAnchor.constraint(equalToConstant: UILooks.pt(DesignTokens.Stroke.glyph) * 2).isActive = true
-        let row = NSStackView(views: [logo, label, bar, number])
+        // Nothing beside the rows: the session and the week are the widest it gets (the owner,
+        // 2026-12-15: "esse vai ser o máximo"); "next" and an old number's age are in the tip.
+        let row = NSStackView(views: [logo, label, rows])
         row.setCustomSpacing(UILooks.pt(DesignTokens.TitleBar.gap) / 2, after: logo)
         row.spacing = UILooks.pt(DesignTokens.TitleBar.gap)
         row.edgeInsets = NSEdgeInsets(top: 0, left: UILooks.pt(DesignTokens.TitleBar.gap), bottom: 0, right: UILooks.pt(DesignTokens.TitleBar.gap))
@@ -57,25 +57,39 @@ final class TitleBarAccount: NSView {
     @available(*, unavailable)
     required init?(coder: NSCoder) { fatalError("TitleBarAccount is created in code") }
 
-    /// The account's name and its usage when known (the bar and the number). Nil hides it.
-    func show(name: String?, used: Int?, provider: ProviderLogo = .claude) {
+    /// The account's name, its two windows when known and when a session wrote them; `isNext`: no
+    /// Claude in the focused terminal, so this is the account the next `claude` opens in. Nil hides it.
+    func show(name: String?, usage: AgentUsage?, at: Date?, isNext: Bool = false, provider: ProviderLogo = .claude, now: Date = Date()) {
         guard let name, !name.isEmpty else { isHidden = true; return }
         // The account's name as the rest of the app says it: the organization's, or the one the
         // owner gave it, with the folder only when two share it ("fba. + BKDG · bkdg"); cutting to
         // the part after "·" left only the folder (the owner, 2026-11-18).
         logo.image = provider.image(size: UILooks.pt(Look.icon))
         label.stringValue = name
-        bar.share = used.map { Double($0) / 100 }
-        bar.color = Self.color(used)
-        bar.isHidden = used == nil
-        number.stringValue = used.map { "\($0)%" } ?? ""
-        number.textColor = (used ?? 0) >= Self.warn ? bar.color : Look.Inactive.color
-        number.isHidden = used == nil
-        let usage = used.map { T("\($0)% of its limit used", "\($0)% do limite usado") } ?? T("no usage read yet", "uso ainda não lido")
-        let tip = name + "\n" + usage + "\n" + T("Click to switch account", "Clique para trocar de conta")
+        rows.show(session: usage?.session, week: usage?.week, now: now)
+        rows.isHidden = usage == nil
+        let old = at.map { now.timeIntervalSince($0) > agentUsageOld } ?? false
+        rows.alphaValue = old ? Self.staleAlpha : 1
+        let tip = Self.tip(name: name, usage: usage, isNext: isNext)
         HoverTip.attach(tip, to: self)
         setAccessibilityLabel(tip)
         isHidden = false
+    }
+
+    /// How opaque an old number is (agentUsageOld, a day): less, never with its age.
+    static let staleAlpha: CGFloat = 0.45
+
+    static func tip(name: String, usage: AgentUsage?, isNext: Bool) -> String {
+        var lines = [name + (isNext ? T(" · the next claude", " · o próximo claude") : "")]
+        func window(_ title: String, _ part: AgentUsage.Window?) -> String? {
+            guard let part else { return nil }
+            let resets = part.resets.map { T(" · resets ", " · reinicia ") + AgentResetTime.text($0) } ?? ""
+            return title + ": \(Int(part.percent.rounded()))%" + resets
+        }
+        lines += [window(T("5 hour session", "Sessão de 5 h"), usage?.session), window(T("Week", "Semana"), usage?.week)].compactMap { $0 }
+        if usage == nil { lines.append(T("no usage read yet", "uso ainda não lido")) }
+        lines.append(T("Click to switch account", "Clique para trocar de conta"))
+        return lines.joined(separator: "\n")
     }
 
     /// From here the bar and the number turn amber; red from `alarm` (the usage card's).
@@ -111,6 +125,57 @@ final class TitleBarAccount: NSView {
     override func accessibilityPerformPress() -> Bool {
         onPress?()
         return true
+    }
+}
+
+/// The two windows stacked: "5h ▬ 27% 23:30" over "sem ▬ 77% qua 21:10", in columns.
+final class UsageRows: NSView {
+    private let grid: NSGridView
+    private let names = [NSTextField(labelWithString: T("5h", "5h")), NSTextField(labelWithString: T("wk", "sem"))]
+    private let bars = [UsageBar(), UsageBar()]
+    private let numbers = [NSTextField(labelWithString: ""), NSTextField(labelWithString: "")]
+    private let times = [NSTextField(labelWithString: ""), NSTextField(labelWithString: "")]
+
+    init() {
+        let side = UILooks.pt(DesignTokens.TitleIconButton.icon)
+        for index in 0..<2 {
+            names[index].font = UILooks.font(DesignTokens.FontSize.caption)
+            names[index].textColor = DesignTokens.Color.textTertiary
+            numbers[index].font = UILooks.monospacedDigits(DesignTokens.FontSize.caption)
+            times[index].font = UILooks.monospacedDigits(DesignTokens.FontSize.caption)
+            times[index].textColor = DesignTokens.Color.textTertiary
+            // As wide as two glyphs of the bar's text and as thick as the state glyph's line.
+            bars[index].widthAnchor.constraint(equalToConstant: side * 2).isActive = true
+            bars[index].heightAnchor.constraint(equalToConstant: UILooks.pt(DesignTokens.Stroke.glyph) * 2).isActive = true
+        }
+        var cells: [[NSView]] = []
+        for index in 0..<2 { cells.append([names[index], bars[index], numbers[index], times[index]]) }
+        grid = NSGridView(views: cells)
+        grid.rowSpacing = UILooks.pt(DesignTokens.Stroke.glyph) * 2
+        grid.columnSpacing = UILooks.pt(DesignTokens.TitleBar.gap) / 2
+        grid.yPlacement = .center
+        grid.column(at: 2).xPlacement = .trailing
+        super.init(frame: .zero)
+        grid.translatesAutoresizingMaskIntoConstraints = false
+        addSubview(grid)
+        NSLayoutConstraint.activate([
+            grid.leadingAnchor.constraint(equalTo: leadingAnchor), grid.trailingAnchor.constraint(equalTo: trailingAnchor),
+            grid.topAnchor.constraint(equalTo: topAnchor), grid.bottomAnchor.constraint(equalTo: bottomAnchor),
+        ])
+    }
+
+    @available(*, unavailable)
+    required init?(coder: NSCoder) { fatalError("UsageRows is created in code") }
+
+    func show(session: AgentUsage.Window?, week: AgentUsage.Window?, now: Date) {
+        for (index, part) in [session, week].enumerated() {
+            let used = part.map { Int($0.percent.rounded()) }
+            bars[index].share = used.map { Double($0) / 100 }
+            bars[index].color = TitleBarAccount.color(used)
+            numbers[index].stringValue = used.map { "\($0)%" } ?? "–"
+            numbers[index].textColor = (used ?? 0) >= TitleBarAccount.warn ? bars[index].color : DesignTokens.Color.textSecondary
+            times[index].stringValue = part?.resets.map { AgentResetTime.short($0, now: now) } ?? ""
+        }
     }
 }
 

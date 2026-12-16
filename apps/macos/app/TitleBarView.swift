@@ -1,3 +1,4 @@
+import Agents
 import AppKit
 import UILooks
 import Icons
@@ -138,8 +139,10 @@ final class TitleBarView: NSView {
 
     /// The account's place, for its card (the same as the status bar's usage).
     var accountView: NSView { account }
-    /// The account shown on the right: its name and how much of its limit it used.
-    func setAccount(name: String?, used: Int?, provider: ProviderLogo) { account.show(name: name, used: used, provider: provider) }
+    /// The account shown on the right: its name, its session and week, and whether it is the next `claude`'s.
+    func setAccount(name: String?, usage: AgentUsage?, at: Date?, isNext: Bool, provider: ProviderLogo) {
+        account.show(name: name, usage: usage, at: at, isNext: isNext, provider: provider)
+    }
 
     /// Where the requests' list opens when the sidebar's queue is not in sight: the search.
     var bellAnchor: NSView { search }

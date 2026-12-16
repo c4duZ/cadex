@@ -89,6 +89,9 @@ final class WindowSession: NSObject, NSWindowDelegate {
     /// The pane headers' agent details (PaneHeaderWiring.swift): the agent notice and the minute clock.
     var paneHeaderObserver: NSObjectProtocol?
     var paneHeaderClock: Timer?
+    /// The title bar's account follows the usage files as a session writes them: it read them only
+    /// every 60 s and on a focus change, and stayed on an old number (the owner, 2026-12-15).
+    var titleUsageWatch: UUID?
     /// The history read while a project's page shows (ProjectPageWiring.swift).
     var projectPageHistory: UUID?
     /// Each project's memory pages, read with its page (plan 34 E): the sections list them at each key.
@@ -224,9 +227,10 @@ final class WindowSession: NSObject, NSWindowDelegate {
         // card came back with the account on 2026-11-20 and the owner asked for this one.
         var accountCard: HoverCard?
         accountCard = HoverCard(over: workspace.titleBar.accountView, below: true) { [weak self] in
-            AgentAccountsCard.make(chosen: self?.shownAccountDir(), launch: { self?.chooseFromCard($0); accountCard?.close() }, run: { _ = self?.commands.run($0) }, close: { accountCard?.close() })
+            AgentAccountsCard.make(chosen: self?.shownAccountDir(), inSession: self?.focusedRunsAgent() ?? false, launch: { self?.chooseFromCard($0); accountCard?.close() }, run: { _ = self?.commands.run($0) }, close: { accountCard?.close() })
         }
         if let accountCard { statusCards.append(accountCard) }
+        titleUsageWatch = AgentUsageController.shared.watch { [weak self] in self?.refreshTitleAccount() }
         // After the status bar's items exist: they show keep-awake and the update (review of
         // 2026-11-17: before, a new window drew them in the wrong state).
         showPower()
@@ -355,6 +359,7 @@ final class WindowSession: NSObject, NSWindowDelegate {
         if let pageKeys { NSEvent.removeMonitor(pageKeys) }
         if let paneHeaderObserver { NotificationCenter.default.removeObserver(paneHeaderObserver) }
         paneHeaderClock?.invalidate()
+        if let titleUsageWatch { AgentUsageController.shared.stop(titleUsageWatch) }
         treeTallyTimer?.invalidate()
         workspace?.statusBar.stopReading()
         bellPanel.close()

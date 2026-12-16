@@ -114,15 +114,18 @@ let accountChecks: [(name: String, body: Checks.Body)] = [
         usage.states[account.dir] = .noUsage
         @MainActor func rowsOf() -> [StatusCard.Row] {
             AgentAccountsCard.blocks([account], launch: { launched = $0.dir }, run: { _ in })
-                .compactMap { if case .meter(let row, _, _, _, _) = $0 { return row } else { return nil } }
+                .compactMap { if case .meter(let row, _, _, _, _, _, _) = $0 { return row } else { return nil } }
         }
         expect(rowsOf().first?.detail == "Max · active")
         usage.activeAccount = nil
         expect(rowsOf().first?.detail == "Max")
         // The account of the focused Claude or of the next claude is "chosen", as in ⌘K (2026-11-30).
         let chosen = AgentAccountsCard.blocks([account], chosen: account.dir, launch: { _ in }, run: { _ in })
-            .compactMap { if case .meter(let row, _, _, _, _) = $0 { return row } else { return nil } }
-        expect(chosen.first?.detail == "Max · chosen", "\(String(describing: chosen.first?.detail))")
+            .compactMap { if case .meter(let row, _, _, _, _, _, _) = $0 { return row } else { return nil } }
+        expect(chosen.first?.detail == "Max · next claude", "\(String(describing: chosen.first?.detail))")
+        let inSession = AgentAccountsCard.blocks([account], chosen: account.dir, inSession: true, launch: { _ in }, run: { _ in })
+            .compactMap { if case .meter(let row, _, _, _, _, _, _) = $0 { return row } else { return nil } }
+        expect(inSession.first?.detail == "Max · in this terminal", "\(String(describing: inSession.first?.detail))")
         // The card's account is a row: its click goes to the app, which chooses that account.
         rowsOf().first?.action?()
         expect(launched == account.dir, "the card's row hands the account to the app")
@@ -140,13 +143,19 @@ let accountChecks: [(name: String, body: Checks.Body)] = [
         let blocks = AgentAccountsCard.blocks(usage.visibleAccounts(), launch: { launched.append($0.dir) }, run: { ran.append($0) })
         guard case .header(let title, let detail, _) = blocks.first else { return expect(false) }
         expect(title == "Accounts" && detail == "2 Claude", "\(title) \(String(describing: detail))")
-        let meters = blocks.compactMap { block -> (StatusCard.Row, Double?, String?)? in
-            if case .meter(let row, let bar, _, let caption, _) = block { return (row, bar, caption) } else { return nil }
+        let meters = blocks.compactMap { block -> (StatusCard.Row, Double?, String?, Double?)? in
+            if case .meter(let row, let bar, _, let caption, _, let second, _) = block { return (row, bar, caption, second?.0) } else { return nil }
         }
         let rows = meters.map(\.0)
-        expect(rows.map(\.title) == ["bkdg", "fba"] && rows[0].value == "84%" && rows[0].warn && rows[0].detail == "Max" && rows[1].value == nil,
+        // The session's number labeled, its bar and a thinner one for the week (2026-12-15).
+        expect(rows.map(\.title) == ["bkdg", "fba"] && rows[0].value == "5h 84%" && rows[0].warn && rows[0].detail == "Max" && rows[1].value == nil,
                "\(rows.map { [$0.title, $0.value ?? "", $0.detail ?? ""] })")
-        expect(meters[0].1 == 0.84 && meters[0].2 == "week 61%" && meters[1].1 == nil, "\(meters.map { [String(describing: $0.1), $0.2 ?? ""] })")
+        expect(meters[0].1 == 0.84 && meters[0].2 == "wk 61%" && meters[0].3 == 0.61 && meters[1].1 == nil,
+               "\(meters.map { [String(describing: $0.1), $0.2 ?? "", String(describing: $0.3)] })")
+        // The chosen one first, then the most room first.
+        let order = AgentAccountsCard.ordered([a, b], chosen: nil).map(\.dir)
+        expect(order == [a.dir, b.dir], "nothing read goes last: \(order)")
+        expect(AgentAccountsCard.ordered([a, b], chosen: b.dir).map(\.dir) == [b.dir, a.dir], "the chosen first")
         rows[1].action?()
         guard case .actions(let actions) = blocks.last else { return expect(false) }
         actions.forEach { $0.run() }
