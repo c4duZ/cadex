@@ -40,6 +40,7 @@ public final class AgentsController {
             guard let id = hookSessions[session.pid], id != session.id else { return session }
             var renamed = AgentSession(account: session.account, pid: session.pid, id: id, name: session.name,
                                        cwd: session.cwd, status: session.status, since: session.since)
+            renamed.word = session.word
             renamed.job = session.job
             renamed.waitingFor = session.waitingFor
             return renamed

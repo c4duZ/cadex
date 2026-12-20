@@ -54,7 +54,7 @@ extension AppDelegate {
                                                                            skipPermissions: settings.store.settings.agents.launchSkipPermissions) + "\n")
     }
 
-    private func saveProjectsSoon() {
+    func saveProjectsSoon() {
         sessions.forEach { $0.projects?.scheduleSave() }
     }
 

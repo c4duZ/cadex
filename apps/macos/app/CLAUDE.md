@@ -215,6 +215,8 @@
   a lista dela escolhe essa conta (`chooseAccount` em `AgentsAccounts.swift`), sem encerrar nada. O `main.swift` põe as variáveis da integração do zsh no
   ambiente antes de abrir qualquer terminal (`exportTypedClaudeEnvironment`; numa instância de teste,
   também o CADEX_APP_SOCKET dela, para as abas não pedirem ao app do dono).
+- `AgentRecordWiring.swift` (2026-12-20): o registro de sessão de cada Claude (AgentsController) entregue ao
+  terminal dele, para o que nunca se reportou pelo OSC 7501; salva os projetos quando um agente passa a ser conhecido.
 - `AgentsHibernate.swift` (plano 19, fase F): os hooks guardam no terminal o que traz o agente de
   volta; um relógio só, armado para o primeiro agente parado (agents.hibernateAfterMinutes, ninguém
   olhando), encerra com SIGTERM e marca a aba; o foco no terminal digita o `--resume` pelo kit; o fim

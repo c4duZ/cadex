@@ -205,7 +205,7 @@ pub const Session = struct {
         }
         // The empty rows under Claude's box stay out of the view (agent_foot.zig).
         const foot = &self.model.foot;
-        if (self.want_bottom and std.mem.startsWith(u8, self.model.agent.appName(), "claude")) {
+        if (self.want_bottom) {
             foot.follow(&self.model.terminal);
         } else foot.lower(&self.model.terminal);
         const captured = self.renderer.capture(self.gpa, &self.model.terminal, &self.model.search);

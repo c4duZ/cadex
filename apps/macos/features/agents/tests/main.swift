@@ -71,6 +71,8 @@ let exitCode = await Checks.run([
         expect(AgentSession.parse(["pid": 1, "sessionId": "x", "cwd": "/", "status": "thinking"], account: work)?.status == .other("thinking"))
         expect(AgentSession.parse(["pid": 1, "sessionId": "x", "cwd": "/", "status": "waiting"], account: work)?.status == .waiting)
         expect(AgentSession.parse(["pid": 1, "sessionId": "x", "cwd": "/", "status": "shell"], account: work)?.status == .waiting, "a turn that just ended")
+        let asks = AgentSession.parse(["pid": 1, "sessionId": "x", "cwd": "/", "status": "waiting", "waitingFor": "permission prompt"], account: work)
+        expect(asks?.word == "waiting" && asks?.waitingFor == "permission prompt", "the file's own words are kept")
         expect(AgentSession.parse(["sessionId": "x"], account: work) == nil, "no pid, no session")
     }),
     ("projects: the repository above the folder and its branch, a worktree too", {

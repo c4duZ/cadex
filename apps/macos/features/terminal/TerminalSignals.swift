@@ -11,6 +11,10 @@ struct SignalState {
     /// nobody looked at this terminal (TerminalAgent.swift).
     var agent: TerminalAgentStatus?
     var agentUnseen = false
+    /// What Claude Code's own session file says, for one that never reported here, and whether
+    /// `agent` came from it (noteAgentRecord).
+    var agentRecord: TerminalAgentStatus?
+    var agentFromRecord = false
     var onAgent: (() -> Void)?
     /// What brings the agent back (TerminalAgent.swift), whether the app
     /// hibernated it, and since when it has been done or idle (plan 19 F).

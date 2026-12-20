@@ -245,6 +245,11 @@ de leitura (só enquanto aparece) passam a valer para o lugar novo.
   trabalhando (com a frase do que faz, "Creating empty file…"), esperando permissão (com o pedido,
   "approve Bash: touch x"), pergunta (com o texto e as opções), terminou, parado. Vale para um
   `claude` digitado à mão. Chave ou estado desconhecido é ignorado; frase ausente não quebra.
+- O Claude pergunta pelo 7501 uma vez, ao abrir, e descarta a resposta que lê uns 2 s depois (medido
+  com o 2.1.353, 2026-12-20): com várias conversas voltando juntas, parte delas nunca se reporta.
+  Nessas o estado vem do registro da sessão (`sessions/<pid>.json`: busy, idle, shell, waiting),
+  casado com o terminal pelo grupo em primeiro plano; o relato do 7501, quando há, sempre ganha. O
+  painel é salvo com a conversa também enquanto o Claude ainda está subindo.
 - Nas sessões que o Cadex abre, os hooks do kit (SessionStart, Stop, Notification,
   PermissionRequest, SessionEnd, CwdChanged) dão o que o 7501 não traz: o id da sessão depois de
   `/clear` e `--resume`, o arquivo da conversa e a pasta. Vão pelo `cadex hook` ao socket do app,

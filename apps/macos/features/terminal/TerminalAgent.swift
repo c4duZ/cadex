@@ -14,9 +14,31 @@ extension TerminalView {
     public var agentStatus: TerminalAgentStatus? {
         guard let agent = signals.agent else { return nil }
         if hasForegroundProcess { return agent }
-        guard agent.state == .working, !isHibernated else { return nil }
+        // Only its own report says it died mid-turn: the session file goes a moment after a plain exit.
+        guard agent.state == .working, !isHibernated, !signals.agentFromRecord else { return nil }
         return TerminalAgentStatus(state: .failed, kind: agent.kind, app: agent.app,
                                    message: T("Exited while working", "Saiu no meio do trabalho"))
+    }
+
+    /// Claude Code runs here: its pane is dressed and its foot follows the bottom.
+    var runsClaude: Bool { agentStatus?.app.hasPrefix("claude") == true }
+
+    /// What Claude Code's session file says of the agent in front here (the app reads it; nil: none).
+    /// It counts only while the agent reports nothing itself: Claude asks for OSC 7501 once, at its
+    /// start, and an answer it reads some 2 s later is dropped for good (measured in a pty with
+    /// 2.1.353, 2026-12-20: 1.6 s reports, 2 s never does). With several conversations coming back
+    /// at once half of them stayed silent: the row said "clear && cd …" and spun, and the
+    /// conversation was not saved with its pane.
+    public func noteAgentRecord(_ status: TerminalAgentStatus?) {
+        guard signals.agentRecord != status else { return }
+        signals.agentRecord = status
+        if session?.agentStatus() == nil { agentReported() }
+    }
+
+    /// The file says "idle" for a finished turn too, where the report says "done".
+    static func fromRecord(_ record: TerminalAgentStatus?, before: TerminalAgentStatus.State?) -> TerminalAgentStatus? {
+        guard let record, record.state == .idle, before == .working || before == .done else { return record }
+        return TerminalAgentStatus(state: .done, kind: .none, app: record.app, message: record.message)
     }
 
     /// It finished (done) while this terminal did not have the focus.
@@ -42,7 +64,9 @@ extension TerminalView {
 
     func agentReported() {
         let before = signals.agent?.state
-        signals.agent = session?.agentStatus()
+        let reported = session?.agentStatus()
+        signals.agent = reported ?? Self.fromRecord(signals.agentRecord, before: before)
+        signals.agentFromRecord = reported == nil && signals.agent != nil
         if signals.agent?.state != before || signals.stateSince == nil { signals.stateSince = signals.agent == nil ? nil : Date() }
         switch signals.agent?.state {
         case .idle, .done: if signals.quietSince == nil || (before != .idle && before != .done) { signals.quietSince = Date() }

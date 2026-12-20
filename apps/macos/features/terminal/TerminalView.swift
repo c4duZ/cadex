@@ -229,7 +229,7 @@ public final class TerminalView: NSView {
     func drawFrame(in canvas: TerminalCanvas, synchronously: Bool) {
         guard let renderer, let session, let drawable = canvas.currentDrawable else { return }
         // A Claude pane: the screen's bottom too while scrolled, its foot pinned (ClaudeFootPin).
-        session.setWantBottom(agentStatus != nil)
+        session.setWantBottom(runsClaude)
         guard let frame = session.currentFrame() else { return }
         let padding = Float(Self.paddingPoints * scale)
         updateBlink(programWantsBlink: frame.pointee.cursor_blinking)

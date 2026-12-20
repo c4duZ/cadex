@@ -97,6 +97,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         startAttention()
         startProgramNotifications()
         startHibernation()
+        startAgentRecords()
         startAgentTools()
         startAutomations()
         startTypedClaude()

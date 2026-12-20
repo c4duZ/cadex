@@ -95,6 +95,7 @@ enum Claude {
     ("a command's short name: variables, env and a leading cd … && go; an agent is its name", {
         expect(TerminalCommand.shortName("PATH=/x /usr/bin/npm run dev") == "npm run dev")
         expect(TerminalCommand.shortName("cd '/Users/d/mind' && env -u CLAUDECODE CLAUDE_CONFIG_DIR=/u/.claude-b claude --resume abc --settings x") == "claude")
+        expect(TerminalCommand.shortName(" clear && cd '/Users/d/mind' && CLAUDE_CONFIG_DIR=/u/.claude-b claude --resume abc") == "claude")
         expect(TerminalCommand.shortName("cd /a && cd b && make check") == "make check")
     }),
     ("the mascot is not drawn, the banner's words are", {

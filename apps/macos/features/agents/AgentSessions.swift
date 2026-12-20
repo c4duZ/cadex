@@ -73,6 +73,8 @@ public struct AgentSession: Equatable, Sendable {
     public let name: String
     public let cwd: String
     public let status: Status
+    /// The file's own word ("busy", "idle", "shell", "waiting"): `status` joins the last three.
+    public var word = ""
     /// Since when it is in that status.
     public let since: Date
     /// A background session (agent view, `claude --bg`): its job id, which
@@ -111,8 +113,11 @@ public struct AgentSession: Equatable, Sendable {
         case let other: .other(other)
         }
         let millis = (object["statusUpdatedAt"] as? NSNumber)?.doubleValue ?? (object["startedAt"] as? NSNumber)?.doubleValue ?? 0
-        return AgentSession(account: account, pid: pid, id: id, name: object["name"] as? String ?? (cwd as NSString).lastPathComponent,
-                            cwd: cwd, status: status, since: Date(timeIntervalSince1970: millis / 1000))
+        var session = AgentSession(account: account, pid: pid, id: id, name: object["name"] as? String ?? (cwd as NSString).lastPathComponent,
+                                   cwd: cwd, status: status, since: Date(timeIntervalSince1970: millis / 1000))
+        session.word = object["status"] as? String ?? ""
+        session.waitingFor = object["waitingFor"] as? String
+        return session
     }
 
     /// A process that ended leaves its file behind: kill with signal 0

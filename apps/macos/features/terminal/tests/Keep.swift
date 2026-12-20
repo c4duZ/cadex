@@ -59,6 +59,35 @@ import Foundation
         view.offerRestart(false)
         expect(!view.subviews.contains { $0 is TerminalOffer })
     }),
+    ("a Claude that never reports shows what its session file says, and its own report wins (2026-12-20)", {
+        var preferences = TerminalPreferences.current
+        preferences.shell = "/bin/sh"
+        let before = TerminalPreferences.current
+        TerminalPreferences.current = preferences
+        defer { TerminalPreferences.current = before }
+        let view = TerminalView(frame: CGRect(x: 0, y: 0, width: 800, height: 500), cwd: "/tmp")
+        defer { view.closeSession() }
+        @MainActor func record(_ state: TerminalAgentStatus.State) {
+            view.noteAgentRecord(TerminalAgentStatus(state: state, kind: .none, app: "claude-code", message: ""))
+        }
+        view.session?.write("sleep 30\n")
+        try await waitFor { view.hasForegroundProcess }
+        expect(view.agentStatus == nil)
+        record(.idle)
+        expect(view.agentStatus?.state == .idle && view.runsClaude, "idle: known, not working")
+        record(.working)
+        expect(view.agentStatus?.state == .working)
+        record(.idle)
+        expect(view.agentStatus?.state == .done && view.agentFinishedUnseen, "idle after working: it finished")
+        record(.working)
+        view.session?.write("\u{3}")
+        try await waitFor { !view.hasForegroundProcess }
+        expect(view.agentStatus == nil, "back at the shell: gone, not failed")
+        view.session?.write("printf '\\033]7501;state=blocked:app=claude-code:kind=question\\007'; sleep 30\n")
+        try await waitFor { view.hasForegroundProcess && view.agentStatus?.state == .blocked }
+        record(.idle)
+        expect(view.agentStatus?.state == .blocked, "its own report wins")
+    }),
     ("a kept terminal opens in the daemon, lets go, and is taken back by its name", {
         let socket = "/tmp/cadex-tt-\(getpid()).sock"
         setenv("CADEX_TERMINAL_SOCKET", socket, 1)

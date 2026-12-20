@@ -91,7 +91,9 @@ final class Tab {
 
     /// The Claude running in `terminal`, or hibernated in it; one that quit (`/exit`) is not saved.
     static func agent(_ terminal: TerminalView) -> TabsSnapshot.PaneAgent? {
-        guard let resume = terminal.agentResume, terminal.agentStatus != nil || terminal.isHibernated else { return nil }
+        // One still starting has said nothing yet: leaving then lost the conversation (2026-12-20).
+        let starting = terminal.hasForegroundProcess && terminal.command.running?.contains("claude") == true
+        guard let resume = terminal.agentResume, terminal.agentStatus != nil || terminal.isHibernated || starting else { return nil }
         return TabsSnapshot.PaneAgent(sessionID: resume.sessionID, folder: resume.folder, configDir: resume.configDir,
                                       kitSession: resume.kitSession, hibernated: terminal.isHibernated ? true : nil)
     }

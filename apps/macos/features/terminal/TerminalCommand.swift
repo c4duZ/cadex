@@ -25,7 +25,9 @@ public struct TerminalCommand: Equatable, Sendable {
     public static func shortName(_ line: String) -> String {
         // `cd <folder> && …` names what comes after: the Claude the app brings back types
         // `cd '<folder>' && … claude --resume`, and the tab said "cd /Users/…" (2026-11-20).
-        var rest = Substring(line)
+        // It types " clear && " before that (the tree said "clear && cd /Users/…", 2026-12-20).
+        var rest = line.drop { $0 == " " }
+        if rest.hasPrefix("clear && ") { rest = rest.dropFirst(9) }
         while rest.hasPrefix("cd "), let and = rest.range(of: "&&") { rest = rest[and.upperBound...].drop { $0 == " " } }
         var words = rest.split(separator: " ", omittingEmptySubsequences: true).map(String.init)
         while let first = words.first, first.contains("="), !first.hasPrefix("-"), first.first?.isLetter == true || first.first == "_" {

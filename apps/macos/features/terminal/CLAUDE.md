@@ -201,7 +201,9 @@
   pelo OSC 7501 (TerminalSession.agentStatus; um "working" com só "N shell(s) still running" vale
   como done: o Claude 2.1.331 segue dizendo working depois do turno com um shell em segundo plano, e
   a linha girava para sempre, o dono, 2026-11-24), só enquanto um programa roda em primeiro plano, e
-  "terminou sem você ver" até o terminal ganhar o foco.
+  "terminou sem você ver" até o terminal ganhar o foco. Um Claude que nunca se reporta (a resposta à
+  pergunta dele chegou tarde) vale pelo arquivo de sessão, que o app entrega em `noteAgentRecord`
+  (2026-12-20); o relato do próprio agente sempre ganha.
 
 ## Como validar
 - `make macos-test` passa. TerminalTests roda um zsh de verdade com a pasta da integração: os
