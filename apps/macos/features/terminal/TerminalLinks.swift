@@ -82,7 +82,7 @@ extension TerminalView {
     private func refreshHoveredLink(at location: CGPoint, command: Bool, onImage: Bool) {
         // Without ⌘ too since 2026-11-30 (a plain click opens it); the core is asked once per cell.
         let p = geometry.pointer(at: location)
-        let cell = (col: Int(p.col), row: Int(p.row))
+        let cell = (col: Int(p.col), row: isOverFirstRow(location) ? -1 : Int(p.row))
         if let last = mouse.linkLookupCell, last == cell, !command { return }
         mouse.linkLookupCell = cell
         let link = bounds.contains(location) ? linkUnder(location) : nil
@@ -93,7 +93,21 @@ extension TerminalView {
         (link == nil && !onImage ? NSCursor.iBeam : NSCursor.pointingHand).set()
     }
 
+    /// Over the first row written: the padding, or the history over Claude's screen (ClaudeTopFill).
+    /// `pointer` clamps to the first row there, for the selections; no link is under it.
+    private func isOverFirstRow(_ location: CGPoint) -> Bool { bounds.height - location.y < geometry.padding }
+
+    /// Before a frame: the output moves the text under a still pointer, and the underline stayed on
+    /// the cells its link had left. Gone until the pointer moves.
+    func dropMovedLink() {
+        guard let link = mouse.hoveredLink else { return }
+        if let cell = mouse.linkLookupCell, session?.link(atCol: cell.col, row: cell.row) == link { return }
+        mouse.hoveredLink = nil
+        mouse.linkLookupCell = nil
+    }
+
     func linkUnder(_ location: CGPoint) -> TerminalSession.Link? {
+        guard !isOverFirstRow(location) else { return nil }
         let p = geometry.pointer(at: location)
         return session?.link(atCol: Int(p.col), row: Int(p.row))
     }

@@ -1,4 +1,5 @@
 import AppKit
+import Terminal
 
 /// CADEX_PERF_HOVER: the pointer moved over the test instance without moving the owner's: mouse
 /// moves posted to this process only (CGEvent.postToPid), so tracking areas and hover can be
@@ -120,7 +121,10 @@ extension WindowSession {
                                                       eventNumber: 0, trackingNumber: 0, userData: nil) {
                     current.mouseEntered(with: enter)
                 }
-                if areas.contains(where: { $0.options.contains(.mouseMoved) }) { current.mouseMoved(with: local) }
+                // A minimized window draws nothing, and the pointer goes by the last frame's moved rows.
+                if let terminal = current as? TerminalView { _ = terminal.snapshotImage() }
+                // A window in the background has made no areas for its terminal yet (2026-12-20).
+                if areas.contains(where: { $0.options.contains(.mouseMoved) }) || current is TerminalView { current.mouseMoved(with: local) }
             }
             view = current.superview
         }

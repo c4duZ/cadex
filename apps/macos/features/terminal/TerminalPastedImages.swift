@@ -141,6 +141,7 @@ extension TerminalView {
         let scale = window?.backingScaleFactor ?? 2
         let padding = Float(Self.innerPadding * scale)
         return renderer.image(frame.pointee, bottom: session?.bottomFrame()?.pointee, padding: SIMD2(padding, padding), size: CGSize(width: bounds.width * scale, height: bounds.height * scale),
-                              overlay: DrawOverlay(dressClaude: agentStatus != nil))
+                              overlay: DrawOverlay(linkCells: hoveredLinkCells, dressClaude: agentStatus != nil),
+                              history: { [weak session] top in session?.historyFrame(top: top) })
     }
 }

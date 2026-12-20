@@ -245,6 +245,7 @@ enum Claude {
         // The prompt, written on row 2, is drawn on row 3: a click there is a click on row 2.
         expect(ClaudeDress.source(row: 3, col: 8, shift: shift) == (2, 8), "\(ClaudeDress.source(row: 3, col: 8, shift: shift))")
         expect(ClaudeDress.source(row: 1, col: 4, shift: shift) == (0, 4), "the row above the box moved too")
+        expect(ClaudeDress.source(row: 0, col: 4, shift: shift) == (-1, 4), "the history put over the screen is no row of it")
         let banner = [(dx: -11, dy: 0), (dx: 0, dy: 0)]
         expect(ClaudeDress.source(row: 0, col: 3, shift: banner) == (0, 14), "the banner's words were written 11 columns right")
     }),

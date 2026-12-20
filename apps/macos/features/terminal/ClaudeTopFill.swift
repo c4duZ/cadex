@@ -88,6 +88,15 @@ struct ClaudeTopFill {
         }
     }
 
+    /// The link under the pointer, in the composite's cells: the core counts them from the screen's
+    /// first row, and the underline was drawn `above` rows over its link (the owner, 2026-12-20).
+    func overlay(_ overlay: DrawOverlay) -> DrawOverlay {
+        var moved = overlay
+        let over = above * Int(frame.cols)
+        moved.linkCells = overlay.linkCells.map { ($0.lowerBound + over)...($0.upperBound + over) }
+        return moved
+    }
+
     /// The composite as a frame for `body`, its pointers valid only inside it.
     func with<R>(_ body: (cadex_terminal_frame) -> R) -> R {
         cells.withUnsafeBufferPointer { c in

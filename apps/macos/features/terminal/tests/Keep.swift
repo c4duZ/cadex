@@ -1,3 +1,4 @@
+import AppKit
 import Checks
 import Foundation
 @testable import Terminal
@@ -73,8 +74,15 @@ import Foundation
         view.session?.write("sleep 30\n")
         try await waitFor { view.hasForegroundProcess }
         expect(view.agentStatus == nil)
+        // A window never shown: the pane has its canvas, nothing comes on the screen.
+        let window = NSWindow(contentRect: view.frame, styleMask: [.titled], backing: .buffered, defer: true)
+        window.isReleasedWhenClosed = false
+        window.contentView?.addSubview(view)
+        view.canvas?.needsDisplay = false
         record(.idle)
         expect(view.agentStatus?.state == .idle && view.runsClaude, "idle: known, not working")
+        expect(view.canvas?.needsDisplay == true, "drawn again at once, dressed: it kept Claude's raw rules (2026-12-20)")
+        view.removeFromSuperview()
         record(.working)
         expect(view.agentStatus?.state == .working)
         record(.idle)

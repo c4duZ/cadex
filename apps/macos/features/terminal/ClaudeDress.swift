@@ -317,6 +317,9 @@ extension ClaudeDress {
         for r in shift.indices where shift[r] != (0, 0) && r + shift[r].dy == row {
             return (r, col - shift[r].dx)
         }
+        // The history over the screen (ClaudeTopFill): rows before its first one, below zero. As they
+        // were, the pointer there took the link of a row further down (2026-12-20).
+        if let down = shift.first?.dy, row < down { return (row - down, col) }
         return (row, col)
     }
 }

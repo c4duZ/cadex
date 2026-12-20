@@ -137,7 +137,7 @@ final class TerminalRenderer {
             guard var whole = dress(composite, overlay, atBottom: true) else { return [] }
             fill.lift(&whole)
             return builder.build(frame: composite, atlas: atlas, metrics: font.metrics, padding: padding, viewSize: viewSize,
-                                 overlay: overlay, selection: selectionColor, dress: whole)
+                                 overlay: fill.overlay(overlay), selection: selectionColor, dress: whole)
         }
     }
 
@@ -196,10 +196,10 @@ final class TerminalRenderer {
     /// The frame as a picture, drawn the same way into a texture off screen (a window capture does
     /// not get the Metal layer: the test instance's snapshots and the comparisons with the mockups).
     func image(_ frame: cadex_terminal_frame, bottom: cadex_terminal_frame? = nil, padding: SIMD2<Float>, size: CGSize,
-               overlay: DrawOverlay = DrawOverlay()) -> CGImage? {
+               overlay: DrawOverlay = DrawOverlay(), history: ((Int) -> UnsafePointer<cadex_terminal_frame>?)? = nil) -> CGImage? {
         let width = Int(size.width), height = Int(size.height)
         guard width > 0, height > 0 else { return nil }
-        let quads = quads(frame, bottom: bottom, padding: padding, size: size, overlay: overlay, history: nil)
+        let quads = quads(frame, bottom: bottom, padding: padding, size: size, overlay: overlay, history: history)
         let described = MTLTextureDescriptor.texture2DDescriptor(pixelFormat: .bgra8Unorm, width: width, height: height, mipmapped: false)
         described.usage = [.renderTarget]
         described.storageMode = .shared

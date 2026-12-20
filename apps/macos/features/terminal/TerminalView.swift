@@ -232,6 +232,7 @@ public final class TerminalView: NSView {
         session.setWantBottom(runsClaude)
         guard let frame = session.currentFrame() else { return }
         let padding = Float(Self.paddingPoints * scale)
+        dropMovedLink()
         updateBlink(programWantsBlink: frame.pointee.cursor_blinking)
         let overlay = DrawOverlay(linkCells: hoveredLinkCells, hideCursor: !signals.cursorShown, flash: isFlashing,
                                   dressClaude: agentStatus != nil)

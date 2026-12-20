@@ -32,7 +32,10 @@ extension TerminalView {
     public func noteAgentRecord(_ status: TerminalAgentStatus?) {
         guard signals.agentRecord != status else { return }
         signals.agentRecord = status
-        if session?.agentStatus() == nil { agentReported() }
+        guard session?.agentStatus() == nil else { return }
+        agentReported()
+        // A report comes with output, which draws; this one comes alone, and the pane is dressed now.
+        needsDisplay = true
     }
 
     /// The file says "idle" for a finished turn too, where the report says "done".

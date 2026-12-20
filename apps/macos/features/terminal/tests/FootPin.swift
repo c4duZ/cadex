@@ -30,6 +30,33 @@ import Checks
         let plan = pin.with { f in ClaudeDress.plan(cells: f.cells!, text: f.text!, cols: 30, rows: 8, palette: Claude.palette) }
         expect(plan.shapes.contains { $0.outline && $0.top == 4 && $0.bottom == 6 }, "the box dressed, down into the mode row: \(plan.shapes)")
     }),
+    ("a link's underline goes under its own words with history put over the screen (the owner, 2026-12-20: two rows above)", {
+        var older = FakeScreen(cols: 20)
+        older.row(("old 0", Claude.text, nil))
+        older.row(("old 1", Claude.text, nil))
+        older.row(("old 2", Claude.text, nil))
+        var screen = FakeScreen(cols: 20)
+        screen.row(("text", Claude.text, nil))
+        screen.row(("cd /Users/me", Claude.text, nil))
+        screen.row(("", Claude.text, nil))
+        let words = screen.withFrame(scrolled: false) { view -> String? in
+            older.withFrame(scrolled: false) { past in
+                var view = view, past = past
+                view.scroll_offset = 10
+                past.scroll_offset = 8
+                guard let key = ClaudeTopFill.key(view: view, moved: 2),
+                      let rows = withUnsafePointer(to: past, { p in ClaudeTopFill.rows(for: key) { _ in p } }),
+                      let fill = ClaudeTopFill.compose(view: view, older: rows),
+                      // "/Users/me" on the screen's row 1, from column 3, as the core gives it.
+                      let cells = fill.overlay(DrawOverlay(linkCells: 23...31)).linkCells else { return nil }
+                return fill.with { f in cells.map { i in
+                    let cell = f.cells![i]
+                    return String(decoding: UnsafeBufferPointer(start: f.text! + Int(cell.text_offset), count: Int(cell.text_len)), as: UTF8.self)
+                }.joined() }
+            }
+        }
+        expect(words == "/Users/me", "underlined: \(String(describing: words))")
+    }),
     ("no box at the bottom (a dialog, the / menu), or a foot as tall as the pane: nothing pinned", {
         var history = FakeScreen(cols: 20)
         for i in 0..<6 { history.row(("old \(i)", Claude.text, nil)) }
