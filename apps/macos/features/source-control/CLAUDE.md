@@ -45,7 +45,7 @@
   conta arquivos e linhas de uma worktree contra o ponto de partida, para o quadro da corrida. `ReviewLayout.swift`, puro: as
   linhas empilhadas (cabeçalho por arquivo, os números dos dois lados, regiões sem mudança recolhidas
   além das linhas de contexto, abertas uma a uma ou todas) e onde começa cada arquivo e cada mudança.
-  `ReviewTextView.swift` desenha só as linhas na tela (`ReviewRowDrawing.swift`: a cara da moldura, plano 31 A: o fundo da página, color.diff.*, o
+  `ReviewTextView.swift` desenha só as linhas na tela, em 8 bits por cor (`ReviewRowDrawing.swift`: a cara da moldura, plano 31 A: o fundo da página, color.diff.*, o
   cabeçalho de cada arquivo como linha de cartão; o código com as cores do editor,
   colorido uma vez por arquivo ao aparecer, espaços visíveis, quebra de linha pela largura), marca
   linhas pelo clique (⇧ estende) e ↑ ↓. `ReviewTree.swift`: a lista à esquerda (`MenuTableView`, cada arquivo a `ChangesRowView` do Changes, a

@@ -48,6 +48,15 @@ final class ReviewTextView: NSView {
     private var imageViews: [String: ImageDiffView] = [:]
     var imageMode: ImageDiffMode = .sideBySide { didSet { imageViews.values.forEach { $0.mode = imageMode } } }
 
+    /// Text needs 8 bits a channel: on a wide-gamut display AppKit draws in 16, twice the memory of
+    /// each surface (10.5 MB for one pane, make perf, 2026-12-23). The layer it draws into is one it
+    /// puts inside the view's, so the format goes there; the window's depth would take it from the
+    /// photos of media-preview too.
+    override func viewWillDraw() {
+        super.viewWillDraw()
+        for content in layer?.sublayers ?? [] where content.contentsFormat != .RGBA8Uint { content.contentsFormat = .RGBA8Uint }
+    }
+
     override var isFlipped: Bool { true }
     override var acceptsFirstResponder: Bool { true }
 
