@@ -69,6 +69,8 @@
   (`cadex_terminal_history_frame`), o conjunto vestido junto e desenhado `above` linhas acima; as
   linhas do histórico ficam guardadas entre os quadros (`Rows`, pedidas de novo só quando a tela rola),
   porque pedir ao núcleo faz o quadro seguinte refazer todas as linhas.
+  No fim da conversa, nada de antes do "Claude Code v" entra (`sinceBanner`): o /clear do modo clássico
+  só apaga as linhas da tela, e a conversa antiga voltava do histórico (2026-12-23); rolando, ela aparece.
   O núcleo conta as células da primeira linha da tela: o que se desenha por índice (o sublinhado do
   link) desce `above` linhas (`overlay`), e nas linhas do histórico o mouse não acha link (2026-12-20).
 - Programas que pedem mouse recebem cliques, arrastos e a roda (`TerminalMouse.swift`); Shift

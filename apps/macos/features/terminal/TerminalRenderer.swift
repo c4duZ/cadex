@@ -105,7 +105,7 @@ final class TerminalRenderer {
                 pinnedFrom = pin.from + (plan.map { $0.shift[pin.from].dy } ?? 0)
                 // Scrolled up too, the rows the dress moves down take the history above (the owner,
                 // 2026-12-15: the gap came back as soon as he scrolled).
-                if let filled = filledTop(composite, plan: plan, overlay: overlay, history: history, padding: padding, viewSize: viewSize) {
+                if let filled = filledTop(composite, scrolled: true, plan: plan, overlay: overlay, history: history, padding: padding, viewSize: viewSize) {
                     return filled
                 }
                 return builder.build(frame: composite, atlas: atlas, metrics: font.metrics, padding: padding, viewSize: viewSize,
@@ -115,7 +115,7 @@ final class TerminalRenderer {
         let plan = dress(frame, overlay)
         lastShift = plan.map(\.shift)
         pinnedFrom = nil
-        if let filled = filledTop(frame, plan: plan, overlay: overlay, history: history, padding: padding, viewSize: viewSize) {
+        if let filled = filledTop(frame, scrolled: false, plan: plan, overlay: overlay, history: history, padding: padding, viewSize: viewSize) {
             return filled
         }
         return builder.build(frame: frame, atlas: atlas, metrics: font.metrics, padding: padding, viewSize: viewSize,
@@ -124,14 +124,16 @@ final class TerminalRenderer {
 
     /// The rows the dress moved down, filled from the history above the frame's first row
     /// (ClaudeTopFill); nil when nothing moved or there is no history. The mouse keeps the frame's
-    /// own plan: a click on those history rows lands nowhere.
-    private func filledTop(_ frame: cadex_terminal_frame, plan: ClaudeDress.Plan?, overlay: DrawOverlay,
+    /// own plan: a click on those history rows lands nowhere. `scrolled` up, the owner sees any of the
+    /// history; at the bottom, only this conversation's (after a /clear).
+    private func filledTop(_ frame: cadex_terminal_frame, scrolled: Bool, plan: ClaudeDress.Plan?, overlay: DrawOverlay,
                            history: ((Int) -> UnsafePointer<cadex_terminal_frame>?)?, padding: SIMD2<Float>,
                            viewSize: SIMD2<Float>) -> [QuadInstance]? {
         guard let plan, let history, let moved = plan.shift.first?.dy, moved > 0,
               let key = ClaudeTopFill.key(view: frame, moved: moved),
               let older = topRows?.key == key ? topRows : ClaudeTopFill.rows(for: key, history: history),
-              let fill = ClaudeTopFill.compose(view: frame, older: older) else { return nil }
+              let shown = scrolled ? older : older.sinceBanner(view: frame),
+              let fill = ClaudeTopFill.compose(view: frame, older: shown) else { return nil }
         topRows = older
         return fill.with { composite in
             guard var whole = dress(composite, overlay, atBottom: true) else { return [] }

@@ -21,6 +21,40 @@ struct ClaudeTopFill {
         var key: Key
         var cells: [cadex_terminal_cell]
         var text: [UInt8]
+        /// How many there are: the key's, or fewer (`sinceBanner`).
+        var above: Int
+
+        /// Those of the conversation on the screen: from Claude's banner on, nil when the banner is on
+        /// the screen itself. /clear in the classic renderer erases only the screen's rows, and the old
+        /// conversation, still in the history, came back over the new one (the owner, 2026-12-23);
+        /// agent_foot.zig stops at the banner too.
+        func sinceBanner(view: cadex_terminal_frame) -> Rows? {
+            let cols = Int(key.cols)
+            guard let viewCells = view.cells, let viewText = view.text,
+                  !(0..<Int(view.rows)).contains(where: { ClaudeTopFill.isBanner(viewCells + $0 * cols, text: viewText, cols: cols) }) else { return nil }
+            let first = cells.withUnsafeBufferPointer { c in
+                text.withUnsafeBufferPointer { t -> Int? in
+                    guard let c = c.baseAddress, let t = t.baseAddress else { return nil }
+                    return (0..<above).last { ClaudeTopFill.isBanner(c + $0 * cols, text: t, cols: cols) }
+                }
+            }
+            guard let first else { return self }
+            return Rows(key: key, cells: Array(cells[(first * cols)...]), text: text, above: above - first)
+        }
+    }
+
+    private static let banner = Array("Claude Code v".utf8)
+
+    /// "Claude Code v" within the row's first 24 columns, after the mascot (isBanner of agent_foot.zig).
+    /// Cell by cell, no strings: asked for every row of each frame.
+    private static func isBanner(_ row: UnsafePointer<cadex_terminal_cell>, text: UnsafePointer<UInt8>, cols: Int) -> Bool {
+        (0..<24).contains { start in
+            start + banner.count <= cols && banner.indices.allSatisfy { i in
+                let cell = row[start + i]
+                // A jump over a blank leaves the cell empty instead of a space.
+                return (cell.text_len == 0 ? UInt8(ascii: " ") : text[Int(cell.text_offset)]) == banner[i]
+            }
+        }
     }
 
     struct Key: Equatable {
@@ -56,12 +90,12 @@ struct ClaudeTopFill {
             words += bytes
             kept.append(cell)
         }
-        return Rows(key: key, cells: kept, text: words)
+        return Rows(key: key, cells: kept, text: words, above: key.above)
     }
 
     /// The history rows over the screen as one frame.
     static func compose(view: cadex_terminal_frame, older: Rows) -> ClaudeTopFill? {
-        let cols = Int(view.cols), rows = Int(view.rows), above = older.key.above
+        let cols = Int(view.cols), rows = Int(view.rows), above = older.above
         guard let viewCells = view.cells, let viewText = view.text else { return nil }
         var cells = older.cells.map { cell -> cadex_terminal_cell in
             var moved = cell

@@ -57,6 +57,28 @@ import Checks
         }
         expect(words == "/Users/me", "underlined: \(String(describing: words))")
     }),
+    ("after /clear nothing from before Claude's banner fills the top", {
+        // /clear in the classic renderer erases the screen's rows and leaves the history (2.1.357).
+        func filled(_ older: [String], _ screen: [String]) -> Int? {
+            var past = FakeScreen(cols: 40), now = FakeScreen(cols: 40)
+            older.forEach { past.row(($0, Claude.text, nil)) }
+            screen.forEach { now.row(($0, Claude.text, nil)) }
+            return now.withFrame(scrolled: false) { view in
+                past.withFrame(scrolled: false) { frame in
+                    var view = view, frame = frame
+                    view.scroll_offset = 10
+                    frame.scroll_offset = 10 - UInt32(older.count)
+                    guard let key = ClaudeTopFill.key(view: view, moved: older.count) else { return nil }
+                    let rows = withUnsafePointer(to: frame) { p in ClaudeTopFill.rows(for: key) { _ in p } }
+                    guard let rows = rows?.sinceBanner(view: view) else { return nil }
+                    return ClaudeTopFill.compose(view: view, older: rows)?.above
+                }
+            }
+        }
+        expect(filled(["old 0", "old 1", "old 2"], [" ▐▛███▛█   Claude Code v2.1.357", "", "❯"]) == nil, "the banner on the screen")
+        expect(filled(["old 0", " ▐▛███▛█   Claude Code v2.1.357", "Opus"], ["said", "", "❯"]) == 2, "the banner in the history: from it on")
+        expect(filled(["said 0", "said 1", "said 2"], ["said", "", "❯"]) == 3, "no banner near: all of them")
+    }),
     ("no box at the bottom (a dialog, the / menu), or a foot as tall as the pane: nothing pinned", {
         var history = FakeScreen(cols: 20)
         for i in 0..<6 { history.row(("old \(i)", Claude.text, nil)) }
