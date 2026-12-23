@@ -132,10 +132,15 @@ de tokens.
 - Abre no centro pelo botão do quadro na barra de título; painel da direita fechado.
 - **Filtros** em pílulas: "All" (ativa), "Race: kite (3)", "Run: release-2.4 (5)", "Automations";
   à direita "New race" e "New task".
-- **Quatro colunas por estado**, com o estado, o nome e a contagem: "Needs you" (cartões com fundo
-  âmbar escuro), "Working", "In review" (roxo), "Done" (fundo verde escuro).
-- **Cartão:** estado, nome, idade; o que está fazendo ou esperando; "projeto · agente" e +/−; e,
-  quando faz parte de algo, a etiqueta azul "Race: kite #1" ou "Run: release-2.4".
+- **Quatro colunas por estado**, com o estado, o nome e a contagem: "Needs you", "Working",
+  "In review", "Done". Largura igual e lugar fixo, com 0, 1 ou muitos cartões; a vazia diz a frase
+  dela. 2 ou 1 coluna só pela largura da janela.
+- **Cartão (o dono, 2026-12-23, a proposta B):** 92 pt sempre, sem fundo por estado. Avatar do projeto
+  de 28 com o nó do estado no canto, nome e idade; uma linha com "…" (o comando na fonte de código); no
+  pé, os botões ou a barra do contexto, os arquivos e as linhas. O projeto e a corrida ou execução
+  ficam na dica do mouse.
+- **Read all:** painel de 330 sob o cartão, o texto inteiro e os botões depois da última linha.
+- **Vidro:** página a 55%, cartões a 70% (`components.board.glass`), só aqui.
 
 ### Race.dc.html — 8 · Uma corrida
 - Abre no centro. Barra de título "cadex › race kite" com as abas "Contenders · 3" e "Compare".

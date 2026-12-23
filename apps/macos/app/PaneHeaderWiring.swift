@@ -42,12 +42,14 @@ extension WindowSession {
     }
 
     private func paneDetail(of terminal: TerminalView, project: String) -> PaneDetail? {
+        PaneDetails.shared.usage[ObjectIdentifier(terminal)] = nil
         // A race's lane says the race's numbers (RaceLanesWiring.swift).
         if let lane = laneDetail(terminal) { return lane }
         guard terminal.agentStatus != nil,
               let session = AgentsController.shared.sessions.first(where: { self.terminal(of: $0)?.terminal === terminal }) else { return nil }
         let place = TitleBarView.location(of: terminal.currentDirectory ?? "")
         let usage = PaneDetails.usage(session: session.id)
+        PaneDetails.shared.usage[ObjectIdentifier(terminal)] = usage
         let detail = [place.task ?? project, usage.model ?? "", session.account.name].filter { !$0.isEmpty }
         var trailing: [String] = []
         if let cost = usage.cost { trailing.append(String(format: "US$ %.2f", cost)) }
@@ -57,20 +59,37 @@ extension WindowSession {
     }
 }
 
+/// A session's numbers as Claude Code gave them to the status line; nil: it did not.
+struct SessionUsage: Equatable {
+    var session: String
+    var model: String?
+    var cost: Double?
+    /// How full the context is, 0 to 100.
+    var context: Int?
+    var added: Int?
+    var removed: Int?
+}
+
 /// The details by terminal, for every window (a header asks by its terminal), and how they are read.
 @MainActor
 final class PaneDetails {
     static let shared = PaneDetails()
     var byTerminal: [ObjectIdentifier: PaneDetail] = [:]
 
-    /// The model and the cost the kit's status line kept for the session (usage/sessions/<id>.json).
-    static func usage(session: String) -> (model: String?, cost: Double?) {
+    /// What each terminal's session spent, from the reading its header already does: the board's cards
+    /// say it, and read nothing (2026-12-23).
+    var usage: [ObjectIdentifier: SessionUsage] = [:]
+
+    /// The file the kit's status line keeps for the session (usage/sessions/<id>.json).
+    static func usage(session: String) -> SessionUsage {
         guard !session.contains("/"),
               let data = FileManager.default.contents(atPath: SessionCost.usageFolder + "/sessions/" + session + ".json"),
-              let root = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any] else { return (nil, nil) }
-        let model = (root["model"] as? [String: Any])?["display_name"] as? String
-        let cost = ((root["cost"] as? [String: Any])?["total_cost_usd"] as? NSNumber)?.doubleValue
-        return (model, cost)
+              let root = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any] else { return SessionUsage(session: session) }
+        let cost = root["cost"] as? [String: Any], context = root["context_window"] as? [String: Any]
+        return SessionUsage(session: session, model: (root["model"] as? [String: Any])?["display_name"] as? String,
+                            cost: (cost?["total_cost_usd"] as? NSNumber)?.doubleValue,
+                            context: (context?["used_percentage"] as? NSNumber).map { min(max(Int($0.doubleValue.rounded()), 0), 100) },
+                            added: (cost?["total_lines_added"] as? NSNumber)?.intValue, removed: (cost?["total_lines_removed"] as? NSNumber)?.intValue)
     }
 
     /// When the process started, from the kernel (no `ps`).

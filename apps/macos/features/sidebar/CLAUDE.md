@@ -47,7 +47,8 @@
   "+"). `WorkRowParts.swift`: esses botões (`WorkAct`), os nós (`WorkBeads`) e o ícone no lugar do
   avatar (`WorkIconSlot`). `WorkHead.swift`: "Projetos" e o botão Quadro. WorkLook.swift: as cores
   finas, o texto apagado (que sobe no vidro), o rótulo de uma linha só e `WorkPressView`, a base das
-  linhas (ponteiro, clique, clique direito, VoiceOver). A letra do avatar é DesignTokens.avatar
+  linhas (ponteiro, clique, clique direito, VoiceOver). O que o quadro também usa está em
+  `../../shared/looks/LineLook.swift` e `../../shared/looks/ProjectAvatarView.swift` (2026-12-23). A letra do avatar é DesignTokens.avatar
   (`../../shared/looks/InkOn.swift`), a mesma na barra de cima e no menu do lugar.
 - `WorkSidebarParts.swift`: o seletor, a marca da borda e as partes de Arquivos: o cabeçalho em
   palavras (`setFilesHead`, `WorkFilesHead`) e, no fim, "N mudanças · ver" (`setChanges`,

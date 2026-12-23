@@ -32,6 +32,13 @@ enum AgentTurns {
         turns[session]?.closed = true
     }
 
+    /// How many files the session edited in its turn. A turn that ended counts while the agent rests, not
+    /// once it works again: those are the old turn's.
+    static func count(session: String, working: Bool) -> Int {
+        guard let turn = turns[session], !(working && turn.closed) else { return 0 }
+        return turn.files.count
+    }
+
     /// The latest turn that edited inside `repo`: its files there; nil when none did.
     static func lastFiles(in repo: String) -> Set<String>? {
         let inside = repo + "/"

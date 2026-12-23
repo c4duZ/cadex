@@ -6,6 +6,20 @@ import Foundation
 // nothing" (plan 24 phase B).
 
 let storeTests: [(name: String, body: Checks.Body)] = [
+    ("the revision changes with a write of this connection or of another one, and only then (the board's groups)", {
+        let dir = tempDir()
+        defer { try? fm.removeItem(atPath: dir) }
+        let path = dir + "/orchestration/state.sqlite"
+        let store = try OrchestrationStore(path: path), other = try OrchestrationStore(path: path)
+        let caps = Caps(budgetUsd: 2, maxMinutes: 30), first = store.revision
+        _ = try store.all(.runs) as [Run]
+        expect(!first.isEmpty && store.revision == first, "reading is no change")
+        _ = try RunBook(store: store).newRun(name: "r", repository: "/repo", caps: caps)
+        let second = store.revision
+        expect(second != first, "its own write")
+        _ = try RunBook(store: other).newRun(name: "s", repository: "/repo", caps: caps)
+        expect(store.revision != second, "another's write")
+    }),
     ("the file: 0600 in a 0700 folder, kept across opens, read by parent", {
         let dir = tempDir()
         defer { try? fm.removeItem(atPath: dir) }

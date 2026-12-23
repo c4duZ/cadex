@@ -77,6 +77,16 @@ public final class OrchestrationStore {
         }
     }
 
+    /// Another value once anything may have been written, by this connection or by another process: what
+    /// was read stays good while it is the same (the board, 2026-12-23). Reads no row.
+    public var revision: [Int] {
+        var stmt: OpaquePointer?
+        guard sqlite3_prepare_v2(db, "PRAGMA data_version", -1, &stmt, nil) == SQLITE_OK else { return [] }
+        defer { sqlite3_finalize(stmt) }
+        guard sqlite3_step(stmt) == SQLITE_ROW else { return [] }
+        return [Int(sqlite3_total_changes(db)), Int(sqlite3_column_int64(stmt, 0))]
+    }
+
     // MARK: SQLite
 
     enum Value {

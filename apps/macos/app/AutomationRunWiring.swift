@@ -66,10 +66,12 @@ extension AppDelegate {
     /// The automations' files edited by hand or by an agent (docs/spec/orchestration.md, "O
     /// estado"): the launchd dates and the pages follow at once.
     func watchAutomationFiles(_ on: Bool) {
+        BoardGroups.shared.forget()
         guard on else { return AutomationFilesWatch.shared.stop() }
         AutomationFilesWatch.shared.start(folder: OrchestrationController.shared.automationsFolder) { [weak self] in
             self?.syncAutomationAgent()
-            self?.sessions.forEach { $0.refreshAutomationPages() }
+            BoardGroups.shared.forget()
+            self?.sessions.forEach { $0.refreshAutomationPages(); $0.refreshTree() }
         }
     }
 

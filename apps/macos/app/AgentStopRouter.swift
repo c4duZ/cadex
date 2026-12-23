@@ -45,6 +45,10 @@ extension AppDelegate {
         let session = AgentsController.shared.sessions.first { $0.pid > 0 && getpgid($0.pid) == terminal.foregroundGroup }
         let agent = session?.account.provider == .codex ? "Codex" : "Claude"
         let stop = Self.stop(of: status, session: session)
+        if case .finished(let reply) = stop, !reply.isEmpty {
+            AgentLastWords.shared.keep(reply, of: terminal)
+            sessions.forEach { $0.refreshTree() }
+        }
         if !ownerLooks(at: terminal), let stop { postMac(entry, stop: stop, session: session, agent: agent, key: key) }
         // The phone says what the Mac says (the owner, 2026-12-15: "Finished · bkdg-center · 1 shell
         // still running" told nothing): what happened, in which conversation, and its words.
@@ -98,5 +102,29 @@ extension AppDelegate {
         if let key = entry.key, WebMirror.shared.isWatched(key) { return }
         WebPushSender.send(title: title, body: body, terminal: entry.key, store: Self.webPushStore,
                            request: entry.kind == .permission || entry.kind == .question, waiting: AgentAttention.shared.cards.count)
+    }
+}
+
+/// What each agent said when it finished, the first line of its last reply: read once per stop for the
+/// notice above and, until 2026-12-23, thrown away; the board says it on the card. Nothing is read for it.
+@MainActor
+final class AgentLastWords {
+    static let shared = AgentLastWords()
+    private final class Words {
+        let since: Date?
+        let text: String
+        init(since: Date?, text: String) { (self.since, self.text) = (since, text) }
+    }
+    /// By terminal, gone with it.
+    private let kept = NSMapTable<TerminalView, Words>.weakToStrongObjects()
+
+    func keep(_ text: String, of terminal: TerminalView) {
+        kept.setObject(Words(since: terminal.agentStateSince, text: text), forKey: terminal)
+    }
+
+    /// Only while it is the same end: an agent that worked again and finished says the new one, or nothing.
+    func said(by terminal: TerminalView) -> String {
+        guard terminal.agentStatus?.state == .done, let words = kept.object(forKey: terminal), words.since == terminal.agentStateSince else { return "" }
+        return words.text
     }
 }

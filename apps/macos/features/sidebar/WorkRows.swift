@@ -8,58 +8,20 @@ import UILooks
 /// A project's avatar (components.workSidebar.avatar): its picture, else its emoji, else two letters
 /// on its color.
 @MainActor
-final class WorkAvatar: NSView {
+final class WorkAvatar: ProjectAvatarView {
     typealias A = DesignTokens.WorkSidebar.Avatar
 
-    private let picture = SharpPictureView()
-    private let mark = NSTextField(labelWithString: "")
-    private var fill: NSColor?
-
     init(_ project: WorkProject) {
-        super.init(frame: .zero)
-        wantsLayer = true
-        layer?.cornerRadius = UILooks.pt(A.radius)
-        layer?.masksToBounds = true
-        mark.font = UILooks.font(A.fontSize, weight: A.weight)
-        mark.alignment = .center
-        for view in [picture, mark] as [NSView] {
-            view.translatesAutoresizingMaskIntoConstraints = false
-            addSubview(view)
-        }
+        super.init(radius: A.radius, fontSize: A.fontSize, weight: A.weight)
         translatesAutoresizingMaskIntoConstraints = false
-        NSLayoutConstraint.activate([
-            widthAnchor.constraint(equalToConstant: UILooks.pt(A.size)), heightAnchor.constraint(equalToConstant: UILooks.pt(A.size)),
-            mark.centerXAnchor.constraint(equalTo: centerXAnchor), mark.centerYAnchor.constraint(equalTo: centerYAnchor),
-            picture.topAnchor.constraint(equalTo: topAnchor), picture.bottomAnchor.constraint(equalTo: bottomAnchor),
-            picture.leadingAnchor.constraint(equalTo: leadingAnchor), picture.trailingAnchor.constraint(equalTo: trailingAnchor),
-        ])
+        NSLayoutConstraint.activate([widthAnchor.constraint(equalToConstant: UILooks.pt(A.size)), heightAnchor.constraint(equalToConstant: UILooks.pt(A.size))])
         show(project)
     }
 
     @available(*, unavailable)
     required init?(coder: NSCoder) { fatalError("WorkAvatar is created in code") }
 
-    /// `live`: a picture still in memory, being cut in the Edit project sheet.
-    func show(_ project: WorkProject, live: CGImage? = nil) {
-        let tint = project.tint.map { NSColor(srgbRed: $0[0], green: $0[1], blue: $0[2], alpha: 1) } // token-exempt: the project's own color, from the app
-        // Without a color, line.control as the reference's: on bg.button it all but vanished and the
-        // one project with a color looked bigger than the others (the owner, 2026-11-20).
-        fill = tint
-        paint()
-        picture.path = project.image
-        picture.picture = live
-        picture.isHidden = project.image == nil && live == nil
-        mark.isHidden = !picture.isHidden
-        mark.stringValue = project.emoji.flatMap { $0.isEmpty ? nil : $0 } ?? project.initials
-    }
-
-    func paint() {
-        let colors = DesignTokens.avatar(fill)
-        layer?.backgroundColor = colors.fill.cgColor
-        mark.textColor = colors.ink
-    }
-
-    var pictureShown: Bool { !picture.isHidden }
+    func show(_ project: WorkProject, live: CGImage? = nil) { show(project.face, live: live) }
 }
 
 /// A project's line, and the ones that stand with it (New Project…, Open Folder…, a recent):

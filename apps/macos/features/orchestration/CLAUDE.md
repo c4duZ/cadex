@@ -14,6 +14,9 @@
 - O prompt num comando de shell: vai por argumento do exec ou por arquivo (ADR 0033).
 - Importar o miolo de worktrees, agents ou agent-tools: o app liga as portas de entrada delas.
 - Agente aprovando portão, parando despacho ou mexendo em automação.
+- No quadro: cartão com a altura do texto, coluna que muda de largura com o que tem, Permitir sem o
+  comando inteiro à vista, botão que responde ao pedido do momento em vez do seu, ou frase e número
+  que o agente não deu (o dono, 2026-12-23).
 
 ## Como eu quero
 - `OrchestrationModel.swift`: os registros (corrida e concorrentes, execução, tarefa, despacho,
@@ -117,11 +120,18 @@
   recuo do grafo, os botões do app); a página da execução (`RunPageView.swift`, cada tarefa um
   cartão) e o histórico de uma automação (`AutomationHistory.swift`, cada rodada um cartão) são
   páginas (isPage) feitas com ela.
-- O quadro (plano 30 B): `BoardModel.swift` (cartões, colunas pelo estado e filtros, puros),
-  `BoardView.swift` (`BoardDocument`, a página "cadex:board") e `BoardParts.swift` (a página com a
-  rolagem, as colunas em 4, 2 ou 1 e a fileira de filtros que quebra). A linha de colunas não puxa
-  o pé delas (`setHuggingPriority(.init(1))`): puxando, a coluna curta esticava o cabeçalho e o
-  cartão até a altura da maior (2026-12-23). A corrida no centro:
+- O quadro (plano 30 B; refeito em 2026-12-23): `BoardModel.swift` (cartões, o pedido `BoardAsk` e a
+  resposta `BoardReply`, colunas pelo estado, ordem e filtros, puros), `BoardWords.swift` (a linha do
+  cartão, o texto inteiro e `isPlain`, se uma linha mostra o texto como ele é), `BoardLook.swift` (os
+  92 pt e as cores do vidro). `BoardView.swift` (`BoardDocument`, a página "cadex:board"): guarda a view
+  de cada cartão pelo id e muda só a que mudou; fora da vista não lê nada; espera o clique em curso
+  (MousePress). `BoardParts.swift`: a página com a rolagem, as quatro colunas fixas em 4, 2 ou 1 e a
+  fileira de filtros que quebra; `BoardColumnView.swift`, uma coluna.
+  `BoardCardView.swift`: o cartão, posto à mão no `layout`, onde `showsAll` mede o pedido e decide os
+  botões; cada botão nasce para um pedido e sai com ele. `BoardCardParts.swift`: o avatar com o nó e
+  os números. `BoardReader.swift`: o Read all, que fecha se o pedido do cartão mudar (`follow`). As
+  cores do vidro não estão no mapa do `repaint` do tema: o quadro se repinta depois dele
+  (DesignTokens.didChange). Quem responde é o app (BoardActions.answer). A corrida no centro:
   `RaceLaneViews.swift` (a faixa do pedido com Compare… e o pé de cada concorrente).
 - Configurações (`../settings/OrchestrationSettings.swift`, `../settings/OrchestrationRows.swift`):
   orchestration.enabled, orchestration.automations, orchestration.maxAgents (6),
@@ -148,6 +158,10 @@
   no topo, portões, a tarefa que não começa sozinha e o prompt do coordenador; da E
   (`tests/Automations.swift`): o próximo horário de cada recorrência, o que vence e a perdida, o
   plist e a instalação com um launchctl falso, as recusas e as palavras, o histórico; do quadro
-  (`tests/Board.swift`, a página fora da tela): cabeçalhos na mesma linha, cartão da altura do
-  conteúdo, nada cortado em janela estreita, a rolagem mantida, o tema trocado. Com
-  CADEX_SNAPSHOT_DIR, as páginas saem em PNG.
+  (a página fora da tela, sem janela à vista; `tests/Board.swift`): cabeçalhos na mesma linha, nada
+  cortado em janela estreita, a rolagem mantida, o tema trocado; `tests/BoardCards.swift`: 92 pt com
+  qualquer texto, colunas iguais, só o cartão que mudou, nada fora da vista, o tempo com 18 cartões;
+  `tests/BoardAnswers.swift`: Permitir só com o comando inteiro em cada largura, o pedido trocado,
+  o Read all, os cliques. Com CADEX_SNAPSHOT_DIR, as páginas saem em PNG (`tests/BoardPictures.swift`).
+  Um teste não aperta um botão com o rastreio do AppKit (`mouseDown`): ele para o laço principal e o
+  programa sai com 0 no `await` seguinte, tenha falhado o que for (2026-12-23).

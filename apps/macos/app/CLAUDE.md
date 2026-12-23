@@ -426,7 +426,13 @@
   cartões vêm do `treeModel()` com o que o agente faz e o grupo (corrida, execução, automação) pelas
   worktrees dos registros, e também cada agente rodando na pasta do próprio projeto (o main; sem eles o
   quadro do dono ficava sempre vazio, 2026-11-20; o clique vai ao terminal); a barra lateral fica e o
-  "Fechar (Esc)" volta à aba de antes; a árvore o refaz a cada redesenho.
+  "Fechar (Esc)" volta à aba de antes; a árvore o refaz a cada redesenho. `answerBoard` responde pelo
+  AgentAttention, como o sino, só se o pedido do clique ainda está aberto e é o mesmo.
+  `BoardCards.swift` (2026-12-23): o que cada cartão diz, sem ler arquivo nenhum: o pedido da fila, a
+  última resposta (`AgentLastWords`, que o `AgentStopRouter.swift` guarda ao ler para o aviso), o
+  contexto e as linhas (PaneDetails.usage, da leitura do cabeçalho do painel) e os arquivos da rodada
+  (AgentTurns.count). `BoardGroups` só relê corridas, execuções e automações quando o banco mudou
+  (OrchestrationStore.revision) ou o vigia dos arquivos avisou (`forget`).
   `RaceLanesWiring.swift`: os concorrentes locais lado a lado numa aba (`dressLanes`: o nome, a
   faixa e o pé de cada um), o cabeçalho de cada um pelo `laneDetail` (refeito pelo relógio da
   corrida) e `raceName(of:)` para "projeto › race <nome>" e o "Compare" da barra.

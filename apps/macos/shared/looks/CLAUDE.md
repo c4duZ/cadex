@@ -58,6 +58,13 @@
 - `InkOn.swift`: `ink(on:)`, o texto que se lê sobre uma cor qualquer (o claro ou o escuro do tema, o de
   maior contraste), e `avatar`, o fundo e a letra do avatar de um projeto, iguais em toda parte; as
   letras claras tinham 1,55:1 sobre um azul claro (medido no print do dono, 2026-12-23).
+  `readable(_:on:at least:)`: uma cor empurrada até ter o contraste pedido sobre outra.
+- `LineLook.swift`: o texto de uma linha só (`oneLine`, `label`, `width`, a largura que ele pede de
+  verdade: a que o NSTextField informa é curta e cortava o título) e as cores finas (`veil`, `soft`), para
+  a barra lateral e o quadro (2026-12-23). `ProjectAvatarView.swift`: o avatar de um projeto
+  (`ProjectFace`: a cor, a imagem, o emoji ou as letras), igual nos dois.
+- `DesignButton.swift`: o botão da moldura; `compact`, o de 24 pt dentro de um cartão; `once`, o que não
+  aceita o segundo clique de um duplo clique (a resposta a um agente).
 - `FramePill.swift` (plano 31 C): a pílula de filtro do quadro (components.board.filters.pill), que
   o quadro e o arquivo de conversas usam.
 - `UILooks.swift`: o app chama UILooks.configure uma vez, antes de montar qualquer tela. As telas

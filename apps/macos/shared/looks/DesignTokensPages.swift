@@ -39,8 +39,6 @@ public extension DesignTokens {
                 public static let lineHeight: CGFloat = DesignTokens.LineHeight.relaxed
                 public static var color: NSColor { DesignTokens.Color.textBody }
             }
-            public static var tintNeeds: NSColor { DesignTokens.Color.tintNeeds }
-            public static var tintDone: NSColor { DesignTokens.Color.tintDone }
             public enum Head {
                 public static let gap: CGFloat = 8
                 public enum Age {
@@ -54,14 +52,6 @@ public extension DesignTokens {
                 public static let gap: CGFloat = 6
             }
         }
-        public enum GroupChip {
-            public static let fontSize: CGFloat = DesignTokens.FontSize.chip
-            public static var weight: NSFont.Weight { DesignTokens.FontWeight.semibold }
-            public static let padding = NSEdgeInsets(top: 2, left: 7, bottom: 2, right: 7)
-            public static let radius: CGFloat = DesignTokens.Radius.chip
-            public static var bg: NSColor { DesignTokens.Color.chipGroupBg }
-            public static var color: NSColor { DesignTokens.Color.chipGroupText }
-        }
         public enum Column {
             public static let gap: CGFloat = 10
             public enum Header {
@@ -74,6 +64,75 @@ public extension DesignTokens {
             public static let height: CGFloat = 30
         }
         public static let minColumn: CGFloat = 220
+        public enum Glass {
+            public static let page: CGFloat = 0.55
+            public static let card: CGFloat = 0.7
+        }
+        public enum AgentCard {
+            public static let top: CGFloat = 12
+            public static let side: CGFloat = 12
+            public static let bottom: CGFloat = 12
+            public static var bg: NSColor { DesignTokens.Color.bgCard }
+            public static var border: NSColor { DesignTokens.Color.lineDefault }
+            public static var hoverBorder: NSColor { DesignTokens.Color.scrollThumb }
+            public enum Avatar {
+                public static let size: CGFloat = 28
+                public static let radius: CGFloat = DesignTokens.Radius.control
+                public static let fontSize: CGFloat = DesignTokens.FontSize.meta
+                public static var weight: NSFont.Weight { DesignTokens.FontWeight.bold }
+                public static let top: CGFloat = 3
+                public static let gap: CGFloat = 10
+            }
+            public enum Knot {
+                public static let size: CGFloat = 9
+                public static let ring: CGFloat = 2
+                public static let x: CGFloat = 26.5
+                public static let y: CGFloat = 25.5
+            }
+            public enum Name {
+                public static let height: CGFloat = 18
+                public static let fontSize: CGFloat = DesignTokens.FontSize.body
+                public static var weight: NSFont.Weight { DesignTokens.FontWeight.medium }
+                public static var unseenWeight: NSFont.Weight { DesignTokens.FontWeight.bold }
+                public static var color: NSColor { DesignTokens.Color.textPrimary }
+                public static let age: CGFloat = DesignTokens.FontSize.small
+                public static let gap: CGFloat = 8
+            }
+            public enum Says {
+                public static let height: CGFloat = 18
+                public static let fontSize: CGFloat = DesignTokens.FontSize.panel
+                public static let code: CGFloat = DesignTokens.FontSize.small
+                public static var color: NSColor { DesignTokens.Color.textBody }
+                public static var asks: NSColor { DesignTokens.Color.textPrimary }
+            }
+            public enum Foot {
+                public static let top: CGFloat = 8
+                public static let height: CGFloat = 24
+                public static let fontSize: CGFloat = DesignTokens.FontSize.small
+                public static let gap: CGFloat = 10
+                public static let inner: CGFloat = 5
+                public static let icon: CGFloat = 13
+                public static let buttonGap: CGFloat = 6
+            }
+            public enum Meter {
+                public static let width: CGFloat = 44
+                public static let height: CGFloat = 4
+                public static let radius: CGFloat = DesignTokens.Radius.hair
+                public static let full: CGFloat = 80
+            }
+        }
+        public enum ColumnHead {
+            public static let height: CGFloat = 26
+            public static let side: CGFloat = 3
+            public static let empty: CGFloat = DesignTokens.FontSize.panel
+        }
+        public enum Reader {
+            public static let width: CGFloat = 330
+            public static let padding: CGFloat = 12
+            public static let gap: CGFloat = 12
+            public static let maxHeight: CGFloat = 420
+            public static let buttonGap: CGFloat = 6
+        }
     }
     enum Race {
         public enum Lane {

@@ -95,7 +95,11 @@ extension AppDelegate {
     /// The bell's number in each window and the Dock's (agents.dockBadge).
     func showAttentionCount() {
         let count = AgentAttention.shared.unseen
-        for window in sessions { window.drawQueue() }
+        for window in sessions {
+            window.drawQueue()
+            // A request's hook comes after the agent's report, and a card's Allow is the hook's.
+            if window.boardShown { window.refreshTree() }
+        }
         NSApp.dockTile.badgeLabel = settings.store.settings.agents.dockBadge && count > 0 ? "\(count)" : nil
     }
 

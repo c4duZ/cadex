@@ -30,6 +30,18 @@ let attentionChecks: [(name: String, body: Checks.Body)] = [
         expect(replies.last??.contains("\"deny\"") == true && replies.last??.contains("The owner denied this in Cadex.") == true)
         expect(attention.feed.filter { $0.kind == .permission }.count == 2)
     }),
+    ("an Allow for a request answered in the terminal never reaches the one that took its place (the board's card, 2026-12-23)", {
+        let attention = AgentAttention()
+        var replies: [String] = []
+        @MainActor func ask(_ command: String) -> String {
+            attention.addPermission(pid: 7, tool: "Bash", subject: command, project: "p", session: "s", account: "a", key: "t1") { replies.append("\(command): \($0 == nil ? "none" : "answered")") }
+        }
+        let old = ask("ls")
+        attention.resolve(old)
+        let next = ask("rm x")
+        attention.approve(old)
+        expect(replies == ["ls: none"] && attention.cards.map(\.id) == [next], "\(replies)")
+    }),
     ("an agent blocked without a waiting hook is a card to go to; with one, a single card", {
         let attention = AgentAttention()
         attention.noteAsked(pid: 7, [AgentAnswer.Asked(question: "Azul ou verde?", options: ["Azul", "Verde"], multiSelect: false)])

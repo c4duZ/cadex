@@ -31,6 +31,13 @@ Testado em 2026-11-14 (Claude Code 2.1.325), nos dois sentidos:
 - O Cadex continua sem mandar prompt, sem escolher modelo e sem ler resposta. Pular permissões
   segue desligado por padrão (agents.launchSkipPermissions).
 
+- **No quadro das tarefas também** (o dono, 2026-12-23): o cartão do Board responde pelos mesmos
+  agents.approve e agents.deny do sino, sem caminho novo. Como ali o texto é uma linha só, Permitir
+  existe apenas com o comando inteiro à vista, medido na largura do cartão; cortado, com várias linhas
+  ou com caractere invisível, o botão vira "Read all", que mostra tudo antes de Permitir. O botão
+  guarda o pedido (cada hook tem o seu id) e só ele é respondido: trocado ou resolvido no terminal,
+  nada é enviado.
+
 ## Alternativas recusadas
 - **Digitar a resposta na TUI pelo terminal** (simular a tecla): frágil, depende do desenho do
   diálogo e pode cair em outro programa; o hook é a interface que o Claude Code oferece.

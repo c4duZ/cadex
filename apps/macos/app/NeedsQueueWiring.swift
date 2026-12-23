@@ -19,11 +19,20 @@ extension WindowSession {
     /// What a request asks, in a sentence: "wants to run npm install stripe", "wants to use Edit:
     /// App.swift", or the question itself.
     static func askWords(_ card: AgentRequest) -> String {
+        let (lead, body) = askParts(card)
+        if lead.isEmpty { return body }
+        return lead + (card.title == "Bash" || card.detail.isEmpty ? " " : ": ") + body
+    }
+
+    /// The same in two: what it wants, and the command, file or question as the agent gave it (the board
+    /// draws them apart and measures the second one).
+    static func askParts(_ card: AgentRequest) -> (lead: String, body: String) {
         switch card.kind {
-        case .question: return card.title
+        case .question: return ("", card.title)
         case .permission:
-            if card.title == "Bash" { return T("wants to run ", "quer rodar ") + card.detail }
-            return T("wants to use \(card.title)", "quer usar \(card.title)") + (card.detail.isEmpty ? "" : ": " + card.detail)
+            if card.title == "Bash" { return (T("wants to run", "quer rodar"), card.detail) }
+            if card.detail.isEmpty { return (T("wants to use", "quer usar"), card.title) }
+            return (T("wants to use \(card.title)", "quer usar \(card.title)"), card.detail)
         }
     }
 

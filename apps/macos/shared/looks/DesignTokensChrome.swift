@@ -157,6 +157,12 @@ public extension DesignTokens {
             public static var color: NSColor { DesignTokens.Color.textPrimary }
             public static var weight: NSFont.Weight { DesignTokens.FontWeight.medium }
         }
+        public enum Compact {
+            public static let height: CGFloat = 24
+            public static let radius: CGFloat = DesignTokens.Radius.tag
+            public static let fontSize: CGFloat = DesignTokens.FontSize.meta
+            public static let paddingX: CGFloat = 11
+        }
     }
     enum Bell {
         public enum Activity {

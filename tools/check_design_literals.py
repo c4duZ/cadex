@@ -17,6 +17,14 @@ import sys
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 # Written for the new frame, relative to the repository (plan that added it).
 FRAME_FILES = [
+    "apps/macos/features/orchestration/BoardCardView.swift",  # 2026-12-23
+    "apps/macos/features/orchestration/BoardCardParts.swift",  # 2026-12-23
+    "apps/macos/features/orchestration/BoardColumnView.swift",  # 2026-12-23
+    "apps/macos/features/orchestration/BoardReader.swift",  # 2026-12-23
+    "apps/macos/features/orchestration/BoardLook.swift",  # 2026-12-23
+    "apps/macos/features/orchestration/BoardWords.swift",  # 2026-12-23
+    "apps/macos/shared/looks/LineLook.swift",  # 2026-12-23
+    "apps/macos/shared/looks/ProjectAvatarView.swift",  # 2026-12-23
     "apps/macos/features/projects/ProjectSplit.swift",  # 2026-12-23
     "apps/macos/features/projects/ProjectSections.swift",  # 2026-12-23
     "apps/macos/features/projects/ProjectFold.swift",  # 2026-12-23

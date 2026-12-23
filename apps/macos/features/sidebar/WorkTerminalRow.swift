@@ -86,10 +86,7 @@ final class WorkTerminalRow: WorkPressView {
         says.textColor = place.state == .needs ? DesignTokens.Color.textPrimary : WorkLook.soft
     }
 
-    /// The room of a line of text: the design's, or the font's when the owner's is bigger.
-    private static func room(_ design: CGFloat, _ font: NSFont) -> CGFloat {
-        max(UILooks.rowHeight(design), ceil(font.ascender - font.descender + font.leading))
-    }
+    private static func room(_ design: CGFloat, _ font: NSFont) -> CGFloat { LineLook.room(design, font) }
 
     private static var nameRoom: CGFloat { room(L.nameHeight, UILooks.font(L.fontSize)) }
 

@@ -1,7 +1,7 @@
 import AppKit
 import Checks
 import StateGlyph
-import UILooks
+@testable import UILooks
 @testable import Orchestration
 
 // The board's layout (docs/spec/orchestration.md, "O quadro"), off screen with fake cards: the
@@ -13,14 +13,27 @@ final class BoardFixture {
     var cards: [BoardCard]
     let window: NSWindow
     private(set) var document: BoardDocument!
+    /// How many times the board asked for its cards.
+    private(set) var loads = 0
+    /// What the owner's clicks did: the answers, with the request each carried, and the cards opened.
+    private(set) var answers: [(ask: BoardAsk, reply: BoardReply)] = []
+    private(set) var opened: [String] = []
+    /// Whether the app still found the request open.
+    var takes = true
 
     init(_ cards: [BoardCard], width: CGFloat = 1600, height: CGFloat = 1005, dark: Bool = true) {
         self.cards = cards
+        // The button of the mouse in use on this Mac is not the tests' (three failed with it down, 2026-12-23).
+        MousePress.isDown = { false }
         window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: width, height: height), styleMask: [.borderless], backing: .buffered, defer: false)
         window.appearance = NSAppearance(named: dark ? .darkAqua : .aqua)
         var actions = BoardActions()
-        actions.load = { [unowned self] show in show(self.cards) }
+        actions.load = { [unowned self] show in self.loads += 1; show(self.cards) }
+        actions.answer = { [unowned self] ask, reply in answers.append((ask, reply)); return takes }
+        actions.open = { [unowned self] id in opened.append(id) }
         document = BoardDocument(actions: actions)
+        // Never on the owner's screen.
+        document.reader.present = { _, _, _ in }
         window.contentView = document.view
         settle()
     }
@@ -36,7 +49,10 @@ final class BoardFixture {
     func label(_ text: String) -> NSRect? { views(NSTextField.self, in: page).first { $0.stringValue == text }.map(place) }
     var headers: [NSRect] { BoardColumns.Column.allCases.compactMap { label($0.title) } }
     func card(_ id: String) -> NSRect? { box(id).map(place) }
-    func box(_ id: String) -> BoardBox? { views(BoardBox.self, in: page).first { $0.accessibilityLabel()?.hasPrefix(id + ", ") == true } }
+    func view(_ id: String) -> BoardCardView? { views(BoardCardView.self, in: page).first { $0.card.id == id } }
+    func titles(_ id: String) -> [String] { view(id)?.buttons.map(\.title) ?? [] }
+    func button(_ id: String, _ title: String) -> DesignButtonView? { view(id)?.buttons.first { $0.title == title } as? DesignButtonView }
+    func box(_ id: String) -> NSView? { views(NSView.self, in: page).first { $0.accessibilityLabel()?.hasPrefix(id + ", ") == true } }
 }
 
 private func fake(_ name: String, _ state: GlyphState, text: String = "", group: String? = nil, filter: String? = nil, added: Int? = nil) -> BoardCard {
@@ -68,7 +84,7 @@ let boardLayoutTests: [(name: String, body: Checks.Body)] = [
             saveAutomationsSnapshot(board.page, "board-\(name)")
         }
     }),
-    ("board: a card is as tall as what it holds, and the first ones start on one line", { @MainActor in
+    ("board: the first cards of the columns start on one line", { @MainActor in
         let board = BoardFixture(printed)
         let boxes = ["working one", "done one", "done two"].compactMap(board.card)
         Checks.expect(same(boxes.map(\.height)), "heights \(boxes.map(\.height))")
@@ -78,9 +94,9 @@ let boardLayoutTests: [(name: String, body: Checks.Body)] = [
         for width in [1600, 700, 320] as [CGFloat] {
             let board = BoardFixture(full, width: width)
             saveAutomationsSnapshot(board.page, "board-full-\(Int(width))")
-            for box in views(BoardBox.self, in: board.page) {
+            for box in views(BoardCardView.self, in: board.page) {
                 Checks.expect(board.place(box).maxX <= width - 15.5, "\(width): a card ends at \(board.place(box).maxX)")
-                for text in views(NSTextField.self, in: box) {
+                for text in views(NSTextField.self, in: box) where !text.isHiddenOrHasHiddenAncestor {
                     let frame = text.convert(text.bounds, to: box)
                     Checks.expect(box.bounds.insetBy(dx: -0.5, dy: -0.5).contains(frame), "\(width): '\(text.stringValue.prefix(20))' \(frame) out of \(box.bounds)")
                 }
@@ -100,19 +116,13 @@ let boardLayoutTests: [(name: String, body: Checks.Body)] = [
             }
         }
     }),
-    ("board: a card's text takes the mockup's 18 pt a line, three at most", { @MainActor in
-        let board = BoardFixture(full)
-        let texts = views(NSTextField.self, in: board.page)
-        Checks.expect(texts.first { $0.stringValue == "One line" }?.frame.height == 18, "one line")
-        Checks.expect(texts.first { $0.stringValue.hasPrefix(long + long) }?.frame.height == 54, "three lines")
-    }),
     ("board: a theme changed while the page is away colors it when it is back", { @MainActor in
         defer { DesignTokens.applyTheme(chrome: nil, text: nil) }
         let board = BoardFixture(full, dark: false)
         DesignTokens.applyTheme(chrome: DesignTokens.rgb(0xFFFFFF), text: DesignTokens.rgb(0x1F2328))
         board.reload()
         Checks.expect(board.page.layer?.backgroundColor == DesignTokens.Color.bgWindow.cgColor, "the page's ground")
-        Checks.expect(board.box("working two")?.layer?.backgroundColor == DesignTokens.Color.bgCard.cgColor, "a card's")
+        Checks.expect(board.box("working two")?.layer?.backgroundColor == BoardLook.card.cgColor, "a card's")
         saveAutomationsSnapshot(board.page, "board-full-light")
     }),
     ("board: two columns, then one, on a narrow window, back to four on a wide one", { @MainActor in

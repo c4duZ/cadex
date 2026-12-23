@@ -1,5 +1,6 @@
 import Foundation
 import StateGlyph
+import UILooks
 
 /// The sidebar's model (docs/adr/0039-sidebar-with-work-and-files.md; plan 38): the app gathers it,
 /// the sidebar only draws it and says what was picked.
@@ -50,6 +51,9 @@ public struct WorkProject: Equatable, Sendable {
         let letters = name.filter { $0.isLetter || $0.isNumber }
         return letters.isEmpty ? "•" : String(letters.prefix(2)).uppercased()
     }
+
+    /// Its avatar, here and on the board's cards.
+    public var face: ProjectFace { ProjectFace(tint: tint, image: image, emoji: emoji, letters: initials) }
 
     /// Folded: one knot per terminal. A request with no terminal of its own known still shows, amber.
     var beads: [GlyphState?] {

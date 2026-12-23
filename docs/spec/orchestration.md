@@ -46,17 +46,41 @@ são o `claude` do dono numa aba de terminal, abertos com prompt só porque o do
 - Além das tarefas, cada agente rodando na pasta do próprio projeto (o main) é um cartão; o clique
   vai ao terminal dele.
 - As tarefas de todos os projetos da janela em quatro colunas: Needs you (pede permissão ou
-  resposta, ou falhou), Working, In review (a tarefa em revisão) e Done; a parada fica de fora.
-  Cada cartão: o estado, o nome, a idade, o que faz ou espera ("Wants to run Bash: make perf"),
-  "projeto · agente", o +/− e a etiqueta da corrida, execução ou automação a que pertence.
-- Cada cartão tem a altura do que mostra (o texto, até três linhas e "…"), e os cabeçalhos das
-  colunas lado a lado ficam na mesma linha, por mais cartões que uma delas tenha.
+  resposta, ou falhou), Working, In review (a tarefa em revisão) e Done; a parada fica de fora. As
+  quatro ficam sempre no lugar e com a mesma largura, vazias ou cheias; a vazia diz a frase dela
+  ("Nothing to review"). Em Needs you, quem espera há mais tempo vem primeiro; em Done, o que você
+  ainda não viu.
+- O cartão tem sempre 92 pt (o zoom e a densidade mudam todos juntos), diga o agente o que disser: o
+  avatar do projeto com o estado no canto, o nome (em negrito, terminou e você não viu), a idade, uma
+  linha do que faz, pede ou respondeu, com "…", e no pé os botões da resposta ou os números. O texto
+  inteiro, o projeto, o agente e a corrida, execução ou automação ficam na dica do mouse e no
+  VoiceOver (o dono, 2026-12-23, entre três propostas).
+- Os números: o contexto usado em barra e por cento, os arquivos da rodada e as linhas, da
+  conversa (numa tarefa, as linhas são o diff dela). O que o agente não informa não aparece, nem um
+  "+0 −0"; sem número nenhum, o modelo ou "No numbers from this agent". Nunca uma frase inventada:
+  quem terminou mostra a primeira linha da última resposta, lida uma vez para o aviso daquela
+  parada, e sem ela "Finished".
+- Responder no cartão, só por clique e pelos mesmos caminhos do sino
+  (`../adr/0023-answer-agent-permissions.md`, `../adr/0036-owner-words-reach-the-agent.md`):
+  - Allow só com o comando inteiro à vista, medido com a fonte e a largura do cartão naquela hora.
+    Cortado, com mais de uma linha ou com caractere que não aparece, o botão é Read all: um painel
+    sob o cartão com o texto todo (o que não aparece escrito, "⟨U+202E⟩") e Allow e Deny depois da
+    última linha.
+  - O botão responde ao pedido para o qual foi feito. Com outro no lugar, ou respondido no terminal,
+    nada é enviado, o Read all fecha e o quadro se atualiza. O segundo clique de um duplo clique não
+    vale.
+  - Uma pergunta mostra as opções se couberem, senão "See the N options". Pedido sem hook diz
+    "Answer in the terminal".
+- O clique no resto do cartão vai ao terminal; o direito, numa tarefa, abre o menu dela e, num
+  agente, "Go to Tab" e "Mark as Unread".
+- Na janela translúcida o fundo da página fica a 55% e os cartões a 70%, só no quadro.
 - Pílulas de filtro: All, cada corrida e execução com a contagem, Automations; New race e New task.
   Sem corrida, execução nem automação não há pílula nenhuma: All sozinha não filtra nada.
 - Responsivo: 4 colunas, 2 ou 1 pela largura; as pílulas quebram a linha e os botões sobem (e
   quebram também, se nem sozinhos cabem).
-- Um agente que muda de estado redesenha o quadro sem tirar a rolagem do lugar; com os mesmos
-  cartões, nada é refeito (a árvore pede a releitura a cada mudança de qualquer terminal).
+- Um agente que muda de estado muda só o cartão dele, no lugar: a rolagem, o ponteiro e os outros
+  cartões ficam (a árvore pede a releitura a cada mudança de qualquer terminal). Com o quadro fora da
+  vista nada é calculado, e com o mouse apertado a mudança espera o clique terminar.
 
 ### Corrida
 - A corrida no centro (mockup Race): os concorrentes locais lado a lado numa aba "Contenders · N",

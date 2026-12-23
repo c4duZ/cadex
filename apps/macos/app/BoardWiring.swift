@@ -1,4 +1,6 @@
+import Agents
 import AppKit
+import Menus
 import SourceControl
 import CommandPalette
 import Orchestration
@@ -37,7 +39,11 @@ extension WindowSession {
             if id.hasPrefix(Self.boardTerminal) { self?.pickInTree(.terminal(String(id.dropFirst(Self.boardTerminal.count)))) }
             else { self?.pickInTree(.task(id)) }
         }
-        actions.menu = { [weak self] id in id.hasPrefix(Self.boardTerminal) ? [] : self?.treeMenu(task: id) ?? [] }
+        actions.menu = { [weak self] id in
+            guard let self else { return [] }
+            return id.hasPrefix(Self.boardTerminal) ? self.boardMenu(terminal: String(id.dropFirst(Self.boardTerminal.count))) : self.treeMenu(task: id)
+        }
+        actions.answer = { ask, reply in Self.answerBoard(ask, reply) }
         actions.load = { [weak self] show in show(self?.boardCards() ?? []) }
         actions.back = { [weak self] in self?.tabs?.leavePage() }
         return BoardDocument(actions: actions)
@@ -46,64 +52,41 @@ extension WindowSession {
     /// A card of a project's own agent (not a task's): its id is the terminal's, after this.
     static let boardTerminal = "terminal:"
 
-    /// Every task of the window's projects as a card, and every agent running in a project's own
-    /// folder: the board only had tasks, and with the owner's Claudes in the projects' main it was
-    /// always empty (the owner, 2026-11-20: "o board não funciona").
-    func boardCards() -> [BoardCard] {
-        let groups = boardGroups()
-        let terminals = (projects?.projects ?? []).flatMap { $0.tabs.allTerminals }
-        return treeModel().flatMap { project in
-            project.terminals.compactMap { row -> BoardCard? in
-                guard let state = row.state else { return nil }
-                let raw = !row.waiting.isEmpty ? Self.waitingText(row.waiting) : ""
-                return BoardCard(id: Self.boardTerminal + row.id, state: state, name: row.title, age: row.age,
-                                 text: raw.prefix(1).uppercased() + raw.dropFirst(), project: project.name,
-                                 agent: row.detail.components(separatedBy: " · ").first ?? "")
-            } + project.tasks.map { task -> BoardCard in
-                let mine = terminals.filter { ($0.currentDirectory ?? "") == task.id || ($0.currentDirectory ?? "").hasPrefix(task.id + "/") }
-                let said = mine.lazy.compactMap { $0.agentStatus?.message }.first { !$0.isEmpty }
-                let raw = !task.waiting.isEmpty ? Self.waitingText(task.waiting) : said ?? task.comment
-                let text = raw.prefix(1).uppercased() + raw.dropFirst()
-                let group = groups[task.id]
-                return BoardCard(id: task.id, state: task.state, name: task.name, age: task.age, text: text, project: project.name,
-                                 agent: task.agent.components(separatedBy: " · ").first ?? "", added: task.added, removed: task.removed,
-                                 group: group?.chip, filter: group?.filter)
-            }
-        }
-    }
-
     /// "approve Bash: make perf" as the mockup's card says it: "Wants to run Bash: make perf".
     static func waitingText(_ waiting: String) -> String {
         guard waiting.hasPrefix("approve ") else { return waiting }
         return T("Wants to run ", "Quer rodar ") + waiting.dropFirst("approve ".count)
     }
 
-    /// The race, run or automation each worktree belongs to: its chip and its filter.
-    private func boardGroups() -> [String: (chip: String, filter: String)] {
-        var found: [String: (chip: String, filter: String)] = [:]
-        let controller = OrchestrationController.shared
-        if controller.isEnabled, let races = controller.races() {
-            for race in (try? races.races()) ?? [] {
-                for contender in (try? races.contenders(of: race.id)) ?? [] {
-                    found[contender.worktree] = (T("Race: \(race.name) #\(contender.index)", "Corrida: \(race.name) #\(contender.index)"),
-                                                 T("Race: \(race.name)", "Corrida: \(race.name)"))
-                }
-            }
+    var boardShown: Bool { tabs?.activeDocument?.identity == BoardDocument.identity }
+
+    /// The right click on an agent of a project's own folder: a task's card has the task's menu, and this
+    /// one had none (2026-12-23).
+    private func boardMenu(terminal key: String) -> [MenuEntry] {
+        var entries = [MenuEntry(T("Go to Tab", "Ir à aba"), icon: .terminalWindow) { [weak self] in self?.pickInTree(.terminal(key)) }]
+        let terminal = (projects?.projects ?? []).flatMap(\.tabs.allTerminals).first { AppDelegate.key($0) == key }
+        if let terminal, terminal.agentStatus?.state == .done, !terminal.agentFinishedUnseen {
+            entries.append(MenuEntry(T("Mark as Unread", "Marcar como não lido"), icon: .eye) { AgentAttention.shared.markUnread(key) })
         }
-        if controller.isEnabled, let runs = controller.runs() {
-            for run in ((try? runs.store.all(.runs)) as [Run]?) ?? [] {
-                for dispatch in (try? runs.dispatches(of: run.id)) ?? [] {
-                    found[dispatch.worktree] = (T("Run: \(run.name)", "Execução: \(run.name)"), T("Run: \(run.name)", "Execução: \(run.name)"))
-                }
-            }
+        return entries
+    }
+
+    /// The owner's click on a card, by the bell's paths (docs/adr/0023-answer-agent-permissions.md,
+    /// docs/adr/0036-owner-words-reach-the-agent.md). The request goes with the click, and is answered only if
+    /// it is still open as it was read: answered in the terminal, or another in its place, nothing is
+    /// sent. Says whether it was.
+    static func answerBoard(_ ask: BoardAsk, _ reply: BoardReply) -> Bool {
+        let attention = AgentAttention.shared
+        func open() -> AgentRequest? { attention.cards.first { $0.id == ask.id && $0.message == ask.message && askParts($0).body == ask.body } }
+        guard let request = open() else { return false }
+        switch reply {
+        case .allow, .deny:
+            guard request.canAnswer else { return false }
+            if reply == .allow { attention.approve(request.id) } else { attention.deny(request.id) }
+        case .option(let index):
+            // It checks the agent's terminal again before each key (AgentsAttention.answer).
+            attention.answerQuestion(request.id, asked: ask.message, .option(index))
         }
-        if let book = controller.automations() {
-            for job in (try? book.automations()) ?? [] {
-                for run in (try? book.history(of: job.id)) ?? [] {
-                    if let folder = run.folder { found[folder] = (T("Automation: \(job.name)", "Automação: \(job.name)"), T("Automations", "Automações")) }
-                }
-            }
-        }
-        return found
+        return open() == nil
     }
 }

@@ -18,6 +18,19 @@ public extension DesignTokens {
         return (glass ? Color.textPrimary.withAlphaComponent(Opacity.veilPress) : Color.lineControl, Color.textPrimary)
     }
 
+    /// `color` as it reads on `ground`: as it is at 4.5:1 or more, else taken toward the text's color only
+    /// as far as it needs. The green and red of the lines were 3.4:1 on a card in a light theme (2026-12-23).
+    static func readable(_ color: NSColor, on ground: NSColor, at least: CGFloat = 4.5) -> NSColor {
+        let solid = Self.solid(ground)
+        guard contrast(color, solid) < least, let base = color.usingColorSpace(.sRGB) else { return color }
+        let steps = 20
+        for step in 1...steps {
+            guard let mixed = base.blended(withFraction: CGFloat(step) / CGFloat(steps), of: Color.textPrimary) else { break }
+            if contrast(mixed, solid) >= least { return mixed }
+        }
+        return Color.textPrimary
+    }
+
     /// WCAG's contrast between two solid colors, from 1 to 21.
     static func contrast(_ a: NSColor, _ b: NSColor) -> CGFloat {
         let (x, y) = (luminance(a), luminance(b))
