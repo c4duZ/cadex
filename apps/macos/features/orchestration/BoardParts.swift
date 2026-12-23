@@ -79,8 +79,10 @@ final class BoardPage: NSView {
     func show(pills: [NSView], buttons: [NSView], columns: [NSView]) {
         bar.set(left: pills, right: buttons)
         self.columns = columns
-        perRow = 0
-        needsLayout = true
+        // In their rows now, not at the next layout: with the old ones out and the new ones not in
+        // yet the page had no height, and each agent's change took the owner back to the top
+        // (2026-12-23). The first time there is no width to count the columns by.
+        if perRow > 0 { arrange(gap: UILooks.pt(BD.columnGap)) } else { needsLayout = true }
     }
 
     private var perRow = 0
@@ -126,6 +128,10 @@ final class BoardPage: NSView {
             row.alignment = .top
             row.distribution = .fillEqually
             row.spacing = gap
+            // The row pulled every column's bottom to its own (250, against the 249.99998 a stack
+            // holds its content with): the short ones' header and card grew to the tallest
+            // column's height (the owner's print, 2026-12-23).
+            row.setHuggingPriority(.init(1), for: .vertical)
             rows.addArrangedSubview(row)
             row.widthAnchor.constraint(equalTo: rows.widthAnchor).isActive = true
         }
@@ -159,40 +165,39 @@ final class BoardWrap: NSView {
 
     override func layout() {
         super.layout()
-        let inner = bounds.width - UILooks.pt(padding.left + padding.right)
+        let start = UILooks.pt(padding.left), inner = bounds.width - UILooks.pt(padding.left + padding.right)
         guard inner > 0 else { return }
-        let sizes = { (views: [NSView]) in views.map(\.fittingSize) }
-        let leftSizes = sizes(left), rightSizes = sizes(right)
-        let rightWidth = rightSizes.reduce(0) { $0 + $1.width } + gap * CGFloat(max(rightSizes.count - 1, 0))
-        let leftWidth = leftSizes.reduce(0) { $0 + $1.width } + gap * CGFloat(max(leftSizes.count - 1, 0))
-        let together = leftWidth + gap * 2 + rightWidth <= inner
-        let line = (leftSizes + rightSizes).map(\.height).max() ?? 0
-        var x = UILooks.pt(padding.left), y = UILooks.pt(padding.top)
-        if !together {
-            // The buttons first, on their own line at the right.
-            var bx = UILooks.pt(padding.left) + inner - rightWidth
-            for (view, size) in zip(right, rightSizes) {
-                view.frame = CGRect(x: bx, y: y + (line - size.height) / 2, width: size.width, height: size.height)
-                bx += size.width + gap
-            }
-            y += line + gap
+        let line = (left + right).map(\.fittingSize.height).max() ?? 0
+        let rightWidth = width(right)
+        var y = UILooks.pt(padding.top)
+        if width(left) + gap * 2 + rightWidth <= inner {
+            _ = flow(right, from: start + inner - rightWidth, y: y, line: line, inner: inner)
+        } else {
+            // The buttons first, on their own line at the right; wider than the page (320 pt, or a
+            // large zoom), they wrap too: Close was cut at the left edge (2026-12-23).
+            y = flow(right, from: start + max(inner - rightWidth, 0), y: y, line: line, inner: inner) + line + gap
         }
-        for (view, size) in zip(left, leftSizes) {
-            if x > UILooks.pt(padding.left), x + size.width > UILooks.pt(padding.left) + inner { x = UILooks.pt(padding.left); y += line + gap }
-            view.frame = CGRect(x: x, y: y + (line - size.height) / 2, width: min(size.width, inner), height: size.height)
-            x += size.width + gap
-        }
-        if together {
-            var bx = UILooks.pt(padding.left) + inner - rightWidth
-            for (view, size) in zip(right, rightSizes) {
-                view.frame = CGRect(x: bx, y: UILooks.pt(padding.top) + (line - size.height) / 2, width: size.width, height: size.height)
-                bx += size.width + gap
-            }
-        }
-        let total = y + line + UILooks.pt(padding.bottom)
+        let total = flow(left, from: start, y: y, line: line, inner: inner) + line + UILooks.pt(padding.bottom)
         if total != height {
             height = total
             invalidateIntrinsicContentSize()
         }
+    }
+
+    private func width(_ views: [NSView]) -> CGFloat {
+        views.reduce(0) { $0 + $1.fittingSize.width } + gap * CGFloat(max(views.count - 1, 0))
+    }
+
+    /// The views in a line from `from`, going on under it when they do not fit; the last line's y.
+    private func flow(_ views: [NSView], from: CGFloat, y: CGFloat, line: CGFloat, inner: CGFloat) -> CGFloat {
+        let start = UILooks.pt(padding.left)
+        var x = from, y = y
+        for view in views {
+            let size = view.fittingSize
+            if x > start, x + size.width > start + inner + 0.5 { x = start; y += line + gap }
+            view.frame = CGRect(x: x, y: y + (line - size.height) / 2, width: min(size.width, inner), height: size.height)
+            x += size.width + gap
+        }
+        return y
     }
 }

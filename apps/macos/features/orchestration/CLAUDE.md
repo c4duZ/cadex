@@ -119,7 +119,9 @@
   páginas (isPage) feitas com ela.
 - O quadro (plano 30 B): `BoardModel.swift` (cartões, colunas pelo estado e filtros, puros),
   `BoardView.swift` (`BoardDocument`, a página "cadex:board") e `BoardParts.swift` (a página com a
-  rolagem, as colunas em 4, 2 ou 1 e a fileira de filtros que quebra). A corrida no centro:
+  rolagem, as colunas em 4, 2 ou 1 e a fileira de filtros que quebra). A linha de colunas não puxa
+  o pé delas (`setHuggingPriority(.init(1))`): puxando, a coluna curta esticava o cabeçalho e o
+  cartão até a altura da maior (2026-12-23). A corrida no centro:
   `RaceLaneViews.swift` (a faixa do pedido com Compare… e o pé de cada concorrente).
 - Configurações (`../settings/OrchestrationSettings.swift`, `../settings/OrchestrationRows.swift`):
   orchestration.enabled, orchestration.automations, orchestration.maxAgents (6),
@@ -145,4 +147,7 @@
   tarefas terminaram, spawn (profundidade, after, gate, a vaga, parar o pai), o coordenador criando
   no topo, portões, a tarefa que não começa sozinha e o prompt do coordenador; da E
   (`tests/Automations.swift`): o próximo horário de cada recorrência, o que vence e a perdida, o
-  plist e a instalação com um launchctl falso, as recusas e as palavras, o histórico.
+  plist e a instalação com um launchctl falso, as recusas e as palavras, o histórico; do quadro
+  (`tests/Board.swift`, a página fora da tela): cabeçalhos na mesma linha, cartão da altura do
+  conteúdo, nada cortado em janela estreita, a rolagem mantida, o tema trocado. Com
+  CADEX_SNAPSHOT_DIR, as páginas saem em PNG.

@@ -33,5 +33,5 @@ final class Fixture {
     }
 }
 
-let exitCode = await Checks.run(runTests + storeTests + raceTests + dispatchTests + queueTests + agentTests + automationTests + automationsPageTests)
+let exitCode = await Checks.run(runTests + storeTests + raceTests + dispatchTests + queueTests + agentTests + automationTests + automationsPageTests + boardLayoutTests)
 exit(exitCode)

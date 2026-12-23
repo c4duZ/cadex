@@ -49,8 +49,14 @@ são o `claude` do dono numa aba de terminal, abertos com prompt só porque o do
   resposta, ou falhou), Working, In review (a tarefa em revisão) e Done; a parada fica de fora.
   Cada cartão: o estado, o nome, a idade, o que faz ou espera ("Wants to run Bash: make perf"),
   "projeto · agente", o +/− e a etiqueta da corrida, execução ou automação a que pertence.
+- Cada cartão tem a altura do que mostra (o texto, até três linhas e "…"), e os cabeçalhos das
+  colunas lado a lado ficam na mesma linha, por mais cartões que uma delas tenha.
 - Pílulas de filtro: All, cada corrida e execução com a contagem, Automations; New race e New task.
-- Responsivo: 4 colunas, 2 ou 1 pela largura; as pílulas quebram a linha e os botões sobem.
+  Sem corrida, execução nem automação não há pílula nenhuma: All sozinha não filtra nada.
+- Responsivo: 4 colunas, 2 ou 1 pela largura; as pílulas quebram a linha e os botões sobem (e
+  quebram também, se nem sozinhos cabem).
+- Um agente que muda de estado redesenha o quadro sem tirar a rolagem do lugar; com os mesmos
+  cartões, nada é refeito (a árvore pede a releitura a cada mudança de qualquer terminal).
 
 ### Corrida
 - A corrida no centro (mockup Race): os concorrentes locais lado a lado numa aba "Contenders · N",

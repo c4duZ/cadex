@@ -31,6 +31,8 @@ public final class BoardDocument: TabDocument {
     private let page = BoardPage()
     private var cards: [BoardCard] = []
     private var filter: String?
+    /// What the page shows now, and in which colors.
+    private var shown: (cards: [BoardCard], filter: String?, colors: [String: NSColor])?
     public var view: NSView { page }
     public var title: String { T("Board", "Quadro") }
     public var identity: String { Self.identity }
@@ -41,7 +43,6 @@ public final class BoardDocument: TabDocument {
     public init(actions: BoardActions) {
         self.actions = actions
         page.wantsLayer = true
-        page.layer?.backgroundColor = DesignTokens.Color.bgWindow.cgColor
         reload()
     }
 
@@ -65,31 +66,43 @@ public final class BoardDocument: TabDocument {
         }
     }
 
+    /// The tree redraws at each change of any terminal, and the board was built again each time
+    /// with the same cards, its spinning rings starting over (2026-12-23): nothing new, nothing
+    /// done. A theme changed while the page was out of the window is something new.
     private func show() {
+        let colors = DesignTokens.themedColors()
+        if let shown, shown.cards == cards, shown.filter == filter, shown.colors == colors { return }
+        shown = (cards, filter, colors)
+        page.layer?.backgroundColor = DesignTokens.Color.bgWindow.cgColor
         // A title, as every page has: the board had none, and only a lit icon said where you were
         // (UX audit, 2026-11-18). With no task anywhere, it says what goes here.
         let title = NSTextField(labelWithString: T("Board", "Quadro"))
         title.font = UILooks.font(DesignTokens.FontSize.pageTitle, weight: DesignTokens.FontWeight.semibold)
         title.textColor = DesignTokens.Color.textPrimary
-        let note = NSTextField(labelWithString: cards.isEmpty
+        let note = boardLabel(cards.isEmpty
             ? T("Every agent and task of every project, by state. None yet: New task makes one.", "Todo agente e tarefa de todo projeto, pelo estado. Nenhum ainda: Nova tarefa cria uma.")
-            : T("Every agent and task of every project, by state", "Todo agente e tarefa de todo projeto, pelo estado"))
-        note.font = UILooks.font(DesignTokens.FontSize.meta)
-        note.textColor = DesignTokens.Color.textSecondary
-        let pills = [title, note, pill(T("All", "Tudo"), on: filter == nil) { [weak self] in self?.filter = nil; self?.show() }]
-            + BoardColumns.filters(cards).map { item in
-                pill("\(item.name)" + (item.name == T("Automations", "Automações") ? "" : " (\(item.count))"), on: filter == item.name) { [weak self] in
-                    self?.filter = item.name
-                    self?.show()
-                }
-            }
+            : T("Every agent and task of every project, by state", "Todo agente e tarefa de todo projeto, pelo estado"),
+            size: DesignTokens.FontSize.meta, color: DesignTokens.Color.textSecondary)
         let height = BD.Actions.height
         // A way out in sight: Esc was the only one, and nothing said so (the owner, 2026-11-20).
         let close = DesignButton.make(T("Close (Esc)", "Fechar (Esc)"), .secondary, height: height) { [weak self] in self?.actions.back() }
         let race = DesignButton.make(T("New race", "Nova corrida"), .secondary, height: height) { [weak self] in self?.actions.newRace() }
         let task = DesignButton.make(T("New task", "Nova tarefa"), .primary, height: height) { [weak self] in self?.actions.newTask() }
         let columns = BoardColumns.sort(cards, filter: filter).map { column, cards in self.column(column, cards) }
-        page.show(pills: pills, buttons: [close, race, task], columns: columns)
+        page.show(pills: [title, note] + pills(), buttons: [close, race, task], columns: columns)
+    }
+
+    /// All and each filter; nothing when there is no filter: All alone looked like a button and did
+    /// nothing (the owner's print, 2026-12-23).
+    private func pills() -> [NSView] {
+        let filters = BoardColumns.filters(cards)
+        guard !filters.isEmpty else { return [] }
+        return [pill(T("All", "Tudo"), on: filter == nil) { [weak self] in self?.filter = nil; self?.show() }] + filters.map { item in
+            pill("\(item.name)" + (item.name == T("Automations", "Automações") ? "" : " (\(item.count))"), on: filter == item.name) { [weak self] in
+                self?.filter = item.name
+                self?.show()
+            }
+        }
     }
 
     private func pill(_ title: String, on: Bool, run: @escaping @MainActor () -> Void) -> NSView { FramePill.make(title, on: on, run: run) }
@@ -132,15 +145,7 @@ public final class BoardDocument: TabDocument {
         head.spacing = UILooks.pt(C.Head.gap)
         var views: [NSView] = [head]
         if !card.text.isEmpty {
-            let text = NSTextField(wrappingLabelWithString: "")
-            let style = NSMutableParagraphStyle()
-            style.lineHeightMultiple = C.Text.lineHeight
-            text.attributedStringValue = NSAttributedString(string: card.text, attributes: [
-                .font: UILooks.font(C.Text.fontSize), .foregroundColor: C.Text.color, .paragraphStyle: style,
-            ])
-            text.maximumNumberOfLines = 3
-            text.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
-            views.append(text)
+            views.append(boardText(card.text))
         }
         views.append(meta(card))
         if let group = card.group { views.append(groupChip(group)) }
@@ -198,6 +203,29 @@ func boardLabel(_ text: String, size: CGFloat, color: NSColor, weight: NSFont.We
     label.cell?.wraps = false
     label.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
     return label
+}
+
+/// What a card's agent does or waits for: up to three lines, the last ending in "…" when there is
+/// more (it stopped mid sentence, 2026-12-23). The line is the mockup's 1.5 of the font's size with
+/// the room split above and below, as CSS does: a multiple of the font's own line made it 22 pt in
+/// place of 18, all of the extra above the text.
+@MainActor
+private func boardText(_ string: String) -> NSTextField {
+    typealias X = BD.Card.Text
+    let font = UILooks.font(X.fontSize)
+    let line = (font.pointSize * X.lineHeight).rounded()
+    let style = NSMutableParagraphStyle()
+    style.minimumLineHeight = line
+    style.maximumLineHeight = line
+    let text = NSTextField(wrappingLabelWithString: "")
+    text.attributedStringValue = NSAttributedString(string: string, attributes: [
+        .font: font, .foregroundColor: X.color, .paragraphStyle: style,
+        .baselineOffset: (line - (font.ascender - font.descender)) / 2,
+    ])
+    text.maximumNumberOfLines = 3
+    text.cell?.truncatesLastVisibleLine = true
+    text.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+    return text
 }
 
 @MainActor

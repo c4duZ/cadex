@@ -514,7 +514,7 @@ let package = Package(
                           linkerSettings: [.unsafeFlags(["-L", coreLibDir])]),
         .executableTarget(name: "WebTests", dependencies: ["Web", "Checks", "CommandPalette"], path: "features/web/tests",
                           linkerSettings: [.unsafeFlags(["-L", coreLibDir])]),
-        .executableTarget(name: "OrchestrationTests", dependencies: ["Orchestration", "SessionKit", "Checks"], path: "features/orchestration/tests",
+        .executableTarget(name: "OrchestrationTests", dependencies: ["Orchestration", "SessionKit", "StateGlyph", "UILooks", "Checks"], path: "features/orchestration/tests",
                           linkerSettings: [.unsafeFlags(["-L", coreLibDir])]),
         .executableTarget(name: "SessionKitTests", dependencies: ["SessionKit", "Checks"], path: "shared/session-kit/tests"),
         .executableTarget(name: "TempImagesTests", dependencies: ["TempImages", "Checks"], path: "shared/temp-images/tests"),
