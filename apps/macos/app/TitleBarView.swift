@@ -8,7 +8,7 @@ import Tabs
 
 /// The top bar (docs/adr/0039-sidebar-with-work-and-files.md, plan 38 phase E; components.titleBar
 /// and components.place): after the window buttons, the sidebar's button, the place ("project ›
-/// task ▾"), the place's tabs and "+", Review in a task; on the right the needs-you pill (sidebar
+/// task ▾"), the place's tabs and "+"; on the right the needs-you pill (sidebar
 /// closed), the account (its usage; the click switches) and the search (⌘K), and the settings. The
 /// account and the settings came back on 2026-11-20 (the owner: with them gone there was no way to
 /// switch accounts or open the settings). Every control runs a command by id (ADR 0005).
@@ -40,9 +40,6 @@ final class TitleBarView: NSView {
     private let panelButton = TitleBarButton(icon: .sidebarSimple, tip: T("Sidebar ⌘B", "Barra lateral ⌘B"))
     /// Where you are; the click opens the place's menu (`placeMenu`, the app's).
     let place = TitleBarPlace()
-    /// Review, only inside a task, after a divider.
-    let review = TitleBarReview()
-    private let divider = NSView()
     var placeMenu: (() -> [MenuEntry])?
     private let trailing = NSStackView()
     /// The line under the bar.
@@ -64,18 +61,13 @@ final class TitleBarView: NSView {
         settingsButton.onPress = { [weak self] in self?.run("settings.open") }
         account.onPress = { [weak self] in self?.run("agents.switch-account") }
         place.onPress = { [weak self] in self?.showPlaceMenu() }
-        review.onPress = { [weak self] in self?.run("git.review-open") }
-        review.isHidden = true
-        divider.wantsLayer = true
-        divider.layer?.backgroundColor = DesignTokens.Place.Divider.color.cgColor
-        divider.isHidden = true
         trailing.setViews([needs, account, search, settingsButton], in: .leading)
         trailing.spacing = UILooks.pt(Look.gap)
 
 
         wantsLayer = true
         hairline.wantsLayer = true
-        for view in [panelButton, place, newTabButton, divider, review, trailing, hairline] as [NSView] {
+        for view in [panelButton, place, newTabButton, trailing, hairline] as [NSView] {
             view.translatesAutoresizingMaskIntoConstraints = false
             addSubview(view)
         }
@@ -85,17 +77,13 @@ final class TitleBarView: NSView {
         NSLayoutConstraint.activate([
             searchLeading,
             locationLeading,
-            divider.leadingAnchor.constraint(equalTo: newTabButton.trailingAnchor, constant: UILooks.pt(DesignTokens.Place.Divider.margin.left)),
-            divider.widthAnchor.constraint(equalToConstant: UILooks.pt(DesignTokens.Place.Divider.width)),
-            divider.heightAnchor.constraint(equalToConstant: UILooks.pt(DesignTokens.Place.Divider.height)),
-            review.leadingAnchor.constraint(equalTo: divider.trailingAnchor, constant: UILooks.pt(DesignTokens.Place.Divider.margin.right)),
-            trailing.leadingAnchor.constraint(greaterThanOrEqualTo: review.trailingAnchor, constant: UILooks.pt(Look.gap)),
+            trailing.leadingAnchor.constraint(greaterThanOrEqualTo: newTabButton.trailingAnchor, constant: UILooks.pt(Look.gap)),
             trailing.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -UILooks.pt(Look.padding.right)),
             hairline.leadingAnchor.constraint(equalTo: leadingAnchor),
             hairline.trailingAnchor.constraint(equalTo: trailingAnchor),
             hairline.bottomAnchor.constraint(equalTo: bottomAnchor),
             hairline.heightAnchor.constraint(equalToConstant: DesignTokens.Stroke.hairline),
-        ] + [panelButton, place, newTabButton, divider, review, trailing].map { $0.centerYAnchor.constraint(equalTo: centerYAnchor) })
+        ] + [panelButton, place, newTabButton, trailing].map { $0.centerYAnchor.constraint(equalTo: centerYAnchor) })
     }
 
     @available(*, unavailable)
@@ -113,12 +101,6 @@ final class TitleBarView: NSView {
     private func showPlaceMenu() {
         guard let entries = placeMenu?(), !entries.isEmpty else { return }
         PopupMenu.show(entries, below: place)
-    }
-
-    /// Review shows inside a task only (ADR 0039).
-    func setReviewShown(_ shown: Bool) {
-        review.isHidden = !shown || tabsHidden
-        divider.isHidden = review.isHidden
     }
 
     private func showNewMenu() {
@@ -161,7 +143,6 @@ final class TitleBarView: NSView {
         newTabButton.isHidden = hidden
         // No project, no place (ADR 0039: nothing open is the home screen).
         place.isHidden = hidden
-        if hidden { setReviewShown(false) }
     }
 
     /// Puts a project's tab bar after where you are, "+" right after its tabs.
@@ -236,9 +217,8 @@ final class TitleBarView: NSView {
         // The room the tabs have: up to the "+" before the buttons on the right (plan 36 D: the
         // tabs that do not fit go under "» N"; the strip itself is only as wide as its tabs).
         if let bar = tabBar, trailing.frame.width > 0 {
-            let reviewRoom = review.isHidden ? 0 : review.frame.width + UILooks.pt(DesignTokens.Place.Divider.margin.left + DesignTokens.Place.Divider.margin.right)
             bar.room = trailing.frame.minX - UILooks.pt(Look.gap) - newTabButton.frame.width
-                - UILooks.pt(DesignTokens.Tab.groupGap) - reviewRoom - bar.frame.minX
+                - UILooks.pt(DesignTokens.Tab.groupGap) - bar.frame.minX
         }
     }
 

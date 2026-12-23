@@ -37,7 +37,7 @@ let placeMenuChecks: [(name: String, body: Checks.Body)] = [
         let task = lines(menu(three, current: "/bkdg", tasks: two, place: "/w/novo-dashboard"))
         expect(task.filter { $0.hasPrefix("✓") } == ["✓ bkdg", "✓ novo-dashboard"], "\(task)")
     }),
-    ("the task you are in, for the bar's name and Review: by its worktree, none in the project's own terminals", {
+    ("the task you are in, for the bar's name: by its worktree, none in the project's own terminals", {
         expect(PlaceMenu.task(at: "/w/novo-dashboard", among: two)?.name == "novo-dashboard")
         expect(PlaceMenu.task(at: "", among: two) == nil && PlaceMenu.task(at: nil, among: two) == nil && PlaceMenu.task(at: "pages", among: two) == nil)
     }),

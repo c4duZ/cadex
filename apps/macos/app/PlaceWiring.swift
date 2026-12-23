@@ -8,7 +8,7 @@ import Themes
 
 /// The place at the start of the top bar (ADR 0039, plan 38 phase E): "project › task ▾", from the
 /// shown project and the group of its bar; the click opens the place's menu (the projects, this
-/// project's terminals and tasks, its page and settings). Review shows inside a task.
+/// project's terminals and tasks, its page and settings).
 extension WindowSession {
     func showPlace() {
         guard let workspace else { return }
@@ -20,17 +20,15 @@ extension WindowSession {
             // you were (the owner, 2026-11-20).
             bar.place.isHidden = false
             bar.place.show(project: T("No project", "Sem projeto"), task: nil, mark: "~", image: nil, tint: nil)
-            bar.setReviewShown(false)
             return
         }
         bar.place.isHidden = false
         // Among the worktrees, not the sidebar's places: those became terminals (2026-11-20), and since
-        // then neither the task's name nor Review ever showed (2026-12-23).
+        // then the task's name never showed (2026-12-23).
         let task = PlaceMenu.task(at: tabs?.currentGroup, among: placeTasks(folder))
         let tint = project.tint.map { NSColor(srgbRed: $0[0], green: $0[1], blue: $0[2], alpha: 1) } // token-exempt: the project's own color, from the app
         bar.place.show(project: project.name, task: task?.name, mark: project.emoji.flatMap { $0.isEmpty ? nil : $0 } ?? project.initials,
                        image: project.image, tint: tint)
-        bar.setReviewShown(task != nil)
     }
 
     /// The project's tasks as places: its worktrees (the sidebar model's places are its terminals).

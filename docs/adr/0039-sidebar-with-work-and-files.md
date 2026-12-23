@@ -33,7 +33,8 @@ Mudanças existe mas discreta ("ninguém vai usar… pode até ter").
     de tarefa (com busca), voltar ao main e abrir a página do projeto;
   - as abas do lugar (terminais com a peça de estado, arquivos com o ícone de arquivo), o "» N" com a
     peça mais urgente das que esconde, e o "+";
-  - **Revisar**, só dentro de uma tarefa: um botão com contorno depois de um fio, não uma aba;
+  - **Revisar**, só dentro de uma tarefa: um botão com contorno depois de um fio, não uma aba
+    (saiu em 2026-12-23, a pedido do dono: git.review-open fica no ⌘K e no menu da tarefa);
   - **Buscar ⌘K** no fim.
   - Saem da barra de cima: a conta, o quadro, o sino e a engrenagem (⌘, e o menu bastam). A conta e o
     café ficam só na barra de baixo; o quadro vai para o pé da barra lateral; o sino vira a fila.

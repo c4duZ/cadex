@@ -90,8 +90,8 @@ extension WindowSession {
             switch group {
             // Pages never put items in the bar (plan 34 A): their sections are inside them.
             case "board", "pages": return []
-            // The tasks are in the sidebar and the place's menu, and Review is the top bar's button
-            // (ADR 0039, plan 38 E): the bar holds only the place's tabs. A race's lanes compare.
+            // The tasks are in the sidebar and the place's menu, and Review is in ⌘K and the
+            // task's menu (the owner took its button out, 2026-12-23): the bar holds only the place's tabs. A race's lanes compare.
             case "": return []
             default:
                 return self.raceName(of: group) != nil

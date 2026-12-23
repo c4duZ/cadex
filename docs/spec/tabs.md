@@ -13,8 +13,8 @@ seções TitleBar, Terminals e Pane; tokens components.tab e components.pane em
 ### Abas
 - A barra de cima, da esquerda para a direita (`../adr/0039-sidebar-with-work-and-files.md`, plano
   38): o botão da barra lateral (⌘B, aceso com ela aberta); **o lugar**, o avatar e "projeto ›
-  tarefa ▾" (no main, só o projeto), cujo clique abre o menu do lugar (abaixo); as abas do lugar e o "+"; **Revisar**, só dentro de uma tarefa, um botão com
-  contorno depois de um fio (git.review-open); à direita, a pílula "precisa de você" (só com a barra
+  tarefa ▾" (no main, só o projeto), cujo clique abre o menu do lugar (abaixo); as abas do lugar e o "+" (o botão Revisar
+  saiu: o dono, 2026-12-23; git.review-open está no ⌘K e no menu da tarefa); à direita, a pílula "precisa de você" (só com a barra
   lateral fechada e algum pedido aberto; `sidebar.md`) e Buscar ⌘K no fim. A conta, o quadro, o sino
   e a engrenagem não estão na barra de cima (a conta e o café na barra de baixo, o quadro no pé da
   barra lateral, ⌘, e o menu para as configurações).
@@ -214,7 +214,7 @@ seções TitleBar, Terminals e Pane; tokens components.tab e components.pane em
 
 ### Abas da tarefa (plano 29; plano 38)
 - A barra de cima mostra as abas de onde você está: numa tarefa, as dela (os terminais e documentos
-  na worktree dela), com o botão Revisar depois delas; no main, as do projeto. ⌘1…⌘9 e arrastar
+  na worktree dela); no main, as do projeto. ⌘1…⌘9 e arrastar
   contam as mostradas. Ir de uma para a outra é pela barra lateral ou pelo menu do lugar
   (project.show-terminals volta às do projeto).
 - Uma aba com vários terminais se chama "Terminals · N", com o estado mais importante deles; um
@@ -244,7 +244,7 @@ seções TitleBar, Terminals e Pane; tokens components.tab e components.pane em
 - [ ] Cada aba e cada cabeçalho de painel com algo rodando mostra a peça de estado certa.
 - [x] Escolher uma tarefa na barra lateral põe as abas dela em cima, e o main volta às do projeto
       (conferido no app, plano 38 B).
-- [ ] O menu do lugar e o Revisar numa tarefa conferidos com o clique de verdade (plano 38 E: o
+- [ ] O menu do lugar conferido com o clique de verdade (plano 38 E: o
       clique de teste não chega à barra de cima).
 - [ ] "» N" aparece numa janela de verdade com abas demais.
 - [ ] Uma aba com o Claude Code mostra o estado e o nome da conversa; o nome dado à mão

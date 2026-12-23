@@ -206,22 +206,6 @@ public extension DesignTokens {
             public static let fontSize: CGFloat = DesignTokens.FontSize.caption
             public static var color: NSColor { DesignTokens.Color.textSecondary }
         }
-        public enum Review {
-            public static let height: CGFloat = 26
-            public static let padding = NSEdgeInsets(top: 0, left: 10, bottom: 0, right: 10)
-            public static var border: NSColor { DesignTokens.Color.lineControl }
-            public static let radius: CGFloat = DesignTokens.Radius.control
-            public static let fontSize: CGFloat = DesignTokens.FontSize.meta
-            public static var weight: NSFont.Weight { DesignTokens.FontWeight.semibold }
-            public static var color: NSColor { DesignTokens.Color.textRow }
-            public static let gap: CGFloat = 6
-        }
-        public enum Divider {
-            public static let width: CGFloat = 1
-            public static let height: CGFloat = 18
-            public static var color: NSColor { DesignTokens.Color.lineControl }
-            public static let margin = NSEdgeInsets(top: 0, left: 8, bottom: 0, right: 8)
-        }
         public enum Needs {
             public static let height: CGFloat = 26
             public static let padding = NSEdgeInsets(top: 0, left: 10, bottom: 0, right: 10)

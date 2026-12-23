@@ -4,7 +4,7 @@ import Strings
 import Terminal
 
 /// The title bar shows the tabs of where you are (plan 29's review against the Main mockup): a
-/// task's tabs and "Review" while a task's tab is active, the project's own otherwise. The app
+/// task's tabs while a task's tab is active, the project's own otherwise. The app
 /// says which group a folder belongs to (`groupOf`: a task's worktree, else the project); the tabs
 /// stay one list underneath, and ⌘1…⌘9 and dragging count the shown ones.
 extension TabsController {
@@ -66,7 +66,7 @@ extension TabsController {
         }
     }
 
-    /// The items the bar ends with for the shown group (a task's "Review"), those not open
+    /// The items the bar ends with for the shown group (a race's "Compare"), those not open
     /// already; each runs its command. None with a page.
     var extraItems: [TabsExtra] {
         guard !showsPage, let active = activeTab, let extras = extrasOf?(group(of: active) ?? "") else { return [] }
