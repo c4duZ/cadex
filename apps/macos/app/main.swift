@@ -123,11 +123,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         // (2026-10-19).
         if ProcessInfo.processInfo.environment["CADEX_BACKGROUND"] == "1" {
             sessionBecameKey(main)
-            main.window.orderFrontRegardless()
-            // CADEX_MINIMIZED=1 (make perf): the window off screen on every run; shown, or on
-            // another Space when the owner was in a full-screen app, it measured two different
-            // paths and the preview's CPU jumped between 3 and 14 % (2026-12-09).
-            if ProcessInfo.processInfo.environment["CADEX_MINIMIZED"] == "1" { main.window.miniaturize(nil) }
+            // CADEX_MINIMIZED=1 (make perf, an agent's picture of the app): the window off screen on
+            // every run; shown, or on another Space when the owner was in a full-screen app, it
+            // measured two different paths and the preview's CPU jumped between 3 and 14 %
+            // (2026-12-09). Never ordered in: shown and then minimized, each run flashed on the
+            // owner's screen (the owner, 2026-12-23: "parar de piscar Cadex na minha tela").
+            if ProcessInfo.processInfo.environment["CADEX_MINIMIZED"] != "1" { main.window.orderFrontRegardless() }
         } else {
             main.window.makeKeyAndOrderFront(nil)
             NSApp.activate(ignoringOtherApps: true)
@@ -347,7 +348,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 let app = NSApplication.shared
 // Run as a regular app (Dock icon, menu bar) even when launched as a bare
 // executable during development, before there is an .app bundle.
-app.setActivationPolicy(.regular)
+// Not a run off screen (CADEX_MINIMIZED): its icon came and went in the owner's Dock (2026-12-23).
+app.setActivationPolicy(ProcessInfo.processInfo.environment["CADEX_MINIMIZED"] == "1" ? .prohibited : .regular)
 // ⌃⌘F is window.toggle-full-screen, in the menus as every command; AppKit's own "Enter Full Screen"
 // item would be a second one with the same key (2026-11-24).
 UserDefaults.standard.set(false, forKey: "NSFullScreenMenuItemEverywhere")
