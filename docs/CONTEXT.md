@@ -40,8 +40,12 @@ numa conversa entra nesta lista. Entre parênteses, o nome usado no código.
 - **Barra lateral** (`sidebar`, desde a `docs/adr/0039-sidebar-with-work-and-files.md`): à esquerda,
   a fila "Precisa de você" no topo e duas vistas com nome, **Trabalho** (os projetos, o main e as
   tarefas: para onde vou) e **Arquivos** (a árvore do lugar: o que mexo aqui), com **Mudanças**
-  discreta no fim de Arquivos; no pé, Quadro, Automações e Máquinas. Substitui o trilho e a coluna
+  discreta no fim de Arquivos; o Quadro fica ao lado de "Projetos". Substitui o trilho e a coluna
   lateral (plano 38). ⌘B a mostra e esconde.
+- **Segunda linha** (`says`): sob o nome de um terminal na barra lateral, o que o agente dele faz, pede
+  ou há quanto tempo terminou; sempre uma linha só.
+- **Nó** (`knot`): o estado de um terminal desenhado no fio que desce do avatar do projeto; com o
+  projeto dobrado, os nós ficam à direita do nome.
 - **Fila "Precisa de você"** (`needs-you queue`): o cartão âmbar no topo da barra lateral com os
   pedidos abertos dos agentes (permissão, pergunta), em qualquer vista e largura; a casa única deles.
 - **Lugar** (`place`): onde se está, "projeto › tarefa", no começo da barra de cima; o clique abre
@@ -185,7 +189,7 @@ numa conversa entra nesta lista. Entre parênteses, o nome usado no código.
 - **Busca por sentido** (`embeddings`): achar texto parecido, não só igual, com o modelo de vetores
   local; carregado só enquanto é usado.
 - **Página Memória** (`memory panel`): o painel web do ai-memory 3.5.0 refeito nativo, aberto por
-  Memória no pé da barra lateral; aberta, a própria barra troca a lista pelas seções dele
+  Memória no menu do lugar; aberta, a própria barra troca a lista pelas seções dele
   (Projetos, Caixa de entrada, Workstreams, Pesquisar, Grafo, Revisão de aprendizado, Saúde,
   Documentação, Histórico de alterações) e "‹ Trabalho" volta; plano 40. Não é a seção Memória da página do projeto nem a aba do inspector.
 

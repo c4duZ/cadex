@@ -176,7 +176,7 @@
 - Plano 36 fase F: o quadro fechava a barra lateral; desde 2026-11-20 ele a mantém, como toda página
   (o dono: sem ela não havia saída à vista), e tem "Fechar (Esc)". `RemoteWiring.swift`: remote.show, os hosts SSH e
   as máquinas da tailnet numa lista (`RemoteSource`), escolher conecta numa aba (connectSSH,
-  connectMachine); a barra lateral mostra Máquinas no pé só com algum host (`hasRemote`).
+  connectMachine).
 - `InspectorWiring.swift` (plano 26, fase C; desde o plano 38 a vista Arquivos da barra lateral):
   Files (a árvore do explorer) e Changes (o painel do git), cada uma com os botões de antes; a linha
   de contexto com a pasta e o branch (o clique troca); numa tarefa, Changes diz "<tarefa> · contra

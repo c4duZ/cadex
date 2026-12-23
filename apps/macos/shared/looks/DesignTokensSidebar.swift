@@ -11,22 +11,26 @@ public extension DesignTokens {
         public static var bg: NSColor { DesignTokens.Color.bgSidebar }
         public static var borderRight: NSColor { DesignTokens.Color.lineSubtle }
         public static let padding = NSEdgeInsets(top: 8, left: 6, bottom: 8, right: 6)
+        public enum Veil {
+            public static let selected: CGFloat = DesignTokens.Opacity.veil
+            public static let hover: CGFloat = DesignTokens.Opacity.veilHover
+            public static let press: CGFloat = DesignTokens.Opacity.veilPress
+            public static let track: CGFloat = DesignTokens.Opacity.veilTrack
+            public static let thread: CGFloat = DesignTokens.Opacity.thread
+            public static let soft: CGFloat = 0.75
+        }
         public enum Switch {
-            public static var bg: NSColor { DesignTokens.Color.bgCard }
-            public static var border: NSColor { DesignTokens.Color.lineDefault }
             public static let radius: CGFloat = DesignTokens.Radius.item
-            public static let padding: CGFloat = 3
+            public static let padding: CGFloat = 2
             public static let gap: CGFloat = 2
-            public static let marginBottom: CGFloat = 12
+            public static let marginBottom: CGFloat = 10
             public enum Option {
                 public static let height: CGFloat = 26
                 public static let radius: CGFloat = DesignTokens.Radius.control
                 public static let fontSize: CGFloat = DesignTokens.FontSize.panel
                 public static var weight: NSFont.Weight { DesignTokens.FontWeight.medium }
-                public static var color: NSColor { DesignTokens.Color.textMuted }
             }
             public enum On {
-                public static var bg: NSColor { DesignTokens.Color.bgSegment }
                 public static var color: NSColor { DesignTokens.Color.textPrimary }
                 public static var weight: NSFont.Weight { DesignTokens.FontWeight.semibold }
             }
@@ -70,12 +74,18 @@ public extension DesignTokens {
                 public static let padding = NSEdgeInsets(top: 0, left: 6, bottom: 0, right: 6)
             }
         }
-        public enum Section {
-            public static let fontSize: CGFloat = DesignTokens.FontSize.chip
-            public static var weight: NSFont.Weight { DesignTokens.FontWeight.bold }
-            public static let tracking: CGFloat = DesignTokens.Tracking.label
-            public static var color: NSColor { DesignTokens.Color.textTertiary }
-            public static let padding = NSEdgeInsets(top: 0, left: 8, bottom: 6, right: 8)
+        public enum Head {
+            public static let height: CGFloat = 26
+            public static let padding = NSEdgeInsets(top: 0, left: 8, bottom: 2, right: 0)
+            public static let fontSize: CGFloat = DesignTokens.FontSize.meta
+            public static var weight: NSFont.Weight { DesignTokens.FontWeight.medium }
+            public enum Button {
+                public static let height: CGFloat = 24
+                public static let padding = NSEdgeInsets(top: 0, left: 7, bottom: 0, right: 7)
+                public static let radius: CGFloat = DesignTokens.Radius.tag
+                public static let gap: CGFloat = 5
+                public static let icon: CGFloat = 13
+            }
         }
         public enum Row {
             public static let height: CGFloat = 28
@@ -84,27 +94,31 @@ public extension DesignTokens {
             public static let gap: CGFloat = 9
             public static let fontSize: CGFloat = DesignTokens.FontSize.body
             public static var color: NSColor { DesignTokens.Color.textRow }
+            public static let icon: CGFloat = 14
             public enum Project {
                 public static let height: CGFloat = 34
+                public static let radius: CGFloat = DesignTokens.Radius.row
                 public static var weight: NSFont.Weight { DesignTokens.FontWeight.semibold }
+                public static var restWeight: NSFont.Weight { DesignTokens.FontWeight.medium }
+                public static let restOpacity: CGFloat = DesignTokens.Opacity.rest
                 public static var color: NSColor { DesignTokens.Color.textPrimary }
             }
-            public enum Selected {
-                public static var bg: NSColor { DesignTokens.Color.bgSelected }
-                public static var color: NSColor { DesignTokens.Color.textPrimary }
+            public enum Action {
+                public static let size: CGFloat = 22
+                public static let radius: CGFloat = DesignTokens.Radius.tag
+                public static let caret: CGFloat = 11
             }
-            public static var dim: NSColor { DesignTokens.Color.textSecondary }
-            public enum Caret {
-                public static let size: CGFloat = 10
-                public static var color: NSColor { DesignTokens.Color.textTertiary }
-            }
-            public static var icon: NSColor { DesignTokens.Color.textMuted }
             public enum Meta {
-                public static let gap: CGFloat = 5
+                public static let gap: CGFloat = 6
                 public static let fontSize: CGFloat = DesignTokens.FontSize.small
                 public static var weight: NSFont.Weight { DesignTokens.FontWeight.medium }
-                public static var color: NSColor { DesignTokens.Color.textTertiary }
             }
+        }
+        public enum Beads {
+            public static let size: CGFloat = 7
+            public static let gap: CGFloat = 4
+            public static let dot: CGFloat = 4
+            public static let most: CGFloat = 6
         }
         public enum Avatar {
             public static let size: CGFloat = 24
@@ -113,12 +127,19 @@ public extension DesignTokens {
             public static let fontSize: CGFloat = DesignTokens.FontSize.badge
             public static var weight: NSFont.Weight { DesignTokens.FontWeight.bold }
         }
-        public enum Children {
-            public static let indent: CGFloat = 22
-            public static var guide: NSColor { DesignTokens.Color.lineDefault }
-            public static let paddingLeft: CGFloat = 4
-            public static let marginBottom: CGFloat = 4
+        public enum Terminal {
+            public static let padding = NSEdgeInsets(top: 5, left: 8, bottom: 6, right: 8)
+            public static let nameHeight: CGFloat = 17
+            public static let saysHeight: CGFloat = 16
             public static let fontSize: CGFloat = DesignTokens.FontSize.panel
+            public static var onWeight: NSFont.Weight { DesignTokens.FontWeight.medium }
+            public static var unseenWeight: NSFont.Weight { DesignTokens.FontWeight.semibold }
+            public static let says: CGFloat = DesignTokens.FontSize.small
+            public static let knot: CGFloat = 9
+            public static let knotGap: CGFloat = 9
+            public static let dot: CGFloat = 4
+            public static let radius: CGFloat = DesignTokens.Radius.control
+            public static let marginBottom: CGFloat = 6
         }
         public enum Files {
             public enum Head {
@@ -168,19 +189,6 @@ public extension DesignTokens {
             public static var weight: NSFont.Weight { DesignTokens.FontWeight.semibold }
             public static let gap: CGFloat = 7
             public static let inset: CGFloat = 4
-        }
-        public enum Foot {
-            public static var borderTop: NSColor { DesignTokens.Color.lineSubtle }
-            public static let padding = NSEdgeInsets(top: 8, left: 4, bottom: 8, right: 4)
-            public static let gap: CGFloat = 2
-            public enum Row {
-                public static let height: CGFloat = 28
-                public static let gap: CGFloat = 10
-                public static let paddingX: CGFloat = 8
-                public static var color: NSColor { DesignTokens.Color.textSecondary }
-                public static let icon: CGFloat = 14
-                public static let fontSize: CGFloat = DesignTokens.FontSize.panel
-            }
         }
     }
     enum Place {

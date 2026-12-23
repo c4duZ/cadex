@@ -32,7 +32,8 @@ final class RailTile: NSView {
         let size = UILooks.pt(T.size)
         face.wantsLayer = true
         face.layer?.cornerRadius = UILooks.pt(T.radius)
-        face.layer?.backgroundColor = (project.tint.map { NSColor(srgbRed: $0[0], green: $0[1], blue: $0[2], alpha: 1) } ?? T.bg).cgColor // token-exempt: the project's own color, from the app
+        let fill = project.tint.map { NSColor(srgbRed: $0[0], green: $0[1], blue: $0[2], alpha: 1) } ?? T.bg // token-exempt: the project's own color, from the app
+        face.layer?.backgroundColor = fill.cgColor
         mark.stringValue = project.mark
         mark.font = project.emoji?.isEmpty == false ? UILooks.font(T.emojiSize) : UILooks.font(T.fontSize, weight: T.weight)
         // The picture fills the face, cut by its corners.
@@ -40,7 +41,7 @@ final class RailTile: NSView {
         picture.path = project.image
         picture.isHidden = project.image == nil
         mark.isHidden = !picture.isHidden
-        mark.textColor = T.color
+        mark.textColor = DesignTokens.ink(on: fill)
         mark.alignment = .center
         ring.wantsLayer = true
         ring.layer?.cornerRadius = UILooks.pt(T.radius + T.Chosen.halo)

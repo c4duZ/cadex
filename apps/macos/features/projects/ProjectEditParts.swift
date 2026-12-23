@@ -15,7 +15,6 @@ final class ProjectPreview: NSView {
         layer?.cornerRadius = UILooks.pt(radius)
         layer?.masksToBounds = true
         mark.alignment = .center
-        mark.textColor = T.color
         for view in [picture, mark] {
             view.translatesAutoresizingMaskIntoConstraints = false
             addSubview(view)
@@ -41,6 +40,7 @@ final class ProjectPreview: NSView {
         mark.stringValue = text
         mark.font = emoji ? UILooks.font(T.emojiSize) : UILooks.font(T.fontSize, weight: T.weight)
         layer?.backgroundColor = (color ?? T.bg).cgColor
+        mark.textColor = DesignTokens.ink(on: color ?? T.bg)
     }
 
     var shownMark: String? { mark.isHidden ? nil : mark.stringValue }

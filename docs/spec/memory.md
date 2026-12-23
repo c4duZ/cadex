@@ -351,7 +351,7 @@ agente recebe ao começar (`docs/adr/0028-project-memory.md`, plano `docs/plans/
   gravação, a fila do hook, o diário do "continuar em outro agente", o modelo de vetores e o índice,
   com as verificações do ai-memory (em inglês; o app escreve as suas palavras); sem provedores
   remotos, que o Cadex não usa.
-- A página Memória (plano 40 C): memory.show-panel (o pé da barra lateral, o ⌘K; com `section=`, uma
+- A página Memória (plano 40 C): memory.show-panel (o menu do lugar, o ⌘K; com `section=`, uma
   seção) abre a página no centro, como Automações, e a barra lateral mostra as seções do painel
   (`sidebar.md`). A Visão geral lê `api/v1/projects`, `extra/home` e `extra/inbox/notifications`
   (o primeiro antes, porque pode subir o engine; os três juntos disputavam a subida): os cinco

@@ -1,10 +1,12 @@
 import AppKit
 import Agents
 import Inspector
+import Orchestration
 import Projects
 import Sidebar
 import Strings
 import StateGlyph
+import Terminal
 import Themes
 
 extension WindowSession {
@@ -53,8 +55,10 @@ extension WindowSession {
         let all = (projects?.projects ?? []).filter { !Self.isLoose($0.folder) }
         let ordered = all.filter(\.pinned) + all.filter { !$0.pinned }
         let tree = Dictionary(treeModel().map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
-        // The queue's requests by project too: the amber count and the queue never disagree.
-        let asking = Dictionary(grouping: AgentAttention.shared.cards, by: \.project).mapValues(\.count)
+        // The queue's requests by project too: the amber knot and the queue never disagree.
+        let cards = AgentAttention.shared.cards
+        let asking = Dictionary(grouping: cards, by: \.project).mapValues(\.count)
+        let asks = Dictionary(cards.compactMap { card in card.key.map { ($0, card) } }, uniquingKeysWith: { first, _ in first })
         // The home folder's terminals: no project, but a line at the end while any is open, so going
         // into a project never loses them (the owner, 2026-11-20: "se eu entrar em projeto, eu vou
         // perder ele").
@@ -62,13 +66,15 @@ extension WindowSession {
             let terminals = project.tabs.allTerminals
             let states = terminals.compactMap { Self.treeRow($0).state }
             return WorkProject(id: project.folder, name: T("No project", "Sem projeto"), emoji: "~", state: Self.summary(states),
-                               terminals: terminals.count, waiting: states.filter { $0 == .needs }.count, pinned: false)
+                               terminals: terminals.count, waiting: states.filter { $0 == .needs }.count, pinned: false,
+                               knots: terminals.map { Self.treeRow($0).state })
         }
         return ordered.map { project in
             let terminals = project.tabs.allTerminals
             let states = terminals.compactMap { Self.treeRow($0).state }
             let tint = Self.workTint(project.color)
             let node = tree[project.folder]
+            let open = Dictionary(terminals.map { (AppDelegate.key($0), $0) }, uniquingKeysWith: { first, _ in first })
             // One line per terminal open in the project, its own and its tasks' (the owner, 2026-11-20:
             // "main 1", the branch with a count, said nothing of what runs; and the worktrees git knows
             // of filled the list with lines nobody had open). The board and ⌘J still list the tasks.
@@ -76,14 +82,16 @@ extension WindowSession {
             var places = (node?.terminals ?? []).map { row in
                 let name = row.state == nil && row.title == T("Terminal", "Terminal") && !row.detail.isEmpty
                     ? (row.detail as NSString).lastPathComponent : row.title
-                return WorkPlace(id: Self.terminalPlace + row.id, name: name, isMain: true, state: row.state)
+                return WorkPlace(id: Self.terminalPlace + row.id, name: name, isMain: true, state: row.state,
+                                 says: Self.says(open[row.id], ask: asks[row.id]), unseen: open[row.id]?.agentFinishedUnseen == true)
             }
             for task in node?.tasks ?? [] {
                 places += task.terminals.map { row in
                     // Not "main": the right click gives the task's menu.
                     // A shell at the task's folder is named as the task already: once, not "x · x".
                     WorkPlace(id: Self.terminalPlace + row.id, name: row.title == task.name ? task.name : task.name + " · " + row.title,
-                              isMain: false, state: row.state)
+                              isMain: false, state: row.state, says: Self.says(open[row.id], ask: asks[row.id]),
+                              unseen: open[row.id]?.agentFinishedUnseen == true)
                 }
             }
             return WorkProject(id: project.folder, name: project.name, tint: tint, image: projects?.imageURL(project.image)?.path,
@@ -91,6 +99,23 @@ extension WindowSession {
                                waiting: max(states.filter { $0 == .needs }.count, asking[project.name] ?? 0), expanded: isExpanded(project.folder),
                                places: places, pinned: project.pinned)
         } + (loose.map { [$0] } ?? [])
+    }
+
+    /// The second line of a terminal: what its agent does now in its own words, what it asks, or since
+    /// when it is done (the owner, 2026-12-23). From what the terminal already reported: nothing is
+    /// read for it, and the tree's one-minute clock moves the age. A shell has none.
+    static func says(_ terminal: TerminalView?, ask card: AgentRequest?) -> String {
+        guard let terminal, let status = terminal.agentStatus else { return "" }
+        let since = terminal.agentStateSince.flatMap { Date().timeIntervalSince($0) < 60 ? nil : age(since: $0) }
+        return WorkSays.text(treeRow(terminal).state, message: status.message, ask: asked(status, card), age: since ?? "")
+    }
+
+    /// The request in a sentence, as the queue says it; without one, what the report says it waits for.
+    private static func asked(_ status: TerminalAgentStatus, _ card: AgentRequest?) -> String {
+        // A permission read from Claude's session file has no command: "permission prompt" is no tool.
+        if let card, card.kind == .question || !card.detail.isEmpty { return askWords(card) }
+        if status.message.hasPrefix("approve ") { return waitingText(status.message) }
+        return waiting(status) ?? ""
     }
 
     /// The narrow window's strip (plan 38 G): the projects' squares, the requests' box, Files and the
@@ -123,7 +148,7 @@ extension WindowSession {
         let model = sidebarModel()
         if model.isEmpty { drawNothingOpen(sidebar) } else { sidebar.show(model, place: place) }
         workspace?.statusBar.only = model.isEmpty ? Self.nothingOpenItems : nil
-        sidebar.remoteShown = hasRemote
+        sidebar.boardOpen = tabs?.activeDocument?.identity == BoardDocument.identity
         if let strip = workspace?.rail {
             strip.show(stripModel(model), chosen: folder)
             strip.requests = AgentAttention.shared.cards.count

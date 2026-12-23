@@ -5,8 +5,8 @@ import Sidebar
 import Strings
 
 /// The Memória page (plans 40 C and D; docs/plans/40-memory-panel.md): memory.show-panel opens it
-/// in the center like Automations and swaps the sidebar for its sections (Memória in the sidebar's
-/// foot, ⌘K, a section's line with section=, any click inside with project= and the screen);
+/// in the center like Automations and swaps the sidebar for its sections (Memória in the place's
+/// menu, ⌘K, a section's line with section=, any click inside with project= and the screen);
 /// memory.panel-back and memory.panel-forward walk the places seen (⌘[ and ⌘] in the page);
 /// memory.open-in-cadex goes to a session's terminal, or the Cadex project with a memory
 /// project's folder. The data comes from the engine's panel routes through

@@ -5,7 +5,7 @@ import Orchestration
 import StateGlyph
 import Strings
 
-/// The Automations page (plan 34 F): orchestration.show-automations, from the sidebar's foot and
+/// The Automations page (plan 34 F): orchestration.show-automations, from the place's menu and
 /// ⌘K. It always opens; Create automation turns automations on first when they are off (with the
 /// same question as orchestration.toggle-automations), then the New Automation sheet.
 extension WindowSession {

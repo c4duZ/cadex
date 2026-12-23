@@ -36,20 +36,20 @@ let workChecks: [(name: String, body: Checks.Body)] = [
         expect(projects == ["/bh"] && places == ["/w/kite-fix"] && ran == ["project.create"], "\(projects) \(places) \(ran)")
         var asked: [String] = []
         view.menuForPlace = { asked.append($0); return [] }
-        let kite = view.list.arrangedSubviews.compactMap { $0 as? WorkChildren }.flatMap(\.rows).first { $0.title == "kite-fix" }
-        let main = view.list.arrangedSubviews.compactMap { $0 as? WorkChildren }.flatMap(\.rows).first { $0.title == "main" }
+        let kite = view.rows.first { $0.title == "kite-fix" }
+        let main = view.rows.first { $0.title == "main" }
         _ = kite?.rightMenu?()
         expect(asked == ["/w/kite-fix"] && main?.rightMenu == nil, "a task's line has its menu, main's none: \(asked)")
         // An image dropped on a project's line becomes its picture, as on the strip's tile.
         var dropped: [String] = []
         view.onDropImage = { folder, url in dropped.append(folder + "|" + url.lastPathComponent) }
-        let notes = view.list.arrangedSubviews.compactMap { $0 as? WorkRow }.first { $0.title == "notes" }
+        let notes = view.projectLine("/nt")
         expect(notes?.registeredDraggedTypes.contains(.fileURL) == true && kite?.registeredDraggedTypes.isEmpty == true)
         notes?.onDropImage?(URL(fileURLWithPath: "/tmp/face.png"))
         expect(dropped == ["/nt|face.png"], "\(dropped)")
         expect(WorkProject(id: "/a", name: "bhband-site").initials == "BS" && WorkProject(id: "/b", name: "cadex").initials == "CA")
     }),
-    ("New Project… stands under the projects (the arrow's room, a + as the avatar) and a project without a color has a visible square", {
+    ("New Project… stands under the projects (a + as the avatar) and a project without a color has a visible square", {
         let view = WorkSidebarView { _ in }
         view.frame = NSRect(x: 0, y: 0, width: 300, height: 400)
         view.show([WorkProject(id: "/cadex", name: "Cadex", tint: [0.5, 0.8, 0.6], terminals: 1, expanded: true,
@@ -139,23 +139,21 @@ let workChecks: [(name: String, body: Checks.Body)] = [
         view.setChanges(count: 2, showingChanges: true)
         expect(view.changesSaid.isEmpty, "while Changes shows: no line")
     }),
-    ("the Memória page (plan 40 C): Memória in the foot, the sections in the list's place, back to Work", {
+    ("the Memória page (plan 40 C): the sections in the list's place, the version beside the way back to Work", {
         var ran: [String] = []
         let view = WorkSidebarView { ran.append($0) }
         view.show([WorkProject(id: "/cadex", name: "cadex")], place: nil)
-        view.pressMemoryFoot()
-        expect(ran == ["memory.show-panel"], "\(ran)")
         let sections = NSView()
         view.setMemory(sections)
         view.setMemoryVersion("ai-memory 3.5.0")
-        expect(sections.isHidden && !view.memoryFootLit, "Work: the sections wait hidden")
+        expect(sections.isHidden && !view.head.isHidden, "Work: the sections wait hidden")
         view.setMode(.memory)
-        expect(view.memoryShown && view.memoryFootLit && view.memoryFootDetail == "ai-memory 3.5.0" && view.scroll.isHidden)
+        expect(view.memoryShown && view.backRow.versionSaid == "ai-memory 3.5.0" && view.scroll.isHidden && view.head.isHidden)
         view.pressBack()
         view.cancelOperation(nil)
-        expect(ran == ["memory.show-panel", "sidebar.show-work", "sidebar.show-work"], "‹ Trabalho and Esc: \(ran)")
+        expect(ran == ["sidebar.show-work", "sidebar.show-work"], "‹ Trabalho and Esc: \(ran)")
         view.setMode(.work)
-        expect(!view.memoryShown && sections.isHidden && !view.memoryFootLit && view.memoryFootDetail.isEmpty && !view.scroll.isHidden
+        expect(!view.memoryShown && sections.isHidden && !view.scroll.isHidden
                && !view.switchRow.isHidden)
         expect(view.lineTitles == ["cadex", "New Project…"], "the Work list is as it was")
     }),

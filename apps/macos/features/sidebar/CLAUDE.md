@@ -2,8 +2,10 @@
 
 ## O que eu quero
 - A barra lateral (`../../../../docs/adr/0039-sidebar-with-work-and-files.md`, plano 38; a
-  referência `../../../../docs/design/sidebar/6-estrutura-ideal.html`): a fila "Precisa de você" no
-  topo, o seletor "Trabalho | Arquivos" e a vista; no pé, Quadro, Automações, Máquinas e Memória. Na janela
+  referência `../../../../docs/design/sidebar/6-estrutura-ideal.html`, com a cara da opção B de
+  `../../../../docs/design/sidebar/7-cada-linha-conta.html`): o seletor "Trabalho | Arquivos" e a
+  vista, com o Quadro ao lado de "Projetos"; sem pé desde 2026-12-23. Cada linha diz algo: o que o
+  agente faz, pede ou há quanto tempo terminou. Na janela
   estreita, a faixa (o que ficou do trilho do plano 36).
 - O modelo do trabalho (`WorkTree.swift`: os projetos, as tarefas e os terminais com o estado), que
   o app junta e o ⌘J e o sidebar.find leem. A árvore que o desenhava (plano 27) saiu da tela com a
@@ -14,36 +16,52 @@
   (`WorkTree.swift`) e a barra só desenha e diz o que foi escolhido.
 - Clique que faz a ação por conta própria: cada botão roda um comando pelo id (ADR 0005); a linha
   escolhida volta ao app por `onPick`.
+- Texto que quebre: o nome e a segunda linha de um terminal são uma linha cada, sempre (o dono,
+  2026-12-23: "não pode quebrar de jeito nenhum"). Texto em linha da lista só por
+  WorkLook.lineLabel e WorkLook.oneLine; `tests/Lines.swift` cobra.
+- A lista refeita a cada mudança, um timer por linha, ou desenho com a barra fechada.
+- Frase inventada na segunda linha: é a do agente, ou nenhuma.
+- Fundo sólido na escolha ou no ponteiro: a cor do texto bem fina (WorkLook.veil).
 - Valor digitado: só `DesignTokens` (components.sidebar; `../../../../tools/check_design_literals.py`).
 
 ## Como eu quero
-- `WorkSidebar.swift`: o modelo (`WorkProject`: a pasta, o nome, a cor, a imagem ou o emoji, o
-  estado, os terminais, os pedidos, aberto ou fechado, os lugares; `initials`, as duas letras do
-  avatar; `WorkPlace`, uma linha sob o projeto (hoje um terminal, que o app dá); `WorkSidebarMode`). `WorkSidebarView.swift`: a porta de
-  entrada; `show` (os projetos e o lugar aceso) redesenha só quando mudam; `onPickProject`,
-  `onPickPlace`, `onToggle` (a seta), `menuFor` (o clique direito), `onMove` (arrastar a linha de um
-  projeto muda a ordem), `onMode` (o seletor); `setFiles` recebe a vista de Arquivos (a coluna de
-  Files e Changes do app) e `setFilesActions` os botões dela, no cabeçalho à direita do nome, `setQueue` a fila; `remoteShown` mostra Máquinas no pé. `WorkRows.swift`:
-  o avatar e a linha (a seta do Phosphor, o nome, à direita o estado e os terminais, "nada aberto" ou
-  a contagem âmbar dos pedidos; a linha inteira pega o clique, a seta dobra; com `onOpenPage`, o ícone da
-  página do projeto aparece à direita sob o ponteiro e o clique nele abre a página (`onOpenProjectPage`); sem seta, o lugar dela
-  fica, e Novo projeto… tem um + no lugar do avatar, `WorkIconSlot`, alinhado com os projetos; o avatar
-  sem cor própria em line.control, visível como o com cor; o dono, 2026-11-20). `WorkSidebarParts.swift`:
-  o seletor, o grupo do main e das tarefas com o fio guia, a linha do pé e a marca da borda
-  (`WorkEdge`: um projeto com pedido fora da vista da lista diz o nome e o lado; o clique rola até
-  ele). `WorkRequest.swift`: um pedido aberto (`WorkRequest`, quem pede, o pedido em frase, há quanto
+- `WorkSidebar.swift`: o modelo (`WorkProject`: a pasta, o nome, a cor, a imagem ou o emoji, os
+  terminais, os pedidos, aberto ou fechado, os lugares; `initials`, as duas letras do avatar; `beads`,
+  um estado por terminal com ele dobrado; `WorkPlace`, uma linha sob o projeto, hoje um terminal que o
+  app dá, com `says`, a segunda linha, e `unseen`, terminou e ninguém viu; `WorkSidebarMode`).
+  `WorkSays.swift`: a segunda linha em palavras, uma função pura (o estado, a frase do agente, o
+  pedido, a idade); o app dá as partes (WindowSession.says).
+- `WorkSidebarView.swift`: a porta de entrada; `onPickProject`, `onPickPlace`, `onToggle` (a seta),
+  `menuFor` (o clique direito), `onMove` (arrastar a linha de um projeto muda a ordem), `onMode` (o
+  seletor), `boardOpen` (acende o Quadro); `setFiles` recebe a vista de Arquivos (a coluna de Files e
+  Changes do app) e `setFilesActions` os botões dela, no cabeçalho à direita do nome; `arrange` decide
+  o que aparece pelo modo. As cores finas não estão no mapa do `repaint` do tema: a barra repinta as
+  linhas depois dele (DesignTokens.didChange).
+- `WorkSidebarList.swift`: `show` (os projetos e o lugar aceso) atualiza a lista no lugar: cada linha
+  guarda a sua view pelo projeto ou terminal, só escreve o que mudou, e o que sai ou entra não mexe no
+  resto; fechada ou em Arquivos, espera aparecer (`drawIfSeen`). Também o arrastar e a marca da borda
+  (`WorkEdge`: um projeto dobrado com pedido fora da vista diz o nome e o lado; o clique rola até ele).
+- `WorkTerminalRow.swift`: a linha de um terminal (o nó no fio, o nome, a segunda linha; 28 ou 44 pt).
+  `WorkRows.swift`: o avatar e `WorkRow`, a linha do projeto, de Novo projeto…, de Abrir pasta… e de um
+  recente (os nós dobrada; sob o ponteiro, a página, `onOpenProjectPage`, e a seta; sem terminal, o
+  "+"). `WorkRowParts.swift`: esses botões (`WorkAct`), os nós (`WorkBeads`) e o ícone no lugar do
+  avatar (`WorkIconSlot`). `WorkHead.swift`: "Projetos" e o botão Quadro. WorkLook.swift: as cores
+  finas, o texto apagado (que sobe no vidro), o rótulo de uma linha só e `WorkPressView`, a base das
+  linhas (ponteiro, clique, clique direito, VoiceOver). A letra do avatar é DesignTokens.avatar
+  (`../../shared/looks/InkOn.swift`), a mesma na barra de cima e no menu do lugar.
+- `WorkSidebarParts.swift`: o seletor, a marca da borda e as partes de Arquivos: o cabeçalho em
+  palavras (`setFilesHead`, `WorkFilesHead`) e, no fim, "N mudanças · ver" (`setChanges`,
+  `WorkChangesLine`; some sem mudança ou com Mudanças à vista; o clique, `onShowChanges`).
+  `WorkRequest.swift`: um pedido aberto (`WorkRequest`, quem pede, o pedido em frase, há quanto
   tempo), para a pílula da barra de cima; o cartão âmbar no topo da barra saiu na 3.1 (aparecia e
-  sumia em cima dos projetos, o dono, 2026-11-20). Fase D: a vista Arquivos tem o cabeçalho em palavras (`setFilesHead`,
-  `WorkFilesHead`), a vista do app no meio e, no fim, "N mudanças · ver" (`setChanges`,
-  `WorkChangesLine`; some sem mudança ou com Mudanças à vista; o clique, `onShowChanges`). Tokens:
-  components.workSidebar.
+  sumia em cima dos projetos, o dono, 2026-11-20). Tokens: components.workSidebar.
 - `WorkSidebarMemory.swift` (plano 40 C): o modo `.memory` com a página Memória aberta: "‹ Trabalho"
-  (`WorkBackRow`, sidebar.show-work; o Esc também) no lugar do seletor, a vista que o app dá
-  (`setMemory`, as seções da feature memory) no lugar da lista, e no pé Memória (memory.show-panel)
-  acesa com a versão à direita (`setMemoryVersion`). Tokens: components.memoryPanel.nav.
+  (`WorkBackRow`, sidebar.show-work; o Esc também) no lugar do seletor, com a versão à direita
+  (`setMemoryVersion`), e a vista que o app dá (`setMemory`, as seções da feature memory) no lugar da
+  lista. Tokens: components.memoryPanel.nav.
 - `WorkRecents.swift` (fase G): nada aberto, `showRecents` lista os recentes (`WorkRecent`: a cara
   do projeto e quando foi usado), Novo projeto… (project.create) e Abrir pasta… (project.new, com o
-  atalho que o app dá), sem o seletor; `onPickRecent` diz a pasta; o próximo `show` com projetos
+  atalho que o app dá), sem o seletor e com o Quadro ao lado de "Recentes"; `onPickRecent` diz a pasta; o próximo `show` com projetos
   devolve o seletor e a vista.
 - A faixa da janela estreita (fase G) é o `RailView` abaixo: a caixa âmbar dos pedidos no topo
   (`requests`, `RailAsking`), os quadrados e, no pé, Arquivos (sidebar.show-files) e Quadro
@@ -86,7 +104,9 @@
   de edição (nil devolve o dele) e `lineFrame(of:)` diz onde a linha está, para a folha a deixar acesa.
 
 ## Como validar
-- `make macos-test` passa: a lista Trabalho (as linhas, o lugar aceso, os cliques, o menu da tarefa,
+- `make macos-test` passa: uma linha só em qualquer caso, a lista no lugar (`tests/Lines.swift`,
+  `tests/Speed.swift`), a cara aprovada (`tests/Look.swift`; com CADEX_SNAPSHOT_DIR,
+  `tests/Pictures.swift` desenha a barra em cada estado), a lista Trabalho (as linhas, o lugar aceso, os cliques, o menu da tarefa,
   a imagem solta), o seletor, a fila, os recentes, o modo Memória; a faixa (um quadrado por projeto, o escolhido com
   o halo, a peça de estado só fora de parado, o ponto, o clique, o pé com os comandos; arrastar), o sidebar.find
   achando pelo nome no modelo, o ⌘J, o menu do lugar (`tests/PlaceMenu.swift`; com CADEX_SNAPSHOT_DIR,

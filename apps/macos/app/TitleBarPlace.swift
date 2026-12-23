@@ -25,8 +25,7 @@ final class TitleBarPlace: NSView {
         avatar.layer?.masksToBounds = true
         mark.font = UILooks.font(P.Avatar.fontSize, weight: P.Avatar.weight)
         // The sidebar's avatar to the point (the owner, 2026-11-24: "porque o ícone está diferente?"):
-        // the same tokens, letters in text.primary, line.control without the project's color.
-        mark.textColor = DesignTokens.Color.textPrimary
+        // the same tokens, the letters in the ink that reads on it, line.control without the project's color.
         mark.alignment = .center
         for view in [mark, picture] as [NSView] {
             view.translatesAutoresizingMaskIntoConstraints = false
@@ -74,7 +73,9 @@ final class TitleBarPlace: NSView {
         picture.path = image
         picture.isHidden = image == nil
         mark.isHidden = !picture.isHidden
-        avatar.layer?.backgroundColor = (tint ?? P.Avatar.bg).cgColor
+        let colors = DesignTokens.avatar(tint)
+        avatar.layer?.backgroundColor = colors.fill.cgColor
+        mark.textColor = colors.ink
         let said = [project, task].compactMap { $0 }.joined(separator: " › ")
         toolTip = said
         setAccessibilityLabel(said)

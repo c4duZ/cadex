@@ -17,6 +17,10 @@ public extension DesignTokens {
                 public static var weight: NSFont.Weight { DesignTokens.FontWeight.semibold }
                 public static var color: NSColor { DesignTokens.Color.textSecondary }
                 public static let marginBottom: CGFloat = 8
+                public enum Version {
+                    public static let fontSize: CGFloat = DesignTokens.FontSize.caption
+                    public static var color: NSColor { DesignTokens.Color.textTertiary }
+                }
             }
             public enum Search {
                 public static let height: CGFloat = 28
@@ -46,20 +50,14 @@ public extension DesignTokens {
                 public static let fontSize: CGFloat = DesignTokens.FontSize.panel
                 public static var color: NSColor { DesignTokens.Color.textRow }
                 public static let icon: CGFloat = 14
+                public enum Count {
+                    public static let fontSize: CGFloat = DesignTokens.FontSize.caption
+                    public static var color: NSColor { DesignTokens.Color.textTertiary }
+                }
                 public enum Selected {
                     public static var bg: NSColor { DesignTokens.Color.bgSelected }
                     public static var color: NSColor { DesignTokens.Color.textPrimary }
                     public static var weight: NSFont.Weight { DesignTokens.FontWeight.semibold }
-                }
-            }
-            public enum FootItem {
-                public enum Selected {
-                    public static var bg: NSColor { DesignTokens.Color.bgSelected }
-                    public static var color: NSColor { DesignTokens.Color.textPrimary }
-                }
-                public enum Version {
-                    public static let fontSize: CGFloat = DesignTokens.FontSize.caption
-                    public static var color: NSColor { DesignTokens.Color.textTertiary }
                 }
             }
         }

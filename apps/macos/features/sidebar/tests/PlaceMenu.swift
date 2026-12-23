@@ -25,7 +25,7 @@ private let many = (1...11).map { WorkProject(id: "/p\($0)", name: "project \($0
 @MainActor
 let placeMenuChecks: [(name: String, body: Checks.Body)] = [
     ("the place's menu without tasks: every project in the sidebar's order, the current one checked, then its page and settings", {
-        let page = ["---", "Project Page", "Project Settings…"]
+        let page = ["---", "Project Page", "Memory", "Automations", "Project Settings…"]
         expect(lines(menu(three, current: "/bkdg")) == ["[Projects]", "✓ bkdg", "Portfolio", "notes", "New Project…"] + page,
                "\(lines(menu(three, current: "/bkdg")))")
         expect(lines(menu(three, current: "/notes")) == ["[Projects]", "bkdg", "Portfolio", "✓ notes", "New Project…"] + page, "the order stays")
@@ -33,7 +33,7 @@ let placeMenuChecks: [(name: String, body: Checks.Body)] = [
     ("with tasks: their group under the project's name, the check where you are", {
         let main = lines(menu(three, current: "/bkdg", tasks: two))
         expect(main == ["[Projects]", "✓ bkdg", "Portfolio", "notes", "New Project…", "---", "[bkdg]", "✓ Terminals", "corrige-login",
-                        "novo-dashboard", "---", "Project Page", "Project Settings…"], "\(main)")
+                        "novo-dashboard", "---", "Project Page", "Memory", "Automations", "Project Settings…"], "\(main)")
         let task = lines(menu(three, current: "/bkdg", tasks: two, place: "/w/novo-dashboard"))
         expect(task.filter { $0.hasPrefix("✓") } == ["✓ bkdg", "✓ novo-dashboard"], "\(task)")
     }),
@@ -58,7 +58,8 @@ let placeMenuChecks: [(name: String, body: Checks.Body)] = [
         var ran: [String] = []
         for entry in menu(many, current: "/p1", tasks: two, ran: { ran.append($0) }) where !entry.isSeparator && !entry.isCaption { entry.action() }
         expect(ran == (1...8).map { "project.go /p\($0)" } + ["project.switch", "project.create", "place.go /p1", "place.go /w/corrige-login",
-                                                              "place.go /w/novo-dashboard", "project.show-overview", "project.show-settings"], "\(ran)")
+                                                              "place.go /w/novo-dashboard", "project.show-overview", "memory.show-panel",
+                                                              "orchestration.show-automations", "project.show-settings"], "\(ran)")
     }),
     ("each project has its avatar: the picture, sharp at 1x and 2x, else the emoji or the letters on its color", {
         let pictured = withPicture()

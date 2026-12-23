@@ -114,7 +114,7 @@ extension WindowSession {
             // The app's own views only: AppKit's (the window frame) ask a posted event for its area and throw.
             if !NSStringFromClass(type(of: current)).hasPrefix("NS") {
                 let areas = current.trackingAreas.filter { $0.owner === current }
-                // The rows that light on entering (a list's, the memory's, the table's, the sidebar's foot).
+                // The rows that light on entering (a list's, the memory's, the table's, the sidebar's lines).
                 if areas.contains(where: { $0.options.contains(.mouseEnteredAndExited) }),
                    let enter = NSEvent.enterExitEvent(with: .mouseEntered, location: local.locationInWindow, modifierFlags: [],
                                                       timestamp: local.timestamp, windowNumber: target.windowNumber, context: nil,

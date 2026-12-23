@@ -100,6 +100,11 @@ FRAME_FILES = [
     "apps/macos/features/sidebar/WorkSidebarParts.swift",  # plano 38
     "apps/macos/features/sidebar/WorkRows.swift",  # plano 38
     "apps/macos/features/sidebar/WorkRecents.swift",  # plano 38 G
+    "apps/macos/features/sidebar/WorkLook.swift",  # 2026-12-23
+    "apps/macos/features/sidebar/WorkHead.swift",  # 2026-12-23
+    "apps/macos/features/sidebar/WorkRowParts.swift",  # 2026-12-23
+    "apps/macos/features/sidebar/WorkTerminalRow.swift",  # 2026-12-23
+    "apps/macos/features/sidebar/WorkSidebarList.swift",  # 2026-12-23
     "apps/macos/app/TitleBarNeeds.swift",  # plano 38
     "apps/macos/app/TitleBarPlace.swift",  # plano 38
 ]

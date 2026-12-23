@@ -22,6 +22,9 @@ public enum PlaceMenu {
         return entries + [
             .separator,
             MenuEntry(T("Project Page", "Página do projeto"), icon: .squaresFour) { run("project.show-overview", nil) },
+            // They were in the sidebar's foot until 2026-12-23 (ADR 0039).
+            MenuEntry(T("Memory", "Memória"), icon: .brain) { run("memory.show-panel", nil) },
+            MenuEntry(T("Automations", "Automações"), icon: .clock) { run("orchestration.show-automations", nil) },
             MenuEntry(T("Project Settings…", "Configurações do projeto…"), icon: .gearSix) { run("project.show-settings", nil) },
         ]
     }
@@ -72,9 +75,9 @@ extension WorkAvatar {
         let side = UILooks.pt(A.size), radius = UILooks.pt(A.radius)
         let picture = project.image.flatMap { SharpPicture.image(path: $0, side: side) }
         let tint = project.tint.map { NSColor(srgbRed: $0[0], green: $0[1], blue: $0[2], alpha: 1) } // token-exempt: the project's own color, from the app
-        let fill = tint ?? A.bg
+        let (fill, ink) = DesignTokens.avatar(tint)
         let mark = NSAttributedString(string: project.emoji.flatMap { $0.isEmpty ? nil : $0 } ?? project.initials, attributes: [
-            .font: UILooks.font(A.fontSize, weight: A.weight), .foregroundColor: DesignTokens.Color.textPrimary])
+            .font: UILooks.font(A.fontSize, weight: A.weight), .foregroundColor: ink])
         return NSImage(size: NSSize(width: side, height: side), flipped: false) { rect in
             NSBezierPath(roundedRect: rect, xRadius: radius, yRadius: radius).addClip()
             fill.setFill()

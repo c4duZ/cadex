@@ -328,6 +328,12 @@ public enum DesignTokens {
 
     public enum Opacity {
         public static let paneIdle: CGFloat = 0.92
+        public static let veil: CGFloat = 0.11
+        public static let veilHover: CGFloat = 0.06
+        public static let veilPress: CGFloat = 0.14
+        public static let veilTrack: CGFloat = 0.07
+        public static let thread: CGFloat = 0.24
+        public static let rest: CGFloat = 0.72
     }
 
     public enum FontWeight {

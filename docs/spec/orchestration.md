@@ -39,7 +39,7 @@ são o `claude` do dono numa aba de terminal, abertos com prompt só porque o do
   <nome>" na execução.
 
 ### O quadro (mockup Board; plano 30 B, feito junto da revisão do plano 29)
-- view.board, o Quadro no pé da barra lateral e na faixa da janela estreita e o clique no item
+- view.board, o Quadro ao lado de "Projetos" na barra lateral e no pé da faixa da janela estreita e o clique no item
   Agents da barra de baixo abrem a página "Board" com a barra lateral aberta, como toda página;
   "Fechar (Esc)" no topo, view.board de novo ou o Esc voltam à aba de antes (até 2026-11-20 o quadro
   fechava a barra lateral e o Esc era a única saída, sem nada dizendo; o dono).
@@ -182,7 +182,7 @@ são o `claude` do dono numa aba de terminal, abertos com prompt só porque o do
 - orchestration.stop-run para todos os despachos da execução, com confirmação.
 
 ### Automações
-- A página Automações (orchestration.show-automations, o Automações do pé da barra lateral; plano
+- A página Automações (orchestration.show-automations, Automações no menu do lugar; plano
   34 F) sempre abre. Vazia, a área inteira diz o que é uma automação, dá um exemplo e põe "Criar
   automação" no meio; com as automações desligadas, avisa que criar a primeira as liga (a mesma
   pergunta de orchestration.toggle-automations). Com itens, uma tabela: a chave de ligar na linha, o

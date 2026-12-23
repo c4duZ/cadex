@@ -14,18 +14,20 @@ public struct WorkProject: Equatable, Sendable {
     public var emoji: String?
     /// The most urgent state of its terminals; nil or idle: none.
     public var state: GlyphState?
-    /// Its terminals open; 0 is "nothing open".
+    /// Its terminals open; 0: its line steps back.
     public var terminals: Int
-    /// Its agents waiting on the owner (permission, question): the amber count when it is folded.
+    /// Its agents waiting on the owner (permission, question): the amber knot when it is folded.
     public var waiting: Int
-    /// Unfolded, its main and tasks show under it.
+    /// Unfolded, its terminals show under it.
     public var expanded: Bool
     public var places: [WorkPlace]
     public var pinned: Bool
+    /// The states of its terminals when it lists none of them (the home folder's "No project").
+    public var knots: [GlyphState?]
 
     public init(id: String, name: String, tint: [Double]? = nil, image: String? = nil, emoji: String? = nil,
                 state: GlyphState? = nil, terminals: Int = 0, waiting: Int = 0, expanded: Bool = false,
-                places: [WorkPlace] = [], pinned: Bool = true) {
+                places: [WorkPlace] = [], pinned: Bool = true, knots: [GlyphState?] = []) {
         self.id = id
         self.name = name
         self.tint = tint
@@ -37,6 +39,7 @@ public struct WorkProject: Equatable, Sendable {
         self.expanded = expanded
         self.places = places
         self.pinned = pinned
+        self.knots = knots
     }
 
     /// Two letters for the avatar: the first two words' initials ("bhband-site": BS), else the
@@ -48,8 +51,16 @@ public struct WorkProject: Equatable, Sendable {
         return letters.isEmpty ? "•" : String(letters.prefix(2)).uppercased()
     }
 
-    /// The state worth a mark (idle has none).
-    public var badge: GlyphState? { state == .idle ? nil : state }
+    /// Folded: one knot per terminal. A request with no terminal of its own known still shows, amber.
+    var beads: [GlyphState?] {
+        let states = places.isEmpty ? knots : places.map(\.state)
+        return waiting > 0 && !states.contains(.needs) ? states + [.needs] : states
+    }
+
+    /// The same avatar.
+    func looksLike(_ other: WorkProject?) -> Bool {
+        name == other?.name && tint == other?.tint && image == other?.image && emoji == other?.emoji
+    }
 }
 
 /// A place of a project: its main folder or one of its tasks (worktrees). Picked, its terminals go
@@ -61,13 +72,20 @@ public struct WorkPlace: Equatable, Sendable {
     public var isMain: Bool
     public var state: GlyphState?
     public var terminals: Int
+    /// The line under the name: what the agent does or asks, or since when it is done; empty: one line.
+    public var says: String
+    /// It finished and nobody looked yet: the name in bold.
+    public var unseen: Bool
 
-    public init(id: String, name: String, isMain: Bool = false, state: GlyphState? = nil, terminals: Int = 0) {
+    public init(id: String, name: String, isMain: Bool = false, state: GlyphState? = nil, terminals: Int = 0, says: String = "",
+                unseen: Bool = false) {
         self.id = id
         self.name = name
         self.isMain = isMain
         self.state = state
         self.terminals = terminals
+        self.says = says
+        self.unseen = unseen
     }
 }
 

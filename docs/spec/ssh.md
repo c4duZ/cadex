@@ -5,7 +5,7 @@ Ver os servidores do `~/.ssh/config` (as VPS de quem usa), saber se estão no ar
 num deles com um clique.
 
 ## Comportamento
-- Máquinas, no pé da barra lateral (`sidebar.md`, plano 38; só quando há algum host ou máquina da tailnet):
+- remote.show, "Conectar a uma máquina…" no ⌘K (até 2026-12-23 também Máquinas, no pé da barra lateral):
   os hosts daqui e as máquinas da tailnet (`machines.md`) numa lista só (remote.show, também no ⌘K);
   escolher abre uma aba conectada. O item SSH da barra de status vem desligado por padrão e quase
   ninguém o via (ADR 0038).

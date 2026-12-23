@@ -55,6 +55,9 @@
 - `SharpPicture.swift`: imagem pequena (o avatar do projeto) reduzida uma vez só, do arquivo aos
   pixels exatos da tela, com leve nitidez; `SharpPictureView` no lugar de NSImageView, que borrava
   o logo numa tela 1x (medido no print do dono, 2026-12-23).
+- `InkOn.swift`: `ink(on:)`, o texto que se lê sobre uma cor qualquer (o claro ou o escuro do tema, o de
+  maior contraste), e `avatar`, o fundo e a letra do avatar de um projeto, iguais em toda parte; as
+  letras claras tinham 1,55:1 sobre um azul claro (medido no print do dono, 2026-12-23).
 - `FramePill.swift` (plano 31 C): a pílula de filtro do quadro (components.board.filters.pill), que
   o quadro e o arquivo de conversas usam.
 - `UILooks.swift`: o app chama UILooks.configure uma vez, antes de montar qualquer tela. As telas

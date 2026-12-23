@@ -5,6 +5,19 @@ e depois da revisão visual, "pode fazer") · Substitui a `docs/adr/0038-rail-an
 (o trilho e a coluna lateral) e, da `docs/adr/0035-work-frame.md`, a barra de cima; o resto da 0035
 vale · Referência para construir: `docs/design/sidebar/6-estrutura-ideal.html`
 
+
+> **Nota (2026-12-23): o pé saiu e cada linha passou a contar** (o dono, sobre a opção B de
+> `docs/design/sidebar/7-cada-linha-conta.html`: "gostei demais, demais mesmo, do B"). As quatro linhas
+> do pé tomavam lugar o tempo todo por páginas que se abrem poucas vezes, e a lista, que se olha o dia
+> inteiro, só dizia nomes e contagens. Quadro virou um botão ao lado de "Projetos", porque é a mesma
+> pergunta vista inteira (o que está rodando); Memória e Automações foram para o menu do lugar, na barra
+> de cima; Máquinas ficou em remote.show e nos cartões SSH e Tailnet da barra de baixo (os dois itens
+> vêm desligados por padrão: sem ligá-los, só o ⌘K). Todos os comandos
+> continuam. Com nenhum projeto aberto o Quadro continua à vista, ao lado de "Recentes"; Memória e
+> Automações ficam só no ⌘K. Saíram também a contagem de terminais, "nada aberto" e a etiqueta âmbar à
+> direita: o estado é um nó no fio, a segunda linha diz o que o agente faz, e o projeto dobrado mostra
+> um nó por terminal. O comportamento está em `docs/spec/sidebar.md`.
+
 ## Contexto
 Depois da 0038, uma auditoria de UX passou pelo app inteiro e outra pela estrutura da janela, as
 duas julgando só por princípios (o dono pediu que a opinião dele e as decisões de antes não

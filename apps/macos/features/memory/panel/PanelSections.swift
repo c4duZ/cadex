@@ -177,8 +177,8 @@ final class MemoryNavRow: PanelPress {
         label = PanelText.line(section.title, size: R.fontSize, color: R.color)
         glyph = NSImageView(image: section.icon.fittedImage(size: UILooks.pt(R.icon)))
         super.init(frame: .zero)
-        countLabel.font = UILooks.font(DesignTokens.MemoryPanel.Nav.FootItem.Version.fontSize)
-        countLabel.textColor = DesignTokens.MemoryPanel.Nav.FootItem.Version.color
+        countLabel.font = UILooks.font(DesignTokens.MemoryPanel.Nav.Row.Count.fontSize)
+        countLabel.textColor = DesignTokens.MemoryPanel.Nav.Row.Count.color
         countLabel.isHidden = true
         hold(PanelText.row([glyph, label, PanelText.spring(), countLabel], gap: R.gap), padding: R.padding)
         heightAnchor.constraint(equalToConstant: UILooks.rowHeight(R.height)).isActive = true

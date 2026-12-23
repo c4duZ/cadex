@@ -33,17 +33,8 @@ extension WorkSidebarView {
     }
 
     private func line(of id: String) -> WorkRow? {
-        list.arrangedSubviews.lazy.compactMap { $0 as? WorkRow }.first { $0.projectID == id }
+        projectLine(id)
     }
 
-    private func avatar(of id: String) -> WorkAvatar? { line(of: id)?.firstAvatar }
-}
-
-extension NSView {
-    fileprivate var firstAvatar: WorkAvatar? {
-        for view in subviews {
-            if let found = view as? WorkAvatar ?? view.firstAvatar { return found }
-        }
-        return nil
-    }
+    private func avatar(of id: String) -> WorkAvatar? { line(of: id)?.liveAvatar }
 }

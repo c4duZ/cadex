@@ -20,14 +20,7 @@ extension WindowSession {
                  })]
     }
 
-    /// Whether the rail shows Remote: an SSH host, or a tailnet machine other than this Mac (as
-    /// last read; the tailnet is not read for the button alone).
-    var hasRemote: Bool {
-        !Self.sshHosts().isEmpty || !(MachinesController.shared.status?.others.isEmpty ?? true)
-    }
-
-    /// The hosts the SSH feature read, else ~/.ssh/config's, read again at most every 30 s (the
-    /// rail asks on every redraw).
+    /// The hosts the SSH feature read, else ~/.ssh/config's, read again at most every 30 s.
     static func sshHosts() -> [SSHHost] {
         let read = SSHController.shared.hosts
         guard read.isEmpty else { return read }
