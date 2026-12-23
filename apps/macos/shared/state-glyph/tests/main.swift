@@ -32,13 +32,28 @@ let exitCode = await Checks.run([
             let expected: [GlyphState: NSColor] = [
                 .working: DesignTokens.Color.stateWorking, .needs: DesignTokens.Color.stateNeeds,
                 .done: DesignTokens.Color.stateDone, .failed: DesignTokens.Color.stateFailed,
-                .idle: DesignTokens.Color.stateIdle, .review: DesignTokens.Color.stateReview,
+                .idle: DesignTokens.Color.textTertiary, .review: DesignTokens.Color.stateReview,
             ]
             for state in GlyphState.allCases {
                 expect(StateGlyphLook.color(state) == expected[state], state.rawValue)
             }
             expect(GlyphState.allCases.count == 6)
         }
+    }),
+    ("idle's outline is seen on the gray a translucent window makes, and a view already shown follows", {
+        // Its fixed gray was the ground's own there: 1:1 (measured in the app, 2026-12-23).
+        defer { DesignTokens.applyTheme(chrome: nil, text: nil, glass: false) }
+        DesignTokens.applyTheme(chrome: nil, text: nil, glass: false)
+        let view = StateGlyphView(size: 9, state: .idle)
+        view.frame = NSRect(x: 0, y: 0, width: 20, height: 20)
+        view.layoutSubtreeIfNeeded()
+        let before = DesignTokens.themedColors()
+        DesignTokens.applyTheme(chrome: nil, text: nil, glass: true)
+        DesignTokens.repaint(view, from: before)
+        let ground = NSColor(srgbRed: 0.42, green: 0.42, blue: 0.43, alpha: 1)
+        let shown = view.layer?.sublayers?.compactMap { $0 as? CAShapeLayer }.last?.strokeColor.flatMap { NSColor(cgColor: $0) } ?? .clear
+        expect(DesignTokens.contrast(StateGlyphLook.color(.idle), ground) >= 2, "\(DesignTokens.contrast(StateGlyphLook.color(.idle), ground)):1")
+        expect(shown.isEqual(StateGlyphLook.color(.idle)), "the view kept the old gray")
     }),
     ("the ring is thinner at 7, 2 pt at 9 and 10, 2.5 at 14; idle keeps its thin outline", {
         await MainActor.run {

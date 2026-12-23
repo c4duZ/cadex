@@ -131,7 +131,7 @@ public extension DesignTokens {
             public static var fill: NSColor { DesignTokens.Color.stateFailed }
         }
         public enum Idle {
-            public static var ring: NSColor { DesignTokens.Color.stateIdle }
+            public static var ring: NSColor { DesignTokens.Color.textTertiary }
             public static let stroke: CGFloat = DesignTokens.Stroke.glyphSmall
         }
         public enum Review {
