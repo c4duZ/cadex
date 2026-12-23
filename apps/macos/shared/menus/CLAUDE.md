@@ -13,8 +13,9 @@
 - `HoverHighlight.swift`: o fundo arredondado sob o ponteiro dos itens clicáveis da barra de status
   (status-bar, agents, ssh).
 - `MenuEntry.swift`: uma linha (título, ícone ou imagem com a cor dela, o detalhe à direita, a seta
-  de lista, atalho, ativa ou não, a ação), o título de um grupo (`caption`) ou separador; o desenho é o
-  `.menu` da proposta aprovada em 2026-11-18 (300 pt, cantos de 12, linhas de 32, a escolhida azulada,
+  de lista, atalho, ativa ou não, a ação; `isChosen`, o ✓ na ponta direita de quem é o atual entre as
+  linhas com ícone ou imagem próprios; `imageSide`, uma imagem maior que os ícones, como o avatar), o título de um
+  grupo (`caption`) ou separador; o desenho é o `.menu` da proposta aprovada em 2026-11-18 (300 pt, cantos de 12, linhas de 32, a escolhida azulada,
   o atalho numa tecla fina);
   `tidy` tira separadores sobrando; MenuStyle.current são as cores, que o app troca junto com o
   tema.
@@ -36,6 +37,8 @@
   (`HoverCard.swift`) desenha o próprio fundo com a seta: sob o vidro, o fosco recortado no formato
   dele e a cor na opacidade de Glass.panelTint; com o desfoque forte também o fosco recortado, porque o desfoque da janela seria um quadrado em volta
   da seta e dos cantos (Glass.blursWindow).
+- `PopupMenuAccessibility.swift`: cada linha da lista desenhada para o VoiceOver (o título, "escolhido"
+  na do ✓, apertar roda a linha); antes o menu não dizia nada a ele (2026-12-23).
 - `HoverTip.swift`: o nome de um botão de ícone, embaixo dele 0,2 s depois de o ponteiro chegar (o
   do sistema levava cerca de 1 s e tinha outra cara; o dono, 2026-10-20), nas cores dos menus. Some
   ao sair, no clique, numa tecla ou na rolagem. Uma linha tem 22 pt, como sempre; texto maior quebra
@@ -62,4 +65,4 @@
 - Fontes e medidas de MenuLayout e da dica vêm de UILooks (`../looks/CLAUDE.md`).
 
 ## Como validar
-- `make macos-test` passa: separadores, setas, medidas, atalhos e a posição da dica.
+- `make macos-test` passa: separadores, setas, medidas, atalhos, o ✓ (desenhado e dito) e a posição da dica.

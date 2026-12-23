@@ -33,6 +33,39 @@ let exitCode = await Checks.run([
         expect(MenuLayout.width([item("a")]) == MenuLayout.minWidth)
         expect(MenuLayout.width(entries) > MenuLayout.minWidth)
     }),
+    ("the chosen row: a check at the right end, room for it, and VoiceOver says it; the others as before", {
+        var chosen = item("bkdg")
+        chosen.isChosen = true
+        let long = "a project with a name far longer than the narrowest menu can hold"
+        var wide = item(long)
+        wide.isChosen = true
+        expect(MenuLayout.width([wide]) > MenuLayout.width([item(long)]), "room for the check")
+        let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 400, height: 300), styleMask: [.borderless], backing: .buffered, defer: true)
+        let entries = [MenuEntry.caption("Projects"), chosen, item("Portfolio"), .separator, item("off", enabled: false)]
+        let list = PopupMenuPanel(entries: entries, parent: window).list
+        let said = (list.accessibilityChildren() ?? []).compactMap { $0 as? NSAccessibilityElement }
+        expect(said.map { $0.accessibilityLabel() ?? "" } == ["Projects", "bkdg, selected", "Portfolio", "off"],
+               "\(said.map { $0.accessibilityLabel() ?? "" })")
+        expect(said.last?.isAccessibilityEnabled() == false)
+        var ran: [String] = []
+        list.onChoose = { ran.append($0.title) }
+        expect(said.count == 4 && said[2].accessibilityPerformPress() && !said[0].accessibilityPerformPress() && !said[3].accessibilityPerformPress())
+        expect(ran == ["Portfolio"], "\(ran)")
+        // Drawn: ink at the right end of the chosen row only.
+        let plain = PopupMenuPanel(entries: [item("a"), chosen], parent: window).list
+        let bitmap = plain.bitmapImageRepForCachingDisplay(in: plain.bounds)!
+        plain.cacheDisplay(in: plain.bounds, to: bitmap)
+        let scale = CGFloat(bitmap.pixelsWide) / plain.bounds.width
+        let inks = MenuLayout.frames([item("a"), chosen], width: plain.bounds.width).map { row -> Int in
+            let box = NSRect(x: row.maxX - 30, y: row.minY + 4, width: 26, height: row.height - 8)
+            var colors = Set<String>()
+            for x in Int(box.minX * scale)..<Int(box.maxX * scale) {
+                for y in Int(box.minY * scale)..<Int(box.maxY * scale) { colors.insert("\(String(describing: bitmap.colorAt(x: x, y: y)))") }
+            }
+            return colors.count
+        }
+        expect(inks[0] == 1 && inks[1] > 1, "\(inks)")
+    }),
     ("a hover tip goes centered under its button, above it at the bottom of the screen", {
         let screen = NSRect(x: 0, y: 0, width: 1000, height: 800)
         let size = NSSize(width: 100, height: 22)

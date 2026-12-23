@@ -93,6 +93,7 @@ final class PopupMenuList: NSView {
         layer?.borderWidth = 1
         layer?.borderColor = style.border.cgColor
         layer?.backgroundColor = style.background.cgColor
+        describeRows(entries)
     }
 
     @available(*, unavailable)
@@ -153,6 +154,18 @@ final class PopupMenuList: NSView {
         onChoose?(entries[selected])
     }
 
+    /// A row pressed by VoiceOver; false on a caption or a disabled one.
+    func choose(_ index: Int) -> Bool {
+        guard entries[index].isEnabled, let onChoose else { return false }
+        setSelected(index)
+        onChoose(entries[index])
+        return true
+    }
+
+    func screenFrame(of index: Int) -> NSRect? {
+        window?.convertToScreen(convert(MenuLayout.frames(entries, width: bounds.width)[index], to: nil))
+    }
+
     private func select(at event: NSEvent) {
         let point = convert(event.locationInWindow, from: nil)
         let frames = MenuLayout.frames(entries, width: bounds.width)
@@ -195,6 +208,8 @@ final class PopupMenuList: NSView {
         let side = UILooks.pt(16)
         let glyph = NSRect(x: x, y: frame.midY - side / 2, width: side, height: side)
         if let image = entry.image {
+            let grow = ((entry.imageSide ?? side) - side) / 2
+            let glyph = glyph.insetBy(dx: -grow, dy: -grow)
             (image.isTemplate ? image.menuTinted(entry.imageTint ?? style.secondaryText) : image).draw(in: glyph)
             x += UILooks.pt(28)
         } else if let icon = entry.icon {
@@ -205,6 +220,12 @@ final class PopupMenuList: NSView {
         let title = NSAttributedString(string: entry.title, attributes: [.font: MenuLayout.font, .foregroundColor: color])
         title.draw(at: NSPoint(x: x, y: frame.midY - title.size().height / 2))
         var right = frame.maxX - MenuLayout.inset
+        if entry.isChosen {
+            let check = MenuLayout.checkSide
+            Icon.check.image(size: check).menuTinted(style.text)
+                .draw(in: NSRect(x: right - check, y: frame.midY - check / 2, width: check, height: check))
+            right -= check + MenuLayout.checkGap
+        }
         if entry.opensList {
             let caret = Icon.caretRight.image(size: UILooks.pt(12)).menuTinted(style.secondaryText)
             caret.draw(in: NSRect(x: right - UILooks.pt(12), y: frame.midY - UILooks.pt(6), width: UILooks.pt(12), height: UILooks.pt(12)))

@@ -80,6 +80,9 @@ enum MenuLayout {
     static var inset: CGFloat { UILooks.pt(9) }
     static var radius: CGFloat { UILooks.pt(12) }
     static var rowRadius: CGFloat { UILooks.pt(8) }
+    /// The chosen row's check at the right end, and the room before it.
+    static var checkSide: CGFloat { UILooks.pt(16) }
+    static var checkGap: CGFloat { UILooks.pt(8) }
     static var font: NSFont { UILooks.font(13) }
     static var keyFont: NSFont { UILooks.font(11) }
     static var captionFont: NSFont { UILooks.font(11, weight: .bold) }
@@ -110,6 +113,7 @@ enum MenuLayout {
             let detail = entry.detail.map { ($0 as NSString).size(withAttributes: [.font: detailFont]).width + 12 } ?? 0
             let leading = entry.icon == nil && entry.image == nil ? 0 : UILooks.pt(28)
             return 2 * padding + 2 * inset + leading + title + keys + detail + (entry.opensList ? 20 : 0)
+                + (entry.isChosen ? checkSide + checkGap : 0)
         }.max() ?? 0
         return max(minWidth, ceil(widest))
     }

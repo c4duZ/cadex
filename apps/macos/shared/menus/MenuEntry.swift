@@ -20,6 +20,10 @@ public struct MenuEntry {
     public var detail: String?
     /// A caret on the right: choosing it opens a list (the accounts).
     public var opensList = false
+    /// The one in use among its rows (the project you are in): a check at the right end, said by VoiceOver.
+    public var isChosen = false
+    /// The side `image` is drawn at, about the icons' middle; nil, the icons' (a project's avatar is larger).
+    public var imageSide: CGFloat?
     let action: @MainActor () -> Void
 
     public init(_ title: String, icon: Icon? = nil, shortcut: String? = nil, isEnabled: Bool = true,
