@@ -148,6 +148,21 @@ let exitCode = await Checks.run([
         expect(!atlas.joins("->", bold: false, italic: false))
         expect(atlas.font.typesetting.joinsLetters)
     }),
+    ("the atlas keeps letters in one channel and makes the emoji's texture with the first emoji", {
+        guard let device = MTLCreateSystemDefaultDevice(), let atlas = GlyphAtlas(device: device, font: TerminalFont(scale: 2)) else { return }
+        guard let letter = atlas.glyph(text: "A", bold: false, italic: false, cells: 1) else { return expect(false, "no letter") }
+        expect(!letter.isColor && atlas.texture.pixelFormat == .r8Unorm && atlas.colorTexture == nil)
+        var ink = [UInt8](repeating: 0, count: letter.width * letter.height)
+        atlas.texture.getBytes(&ink, bytesPerRow: letter.width, from: MTLRegionMake2D(letter.x, letter.y, letter.width, letter.height), mipmapLevel: 0)
+        expect(ink.max() == 255 && ink.min() == 0, "the coverage: \(ink.min() ?? 1)...\(ink.max() ?? 0)")
+        let emoji = atlas.glyph(text: "🚀", bold: false, italic: false, cells: 2)
+        expect(emoji?.isColor == true && atlas.colorTexture?.width == GlyphAtlas.colorSize)
+        // Full, it starts over and still gives every glyph.
+        for code in 0x4E00..<0x4E00 + 2500 {
+            guard let glyph = atlas.glyph(text: String(UnicodeScalar(code)!), bold: false, italic: false, cells: 2) else { return expect(false, "\(code)") }
+            if glyph.x + glyph.width > GlyphAtlas.size || glyph.y + glyph.height > GlyphAtlas.size { return expect(false, "outside: \(glyph)") }
+        }
+    }),
     ("terminals with the same font share one atlas, the queue and the pipeline", {
         guard let device = MTLCreateSystemDefaultDevice() else { return }
         var made = 0

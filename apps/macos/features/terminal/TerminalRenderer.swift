@@ -189,6 +189,8 @@ final class TerminalRenderer {
         encoder.setVertexBuffer(buffer, offset: 0, index: 0)
         encoder.setVertexBytes(&uniforms, length: MemoryLayout<SIMD4<Float>>.size, index: 1)
         encoder.setFragmentTexture(atlas.texture, index: 0)
+        // No emoji yet: the letters' in its place, never sampled.
+        encoder.setFragmentTexture(atlas.colorTexture ?? atlas.texture, index: 1)
         if count > 0 { encoder.drawPrimitives(type: .triangleStrip, vertexStart: 0, vertexCount: 4, instanceCount: count) }
         encoder.endEncoding()
     }

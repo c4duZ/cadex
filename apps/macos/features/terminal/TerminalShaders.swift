@@ -85,7 +85,8 @@ enum TerminalShaders {
 
     // Output is premultiplied alpha (blend: one, one-minus-source-alpha).
     fragment float4 terminal_fragment(Fragment in [[stage_in]],
-                                      texture2d<float> atlas [[texture(0)]]) {
+                                      texture2d<float> atlas [[texture(0)]],
+                                      texture2d<float> colorAtlas [[texture(1)]]) {
         // Nearest: glyphs are rasterized at the drawn size, sampling is 1:1.
         constexpr sampler pixelExact(filter::nearest, address::clamp_to_edge);
         if (in.kind == 0) {
@@ -101,12 +102,11 @@ enum TerminalShaders {
             a *= in.color.a;
             return float4(in.color.rgb * a, a);
         }
-        float4 texel = atlas.sample(pixelExact, in.uv);
         if (in.kind == 1) {
-            float coverage = texel.a * in.color.a;
+            float coverage = atlas.sample(pixelExact, in.uv).r * in.color.a;
             return float4(in.color.rgb * coverage, coverage);
         }
-        return texel * in.color.a;
+        return colorAtlas.sample(pixelExact, in.uv) * in.color.a;
     }
     """
 }

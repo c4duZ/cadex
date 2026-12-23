@@ -99,7 +99,7 @@
   selecionado, seleciona a palavra sob o ponteiro antes. Programa que pediu o mouse recebe o clique.
 - GPU compartilhada (`TerminalGPU.swift`): uma fila de comandos e um pipeline por device para o app,
   e um atlas de glifos por fonte e escala, dividido pelos terminais com a mesma fonte e solto quando
-  nenhum usa. O `TerminalView` (sessão, teclado, mouse, seleção, busca) desenha numa
+  nenhum usa (as letras numa textura de um canal; os emoji noutra, colorida, feita com o primeiro). O `TerminalView` (sessão, teclado, mouse, seleção, busca) desenha numa
   `TerminalCanvas.swift`, a `MTKView` que só existe com ele numa janela: aba escondida solta a
   canvas e o pool de drawables da camada; ao voltar, uma canvas nova desenha o primeiro quadro na
   transação da camada, sem piscar. A canvas não recebe eventos. Cada aba escondida pesava ~43 MB,

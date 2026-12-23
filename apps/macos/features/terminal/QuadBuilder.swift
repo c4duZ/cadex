@@ -155,7 +155,7 @@ struct QuadBuilder {
     mutating func glyph(text: String, bold: Bool, italic: Bool, cells: Int, at origin: SIMD2<Float>,
                         color: SIMD4<Float>, background: UInt32, atlas: GlyphAtlas) {
         guard let g = atlas.glyph(text: text, bold: bold, italic: italic, cells: cells) else { return }
-        let size = Float(GlyphAtlas.size)
+        let size = Float(g.isColor ? GlyphAtlas.colorSize : GlyphAtlas.size)
         let uv = SIMD4(Float(g.x) / size, Float(g.y) / size, Float(g.x + g.width) / size, Float(g.y + g.height) / size)
         let topLeft = origin - SIMD2(Float(atlas.padX), Float(atlas.padY))
         quads.append(QuadInstance(

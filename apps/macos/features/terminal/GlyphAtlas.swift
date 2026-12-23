@@ -15,7 +15,9 @@ struct AtlasGlyph {
 }
 
 /// Rasterizes each (text, style, width) once with CoreText and keeps it in
-/// one GPU texture. Glyphs are drawn at whole-pixel positions into a bitmap
+/// a GPU texture: letters as coverage, a byte a pixel; emoji, which have colors, in a second one made
+/// with the first of them. One RGBA texture for both held 16 MB in every window for letters that use
+/// one of its four channels (make perf, 2026-12-23). Glyphs are drawn at whole-pixel positions into a bitmap
 /// exactly the cell size (plus padding for overhangs), so sampling is 1:1.
 final class GlyphAtlas {
     private struct Key: Hashable {
@@ -25,8 +27,11 @@ final class GlyphAtlas {
         var cells: Int
     }
 
+    /// The letters' texture (4 MB) and the emoji's (4 MB, four bytes a pixel), by side.
     static let size = 2048
+    static let colorSize = 1024
     let texture: MTLTexture
+    private(set) var colorTexture: MTLTexture?
     let font: TerminalFont
     /// Room around the cell for italic and bold overhangs.
     let padX: Int
@@ -35,19 +40,21 @@ final class GlyphAtlas {
     private var glyphs: [Key: AtlasGlyph] = [:]
     /// Runs of symbols already shaped: whether the font joins them.
     private var joined: [Key: Bool] = [:]
-    private var shelfX = 0
-    private var shelfY = 0
-    private var shelfHeight = 0
+    private var letters = Shelves(side: size)
+    private var colors = Shelves(side: colorSize)
 
     init?(device: MTLDevice, font: TerminalFont) {
-        let descriptor = MTLTextureDescriptor.texture2DDescriptor(
-            pixelFormat: .rgba8Unorm, width: Self.size, height: Self.size, mipmapped: false)
-        descriptor.usage = .shaderRead
-        guard let texture = device.makeTexture(descriptor: descriptor) else { return nil }
+        guard let texture = Self.texture(device, .r8Unorm, side: Self.size) else { return nil }
         self.texture = texture
         self.font = font
         padX = max(2, font.metrics.width / 2)
         padY = max(2, font.metrics.height / 4)
+    }
+
+    private static func texture(_ device: MTLDevice, _ format: MTLPixelFormat, side: Int) -> MTLTexture? {
+        let descriptor = MTLTextureDescriptor.texture2DDescriptor(pixelFormat: format, width: side, height: side, mipmapped: false)
+        descriptor.usage = .shaderRead
+        return device.makeTexture(descriptor: descriptor)
     }
 
     func glyph(text: String, bold: Bool, italic: Bool, cells: Int) -> AtlasGlyph? {
@@ -62,7 +69,6 @@ final class GlyphAtlas {
         let m = font.metrics
         let width = m.width * key.cells + padX * 2
         let height = m.height + padY * 2
-        guard let slot = allocate(width: width, height: height) else { return nil }
 
         var pixels = [UInt8](repeating: 0, count: width * height * 4)
         let drawn = pixels.withUnsafeMutableBytes { buffer -> Bool in
@@ -81,10 +87,19 @@ final class GlyphAtlas {
         }
         guard drawn else { return nil }
 
-        texture.replace(
-            region: MTLRegionMake2D(slot.x, slot.y, width, height), mipmapLevel: 0,
-            withBytes: pixels, bytesPerRow: width * 4)
-        return AtlasGlyph(x: slot.x, y: slot.y, width: width, height: height, isColor: Self.hasColor(pixels))
+        return place(pixels, width: width, height: height)
+    }
+
+    /// The drawn glyph into its texture: its colors, or its alpha alone (the coverage).
+    private func place(_ pixels: [UInt8], width: Int, height: Int) -> AtlasGlyph? {
+        let isColor = Self.hasColor(pixels)
+        if isColor, colorTexture == nil { colorTexture = Self.texture(texture.device, .rgba8Unorm, side: Self.colorSize) }
+        guard let target = isColor ? colorTexture : texture,
+              let slot = allocate(width: width, height: height, isColor: isColor) else { return nil }
+        let bytes = isColor ? pixels : stride(from: 3, to: pixels.count, by: 4).map { pixels[$0] }
+        target.replace(region: MTLRegionMake2D(slot.x, slot.y, width, height), mipmapLevel: 0,
+                       withBytes: bytes, bytesPerRow: isColor ? width * 4 : width)
+        return AtlasGlyph(x: slot.x, y: slot.y, width: width, height: height, isColor: isColor)
     }
 
     /// White text in `font`, each letter spaced to the cell's width (the
@@ -118,25 +133,35 @@ final class GlyphAtlas {
         return result
     }
 
-    /// Shelf packing: fill rows left to right. When the texture is full,
-    /// start over; glyphs still needed are rasterized again on demand.
-    private func allocate(width: Int, height: Int) -> (x: Int, y: Int)? {
-        if width > Self.size || height > Self.size { return nil }
-        if shelfX + width > Self.size {
-            shelfY += shelfHeight
-            shelfX = 0
-            shelfHeight = 0
+    /// When a texture is full, it starts over; glyphs still needed are rasterized again on demand.
+    private func allocate(width: Int, height: Int, isColor: Bool) -> (x: Int, y: Int)? {
+        if let slot = isColor ? colors.take(width, height) : letters.take(width, height) { return slot }
+        glyphs = glyphs.filter { $0.value.isColor != isColor }
+        if isColor { colors = Shelves(side: Self.colorSize) } else { letters = Shelves(side: Self.size) }
+        return isColor ? colors.take(width, height) : letters.take(width, height)
+    }
+
+    /// Shelf packing: rows filled left to right, top to bottom.
+    private struct Shelves {
+        let side: Int
+        private var x = 0, y = 0, rowHeight = 0
+
+        init(side: Int) { self.side = side }
+
+        /// nil: no room left.
+        mutating func take(_ width: Int, _ height: Int) -> (x: Int, y: Int)? {
+            if x + width > side {
+                y += rowHeight
+                x = 0
+                rowHeight = 0
+            }
+            guard width <= side, y + height <= side else { return nil }
+            defer {
+                x += width
+                rowHeight = max(rowHeight, height)
+            }
+            return (x, y)
         }
-        if shelfY + height > Self.size {
-            glyphs.removeAll()
-            shelfX = 0
-            shelfY = 0
-            shelfHeight = 0
-        }
-        let slot = (x: shelfX, y: shelfY)
-        shelfX += width
-        shelfHeight = max(shelfHeight, height)
-        return slot
     }
 
     /// A glyph drawn in white has r == g == b everywhere; anything else came
