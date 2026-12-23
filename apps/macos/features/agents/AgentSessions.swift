@@ -27,16 +27,16 @@ public struct AgentAccount: Equatable, Sendable {
         var accounts: [AgentAccount] = []
         let base = home + "/.claude"
         if fm.fileExists(atPath: base) {
-            accounts.append(AgentAccount(dir: base, name: label(json(home + "/.claude.json"), fallback: "default"), isDefault: true))
+            accounts.append(AgentAccount(dir: base, name: AgentAccountNames.name(home + "/.claude.json", fallback: "default"), isDefault: true))
         }
         let names = ((try? fm.contentsOfDirectory(atPath: home)) ?? []).filter { $0.hasPrefix(".claude-") }.sorted()
         for name in names {
             let dir = home + "/" + name
             guard fm.fileExists(atPath: dir + "/.claude.json") else { continue }
-            accounts.append(AgentAccount(dir: dir, name: label(json(dir + "/.claude.json"), fallback: String(name.dropFirst(8))), isDefault: false))
+            accounts.append(AgentAccount(dir: dir, name: AgentAccountNames.name(dir + "/.claude.json", fallback: String(name.dropFirst(8))), isDefault: false))
         }
         for dir in AgentManagedAccounts.all(home: home) where fm.fileExists(atPath: dir + "/.claude.json") {
-            accounts.append(AgentAccount(dir: dir, name: label(json(dir + "/.claude.json"), fallback: (dir as NSString).lastPathComponent), isDefault: false))
+            accounts.append(AgentAccount(dir: dir, name: AgentAccountNames.name(dir + "/.claude.json", fallback: (dir as NSString).lastPathComponent), isDefault: false))
         }
         return distinct(accounts)
     }

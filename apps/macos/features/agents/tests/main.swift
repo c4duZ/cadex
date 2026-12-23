@@ -61,6 +61,17 @@ let exitCode = await Checks.run([
                                            AgentAccount(dir: "/h/.claude-x", name: "X", isDefault: false)])
         expect(twins.map(\.name) == ["BKDG · default", "BKDG · bkdg", "X"], "\(twins.map(\.name))")
     }),
+    ("an account's file is parsed again only when it changes", {
+        let home = fakeHome()
+        defer { try? fm.removeItem(atPath: home) }
+        _ = AgentAccount.find(home: home)
+        let before = AgentAccountNames.parsed
+        _ = AgentAccount.find(home: home)
+        expect(AgentAccountNames.parsed == before, "parsed \(AgentAccountNames.parsed - before) again")
+        write(home + "/.claude.json", #"{"oauthAccount":{"organizationName":"Renamed Team"}}"#)
+        expect(AgentAccount.find(home: home).first?.name == "Renamed Team")
+        expect(AgentAccountNames.parsed == before + 1)
+    }),
     ("sessions: the live ones, in their status; a dead pid and a broken file are left out", {
         let home = fakeHome()
         defer { try? fm.removeItem(atPath: home) }

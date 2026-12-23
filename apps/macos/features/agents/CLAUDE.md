@@ -26,7 +26,8 @@
 ## Como eu quero
 - `AgentSessions.swift`: o modelo e a leitura, puros e testados com uma pasta pessoal falsa.
   `AgentAccount` (~/.claude e as ~/.claude-* com .claude.json; nome da organização, ou a pasta
-  quando é só "x's Organization"; nomes iguais ganham a pasta), `AgentSession` (o
+  quando é só "x's Organization"; nomes iguais ganham a pasta; `AgentAccountNames.swift` só relê um
+  .claude.json quando ele muda, porque as contas são procuradas a cada 10 s), `AgentSession` (o
   sessions/<pid>.json de cada conta com o processo vivo: busy é trabalhando, idle é esperando),
   `AgentProject` (o .git acima da pasta, worktree também, e o branch lido do HEAD, sem rodar git) e
   `AgentSubagent` (os .meta.json da pasta de subagentes da sessão; terminado pelo `finished` que o
