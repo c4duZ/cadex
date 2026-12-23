@@ -26,6 +26,9 @@ public enum PlaceMenu {
         ]
     }
 
+    /// The task whose tabs the bar shows, by its worktree; nil in the project's own terminals.
+    public static func task(at place: String?, among tasks: [WorkPlace]) -> WorkPlace? { tasks.first { $0.id == place } }
+
     private static func projectRows(_ projects: [WorkProject], current: String?,
                                     run: @escaping @MainActor (String, String?) -> Void) -> [MenuEntry] {
         var rows = [MenuEntry.caption(T("Projects", "Projetos"))]
@@ -51,7 +54,7 @@ public enum PlaceMenu {
 
     private static func placeRows(of project: WorkProject, tasks: [WorkPlace], place: String?,
                                   run: @escaping @MainActor (String, String?) -> Void) -> [MenuEntry] {
-        let here = tasks.first { $0.id == place }?.id ?? project.id
+        let here = task(at: place, among: tasks)?.id ?? project.id
         func row(_ title: String, _ icon: Icon, _ folder: String) -> MenuEntry {
             var row = MenuEntry(title, icon: icon) { run("place.go", folder) }
             row.isChosen = folder == here

@@ -24,20 +24,25 @@ extension WindowSession {
             return
         }
         bar.place.isHidden = false
-        let group = tabs?.currentGroup ?? ""
-        let task = project.places.first { !$0.isMain && $0.id == group }
+        // Among the worktrees, not the sidebar's places: those became terminals (2026-11-20), and since
+        // then neither the task's name nor Review ever showed (2026-12-23).
+        let task = PlaceMenu.task(at: tabs?.currentGroup, among: placeTasks(folder))
         let tint = project.tint.map { NSColor(srgbRed: $0[0], green: $0[1], blue: $0[2], alpha: 1) } // token-exempt: the project's own color, from the app
         bar.place.show(project: project.name, task: task?.name, mark: project.emoji.flatMap { $0.isEmpty ? nil : $0 } ?? project.initials,
                        image: project.image, tint: tint)
         bar.setReviewShown(task != nil)
     }
 
-    /// The place's menu (Sidebar's PlaceMenu), from what is open now. The tasks are the project's
-    /// worktrees: the sidebar model's places are its terminals, one line each.
+    /// The project's tasks as places: its worktrees (the sidebar model's places are its terminals).
+    private func placeTasks(_ folder: String) -> [WorkPlace] {
+        (treeTasks[folder] ?? []).map { WorkPlace(id: $0.path, name: ($0.path as NSString).lastPathComponent) }
+    }
+
+    /// The place's menu (Sidebar's PlaceMenu), from what is open now.
     func placeMenu() -> [MenuEntry] {
         let current = projects?.activeFolder
-        let tasks = (current.flatMap { treeTasks[$0] } ?? []).map { WorkPlace(id: $0.path, name: ($0.path as NSString).lastPathComponent) }
-        return PlaceMenu.entries(projects: sidebarModel().filter { !Self.isLoose($0.id) }, current: current, tasks: tasks,
+        return PlaceMenu.entries(projects: sidebarModel().filter { !Self.isLoose($0.id) }, current: current,
+                                 tasks: current.map(placeTasks) ?? [],
                                  place: tabs?.currentGroup) { [weak self] id, folder in self?.go(id, folder) }
     }
 
