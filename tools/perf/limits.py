@@ -10,7 +10,7 @@ LIMITS = {
     # 2026-11-20): 90.2 MB measured after plans 30 to 40 (the sidebar, the phone, the native
     # memory panel: ~21k Swift lines and ~5k engine lines since plan 29); app 59 MB, engine 27 MB.
     "app_mb": 95,
-    "idle_mb": 100,               # ~78 MB with one terminal in a project
+    "idle_mb": 100,               # ~65 MB with one terminal in a project (~78 before the letters' atlas went to one channel, 2026-12-23)
     "idle_cpu": 2.0,              # ~0 %
     "flood_peak_mb": 200,         # ~147 MB while `yes` floods
     "flood_after_mb": 130,        # ~100 MB once it stops (10 000 history lines kept)
@@ -68,7 +68,8 @@ LIMITS = {
     "browser_agent_after_cpu": 1.0,  # 0.6 %: the agent stopped, nothing left running
     # Plan 21 (tools/perf/plan21.py): 50 files, 5 000 changed lines. Measured 2026-11-15, the Mac in swap.
     "review_open_s": 3.0,         # 0.75 s from the command to the review read and laid out
-    "review_mb": 30,              # 15 MB kept once it settles, 20 comments and 200 edits' marks in
+    "review_mb": 30,              # 15-20 MB kept once it settles, 20 comments and 200 edits' marks in (27-31 on a
+                                  # wide-gamut display until its surfaces went from 16 to 8 bits, 2026-12-23)
     "review_peak_mb": 120,        # 82 MB while jumping 30 changes a second: freed, macOS takes it back
     "review_cpu": 40.0,           # 18.5 %, a full redraw at each of those jumps
     "review_after_cpu": 1.0,      # 0.0 % once it stops

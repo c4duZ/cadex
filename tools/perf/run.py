@@ -16,6 +16,7 @@ import json
 import os
 import pathlib
 import shutil
+import statistics
 import subprocess
 import sys
 import tempfile
@@ -135,7 +136,10 @@ def avg(values):
 def measure_idle(app):
     app.sample(16)  # the first read of the project and the shell settle
     tail = app.sample(10)
-    return {"idle_mb": max(m for m, _ in tail), "idle_cpu": avg([c for _, c in tail]),
+    # The middle sample, not the highest: one draw (the owner changing Spaces redraws the terminal)
+    # makes the GPU hold ~35 MB of working memory that macOS takes back in a second, and one sample on
+    # it read 130 MB in an app that idles at 76 (2026-12-23). Weight that stays is in every sample.
+    return {"idle_mb": statistics.median(m for m, _ in tail), "idle_cpu": avg([c for _, c in tail]),
             "daemon_off_running": 0 if plan19.daemon_pid(app.terminal_socket) is None else 1,
             # Plan 22: no agent session, no memory engine (the warm-up's ran and left).
             "memory_engine_running": 1 if engine_running(f"{app.dir}/memory") else 0}
