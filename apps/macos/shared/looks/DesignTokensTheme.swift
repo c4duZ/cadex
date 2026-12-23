@@ -119,8 +119,10 @@ public extension DesignTokens {
         let now = themedColors()
         for (name, old) in before where !name.hasSuffix("#solid") {
             guard let new = now[name] else { continue }
-            map[ColorKey(old)] = new
             ink[ColorKey(old)] = new
+            // text.onLight is only ever a text, and has the idle pane's color in the mockups: as a
+            // ground's it would keep that pane solid under glass.
+            if name != "text.onLight" { map[ColorKey(old)] = new }
         }
         // Text and icons in a ground's color stay solid under glass (the primary button's label).
         for name in grounds + [card] {

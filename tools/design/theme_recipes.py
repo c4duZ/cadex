@@ -7,8 +7,10 @@ Cadex Night). Each token is rebuilt from the theme's frame color (`chrome`) and 
 - tint hue f: mix(chrome, hue, f): a background tinted toward a state color (chips, tints);
 - ink hue g: mix(hue, text, g): a colored text (amber, green, red, link), lighter on dark
   themes and darker on light ones;
-- the state colors, the text on fills and the translucent ones stay as they are: a color in
-  the app means a state in every theme.
+- the state colors, the text on their fills and the translucent ones stay as they are: a color
+  in the app means a state in every theme. text.onLight is not one of them: its fill is
+  text.primary (the primary button, the chosen pill), dark on a light theme, and fixed it was
+  dark on dark (1.14:1 in Cadex Day, 2026-12-23).
 
 The recipe is the one closest to Cadex Night's value; with Cadex Night the tokens are used as
 they are, so the mockups are matched exactly."""
@@ -38,7 +40,7 @@ def fit(a, b, v):
 
 
 def fixed(name, value):
-    return not value.startswith("#") or name.startswith("state.") or name.startswith("text.on")
+    return not value.startswith("#") or name.startswith("state.") or name in ("text.onAmber", "text.onAccent")
 
 
 def recipes(colors):

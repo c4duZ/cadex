@@ -100,7 +100,7 @@ public enum DesignTokens {
         /// text.tertiary: #7C828B
         public static var textTertiary: NSColor { DesignTokens.themed("text.tertiary", DesignTokens.rgb(0x7C828B)) }
         /// text.onLight: #111214
-        public static var textOnLight: NSColor { DesignTokens.rgb(0x111214) }
+        public static var textOnLight: NSColor { DesignTokens.themed("text.onLight", DesignTokens.rgb(0x111214)) }
         /// text.onAmber: #1A1206
         public static var textOnAmber: NSColor { DesignTokens.rgb(0x1A1206) }
         /// text.onAccent: #FFFFFF
@@ -214,6 +214,7 @@ public enum DesignTokens {
         "text.secondary": .neutral(0.6645),
         "text.muted": .neutral(0.5893),
         "text.tertiary": .neutral(0.5235),
+        "text.onLight": .neutral(-0.0063),
         "text.amberNote": .ink(0xF2A93B, 0.5583),
         "accent.amberText": .ink(0xF2A93B, 0.2000),
         "accent.greenText": .ink(0x3FB97A, 0.2873),
@@ -272,6 +273,7 @@ public enum DesignTokens {
         "text.secondary": 0x9BA0A8,
         "text.muted": 0x8A9099,
         "text.tertiary": 0x7C828B,
+        "text.onLight": 0x111214,
         "text.amberNote": 0xF2D29B,
         "accent.amberText": 0xF2B65E,
         "accent.greenText": 0x6FCF97,

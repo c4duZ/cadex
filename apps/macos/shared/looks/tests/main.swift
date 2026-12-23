@@ -120,6 +120,36 @@ let exitCode = await Checks.run([
         DesignTokens.applyTheme(chrome: nil, text: nil)
         expect(ColorKey(DesignTokens.Color.bgSidebar) == ColorKey(night), "back to Cadex Night")
     }),
+    ("the primary button and the chosen pill read in every theme, built in it or repainted", {
+        // Its label stayed #111214 over the theme's text color: 1.14:1 in Cadex Day (2026-12-23).
+        func contrast(_ a: NSColor, _ b: NSColor) -> CGFloat {
+            func light(_ color: NSColor) -> CGFloat {
+                let c = color.usingColorSpace(.sRGB)!
+                let v = [c.redComponent, c.greenComponent, c.blueComponent].map { $0 <= 0.04045 ? $0 / 12.92 : pow(($0 + 0.055) / 1.055, 2.4) }
+                return 0.2126 * v[0] + 0.7152 * v[1] + 0.0722 * v[2]
+            }
+            return (max(light(a), light(b)) + 0.05) / (min(light(a), light(b)) + 0.05)
+        }
+        @MainActor func label(_ button: NSButton) -> NSColor { button.attributedTitle.attribute(.foregroundColor, at: 0, effectiveRange: nil) as! NSColor }
+        defer { DesignTokens.applyTheme(chrome: nil, text: nil) }
+        let button = DesignButton.make("New task", .primary) {}
+        let pane = NSView()
+        pane.wantsLayer = true
+        pane.layer?.backgroundColor = DesignTokens.Color.bgPaneIdle.cgColor
+        button.addSubview(pane)
+        expect(ColorKey(label(button)) == ColorKey(DesignTokens.rgb(0x111214)), "Cadex Night: the mockup's")
+        for (chrome, text, glass) in [(0xF9F9FA, 0x1D1F23, false), (0xFFFFFF, 0x1F2328, true), (0x101214, 0xE0E0E0, false), (0x101214, 0xE0E0E0, true)] as [(UInt32, UInt32, Bool)] {
+            let before = DesignTokens.themedColors()
+            DesignTokens.applyTheme(chrome: DesignTokens.rgb(chrome), text: DesignTokens.rgb(text), glass: glass)
+            DesignTokens.repaint(button, from: before)
+            for (name, one) in [("repainted", button), ("built", DesignButton.make("New task", .primary) {})] {
+                let ratio = contrast(label(one), NSColor(cgColor: one.layer!.backgroundColor!)!)
+                expect(ratio > 7 && label(one).alphaComponent == 1, "\(name), \(String(chrome, radix: 16)) glass \(glass): \(ratio)")
+            }
+            // The idle pane's ground has the same color in the mockups: it still turns to glass.
+            expect(ColorKey(pane.layer!.backgroundColor!) == ColorKey(DesignTokens.Color.bgPaneIdle.cgColor), "the pane's ground, glass \(glass)")
+        }
+    }),
     ("a label repainted once: its new color is not taken for another token's old one", {
         let label = NSTextField(labelWithString: "Uncommitted")
         label.textColor = DesignTokens.Color.textPrimary
