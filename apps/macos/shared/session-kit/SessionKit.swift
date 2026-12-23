@@ -145,7 +145,7 @@ public final class SessionKit {
     /// `arguments` (`--resume <id>`, the no-prompts flag). Writes the kit's
     /// files first. `defaultClaudeJSON` is the default account's
     /// .claude.json, whose MCP servers other accounts get (read only).
-    /// `session`: a kit session to take again (a hibernated agent coming
+    /// `session`: a kit session to take again (a resumed agent coming
     /// back, plan 19 phase F): its token stays, so the app still knows it.
     /// `cwd`: the folder the session runs in, when the caller knows it (the
     /// parts' `perSession`).
@@ -166,7 +166,7 @@ public final class SessionKit {
     /// the same command, run by `cadex claude` with `--cadex-prompt-file
     /// <file>`, which reads the file, removes it and hands the prompt to
     /// `claude` as one word of the exec: the prompt's text is never typed.
-    /// The arguments kept for a relaunch after hibernating do not have the
+    /// The arguments kept for a relaunch do not have the
     /// file. Nil without the `cadex` program (no way to keep the text out
     /// of the shell). Also the session's key, for the caller's records.
     public func claudeCommand(configDir: String?, arguments: [String] = [], cwd: String?, promptFile: String,

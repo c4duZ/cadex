@@ -14,7 +14,7 @@ public enum GlyphState: String, CaseIterable, Sendable {
     case done
     /// Exited, capped or failed to start: red.
     case failed
-    /// Nothing running (hibernated, or no agent): a gray outline.
+    /// Nothing running (no agent): a gray outline.
     case idle
     /// Done and waiting for the owner's review: purple.
     case review

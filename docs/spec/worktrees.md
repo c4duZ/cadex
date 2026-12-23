@@ -71,7 +71,7 @@ comando, e o Cadex mostra em que pé cada uma está (`docs/plans/19-agent-sessio
 - Num repositório com `.cadex/environment.toml`, o "New Task" mostra a receita (imagem, máquina,
   portas) e cria, junto com a worktree, um contêiner na máquina da receita (ou na escolhida no
   "Run on"); roda o comando de preparo dentro dele e abre o agente lá dentro.
-- O ambiente segue a tarefa: hibernar a tarefa (plano 19) suspende o contêiner; abrir de novo o
+- O ambiente segue a tarefa: worktrees.environment-suspend suspende o contêiner; abrir de novo o
   retoma; worktrees.remove pergunta também se destrói o contêiner (o padrão é sim). Comandos
   worktrees.environment-up, worktrees.environment-suspend, worktrees.environment-resume e
   worktrees.environment-destroy (este com confirmação).
@@ -80,8 +80,7 @@ comando, e o Cadex mostra em que pé cada uma está (`docs/plans/19-agent-sessio
 - Subir é digitado numa aba (a saída à vista, e a chave lida pelo shell do dono, nunca pelo Cadex).
   O contêiner fica onde a worktree está: neste Mac, ou na máquina da tarefa remota pelo contexto do
   Docker dela; numa remota, os hooks de preparo não rodam (o `setup` da receita faz esse papel).
-- O agente dentro do contêiner não tem os hooks do Cadex e não hiberna sozinho; o que suspende o
-  ambiente é hibernar um agente do Mac na pasta da tarefa, ou o comando.
+- O agente dentro do contêiner não tem os hooks do Cadex; o que suspende o ambiente é o comando.
 - A receita, com tudo que ela aceita:
 
   ```toml

@@ -149,7 +149,7 @@ agente recebe ao começar (`docs/adr/0028-project-memory.md`, plano `docs/plans/
 - **Numa conversa:**
   - "Nova sessão sem memória" (o "+" das abas e o ⌘K, memory.new-session-without) abre o Claude da
     conta das sessões novas numa aba nova, com o kit sem a parte da memória, como num projeto
-    desligado. Se ela hibernar e voltar, volta com a memória (o kit de sempre).
+    desligado. Se ela for retomada, volta com a memória (o kit de sempre).
   - "Pausar a memória nesta sessão" (memory.pause-session, o clique direito da aba e o ⌘K) marca a
     sessão do Claude do terminal com foco em `<memória>/paused/<id>`: o `cadex memory-hook` não manda
     nem imprime nada dela, e o engine descarta o que ainda chegar. Ela não vira página nem chama o

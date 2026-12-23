@@ -5,7 +5,7 @@ import Strings
 /// A small button in the bottom-right corner of the terminal: the offer to
 /// open a local server in the preview (docs/spec/preview.md), for a few
 /// seconds after the address shows up, and "Restart" when an agent quit
-/// (docs/spec/agents.md, Hibernação), until it is used or you type.
+/// (docs/spec/agents.md, Retomar), until it is used or you type.
 final class TerminalOffer: NSView {
     private let button: NSButton
     private var hideTimer: Timer?
@@ -90,7 +90,7 @@ extension TerminalView {
         offer.hide(after: 10)
     }
 
-    /// "Restart" for an agent that quit (not hibernated): it runs the
+    /// "Restart" for an agent that quit: it runs the
     /// app's agents.restart through `onRestartAgent`. Stays until used,
     /// until you type, or until another program runs. False hides it.
     public func offerRestart(_ shown: Bool, agent: String = "Claude") {

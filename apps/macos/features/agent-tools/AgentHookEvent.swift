@@ -18,7 +18,7 @@ public struct AgentHookEvent: Sendable, Equatable {
     /// What the tool would act on: the command, the file, the pattern or the address.
     public let toolSubject: String?
     /// The session kit's name for the session (its token's file), set by
-    /// the socket: a hibernated agent comes back with the same token.
+    /// the socket: a resumed agent comes back with the same token.
     public internal(set) var kitSession: String?
     /// PostToolUse (plan 21 phase E): the file an agent edited and the lines
     /// it wrote, as `cadex hook` cut them (never the file's text).

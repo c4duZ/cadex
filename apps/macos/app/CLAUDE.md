@@ -217,16 +217,15 @@
   também o CADEX_APP_SOCKET dela, para as abas não pedirem ao app do dono).
 - `AgentRecordWiring.swift` (2026-12-20): o registro de sessão de cada Claude (AgentsController) entregue ao
   terminal dele, para o que nunca se reportou pelo OSC 7501; salva os projetos quando um agente passa a ser conhecido.
-- `AgentsHibernate.swift` (plano 19, fase F): os hooks guardam no terminal o que traz o agente de
-  volta; um relógio só, armado para o primeiro agente parado (agents.hibernateAfterMinutes, ninguém
-  olhando), encerra com SIGTERM e marca a aba; o foco no terminal digita o `--resume` pelo kit; o fim
-  de um agente que saiu sozinho mostra "Reiniciar"; agents.hibernate e agents.restart agem no
-  terminal com foco. Só sessões abertas pelo Cadex (têm hooks). Ao reabrir o app, `restoreAgent` traz
+- `AgentsResume.swift`: os hooks guardam no terminal o que traz o agente de volta; o fim de um agente
+  que saiu sozinho mostra "Reiniciar" (agents.restart, no terminal com foco). Só sessões abertas pelo
+  Cadex (têm hooks). O Cadex não encerra agente parado (a hibernação saiu, o dono, 2026-12-23).
+  Ao reabrir o app, `restoreAgent` traz
   o Claude que cada painel salvo rodava (TabsController.restoreAgent): o `--resume` na conta e com as
   flags da sessão do kit, digitado com o shell pronto depois de um `clear` (o comando longo ficava na
   tela); o painel que mostrava uma sessão em segundo plano aberta por /resume volta com `claude
-  attach <id>` (`AgentAttachedJob`), o mesmo no agents.restart; o hibernado volta hibernado; uma conversa nova
-  ou hibernada grava os projetos logo (`saveProjectsSoon`), não só ao sair.
+  attach <id>` (`AgentAttachedJob`), o mesmo no agents.restart; uma conversa nova
+  grava os projetos logo (`saveProjectsSoon`), não só ao sair.
 - `ComputerUseWiring.swift` (plano 20, fase E): liga a feature computer-use às configurações
   (computerUse.enabled, allowedApps, blockedApps; o sim do dono é salvo), pergunta ao dono numa folha
   sobre a janela "o agente quer usar <app>" (um alerta modal parava a fila principal e todo pedido
@@ -289,8 +288,7 @@
 - `EnvironmentWiring.swift` (plano 23, fase E): New Task num repositório com receita sobe o ambiente
   (os hooks de preparo antes, numa aba) em vez de abrir o agente no Mac; numa tarefa remota, pelo
   contexto do Docker da máquina; a máquina da receita vem escolhida no "Run on"; os quatro comandos;
-  hibernar um agente cuja pasta é de uma tarefa com ambiente o suspende, relançar e abrir a tarefa
-  retomam; remover a tarefa pergunta se destrói o ambiente (marcado).
+  relançar o agente e abrir a tarefa retomam um ambiente suspenso; remover a tarefa pergunta se destrói o ambiente (marcado).
 - `DockerWiring.swift` (plano 23, fase D): machines.docker-context digita `export
   DOCKER_CONTEXT='<máquina>'` (ou `unset`) no shell da aba com foco, ou numa aba nova se um programa
   roda nela (o terminal não tem ambiente por aba); o item Docker da barra de status mostra o da aba
@@ -320,7 +318,7 @@
   aberto ou agente local de corrida trabalhando, e o aviso TerminalView.agentDidChange); o estado
   de cada concorrente pelo terminal achado pela sessão do kit (agentResume.kitSession), o custo
   pelo `SessionCost`, o remoto pelo `claude agents --json` da Agents; passou do teto da corrida
-  (gasto ou minutos), SIGTERM como na hibernação; escolher o vencedor oferece descartar os outros;
+  (gasto ou minutos), SIGTERM; escolher o vencedor oferece descartar os outros;
   descartar para os agentes, apaga as pastas direto pela worktrees (sem Lixeira, o dono em
   2026-11-16) e deixa as branches; apagar as branches lista só as que restam, e a apagada não volta
   à lista.

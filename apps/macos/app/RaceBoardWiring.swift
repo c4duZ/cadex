@@ -119,7 +119,7 @@ extension WindowSession {
     }
 
     /// Past the race's cap (cost or minutes since it started), the agent is
-    /// ended like a hibernation (SIGTERM; it keeps its conversation) and the
+    /// ended (SIGTERM; it keeps its conversation) and the
     /// contender says why. Another machine's agent is not Cadex's to stop.
     private func enforceCap(_ race: Race, _ contender: Contender, book: RaceBook?) {
         // Once a winner is picked it is a plain task: the race's cap no longer applies.

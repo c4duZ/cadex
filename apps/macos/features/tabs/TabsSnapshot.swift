@@ -34,17 +34,16 @@ public struct TabsSnapshot: Codable, Equatable, Sendable {
     /// The Claude a pane ran (the owner, 2026-11-20: reopening the app lost every conversation): the
     /// conversation, its folder, its account (the config folder) and the kit session that keeps the
     /// flags it was opened with (`--dangerously-skip-permissions`, `--model`…). On reopening, the
-    /// pane resumes it as `/resume` would, in that account with those flags; a hibernated one stays
-    /// hibernated until its terminal is opened.
+    /// pane resumes it as `/resume` would, in that account with those flags. A file from
+    /// before 2026-12-23 may say `hibernated`: not read, that one resumes as the others.
     public struct PaneAgent: Codable, Equatable, Sendable {
         public var sessionID: String
         public var folder: String
         public var configDir: String?
         public var kitSession: String?
-        public var hibernated: Bool?
 
-        public init(sessionID: String, folder: String, configDir: String?, kitSession: String?, hibernated: Bool? = nil) {
-            (self.sessionID, self.folder, self.configDir, self.kitSession, self.hibernated) = (sessionID, folder, configDir, kitSession, hibernated)
+        public init(sessionID: String, folder: String, configDir: String?, kitSession: String?) {
+            (self.sessionID, self.folder, self.configDir, self.kitSession) = (sessionID, folder, configDir, kitSession)
         }
     }
 

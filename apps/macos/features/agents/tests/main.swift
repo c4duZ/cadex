@@ -431,10 +431,10 @@ let usageExit = await Checks.run(usageChecks)
 let accountExit = await Checks.run(accountChecks)
 let historyExit = await Checks.run(historyChecks)
 let attentionExit = await Checks.run(attentionChecks)
-let hibernationExit = await Checks.run(hibernationChecks)
+let resumeExit = await Checks.run(resumeChecks)
 let remoteExit = await Checks.run(remoteChecks)
 let switchExit = await Checks.run(switchChecks)
-exit([folderExit, usageExit, accountExit, historyExit, attentionExit, hibernationExit, remoteExit, switchExit, exitCode].first { $0 != 0 } ?? 0)
+exit([folderExit, usageExit, accountExit, historyExit, attentionExit, resumeExit, remoteExit, switchExit, exitCode].first { $0 != 0 } ?? 0)
 
 /// A launch command without the kit's `--settings <file>`: the kit always writes one since it sets
 /// CLAUDE_CODE_DISABLE_ALTERNATE_SCREEN (3.0.1), so the tests compare the rest.

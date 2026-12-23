@@ -142,7 +142,7 @@ extension WindowSession {
         }
     }
 
-    /// SIGTERM to each stopped dispatch's agent, as a hibernation does; the
+    /// SIGTERM to each stopped dispatch's agent (it keeps its conversation); the
     /// freed slots go to the dispatches waiting for one.
     func endAgents(_ stopped: [Dispatch]) {
         for dispatch in stopped {
@@ -152,7 +152,7 @@ extension WindowSession {
         if !stopped.isEmpty { drainRunQueue() }
     }
 
-    /// A stopped run's coordinating agent ends too (SIGTERM, as a hibernation).
+    /// A stopped run's coordinating agent ends too (SIGTERM).
     func endCoordinator(of runID: String) {
         guard let kit = (try? OrchestrationController.shared.runs()?.run(runID))??.coordinator,
               let found = app.locate({ $0.agentResume?.kitSession == kit }), found.terminal.foregroundGroup > 0 else { return }

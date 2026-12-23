@@ -15,7 +15,7 @@ extension TerminalView {
         guard let agent = signals.agent else { return nil }
         if hasForegroundProcess { return agent }
         // Only its own report says it died mid-turn: the session file goes a moment after a plain exit.
-        guard agent.state == .working, !isHibernated, !signals.agentFromRecord else { return nil }
+        guard agent.state == .working, !signals.agentFromRecord else { return nil }
         return TerminalAgentStatus(state: .failed, kind: agent.kind, app: agent.app,
                                    message: T("Exited while working", "Saiu no meio do trabalho"))
     }
@@ -92,8 +92,8 @@ extension TerminalView {
     }
 }
 
-/// What brings a terminal's agent back after it quit or was hibernated
-/// (docs/spec/agents.md, Hibernação): the conversation, its folder, the
+/// What brings a terminal's agent back after it quit or the app
+/// reopened (docs/spec/agents.md, Retomar): the conversation, its folder, the
 /// account's folder (nil: the default one) and the session kit's name for
 /// it, whose token the relaunch keeps. The app fills it from the hooks.
 public struct TerminalAgentResume: Equatable, Sendable {
@@ -109,26 +109,11 @@ public struct TerminalAgentResume: Equatable, Sendable {
     }
 }
 
-/// Hibernation (plan 19 phase F): the state the app keeps on the terminal.
+/// The agent's state the app keeps on the terminal.
 extension TerminalView {
-    /// Posted when the terminal takes the keyboard focus (its tab opened,
-    /// a click): a hibernated agent comes back then.
-    public static let didTakeFocus = Notification.Name("CadexTerminalDidTakeFocus")
-
     public var agentResume: TerminalAgentResume? {
         get { signals.resume }
         set { signals.resume = newValue }
-    }
-
-    /// The app ended this terminal's agent to save memory; it comes back
-    /// when the terminal is opened again.
-    public var isHibernated: Bool {
-        get { signals.hibernated }
-        set {
-            signals.hibernated = newValue
-            signals.onAgent?()
-            NotificationCenter.default.post(name: Self.agentDidChange, object: self)
-        }
     }
 
     /// Since when the agent has been done or idle (nil while it works or waits).

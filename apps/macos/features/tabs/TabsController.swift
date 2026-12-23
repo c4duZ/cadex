@@ -328,8 +328,7 @@ public final class TabsController {
         guard let document = tab.focused.document else {
             let terminal = tab.focused.terminal
             return TabBarView.Item(id: tab.id, title: title, active: tab.id == list.active,
-                                   tip: TabAgentTitle.tip(terminal?.agentStatus, folder: terminal?.currentDirectory.map(shortPath),
-                                                         hibernated: terminal?.isHibernated ?? false),
+                                   tip: TabAgentTitle.tip(terminal?.agentStatus, folder: terminal?.currentDirectory.map(shortPath)),
                                    state: TabCommandLooks.state(of: tab),
                                    unseen: terminal?.agentFinishedUnseen ?? false,
                                    mark: terminal.flatMap { markOf?($0) })

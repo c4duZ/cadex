@@ -130,8 +130,7 @@ numa conversa entra nesta lista. Entre parênteses, o nome usado no código.
   prende a um elemento para o agente ler.
 - **Computer use**: o agente operando outros apps do Mac pela acessibilidade, com o print da janela,
   desligado por padrão e com permissão por app (`docs/adr/0026-computer-use.md`).
-- **Hibernar** (`hibernate`): encerrar uma sessão parada e relançá-la com `--resume` quando voltam a
-  ela. **Quadro de atenção** (`attention board`): os pedidos abertos dos agentes num lugar só, com
+- **Quadro de atenção** (`attention board`): os pedidos abertos dos agentes num lugar só, com
   Permitir e Negar (`docs/adr/0023-answer-agent-permissions.md`).
 
 ## Muitos agentes

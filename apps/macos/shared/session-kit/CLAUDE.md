@@ -17,7 +17,7 @@
 ## Como eu quero
 - `SessionKit.swift`: SessionKit.shared; `claudeCommand` (com `cwd:`, a pasta da sessão quando quem
   abre sabe; com `session:`, retoma uma sessão do kit e
-  o token dela, para o agente hibernado voltar conhecido pelo app; os argumentos de cada sessão ficam
+  o token dela, para o agente retomado voltar conhecido pelo app; os argumentos de cada sessão ficam
   ao lado do token, `arguments(of:)`, para ele voltar com o mesmo comando) devolve o comando digitado no terminal
   (`[env -u …] [CLAUDE_CONFIG_DIR=…] claude --settings … [--plugin-dir …] [--mcp-config …] args`),
   escrevendo antes os arquivos. O ambiente perde CLAUDECODE e CLAUDE_CODE_* herdados (um

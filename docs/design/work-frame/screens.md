@@ -173,7 +173,7 @@ de tokens.
 - **A linha de tarefa:** estado, nome (negrito quando há novidade, sem número), etiqueta de PR/CI
   quando há (verde aberto, âmbar checagens falhando, roxo mesclado), idade (desde a última troca de
   estado); embaixo, agente · conta, o diff e o que espera em âmbar. Passar o mouse mostra o
-  comentário da tarefa e Go to Tab / Review / Hibernate; sub-agentes dobram sob a linha.
+  comentário da tarefa e Go to Tab / Review; sub-agentes dobram sob a linha.
 - **Seis estados, e nada mais em cor:** Working (o único que se mexe: o anel gira), Needs you
   (conta no sino e no Dock), Done, Failed, Idle e In review. Superfícies cinza neutras, texto em
   três tons; o destaque do tema só marca foco e linha escolhida.

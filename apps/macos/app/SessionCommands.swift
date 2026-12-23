@@ -206,8 +206,7 @@ extension WindowSession {
             keywords: ["feed", "timeline", "agents", "linha do tempo", "agentes"], category: .view,
             action: .run { [weak self] in self?.showAttention("feed") }))
         commands.register(AgentAttentionCommands.commands(palette: palette))
-        commands.register(AgentHibernation.commands(hibernate: { [weak self] in self?.hibernateFocusedAgent() },
-                                                    restart: { [weak self] in self?.restartFocusedAgent() }))
+        commands.register(AgentResume.commands(restart: { [weak self] in self?.restartFocusedAgent() }))
         commands.register(WorktreesCommands.commands(palette: palette, actions: worktreesActions()))
         commands.register(Command(
             id: "agents.test-notifications", title: T("Send Test Notifications", "Mandar notificações de teste"),

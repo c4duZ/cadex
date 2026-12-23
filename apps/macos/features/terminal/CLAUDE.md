@@ -185,12 +185,12 @@
   300 ms de silêncio, no máximo 5 s desde a abertura: o zsh descarta a entrada pendente ao montar a
   linha de edição, e um shell rápido perdia o comando (achado pelo `make perf`, 2026-11-16).
 - `TerminalNotify.swift`: a notificação que um programa pediu (OSC 777, OSC 9) sai como o aviso
-  TerminalView.programDidNotify; `isLookedAt` diz se o terminal tem o foco do teclado (a hibernação). O app posta, pela regra
+  TerminalView.programDidNotify; o app posta, pela regra
   dele de quem olha (`../../app/OwnerPresence.swift`)
   (`../../app/ProgramNotifications.swift`).
-- Hibernação (plano 19, fase F), em `TerminalAgent.swift`: `agentResume` (o que traz o agente de volta,
-  preenchido pelo app pelos hooks), `isHibernated`, `agentQuietSince` (desde quando está done ou
-  idle) e o aviso `didTakeFocus`; `TerminalOffer.swift` mostra "Reiniciar" (`offerRestart`, roda
+- Retomar o agente, em `TerminalAgent.swift`: `agentResume` (o que traz o agente de volta,
+  preenchido pelo app pelos hooks), e `agentQuietSince` (desde quando está done ou
+  idle); `TerminalOffer.swift` mostra "Reiniciar" (`offerRestart`, roda
   `onRestartAgent`), que digitar tira; e "Mover para <projeto>" (`offerMove`, o app diz quando e o que
   roda), que fica enquanto o terminal está na pasta daquele projeto.
 - `TerminalPhone.swift` (plano 41 D): o terminal no Cadex Web. `setPhoneSize` dá ao terminal o

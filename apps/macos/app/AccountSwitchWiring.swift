@@ -9,7 +9,7 @@ import Tabs
 import Terminal
 
 /// Switching an agent's account in one click (plan 33 E; docs/spec/agents.md, Trocar de conta):
-/// the Claude in the pane ends (SIGTERM, as hibernating) and, once the shell is back, the same pane
+/// the Claude in the pane ends (SIGTERM: it keeps its conversation) and, once the shell is back, the same pane
 /// goes on in the other account: by default with the same conversation (its file resumed there and
 /// forked, the owner, 2026-11-20); or, chosen in ⌘K, "Continue in…", a new conversation with the
 /// memory's briefing. Without the conversation's file or the memory, the other account's agent
@@ -65,7 +65,7 @@ extension WindowSession {
     /// Nil with no conversation known or no file yet (a session with no message).
     private func carryConversation(_ terminal: TerminalView, to account: AgentAccount) -> String? {
         guard let (resume, _, transcript) = conversationFile(terminal) else { return nil }
-        return AgentHibernation.carryCommand(transcript: transcript, folder: resume.folder, configDir: account.isDefault ? nil : account.dir,
+        return AgentResume.carryCommand(transcript: transcript, folder: resume.folder, configDir: account.isDefault ? nil : account.dir,
                                              kitSession: resume.kitSession, skipPermissions: settings.store.settings.agents.launchSkipPermissions)
     }
 
@@ -74,7 +74,7 @@ extension WindowSession {
     private func briefedLaunch(_ terminal: TerminalView, to account: AgentAccount) -> String? {
         guard let (resume, from, transcript) = conversationFile(terminal), let stop = AgentBriefing.stop(transcript: transcript),
               case .success(let file) = PromptFiles.write(AgentBriefing.text(stop, transcript: transcript, fromAccount: from.name)) else { return nil }
-        let flags = AgentHibernation.openedFlags(kitSession: resume.kitSession, skipPermissions: settings.store.settings.agents.launchSkipPermissions,
+        let flags = AgentResume.openedFlags(kitSession: resume.kitSession, skipPermissions: settings.store.settings.agents.launchSkipPermissions,
                                                  kit: .shared)
         guard let opened = SessionKit.shared.claudeCommand(configDir: account.isDefault ? nil : account.dir, arguments: flags,
                                                            cwd: resume.folder, promptFile: file) else { return nil }

@@ -25,7 +25,7 @@ public struct SessionKitRefusal: Error, Equatable {
 extension SessionKit {
     /// The kit for a session in an account (`configDir` nil: the default
     /// one), writing its files first; `arguments` are kept beside the token
-    /// (a hibernated agent comes back with them). `owner`: the owner's own
+    /// (a resumed agent comes back with them). `owner`: the owner's own
     /// settings, merged into the kit's file. `cwd`: the session's folder,
     /// when known (the parts' `perSession`).
     public func launch(configDir: String?, arguments: [String] = [], session reused: String? = nil, cwd: String? = nil,

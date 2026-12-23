@@ -63,7 +63,7 @@ pub fn applyEnvironment(arena: std.mem.Allocator, kit: Kit) void {
 /// The request line: the pids above this process (the app checks the
 /// ancestry on its side too), the tab's account and folder, the owner's
 /// own `--settings` (merged with the kit's into one file) and the words
-/// (kept beside the session's token, for a hibernated agent to come back).
+/// (kept beside the session's token, for a resumed agent to come back).
 pub fn line(gpa: std.mem.Allocator, pids: []const c_int, config_dir: []const u8, cwd: []const u8, user_settings: ?[]const u8, words: []const []const u8) ![]u8 {
     var out: std.ArrayList(u8) = .empty;
     errdefer out.deinit(gpa);
@@ -100,7 +100,7 @@ pub fn run(words: []const [:0]const u8) u8 {
     const real = findReal(arena, &real_buf, "claude", "CADEX_CLAUDE_BIN") orelse return say("cadex claude: claude is not on PATH\n");
     markLoop();
     // A prompt Cadex wrote to a file (plan 24): out of the words before
-    // anything reads them (the kit keeps the words for a hibernated agent's
+    // anything reads them (the kit keeps the words for a resumed agent's
     // relaunch, which must not get the prompt again), back as the last word.
     const taken = prompt_file.take(arena, words) catch return execAs(arena, real, &.{}, words, null);
     const prompt = promptOf(arena, taken.path) catch return say("cadex claude: the prompt file is not one Cadex wrote\n");

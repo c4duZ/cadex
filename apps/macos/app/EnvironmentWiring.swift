@@ -7,9 +7,9 @@ import Worktrees
 /// ADR 0032; plan 23 phase E): the repository's recipe brings a container
 /// up where the task's worktree is (typed in a tab: the output in sight,
 /// the sidecar's key from the owner's shell); suspending, resuming and
-/// destroying run the owner's docker in the background. A hibernated agent
-/// suspends its task's environment and its relaunch resumes it; opening the
-/// task resumes it too; removing the task asks to destroy it (yes by default).
+/// destroying run the owner's docker in the background. Relaunching
+/// an agent in a suspended environment's task resumes it, and so does opening
+/// the task; removing the task asks to destroy it (yes by default).
 extension WindowSession {
     /// The recipe of `repo`, or nil; one that does not read is said once.
     func recipe(of repo: String) -> EnvironmentRecipe? {
@@ -90,13 +90,12 @@ extension WindowSession {
         }
     }
 
-    /// The task holding `folder` has an environment in `state`: change it
-    /// (hibernation suspends, a relaunch or opening the task resumes).
-    func followEnvironment(of folder: String?, to action: EnvironmentAction) {
+    /// The task holding `folder` has a suspended environment: it comes back
+    /// (a relaunch or opening the task).
+    func resumeEnvironment(of folder: String?) {
         guard let folder, let key = WorktreesController.shared.store.environmentKey(containing: folder),
-              let env = WorktreesController.shared.store.environment(key) else { return }
-        if action == .suspend, env.state == .running { runEnvironment(.suspend, env, key: key) }
-        if action == .resume, env.state == .suspended { runEnvironment(.resume, env, key: key) }
+              let env = WorktreesController.shared.store.environment(key), env.state == .suspended else { return }
+        runEnvironment(.resume, env, key: key)
     }
 
     /// Removing a task with an environment: also destroy it? (yes by default).

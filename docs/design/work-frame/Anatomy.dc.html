@@ -36,7 +36,7 @@ body{margin:0;background:#08090A}
       <li><b style="color: #E7E8EA">PR / CI chip</b>, only when there is one: green open, amber checks failing, purple merged.</li>
       <li><b style="color: #E7E8EA">Age</b>: since the last change of state.</li>
       <li><b style="color: #E7E8EA">Agent · account</b>, then the task's diff, then what it waits for in amber.</li>
-      <li>Hover: the task's comment and Go to Tab / Review / Hibernate. Subagents fold under the row.</li>
+      <li>Hover: the task's comment and Go to Tab / Review. Subagents fold under the row.</li>
     </ol>
   </div>
 
@@ -92,7 +92,7 @@ class Component extends DCLogic {
         { name: 'Needs you', hex: '#F2A93B', glyph: base + 'background: #F2A93B; box-shadow: 0 0 0 4px rgba(242,169,59,0.18)', meaning: 'A permission or a question. Counted on the bell and the Dock.' },
         { name: 'Done', hex: '#3FB97A', glyph: base + 'background: #3FB97A', meaning: 'The turn ended or the task reported done; ready to review.' },
         { name: 'Failed', hex: '#EF5B5B', glyph: base + 'background: #EF5B5B', meaning: 'The agent exited, hit a cap or failed to start.' },
-        { name: 'Idle', hex: '#6B7079', glyph: base + 'border: 2px solid #6B7079', meaning: 'Nothing running: hibernated, or a task with no agent.' },
+        { name: 'Idle', hex: '#6B7079', glyph: base + 'border: 2px solid #6B7079', meaning: 'Nothing running: a task with no agent.' },
         { name: 'In review', hex: '#A98BF0', glyph: base + 'background: #A98BF0', meaning: 'Done and waiting for your review, or comments to send.' },
       ],
       accounts: [

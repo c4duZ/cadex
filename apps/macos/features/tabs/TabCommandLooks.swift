@@ -12,7 +12,7 @@ enum TabCommandLooks {
     /// The state a terminal shows: its agent's, else its command's; nil for a shell at its prompt.
     static func state(_ terminal: TerminalView?) -> GlyphState? {
         guard let terminal else { return nil }
-        if let agent = TabAgentTitle.state(terminal.agentStatus, hibernated: terminal.isHibernated) { return agent }
+        if let agent = TabAgentTitle.state(terminal.agentStatus) { return agent }
         if terminal.agentStatus != nil { return nil }
         guard terminal.command.running != nil else { return nil }
         // A server (a port open) has no glyph: its green read as "an agent finished, go look" (UX

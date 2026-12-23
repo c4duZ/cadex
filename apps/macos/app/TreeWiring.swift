@@ -267,9 +267,6 @@ extension WindowSession {
         if let any = agent ?? terminals.first {
             entries.append(MenuEntry(T("Review Changes", "Revisar as mudanças"), icon: .gitDiff, action: at(any, "git.review-open")))
         }
-        if let agent {
-            entries.append(MenuEntry(T("Hibernate the Agent", "Hibernar o agente"), icon: .clockCounterClockwise, action: at(agent, "agents.hibernate")))
-        }
         entries.append(.separator)
         for status in TaskStatus.allCases {
             entries.append(MenuEntry(T("Status: ", "Status: ") + status.title, icon: .checkCircle) { [weak self] in

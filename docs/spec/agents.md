@@ -168,8 +168,8 @@ de leitura (só enquanto aparece) passam a valer para o lugar novo.
   projeto que apontavam para ela. As contas de antes não são removidas: elas se escondem.
 
 ### Trocar de conta (plano 33 E)
-- Trocar a conta de um Claude é continuar o trabalho noutra conta: a sessão acaba (SIGTERM, como na
-  hibernação) e, com o shell de volta, o mesmo painel continua na conta escolhida, de um de dois
+- Trocar a conta de um Claude é continuar o trabalho noutra conta: a sessão acaba (SIGTERM: o
+  `claude` grava a conversa e sai) e, com o shell de volta, o mesmo painel continua na conta escolhida, de um de dois
   jeitos (o dono, 2026-11-20):
   - **a mesma conversa** (o padrão): o arquivo da conversa, na conta de agora, retomado na outra por
     caminho com `--fork-session` (o mesmo do "Continue in Another Account" do Histórico; o original
@@ -266,8 +266,7 @@ de leitura (só enquanto aparece) passam a valer para o lugar novo.
   agentes que terminaram sem você ver ficam no feed, quietos, fora do número: somados, um "3" âmbar
   não dizia se algo esperava (plano 37, a auditoria de UX). Quando avisa, no Mac e no telefone:
   Notificações, abaixo. Ir ao terminal do agente marca como visto; "Mark as
-  Unread" (agents.mark-unread, ou o clique direito numa linha do feed) volta. Hibernar entra no
-  feed. Um agente cujo processo some no meio do trabalho aparece como "falhou".
+  Unread" (agents.mark-unread, ou o clique direito numa linha do feed) volta. Um agente cujo processo some no meio do trabalho aparece como "falhou".
 - O popover da atenção (400 pt; `../design/work-frame/screens.md`, seção Bell; agents.show-attention,
   que abre sob a fila, ou sob a busca sem a fila à vista) tem duas vistas, "Needs you" (os cartões)
   e "Activity" (agents.show-feed): a linha
@@ -305,25 +304,21 @@ de leitura (só enquanto aparece) passam a valer para o lugar novo.
   (teste de 2026-11-15), então é a saída do "blocked" que tira o cartão e fecha o hook que esperava.
 - Sessão aberta fora do Cadex mostra o cartão sem Permitir e Negar (não tem o hook do kit).
 
-### Hibernação (plano 19)
-- Sessão que terminou, sem foco e parada há agents.hibernateAfterMinutes (0, o padrão desde 2026-12-06, desliga; era 30 e o
-  dono via o Claude fechar sozinho) é
-  encerrada; o Cadex guarda o id, a pasta, a conta, o comando e o token. A aba fica com ☾ e
-  "Hibernando" na dica.
+### Retomar (plano 19)
+- O Cadex nunca encerra um agente por estar parado: Claude aberto fica aberto. A hibernação do plano
+  19 (encerrar o parado e voltar com `--resume`) já vinha desligada desde 2026-12-06 e saiu, com a
+  opção e o comando (o dono, 2026-12-23: "claudes abertos ficam abertos").
+- De cada sessão aberta por ele (as que têm os hooks), o Cadex guarda o id, a pasta, a conta, o
+  comando e o token. Ao reabrir o app, cada painel volta com o Claude que rodava
+  (`terminal.md`); um que uma versão antiga salvou hibernado volta como os outros.
 - A pasta é a em que a conversa começou (o primeiro `cwd` do arquivo dela), não a última para onde o
   agente deu `cd` (o CwdChanged): voltar numa subpasta ou worktree fazia o /resume listar outras
   conversas (o dono, 2026-12-06).
-- Abrir a aba ou a worktree relança na mesma pasta e conta `claude --resume <id>`, pelo kit e com o
-  mesmo token, sem prompt. agents.hibernate hiberna na hora.
-- Agente que saiu mostra "Restart" (agents.restart), que relança igual.
-- Como (2026-11-15): só sessões abertas pelo Cadex, que têm os hooks; "terminou" é o OSC 7501 em
-  done ou idle, e o tempo conta desde então (trabalhar zera). Encerrar é SIGTERM no `claude`: ele sai
-  em menos de 1 s, grava a conversa, e `--resume` a retoma (testado com a palavra-código). O comando
-  volta como foi aberto: o kit guarda os argumentos de cada sessão junto do token (`--model`, o modo
-  de permissões), sem o `--resume`/`--continue` de então. Não hiberna
-  quem trabalha ou espera você (agents.hibernate recusa com um bip). "Restart" é um botão no canto do
-  terminal quando o agente sai sozinho (fim da sessão sem processo depois); digitar o tira. Um texto
-  digitado e não enviado no prompt do agente se perde ao hibernar.
+- Agente que saiu sozinho (fim da sessão sem processo depois) mostra "Restart" (agents.restart), um
+  botão no canto do terminal; digitar o tira. Relança na mesma pasta e conta `claude --resume <id>`,
+  pelo kit e com o mesmo token, sem prompt. O comando volta como foi aberto: o kit guarda os
+  argumentos de cada sessão junto do token (`--model`, o modo de permissões), sem o
+  `--resume`/`--continue` de então.
 
 ### Notificações
 - Quando uma sessão que trabalhava passa a esperar você, o Cadex manda uma notificação do sistema,
@@ -377,12 +372,12 @@ de leitura (só enquanto aparece) passam a valer para o lugar novo.
 ### Agentes abertos com prompt (plano 24)
 - Com a feature `orchestration` ligada, o Cadex abre agentes com prompt numa corrida, num despacho
   ou numa automação (`docs/adr/0033-cadex-launches-agents.md`, `docs/spec/orchestration.md`). São
-  sessões do Cadex como as outras (kit, hooks, notificações, hibernação), e a linha delas em
+  sessões do Cadex como as outras (kit, hooks, notificações), e a linha delas em
   Sessions diz de onde vieram: "race · <nome> 2/3", "run · <execução> · <tarefa>" ou
   "automation · <nome>".
 - O quadro "Precisa de você" recebe também as perguntas que um agente supervisionado faz pelo
   `cadex` (orchestration.ask), com "Open Run" em vez de Permitir e Negar.
-- Relançar depois de hibernar é `--resume`, como sempre: o prompt inicial não é mandado de novo.
+- Relançar é `--resume`, como sempre: o prompt inicial não é mandado de novo.
 
 ### Configurações
 - Quatro chaves, cada uma desliga uma leitura por inteiro (nada vigiado nem lido):
@@ -491,8 +486,3 @@ de leitura (só enquanto aparece) passam a valer para o lugar novo.
       terminal real avisando o app). Negar: o agente recebeu "denied" com a mensagem.
 - [ ] O número do Dock some ao visitar o terminal; "Mark as Unread" o traz de volta. A contagem e o
       "visto" têm teste; o ícone do Dock em si não foi fotografado.
-- [ ] Depois do tempo, a sessão hibernada some do `ps`; abrir a aba retoma a conversa (a
-      palavra-código lembrada). (2026-11-15, app de release, agents.hibernateAfterMinutes = 1: o
-      `claude` saiu sozinho um minuto depois de responder, o shell e o app ficaram, e
-      `claude --resume <id>` da conversa respondeu a palavra-código; o foco na aba digitando o
-      `--resume` falta ver, sem permissão de clicar.)

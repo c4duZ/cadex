@@ -73,7 +73,7 @@ extension WindowSession {
         tabs.contextMenu = { [weak self] in self.flatMap { $0.menu?.popup(Self.tabActions + $0.memoryTabPins()) } ?? [] }
         // The memory paused in the tab's session (plan 35 I).
         tabs.markOf = Self.memoryMark
-        // The task's menu that the tree had (status, review, hibernate, remove…), on its item.
+        // The task's menu that the tree had (status, review, remove…), on its item.
         tabs.groupMenu = { [weak self] task in self?.treeMenu(task: task) ?? [] }
         tabs.runCommand = { [weak self] id in self?.commands.run(id) ?? false }
         tabs.paneMenu = { [weak self] in self?.paneMenu() ?? [] }

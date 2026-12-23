@@ -89,13 +89,13 @@ final class Tab {
         return .terminal(title: customTitle, layout: layout, focus: tree.leaves.firstIndex(of: focusedPane) ?? 0, color: color)
     }
 
-    /// The Claude running in `terminal`, or hibernated in it; one that quit (`/exit`) is not saved.
+    /// The Claude running in `terminal`; one that quit (`/exit`) is not saved.
     static func agent(_ terminal: TerminalView) -> TabsSnapshot.PaneAgent? {
         // One still starting has said nothing yet: leaving then lost the conversation (2026-12-20).
         let starting = terminal.hasForegroundProcess && terminal.command.running?.contains("claude") == true
-        guard let resume = terminal.agentResume, terminal.agentStatus != nil || terminal.isHibernated || starting else { return nil }
+        guard let resume = terminal.agentResume, terminal.agentStatus != nil || starting else { return nil }
         return TabsSnapshot.PaneAgent(sessionID: resume.sessionID, folder: resume.folder, configDir: resume.configDir,
-                                      kitSession: resume.kitSession, hibernated: terminal.isHibernated ? true : nil)
+                                      kitSession: resume.kitSession)
     }
 
     var view: NSView { layout }

@@ -23,7 +23,7 @@ extension WindowSession {
         sidebar.onPickPlace = { [weak self] folder in self?.pickPlace(folder) }
         sidebar.onToggle = { [weak self] folder in self?.toggleProject(folder) }
         sidebar.menuFor = { [weak self] folder in self?.railMenu(folder) ?? [] }
-        // A task's terminal: the task's menu (status, hibernate, remove…), found by the terminal's folder.
+        // A task's terminal: the task's menu (status, remove…), found by the terminal's folder.
         sidebar.menuForPlace = { [weak self] id in
             guard let self else { return [] }
             let key = id.hasPrefix(Self.terminalPlace) ? String(id.dropFirst(Self.terminalPlace.count)) : nil

@@ -416,7 +416,7 @@ let exitCode = await Checks.run([
             sections.filter { $0.1.contains { ($0 as? SettingsRowBox)?.matches(words) == true } }.map(\.0)
         }
         expect(found("tailnet") == [.machines], "\(found("tailnet"))")
-        expect(found("hibernate") == [.agents], "\(found("hibernate"))")
+        expect(found("hibernate").isEmpty, "Cadex never ends a quiet agent (2026-12-23)")
         expect(found("Option as Meta") == [.terminal], "\(found("Option as Meta"))")
         expect(found("hidden files") == [.files], "\(found("hidden files"))")
         expect(found("daily cap").contains(.memory), "\(found("daily cap"))")

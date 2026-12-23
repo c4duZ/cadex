@@ -121,8 +121,6 @@ Type, default, allowed values or range, and what it does.
 - `agents.soundPermission` (`"Funk"`), `agents.soundQuestion` (`"Ping"`), `agents.soundFinished`
   (`"Glass"`): `"none"`, `"default"`, a macOS sound's name or a sound file's path.
 - `agents.mutedMachines` (list, `[]`): machines whose agents notify nothing; `"local"` is this Mac.
-- `agents.hibernateAfterMinutes` (number 0–1440, `30`): an agent done or idle and not looked at for
-  this long ends and comes back when its terminal is opened; 0 is off.
 - `agents.launchSkipPermissions` (bool, `false`): agents Cadex opens skip permission prompts.
 - `agents.stateHooks` (bool, `true`): the hooks that tell Cadex what a session does.
 - `agents.activeAccount` (text, `""`): the account folder new sessions use (`"~/.claude-work"`); empty is `~/.claude`.

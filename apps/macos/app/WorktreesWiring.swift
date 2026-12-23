@@ -90,7 +90,7 @@ extension WindowSession {
 
     /// worktrees.open: the task becomes the window's workspace, with its terminal.
     func openTask(_ task: TaskWorktree) {
-        followEnvironment(of: task.path, to: .resume)
+        resumeEnvironment(of: task.path)
         folder.open(task.path)
         if let terminal = tabs?.allTerminals.first(where: { $0.currentDirectory == task.path }) { return tabs?.focus(terminal) ?? () }
         tabs?.newTab(cwd: task.path)

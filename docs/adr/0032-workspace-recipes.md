@@ -33,7 +33,7 @@ próprio, e os outros chegam nas portas dele pelo nome.
   dele (ou referenciada na receita pelo nome da variável) e lida na hora; o Cadex não a grava em
   configuração, log ou receita.
 - **O ambiente segue a tarefa.** "Nova tarefa" com receita cria o contêiner na máquina escolhida,
-  roda o preparo e abre o agente dentro dele. Hibernar a tarefa (plano 19) suspende o contêiner;
+  roda o preparo e abre o agente dentro dele. O comando suspende o contêiner (hibernar a tarefa também o fazia, até 2026-12-23);
   abrir de novo retoma; apagar a worktree destrói o contêiner, com confirmação. Comandos
   worktrees.environment-up, -suspend, -resume e -destroy.
 - **Só contêiner nesta fase.** VM em nuvem (Fly, Modal e outras) fica fora; entraria com ADR

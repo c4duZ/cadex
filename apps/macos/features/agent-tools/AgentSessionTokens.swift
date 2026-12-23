@@ -3,7 +3,7 @@ import SessionKit
 
 /// The tokens of the sessions Cadex opened: the kit writes one file per
 /// session (`…/Cadex/sessions/<key>.token`, 0600), so a session keeps
-/// talking to the app after the app restarts or the session hibernates. A
+/// talking to the app after the app restarts or the session is resumed. A
 /// token not seen yet makes the folder be read again (a session just opened).
 final class AgentSessionTokens: @unchecked Sendable {
     let folder: String

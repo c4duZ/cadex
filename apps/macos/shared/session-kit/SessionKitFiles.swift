@@ -82,7 +82,7 @@ extension SessionKit {
     /// socket takes the session's word only with it. nil when it cannot be
     /// kept (the session then works, without telling the app).
     /// The arguments a session was opened with (`--model`, the permission
-    /// flag, …), beside its token for as long (30 days): a hibernated agent
+    /// flag, …), beside its token for as long (30 days): a resumed agent
     /// comes back with the same command (plan 19 phase F).
     func writeArguments(_ arguments: [String], session: String) {
         guard let data = try? JSONSerialization.data(withJSONObject: arguments) else { return }
@@ -114,7 +114,7 @@ extension SessionKit {
     }
 
     /// Old sessions' settings go after 2 days (a session reads them at
-    /// start), their tokens after 30 (a hibernated session comes back with
+    /// start), their tokens after 30 (a resumed session comes back with
     /// its token, plan 19 phase F).
     func pruneSessions(now: Date = Date()) {
         let fm = FileManager.default

@@ -87,7 +87,7 @@ extension TabsController {
             let program = terminal.programTitle
             var info = PaneHeaderView.Info(title: program.isEmpty ? folderTitle(terminal.currentDirectory, home: home) : program,
                                            icon: .terminalWindow, padded: true)
-            info.state = TabAgentTitle.state(terminal.agentStatus, hibernated: terminal.isHibernated)
+            info.state = TabAgentTitle.state(terminal.agentStatus)
             TabCommandLooks.header(&info, terminal: terminal)
             if let agent = Self.paneDetail(terminal) {
                 // An agent waiting at its prompt has no state to report: the idle ring, as the tree.

@@ -96,7 +96,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         startPreviewSharing()
         startAttention()
         startProgramNotifications()
-        startHibernation()
+        startAgentRestore()
         startAgentRecords()
         startAgentTools()
         startAutomations()

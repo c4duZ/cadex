@@ -143,11 +143,10 @@
   AgentAttention.answerQuestion, que o app digita pelo onAnswer, e agents.answer no ⌘K) e
   `AgentAttentionCommands.swift` (agents.approve, agents.deny e agents.mark-unread com a lista no ⌘K).
   O mesmo pedido no pé do painel do agente saiu no plano 33 (fica o diálogo do Claude).
-- Hibernação (plano 19, fase F): `AgentHibernation.swift`, as regras puras (`isDue`/`dueAt`: parado há
-  agents.hibernateAfterMinutes e ninguém olhando; `configDir`: a conta pelo arquivo da conversa;
-  `resumeCommand`: `cd <pasta> && claude --resume <id>` pelo kit, mantendo a sessão do kit e o token)
-  e os comandos agents.hibernate e agents.restart; os terminais e o SIGTERM são do app
-  (`../../app/AgentsHibernate.swift`).
+- Retomar: `AgentResume.swift`, as regras puras (`configDir`: a conta pelo arquivo da conversa;
+  `launchFolder`: a pasta em que ela começou; `resumeCommand`: `cd <pasta> && claude --resume <id>`
+  pelo kit, mantendo a sessão do kit e o token) e o comando agents.restart; os terminais são do app
+  (`../../app/AgentsResume.swift`).
 - A conversa de um subagente numa aba (`AgentTranscriptDocument.swift`, um `TabDocument`): só pelo
   clique num subagente (`onOpenSubagent`). `AgentTranscript.swift` lê o log em pedaços, só o novo,
   e nunca guarda um resultado longo (prévia dos primeiros 4 KB, linhas contadas); o leitor é público

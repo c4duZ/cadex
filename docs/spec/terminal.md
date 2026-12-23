@@ -192,8 +192,7 @@ imagem some da vista. O terminal liga a etiqueta ao arquivo que ele mesmo salvou
   começa um shell novo.
 - O Claude que rodava num painel volta sozinho ao reabrir (o dono, 2026-11-20): a mesma conversa,
   na mesma conta e com as flags com que foi aberto (`--dangerously-skip-permissions`, o modelo…),
-  como um `/resume` nela, digitado quando o shell novo fica pronto. O hibernado volta hibernado e
-  acorda quando você abre o terminal; o que você fechou (`/exit`) não volta; num shell que o daemon
+  como um `/resume` nela, digitado quando o shell novo fica pronto. O que você fechou (`/exit`) não volta; num shell que o daemon
   manteve, o Claude segue rodando e nada é digitado.
 - Com terminal.keepSessions ligado (plano 19, `docs/adr/0022-terminal-daemon.md`), um processo à
   parte, o daemon do terminal, é dono dos shells: fechar, travar ou atualizar o app não mata o que

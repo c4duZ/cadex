@@ -74,7 +74,7 @@
   painel com foco, aba ativa) e reconstruir com shells novos e os documentos feitos pelo app
   (`restore(_:makeDocument:)`; documento que não volta, como o preview web, sai e os outros painéis ficam com o espaço dele, como antes de ele abrir: no lugar dele vinha um terminal, o dono em 2026-12-15). O
   item `.document` do plano 7 ainda é lido, como aba de um painel; `setShown` e `closeAll` para os spaces.
-  O painel guarda também o Claude que roda nele ou hibernou (`.pane(folder:session:agent:)`,
+  O painel guarda também o Claude que roda nele (`.pane(folder:session:agent:)`,
   `PaneAgent`: a conversa, a pasta, a conta e a sessão do kit com as flags); ao restaurar, o app o
   traz de volta pelo `restoreAgent` do TabsController (o dono, 2026-11-20).
   Com `keepsSessions` (a janela principal, terminal.keepSessions), o painel guarda o nome do shell no
@@ -126,8 +126,8 @@
   usado, `showsPage`); abrir uma página fecha a outra (uma por vez); `leavePage` volta ao terminal
   de antes (o Esc do app, `../../app/PageWiring.swift`).
 - `TabAgentTitle.swift` (plano 19; plano 25 fase D): o estado do agente como `GlyphState` da peça
-  única de estado (`../../shared/state-glyph/`): trabalhando, precisa de você, pronto, falhou, e
-  hibernado como parado ("Hibernando" na dica); o `TabBarView` põe o sinal antes do nome da aba
+  única de estado (`../../shared/state-glyph/`): trabalhando, precisa de você, pronto e
+  falhou; o `TabBarView` põe o sinal antes do nome da aba
   (uma `StateGlyphView` por aba com estado, 9 na ativa e 7 nas outras, parada e desenhada enquanto
   uma aba é arrastada) e o título em negrito quando o agente terminou sem você ver; os sinais de
   texto de antes (◐ ● ✓ ✕ ☾) saíram do título. A frase do que ele faz na dica; o nome da aba é o dado

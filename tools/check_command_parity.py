@@ -86,7 +86,7 @@ MAC_ONLY = {"project.edit", "project.create", "project.new-terminal", "project.n
             "agents.reveal-session-log",
             # Attention and the board (plan 19, phase C).
             "agents.show-attention", "agents.show-feed", "agents.approve", "agents.deny", "agents.answer", "sidebar.find", "agents.rename-account", "memory.search", "git.open-pr", "git.changes-last-turn", "git.changes-task", "git.changes-uncommitted", "agents.mark-unread",
-            "agents.hibernate", "agents.restart",
+            "agents.restart",
             # Plan 20: the agent uses the Cadex (ADR 0024), Mac only for now.
             "agent-tools.open-file", "agent-tools.open-diff", "agent-tools.notify", "agent-tools.toggle",
             "agent-tools.show-sessions",

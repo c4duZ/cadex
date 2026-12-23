@@ -16,10 +16,9 @@ struct SignalState {
     var agentRecord: TerminalAgentStatus?
     var agentFromRecord = false
     var onAgent: (() -> Void)?
-    /// What brings the agent back (TerminalAgent.swift), whether the app
-    /// hibernated it, and since when it has been done or idle (plan 19 F).
+    /// What brings the agent back (TerminalAgent.swift), and since when
+    /// it has been done or idle.
     var resume: TerminalAgentResume?
-    var hibernated = false
     var quietSince: Date?
     /// Since when the agent has been in its present state, for the phone's "3 min".
     var stateSince: Date?
@@ -48,7 +47,6 @@ extension TerminalView {
             focusChanged()
             agentSeen()
             onFocus?()
-            NotificationCenter.default.post(name: Self.didTakeFocus, object: self)
         }
         return accepted
     }

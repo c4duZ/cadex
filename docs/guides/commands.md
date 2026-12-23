@@ -24,7 +24,6 @@ tema, por conta, por item da barra de status) e não estão aqui: o ⌘K os most
 | `agents.deny` | Deny an Agent's Request… |  |
 | `agents.follow-default-config` | Follow the Default Account Again… |  |
 | `agents.go-to-request` | Go to the Agent That Waits for You |  |
-| `agents.hibernate` | Hibernate This Agent |  |
 | `agents.mark-unread` | Mark an Agent as Unread… |  |
 | `agents.mute-machine` | Mute or Unmute a Machine's Agents… |  |
 | `agents.open-account` | Open an Account's Agent | `cmd+shift+a` |

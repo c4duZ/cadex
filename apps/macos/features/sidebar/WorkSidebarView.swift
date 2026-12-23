@@ -191,7 +191,7 @@ public final class WorkSidebarView: NSView {
                                meta: item.terminals > 0 || item.state != nil ? .terminals(item.state == .idle ? nil : item.state, item.terminals) : .none,
                                selected: item.id == place)
             line.onPress = { [weak self] in self?.onPickPlace?(item.id) }
-            // A task's menu (status, hibernate, remove…): it lived on the task's tab item, gone in plan 38.
+            // A task's menu (status, remove…): it lived on the task's tab item, gone in plan 38.
             if !item.isMain { line.rightMenu = { [weak self] in self?.menuForPlace?(item.id) ?? [] } }
             kids.add(line)
         }

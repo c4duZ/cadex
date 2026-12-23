@@ -43,7 +43,7 @@ está fica no lugar, no começo da barra de cima. Ela tomou o lugar do trilho e 
     Project Settings…, Show in Finder, Copy Path, Close Terminals e Remove from the Sidebar (fecha e
     solta; nada do disco sai). Cada um é um comando que age naquele projeto. Soltar uma imagem na
     linha a faz a imagem do projeto, como nos quadrados da faixa. Numa tarefa, o menu
-    dela (o estado, hibernar, revisar, remover…), o mesmo do quadro.
+    dela (o estado, revisar, remover…), o mesmo do quadro.
   - **Ordem:** os fixados primeiro, na ordem do dono, depois os abertos não fixados. Arrastar a
     linha de um projeto muda a ordem ao soltar (sem deslizar ao vivo); fica no arquivo dos projetos.
   - "Novo projeto…" no fim abre a folha de projeto novo (project.create): a pasta, o nome, a imagem

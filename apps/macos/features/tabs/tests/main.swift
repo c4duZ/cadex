@@ -87,8 +87,6 @@ let exitCode = await Checks.run(groupChecks + mosaicChecks + [
         expect(TabAgentTitle.state(working) == .working && TabAgentTitle.state(waiting) == .needs)
         expect(TabAgentTitle.state(done) == .done)
         expect(TabAgentTitle.state(nil) == nil, "no agent, no glyph")
-        expect(TabAgentTitle.state(nil, hibernated: true) == .idle, "hibernated: idle")
-        expect(TabAgentTitle.tip(nil, folder: "~/a", hibernated: true)?.hasSuffix("\n~/a") == true)
         expect(TabAgentTitle.tip(waiting, folder: "~/code/app") == "approve Bash: touch x\n~/code/app")
         expect(TabAgentTitle.tip(nil, folder: "~/code/app") == "~/code/app")
     }),
@@ -248,7 +246,8 @@ let exitCode = await Checks.run(groupChecks + mosaicChecks + [
         let tabs = TabsController(window: window)
         let tmp = String(cString: realpath(NSTemporaryDirectory(), nil))
         let agent = TabsSnapshot.PaneAgent(sessionID: "s-1", folder: tmp, configDir: "/u/.claude-bkdg", kitSession: "k-1")
-        let sleeping = TabsSnapshot.PaneAgent(sessionID: "s-2", folder: "/", configDir: nil, kitSession: nil, hibernated: true)
+        // As a version with hibernation saved it: it resumes as any other.
+        let sleeping = try! JSONDecoder().decode(TabsSnapshot.PaneAgent.self, from: Data(#"{"sessionID":"s-2","folder":"/","hibernated":true}"#.utf8))
         let saved = TabsSnapshot(items: [.terminal(title: nil, layout: .split(sideBySide: true, ratio: 0.5, first: .pane(folder: tmp, agent: agent),
                                                                               second: .pane(folder: "/", agent: sleeping)), focus: 0)], active: 0)
         let json = try! JSONEncoder().encode(saved)
@@ -260,15 +259,13 @@ let exitCode = await Checks.run(groupChecks + mosaicChecks + [
         TabsController.restoreAgent = { terminal, agent, running in
             restored.append((agent.sessionID, running))
             terminal.agentResume = TerminalAgentResume(sessionID: agent.sessionID, folder: agent.folder, configDir: agent.configDir, kitSession: agent.kitSession)
-            if agent.hibernated == true { terminal.isHibernated = true }
         }
         defer { TabsController.restoreAgent = before }
         tabs.restore(saved) { _ in nil }
         expect(restored.map(\.0) == ["s-1", "s-2"] && restored.allSatisfy { !$0.1 }, "a new shell: not running, \(restored)")
-        // Saved again: the hibernated one stays; the one with no Claude running (agentStatus) is not
-        // saved, as after /exit.
+        // Saved again with no Claude running (agentStatus): not saved, as after /exit.
         guard case .terminal(_, .split(_, _, let a, let b), _, _) = tabs.snapshot().items.first else { return expect(false) }
-        expect(a == .pane(folder: tmp, agent: nil) && b == .pane(folder: "/", agent: sleeping), "\(a) \(b)")
+        expect(a == .pane(folder: tmp, agent: nil) && b == .pane(folder: "/", agent: nil), "\(a) \(b)")
         tabs.closeAll()
     }),
     ("a document tab's icon comes from what it shows", {

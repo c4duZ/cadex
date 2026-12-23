@@ -52,7 +52,7 @@ let exitCode = await Checks.run([
         expect(command == "env -u CLAUDECODE -u CLAUDE_CODE_CHILD_SESSION CLAUDE_CONFIG_DIR=\(dir)/acct claude --settings \(settings) --resume abc", command)
         expect(settings.hasPrefix(dir + "/kit/session-"), "one settings file per session")
         let session = String(settings.dropFirst((dir + "/kit/session-").count).dropLast(5))
-        expect(kit.arguments(of: session) == ["--resume", "abc"], "the session's arguments kept for a hibernated agent")
+        expect(kit.arguments(of: session) == ["--resume", "abc"], "the session's arguments kept for a resumed agent")
         let file = json(settings)
         let line = file["statusLine"] as? [String: Any]
         expect(line?["command"] as? String == "/App/Cadex.app/Contents/Helpers/cadex statusline")

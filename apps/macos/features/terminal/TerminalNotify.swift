@@ -7,11 +7,6 @@ extension TerminalView {
     /// Posted with the title and body in userInfo; the object is the view.
     public static let programDidNotify = Notification.Name("CadexTerminalProgramDidNotify")
 
-    /// You are looking at it: its window is key, Cadex in front, and it has the focus.
-    public var isLookedAt: Bool {
-        NSApp.isActive && window?.isKeyWindow == true && window?.firstResponder === self
-    }
-
     func programNotified(title: String, body: String) {
         NotificationCenter.default.post(name: Self.programDidNotify, object: self, userInfo: ["title": title, "body": body])
     }
