@@ -20,10 +20,6 @@
   Theme (commit fixado no script; o checkout é passado na linha de comando), com
   `icons/svg_to_pdf.swift` convertendo para PDF. A lista do que entra fica no script
   (`docs/adr/0011-material-file-icons.md`).
-- `icons/windows_file_icons.py`: os mesmos ícones Material para o app Windows, a partir dos PDFs
-  e do map.json do Mac: PNGs de 32 e 64 px (`icons/pdf_to_png.swift`) e a tabela
-  `../apps/windows/shared/icons/file_icons.zig`; `--check` (no `make manifests`) confere que a
-  tabela bate com o map.json. Rodar de novo depois do build_file_icons.py.
 - `icons/build_provider_logos.py`: os logos dos provedores de IA (Lobe Icons e Simple Icons, versões
   fixadas) em PDF para o app (`../docs/adr/0020-provider-logos.md`).
 - `check_design_tokens.py` (no `make manifests`): os mockups da moldura nova
@@ -48,9 +44,6 @@
 - `find_unused.py`: a lista (que nunca falha) do Swift do app que ninguém usa: tipos e membros
   declarados e nunca citados, e, com `--texts`, textos `T(…)` repetidos; roda na varredura de cada
   plano da moldura nova (planos 25 a 30), para casca velha não ficar como código morto.
-- `check_command_parity.py` (no `make manifests`), com os prefixos das features (worktrees,
-  agent-tools e computer-use entraram em 2026-11-15; antes não eram conferidos): todo id de comando do Mac existe no app Windows
-  (ADR 0005, os mesmos ids nos dois). Nome de interface que não é comando vai em NOT_COMMANDS.
 - `perf/run.py` (`make perf`, depois do `make package`): o orçamento de peso do Cadex no Mac. Abre o
   app de release em instâncias de teste (CADEX_BACKGROUND=1, spaces num arquivo temporário) com o
   "shell" `perf/loadshell.sh` rodando uma carga (e, nos cenários do plano 15, settings.json próprio:
@@ -73,10 +66,6 @@
   ai-memory-web e das traduções do ai-memory-core no checkout do cargo, no commit fixado em
   `../core/features/memory/server/Cargo.toml`; gera `../apps/macos/features/memory/panel/PanelGuides.swift`.
   Rodar de novo a cada atualização do upstream.
-- `webview2_sdk.py`: baixa o pacote Microsoft.Web.WebView2 (versão e sha256 fixados no script) e
-  gera `../apps/windows/shared/webview/sdk/` (as declarações em C das interfaces que o app usa, os
-  ids e o WebView2Loader.dll por arquitetura) (`../docs/adr/0014-webview2-on-windows.md`). Só roda
-  de novo para trocar de versão.
 
 ## Como validar
 - `make manifests` passa.

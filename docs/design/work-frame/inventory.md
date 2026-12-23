@@ -160,11 +160,6 @@ plano que tira cada uma. Levantado em 2026-11-17 a partir dos manifestos e do c�
 paleta ⌘K, `apps/macos/shared/menus/`, `apps/macos/shared/agent-band/`, `apps/macos/shared/icons/`,
 os itens da barra de status (com cara nova no 26), a aba Status Bar e a aba Accounts do Customize.
 
-### Windows
-`apps/windows/app/chrome.zig` e `apps/windows/app/sidebar.zig` ficam com a casca velha até o plano
-do Windows. Cada comando que sai do Mac sai também do `MAC_ONLY` de
-`tools/check_command_parity.py` no mesmo plano.
-
 ### Cópias velhas
 A worktree do plano 8 (`.claude/worktrees/`), com cópias antigas da casca, foi apagada com a branch
 dela no plano 25 (o dono, 2026-11-17).

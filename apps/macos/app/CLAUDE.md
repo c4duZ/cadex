@@ -15,8 +15,7 @@
   primeiro no ⌘K; o "+" das abas (`newTabMenu`: NOVO com Terminal, "Claude em <conta>" com o logo, o uso e a
   lista das contas, Sessão sem memória (plano 35 I), Tarefa e Corrida; ABRIR com Arquivo e Preview em nova aba) e o "+" do cabeçalho de cada painel, só o que abre ao lado
   (`besideOpeners`, `paneMenu`; maximizar e fechar são botões do cabeçalho; o dono, 2026-11-18).
-  Comando novo que abre algo (terminal, arquivo, web, janela) entra nos `openers` daqui e nos de
-  `../../windows/app/app_commands.zig`, e na lista "Abrir" de `../../../docs/spec/command-palette.md`.
+  Comando novo que abre algo (terminal, arquivo, web, janela) entra nos `openers` daqui e na lista "Abrir" de `../../../docs/spec/command-palette.md`.
 - `ProjectsWiring.swift`: os projetos na janela (plano 27; abas de cada projeto ligadas à barra de status e ao
   preview, documentos reabertos, pasta do workspace devolvida); `tabs` da `WindowSession` é sempre a
   do projeto que aparece, então os comandos agem nela. Janela aberta pelo ⇧⌘N tem projetos sem arquivo. project.new (`chooseProjectFolder`) pede a pasta, abre-a no workspace e mostra o projeto dela; aberto com uma pasta na linha de comando, os projetos voltam e a pasta vira o projeto dela (`startProjects`).

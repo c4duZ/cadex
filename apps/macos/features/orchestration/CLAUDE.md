@@ -6,7 +6,6 @@
   (`../../../../docs/spec/orchestration.md`, plano `../../../../docs/plans/24-many-agents.md`,
   `../../../../docs/adr/0033-cadex-launches-agents.md`,
   `../../../../docs/adr/0034-scheduled-automations.md`).
-- Só no Mac, por ora: se o Windows precisar, o modelo desce para o núcleo.
 
 ## O que eu não quero
 - Abrir agente, banco, timer ou LaunchAgent com orchestration.enabled e orchestration.automations

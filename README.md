@@ -12,11 +12,10 @@
 
 <p align="center">
   <a href="https://github.com/c4duZ/cadex/releases/latest/download/Cadex.dmg"><img src="https://img.shields.io/badge/Baixar%20para%20Mac-macOS%2013%2B%20%C2%B7%20Intel%20e%20Apple%20Silicon-C06A2B?style=for-the-badge&logo=apple&logoColor=F2F2F2&labelColor=1E1E1E" alt="Baixar o Cadex para Mac" height="44"></a>
-  <a href="#instalar-no-windows"><img src="https://img.shields.io/badge/Baixar%20para%20Windows-Windows%2011%20%C2%B7%20x64%20e%20ARM64-2B6AC0?style=for-the-badge&labelColor=1E1E1E" alt="Baixar o Cadex para Windows" height="44"></a>
 </p>
 
 <p align="center">
-  <sub>Grátis e de código aberto (MIT) · 33 MB para baixar no Mac, 4 MB no Windows · em inglês ou português · <a href="#instalar-no-mac">instalar no Mac</a> · <a href="#instalar-no-windows">instalar no Windows</a></sub>
+  <sub>Grátis e de código aberto (MIT) · 33 MB para baixar · em inglês ou português · <a href="#instalar-no-mac">instalar no Mac</a></sub>
 </p>
 
 ---
@@ -25,20 +24,20 @@
 
 O Cadex junta num app nativo o que um dia de trabalho com agentes de código pede: o terminal onde
 eles rodam e, em volta dele, os arquivos, o código, o git e os previews. Toda ação é um comando que
-o **⌘K** acha e roda. O que só existe no Mac está marcado "(Mac)".
+o **⌘K** acha e roda.
 
 ### O terminal e a janela
 - **Terminal:** modelo da [libghostty](https://github.com/ghostty-org/ghostty), desenho em Metal,
   abas, divisões, busca, links e colagem de imagens.
 - **Projetos:** a pasta de um repositório com as abas abertas nela, que voltam como estavam ao
   reabrir; a página do projeto mostra as tarefas, o gasto da semana, a memória e as conversas.
-- **Barra lateral** (Mac): **Trabalho**, os projetos com os terminais e o estado do agente de cada
+- **Barra lateral**: **Trabalho**, os projetos com os terminais e o estado do agente de cada
   um, e **Arquivos**, a árvore e as mudanças do git.
 - **Painéis:** código, Markdown, mídia, diffs e previews abrem ao lado do terminal, na mesma aba;
   arrastar o cabeçalho de um painel rearruma a aba.
-- **Mosaico** (Mac): `⌘D` refaz a aba com um painel principal e os outros empilhados, ajustável em
+- **Mosaico**: `⌘D` refaz a aba com um painel principal e os outros empilhados, ajustável em
   `layout.json` ([ADR 0042](docs/adr/0042-panes-mosaic.md)).
-- **Navegação** (Mac): `⌘J` pula para qualquer tarefa ou terminal; a gaveta guarda terminais
+- **Navegação**: `⌘J` pula para qualquer tarefa ou terminal; a gaveta guarda terminais
   rápidos fora de projeto; sem projeto aberto, a tela de início recebe o seu pedido.
 
 ### Código e git
@@ -46,12 +45,12 @@ o **⌘K** acha e roda. O que só existe no Mac está marcado "(Mac)".
 - **Markdown** renderizado, com links entre notas, links quebrados e quem aponta pra cá.
 - **Busca** de arquivos por nome e por conteúdo, respeitando o `.gitignore`.
 - **Git:** mudanças, stage, commit, push e pull, diff lado a lado e o grafo do histórico.
-- **Previews:** servidores locais e páginas web, com os logins guardados entre sessões (Mac,
-  [ADR 0047](docs/adr/0047-preview-keeps-site-data.md)), imagem, vídeo, áudio e PDF.
-- **Revisão** (Mac): uma aba por tarefa com o que o agente mudou, stage por linha, conflito em três
+- **Previews:** servidores locais e páginas web, com os logins guardados entre sessões
+  ([ADR 0047](docs/adr/0047-preview-keeps-site-data.md)), imagem, vídeo, áudio e PDF.
+- **Revisão**: uma aba por tarefa com o que o agente mudou, stage por linha, conflito em três
   vias e comentários mandados ao agente num texto só ([ADR 0027](docs/adr/0027-local-authorship.md)).
 
-### Agentes (Mac)
+### Agentes
 O Cadex não roda modelo: ele observa os agentes que rodam nos terminais e, quando você escreve um
 pedido, abre o agente com o seu texto ([ADR 0019](docs/adr/0019-agents-observe-only.md),
 [ADR 0033](docs/adr/0033-cadex-launches-agents.md)).
@@ -75,14 +74,14 @@ pedido, abre o agente com o seu texto ([ADR 0019](docs/adr/0019-agents-observe-o
 - **Outros apps do Mac** (desligado por padrão): o agente opera outros apps pela acessibilidade, com a
   sua permissão app por app ([ADR 0026](docs/adr/0026-computer-use.md)).
 
-### A memória do projeto (Mac)
+### A memória do projeto
 O que cada sessão fez, as decisões e as armadilhas passam para a próxima, de uma conta para outra e
 do Claude para o Codex. O engine é o do [ai-memory](https://github.com/akitaonrails/ai-memory), num
 processo que só existe enquanto há sessão de agente; quem escreve as páginas é o Claude da própria
 sessão, sem chave nem custo extra. A página Memória mostra as páginas, a busca e o grafo
 ([ADR 0028](docs/adr/0028-project-memory.md)).
 
-### Vários agentes de uma vez (Mac, desligado por padrão)
+### Vários agentes de uma vez (desligado por padrão)
 - **Corrida:** a mesma tarefa em 2 a 6 agentes, cada um na sua worktree; você compara e escolhe.
 - **Execução:** tarefas encadeadas, com dependências e portões, despachadas a agentes.
 - **Automação:** um prompt num horário, mesmo com o Cadex fechado
@@ -90,7 +89,7 @@ sessão, sem chave nem custo extra. A página Memória mostra as páginas, a bus
 
 Tudo tem teto de gasto, de duração e de agentes, e o Cadex mostra antes o que vai rodar e onde.
 
-### Outras máquinas (Mac)
+### Outras máquinas
 - **Cadex Web** (desligado por padrão): o trabalho dos agentes no celular, numa página pela sua
   tailnet que vira app na Tela de Início: responder pedidos ali, ler o que o agente fez e mandar
   mensagem, começar trabalho novo, o terminal inteiro ao lado e avisos; sem SSH nem app de terminal
@@ -104,11 +103,11 @@ Tudo tem teto de gasto, de duração e de agentes, e o Cadex mostra antes o que 
 
 ### Do seu jeito
 - **Temas:** centenas, com busca e importação, claro e escuro, alto contraste, imagem de fundo e
-  janela de vidro (Mac).
+  janela de vidro.
 - **Barra de status:** escolha e arraste os itens; o que fica desligado não pesa nada.
 - **Tudo é arquivo de texto:** configurações, atalhos, automações e temas, relidos na hora; um agente
   configura o Cadex editando-os ([guia](docs/guides/settings.md)).
-- **Atualiza sozinho** (Mac): avisa da versão nova e troca o app com um clique, conferindo a assinatura.
+- **Atualiza sozinho**: avisa da versão nova e troca o app com um clique, conferindo a assinatura.
 
 ## Instalar no Mac
 
@@ -144,40 +143,10 @@ curl -fsSL https://github.com/c4duZ/cadex/releases/latest/download/install.sh | 
 
 </details>
 
-## Instalar no Windows
-
-> **Prévia.** O Windows sai na mesma release do Mac, com o terminal, o código, o git e os previews, e
-> ainda pouco usado. As features marcadas "Mac" acima não estão nele. Se algo falhar,
-> [abra uma issue](https://github.com/c4duZ/cadex/issues).
-
-No PowerShell, um comando baixa a última versão, confere o checksum e instala para o seu usuário,
-sem administrador (o script: [`install.ps1`](apps/windows/packaging/install.ps1)):
-
-```powershell
-irm https://github.com/c4duZ/cadex/releases/latest/download/install.ps1 | iex
-```
-
-Ou o ZIP portátil, para extrair e abrir o `Cadex.exe`:
-[x64](https://github.com/c4duZ/cadex/releases/latest/download/Cadex-windows-x64.zip) ·
-[ARM64](https://github.com/c4duZ/cadex/releases/latest/download/Cadex-windows-arm64.zip).
-
-Requisitos: Windows 11, x64 ou ARM64. O terminal abre o PowerShell, outro shell ou uma distro do WSL;
-o git usa o [Git for Windows](https://git-scm.com/download/win), se instalado.
-
-<details>
-<summary><b>Problemas na instalação?</b></summary>
-
-- **"O Windows protegeu o computador" ao abrir o ZIP:** o Cadex ainda não é assinado. Clique em **Mais informações → Executar assim mesmo**. Pelo PowerShell o aviso não aparece.
-- **Desinstalar:** Configurações → Apps → Aplicativos instalados → Cadex. Suas configurações em `%APPDATA%\Cadex` ficam.
-
-</details>
-
 ## Atalhos
 
-Os principais, no Mac. No Windows vale uma regra só, para o mesmo `settings.json` servir nas duas
-máquinas: ⌘ vira Ctrl+Shift (⌘T é Ctrl+Shift+T), e ⌘ com ⇧, ⌥ ou ⌃ vira Ctrl+Shift+Alt. Todos os
-comandos, com o atalho de cada um, estão em [`docs/guides/commands.md`](docs/guides/commands.md), e
-qualquer atalho pode ser trocado.
+Os principais. Todos os comandos, com o atalho de cada um, estão em
+[`docs/guides/commands.md`](docs/guides/commands.md), e qualquer atalho pode ser trocado.
 
 | Ação | Atalho |
 |---|---|
@@ -214,7 +183,6 @@ com M4. Entre parênteses, a versão ou o plano em que foi medido:
 | | Cadex |
 |---|---|
 | download no Mac (DMG ou ZIP, 3.2.0) | 33 MB |
-| download no Windows (ZIP x64 / ARM64, 2.2.1) | 3,9 MB / 3,7 MB |
 | app instalado no Mac (universal, com o engine da memória, 3.2.0) | 94 MB |
 | memória com um terminal aberto (0.1.0) | 66 MB |
 | cada aba de terminal a mais, escondida (2.2.0) | 1 MB |
@@ -238,30 +206,28 @@ o app pesado e falha acima do limite.
                     │  memory ── `cadex-memory` (Rust)     │
                     └──────────────────▲───────────────────┘
                                        │ API C
-               ┌───────────────────────┴───────────────────────┐
-  ┌────────────┴────────────┐                    ┌─────────────┴────────────┐
-  │   App macOS (Swift)     │                    │   App Windows (Zig)      │
-  │   AppKit · Metal        │                    │   Win32 · Direct3D 11    │
-  │   PDFKit · AVKit        │                    │   DirectWrite · WebView2 │
-  └─────────────────────────┘                    └──────────────────────────┘
+                          ┌────────────┴────────────┐
+                          │   App macOS (Swift)     │
+                          │   AppKit · Metal        │
+                          │   PDFKit · AVKit        │
+                          └─────────────────────────┘
 ```
 
 - **Núcleo:** a lógica que não depende de sistema, escrita uma vez em Zig. Gera também o `cadex`, o
   programa que as sessões de agente rodam (status line, hooks, comandos, skills e MCP), e o
   `cadex-terminald`, que guarda os terminais quando essa opção está ligada. A memória é a exceção: o
   engine do ai-memory, em Rust, num executável à parte.
-- **Apps:** uma interface nativa e fina por sistema, que desenha, recebe entrada e chama o núcleo.
+- **App:** uma interface nativa e fina, que desenha, recebe entrada e chama o núcleo.
 
 O porquê de cada escolha está nos [ADRs](docs/adr/): [app nativo, macOS primeiro](docs/adr/0001-macos-first-native-app.md) ·
 [núcleo em Zig](docs/adr/0002-zig-core-with-c-api.md) · [libghostty-vt](docs/adr/0003-libghostty-vt-terminal-model.md) ·
-[reescrita do zero](docs/adr/0004-clean-rewrite.md) · [Windows em Zig e Win32](docs/adr/0012-windows-zig-win32-d3d11.md).
+[reescrita do zero](docs/adr/0004-clean-rewrite.md) · [só Mac](docs/adr/0050-windows-app-retired.md).
 
 ## Desenvolvimento
 
 ```
 core/            núcleo em Zig: shared/ e features/<feature>/
 apps/macos/      app Swift: shared/ e features/<feature>/, mesmos nomes do núcleo
-apps/windows/    app Windows em Zig, mesmos nomes do Mac
 docs/            vocabulário, decisões (adr/), comportamento (spec/), planos e guias
 tools/           verificações do repositório
 ```
@@ -273,11 +239,10 @@ Requisitos: macOS 13+, as Command Line Tools (Swift 6, sem o Xcode completo), Zi
 engine da memória, o Rust do [rustup](https://rustup.rs).
 
 ```bash
-make check            # manifestos, testes do núcleo, da memória e do app, build do Windows
+make check            # manifestos, testes do núcleo, da memória e do app
 make run              # compila e abre o app
 make package          # dist/Cadex.app universal, assinado ad hoc
 make perf             # o orçamento de peso
-make windows-package  # os ZIPs do Windows e o install.ps1 em dist/
 ```
 
 ### Publicar uma versão
@@ -288,9 +253,8 @@ make windows-package  # os ZIPs do Windows e o install.ps1 em dist/
    ou `CADEX_UPDATE_KEY` no `.env`) ([ADR 0016](docs/adr/0016-in-app-updates.md)).
 
 O script gera o DMG, o ZIP com o checksum, o `install.sh` e o `latest.json` assinado, e cria a release
-com nomes sem a versão, para os links de download sempre pegarem a última. `CADEX_WINDOWS=1` inclui o
-Windows; `CADEX_DMG_PLAIN=1` faz o DMG sem a arrumação do Finder, para quando o terminal não pode
-controlá-lo.
+com nomes sem a versão, para os links de download sempre pegarem a última.
+`CADEX_DMG_PLAIN=1` faz o DMG sem a arrumação do Finder, para quando o terminal não pode controlá-lo.
 
 ## Licença
 

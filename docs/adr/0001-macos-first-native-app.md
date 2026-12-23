@@ -1,6 +1,7 @@
 # 0001 — macOS primeiro, app nativo por plataforma
 
-Data: 2026-10-19 · Status: aceita; o "Linux fora do escopo" revisto em parte por
+Data: 2026-10-19 · Status: aceita; o Windows saiu em 2026-12-23
+(`docs/adr/0050-windows-app-retired.md`); o "Linux fora do escopo" revisto em parte por
 `docs/adr/0031-run-on-remote.md` (um núcleo sem janela no Linux, só como servidor, depois)
 
 ## Contexto

@@ -1,14 +1,11 @@
-.PHONY: check manifests core core-test memory memory-test memory-upstream-test memory-eval macos-test app run relink package perf windows-core windows-core-test windows-app windows-run windows-app-test windows-package
+.PHONY: check manifests core core-test memory memory-test memory-upstream-test memory-eval macos-test app run relink package perf
 
 # Run before handing work over: manifests, core tests, the memory engine's
-# tests, app tests, and the Windows build (it cannot run here, but it must keep
-# compiling).
-check: manifests core-test memory-test macos-test windows-app
+# tests and the app's.
+check: manifests core-test memory-test macos-test
 
 manifests:
 	@python3 tools/check_manifests.py
-	@python3 -I tools/icons/windows_icons.py --check
-	@python3 -I tools/check_command_parity.py
 	@python3 -I tools/gen_commands.py --check
 	@python3 -I tools/check_design_tokens.py
 	@python3 -I tools/design/build_tokens.py --check
@@ -16,7 +13,6 @@ manifests:
 	@python3 -I tools/check_design_literals.py
 	@python3 -I tools/check_leftovers.py --self-test
 	@python3 -I tools/check_leftovers.py
-	@python3 -I tools/icons/windows_file_icons.py --check
 	@# Warns (never fails) when the installed claude has words cadex claude does not know.
 	@python3 -I core/features/agent-tools/claude_args_check.py
 
@@ -100,41 +96,3 @@ perf:
 # dist/Cadex.app, universal and signed ad hoc (apps/macos/packaging/build.sh).
 package:
 	@apps/macos/packaging/build.sh
-
-# libcadex.a for Windows 11, x64 and arm64, cross-compiled from this Mac
-# (docs/plans/9-windows-core.md). Each lands in core/zig-out/windows-<arch>.
-windows-core:
-	@cd core && for arch in x86_64 aarch64; do \
-		zig build -Doptimize=ReleaseFast -Dtarget=$$arch-windows.win11_zn-gnu --prefix zig-out/windows-$$arch || exit 1; \
-	done
-
-# The machine the Windows tests run on: the owner's PC, x64 (2026-10-20);
-# WINDOWS_ARCH=aarch64 for an ARM one.
-WINDOWS_ARCH ?= x86_64
-
-# The core tests on that Windows, run over ssh (tools/windows-vm.sh;
-# CADEX_VM names the ssh host).
-windows-core-test:
-	@cd core && zig build test-bin -Dtarget=$(WINDOWS_ARCH)-windows.win11_zn-gnu
-	@tools/windows-vm.sh core/zig-out/bin/cadex-core-tests.exe
-
-# Cadex.exe for Windows 11, x64 and arm64, in apps/windows/zig-out/<arch>
-# (docs/plans/10-windows-terminal.md).
-windows-app: windows-core
-	@cd apps/windows && for arch in x86_64 aarch64; do \
-		zig build -Dtarget=$$arch-windows.win11_zn-gnu --prefix zig-out/$$arch || exit 1; \
-	done
-	@cd apps/windows && zig build test-bin -Dtarget=$(WINDOWS_ARCH)-windows.win11_zn-gnu --prefix zig-out/$(WINDOWS_ARCH)
-
-# Opens the build on the test machine's desktop.
-windows-run: windows-app
-	@tools/windows-vm.sh --gui apps/windows/zig-out/$(WINDOWS_ARCH)/bin/Cadex.exe
-
-# The app's tests (one exe per module) on the test machine.
-windows-app-test: windows-app
-	@for t in apps/windows/zig-out/$(WINDOWS_ARCH)/bin/cadex-*-tests.exe; do tools/windows-vm.sh $$t || exit 1; done
-
-# The Windows zips, their checksums and install.ps1 in dist/
-# (apps/windows/packaging/CLAUDE.md).
-windows-package:
-	@apps/windows/packaging/build.sh

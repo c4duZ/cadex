@@ -1,4 +1,4 @@
-# Planos: do fim do terminal ao MVP no Mac, e o port para o Windows
+# Planos: do fim do terminal ao MVP no Mac
 
 Um plano por entrega que o dono abre e usa (os oito primeiros levam ao MVP no Mac; os seguintes,
 nas tabelas abaixo). Cada plano é autocontido e dividido em fases que
@@ -21,23 +21,23 @@ cabem numa sessão. Escritos em 2026-10-19, quando o Cadex tinha o terminal func
 | 7 | `docs/plans/7-mvp-release.md` | spaces que restauram, empacotamento, semana de uso | em andamento: fases A a D feitas; falta a semana de uso |
 | 8 | `docs/plans/8-panes-with-documents.md` | documentos em painéis ao lado do terminal (v1.0) | feito, publicado na v1.0.0; falta conferência manual |
 
-- Depois do Mac, o port para o Windows 11 (pedido do dono em 2026-10-19, todas as features), em Zig
-  com Win32 e Direct3D 11 (`docs/adr/0012-windows-zig-win32-d3d11.md`), na mesma ordem:
+- O port para o Windows 11 (pedido do dono em 2026-10-19), **encerrado em 2026-12-23**: o app saiu do
+  repositório e estes planos ficam como história (`docs/adr/0050-windows-app-retired.md`):
 
 | # | plano | entrega | status |
 |---|---|---|---|
-| 9 | `docs/plans/9-windows-core.md` | núcleo compilando e testado no Windows, ConPTY, WSL | B a H feitas; falta a VM (A) |
-| 10 | `docs/plans/10-windows-terminal.md` | janela e terminal completo no Windows | escrito, compila; falta rodar na VM |
-| 11 | `docs/plans/11-windows-shell.md` | abas, divisões, paleta, tema, configurações | escrito, compila; falta rodar na VM |
-| 12 | `docs/plans/12-windows-files-viewers-git.md` | explorer, busca, visualizadores e git | escrito, compila e ligado no app; falta rodar na VM |
-| 13 | `docs/plans/13-windows-release.md` | spaces, painéis com documentos, instalador e release | A a C escritas; falta a VM, medir (D) e a semana de uso (E) |
+| 9 | `docs/plans/9-windows-core.md` | núcleo compilando e testado no Windows, ConPTY, WSL | encerrado |
+| 10 | `docs/plans/10-windows-terminal.md` | janela e terminal completo no Windows | encerrado |
+| 11 | `docs/plans/11-windows-shell.md` | abas, divisões, paleta, tema, configurações | encerrado |
+| 12 | `docs/plans/12-windows-files-viewers-git.md` | explorer, busca, visualizadores e git | encerrado |
+| 13 | `docs/plans/13-windows-release.md` | spaces, painéis com documentos, instalador e release | encerrado |
 
-- Depois do port, nos dois apps (pedido do dono em 2026-10-20):
+- Depois do port (pedido do dono em 2026-10-20):
 
 | # | plano | entrega | status |
 |---|---|---|---|
-| 14 | `docs/plans/14-languages-and-settings.md` | inglês por padrão, português como opção, configurações refeitas | feito; falta rodar no Windows e conferir à mão |
-| 15 | `docs/plans/15-themes-and-personalization.md` | mais temas e personalização visual (claro/escuro, destaque, contraste, fonte, zoom, cores de space e aba) | fases A a D no código, Mac e Windows (2026-10-20); falta conferir à mão no Mac e no PC Windows |
+| 14 | `docs/plans/14-languages-and-settings.md` | inglês por padrão, português como opção, configurações refeitas | feito; falta conferir à mão |
+| 15 | `docs/plans/15-themes-and-personalization.md` | mais temas e personalização visual (claro/escuro, destaque, contraste, fonte, zoom, cores de space e aba) | fases A a D no código (2026-10-20); falta conferir à mão |
 | 16 | `docs/plans/16-element-picker.md` | escolher elemento no preview e mandar para o agente no terminal (só Mac) | fase A feita e conferida pelo dono (2026-10-21; falta ⇧, ⌥ e Esc à mão); B a D no código, falta conferir em projetos reais |
 | 17 | `docs/plans/17-sidebar-agents-status.md` | barra lateral com ícones, página Agents (sessões e uso das contas), barra de status personalizável, SSH (só Mac) | feito (v2.2.0); o sinal do agente no título da aba veio no plano 19, fase B |
 
@@ -82,9 +82,6 @@ cabem numa sessão. Escritos em 2026-10-19, quando o Cadex tinha o terminal func
 | 41 | `docs/plans/41-cadex-web.md` | o Cadex Web: uma página que o app serve na tailnet e o telefone abre como app; os projetos com os terminais abertos, a tela de cada terminal ao vivo, terminais novos, o que o terminal mostra (HTML, imagem, PDF) com Baixar, e avisos no telefone, sem SSH nem app de terminal (`docs/adr/0043-cadex-web-on-the-tailnet.md`) | em andamento: fases A a G feitas (2026-12-09); falta o dono usar pelo iPhone e marcar os critérios |
 | 42 | `docs/plans/42-remote-worker.md` | a máquina forte: terminais, Claudes e tarefas rodando no PC (Ubuntu do WSL) ou numa VPS, abertos pela barra lateral do Mac em "Outras máquinas"; preparar a máquina com os logins guiados e as contas ligadas pelo id; o trabalho volta pelo git, com rascunho contra queda de luz; depois o `cadexd` numa entrada só da tailnet e o telefone vendo todas as máquinas numa página só (`docs/adr/0045-remote-worker.md`) | em espera: documentado, não é o foco agora (o dono, 2026-12-14); quando voltar, começa pela A0 no PC do dono |
 | 43 | `docs/plans/43-cadex-web-inbox.md` | o Cadex Web como a caixa de entrada do trabalho dos agentes: pedidos respondidos na tela de início, a Leitura do que o agente fez com campo de mensagem, o terminal ao lado rolando como o iPhone, abrir na hora e começar trabalho pelo telefone, no desenho aprovado em `docs/design/web/index.html` (`docs/adr/0049-cadex-web-inbox.md`) | em andamento: fases A a H feitas (2026-12-15); falta o dono usar pelo iPhone e marcar os critérios |
-
-- Depois: a moldura nova no app do Windows (plano 34, a escrever), sobre o port dos planos 9 a 13;
-  até lá o Windows segue com spaces e os comandos novos ficam no `MAC_ONLY` da paridade.
 
 ## O que eu não quero
 - Executar plano sem ler antes o `CLAUDE.md` da raiz e o da feature que vai mexer.

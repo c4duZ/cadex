@@ -1,7 +1,9 @@
 # core — núcleo em Zig
 
 ## O que eu quero
-- A lógica que não depende de plataforma, escrita uma vez e usada pelo app macOS e, depois, pelo Windows.
+- A lógica que não depende de plataforma, escrita uma vez e usada pelo app macOS e pelo núcleo sem janela no Linux.
+- Os trechos de Windows ficaram do app que saiu (`../docs/adr/0050-windows-app-retired.md`): ninguém os
+  compila; saem quando alguém mexer no arquivo por outro motivo.
 - Uma API C pequena e estável, num header público, como única porta para os apps.
 
 ## O que eu não quero

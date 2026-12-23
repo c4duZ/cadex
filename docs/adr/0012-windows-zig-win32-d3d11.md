@@ -1,6 +1,7 @@
 # 0012 — App Windows: Zig com Win32 e Direct3D 11
 
-Data: 2026-10-19 · Status: aceita (revista em 2026-10-20: as declarações do app vêm dos headers; o
+Data: 2026-10-19 · Status: substituída por `docs/adr/0050-windows-app-retired.md` (o app saiu
+em 2026-12-23; antes, revista em 2026-10-20: as declarações do app vêm dos headers; o
 escopo de plataformas revisto em parte por `docs/adr/0031-run-on-remote.md`, o núcleo sem janela no Linux)
 
 ## Contexto

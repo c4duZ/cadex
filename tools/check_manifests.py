@@ -15,6 +15,10 @@ SKIP_DIRS = {".git", "node_modules", ".zig-cache", "zig-out", ".build", "Derived
 
 # A backtick token counts as a path when it has a slash or a file extension.
 # `path:symbol` also checks that the symbol appears in the file.
+# The Windows app left on 2026-12-23 (docs/adr/0050-windows-app-retired.md) and
+# lives in the tag windows-ultimo. The plans, which are history, may still cite
+# its files; a CLAUDE.md, which says how things are now, may not.
+RETIRED = ("apps/windows/", "tools/check_command_parity.py", "tools/windows-vm.sh")
 PATH_TOKEN = re.compile(r"`([\w./-]+(?:/|\.[A-Za-z0-9]+))(?::([A-Za-z_]\w*))?`")
 
 
@@ -46,6 +50,8 @@ def pointer_errors(manifest, text):
     errors = []
     for cited, symbol in PATH_TOKEN.findall(text):
         target = resolve(manifest, cited)
+        if target is None and manifest.name != "CLAUDE.md" and cited.startswith(RETIRED):
+            continue
         if target is None:
             errors.append(f"caminho não existe: {cited}")
         elif symbol and symbol not in target.read_text(errors="ignore"):
@@ -55,8 +61,7 @@ def pointer_errors(manifest, text):
 
 def missing_manifests():
     """Every feature folder, in the core and in each app, has its CLAUDE.md
-    (the root CLAUDE.md; explorer and search on Windows went without one
-    until 2026-10-20)."""
+    (the root CLAUDE.md; two features went without one until 2026-10-20)."""
     for features in [ROOT / "core" / "features", *(ROOT / "apps").glob("*/features")]:
         for folder in sorted(p for p in features.iterdir() if p.is_dir()):
             if not (folder / "CLAUDE.md").exists():

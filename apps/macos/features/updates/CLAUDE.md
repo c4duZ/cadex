@@ -26,8 +26,7 @@
 - `UpdatePanel.swift`: a janela de "Procurar atualizações"; os botões rodam comandos pelo id
   (`runCommand`).
 - Configurações › Sobre mostra o estado e o botão que cabe (`../../app/AboutUpdateLine.swift`), pelos mesmos comandos.
-- `UpdateCommands.swift`: app.check-for-updates, app.install-update e app.skip-update (só no Mac por enquanto:
-  `MAC_ONLY` em `../../../../tools/check_command_parity.py`).
+- `UpdateCommands.swift`: app.check-for-updates, app.install-update e app.skip-update.
 - A release publica o latest.json assinado: `../../packaging/sign-update.swift`, chamado pelo
   `../../packaging/release.sh`.
 - Fontes e medidas principais da interface vêm de UILooks (`../../shared/looks/CLAUDE.md`): zoom, densidade e fonte da interface, lidos ao montar a tela.

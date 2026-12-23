@@ -6,7 +6,7 @@ numa conversa entra nesta lista. Entre parênteses, o nome usado no código.
 ## Estrutura do app
 - **Núcleo** (`core`): biblioteca em Zig com a lógica que não depende de plataforma, exposta por uma
   API C.
-- **App** (`apps/macos`, `apps/windows`): a interface nativa de cada sistema. Desenha, recebe
+- **App** (`apps/macos`): a interface nativa, só para o Mac (ADR 0050). Desenha, recebe
   entrada e chama o núcleo.
 - **Feature**: um assunto do produto (terminal, explorer, source-control...). Tem pasta própria no
   núcleo e/ou no app, com o mesmo nome.
@@ -253,8 +253,7 @@ numa conversa entra nesta lista. Entre parênteses, o nome usado no código.
 - **Destaque de sintaxe** (`highlight`): cores por tipo de trecho (palavra-chave, texto, comentário...)
   que o tree-sitter acha no código; o app pinta com as cores do tema.
 - **Dobra** (`fold`): um bloco de várias linhas que o editor recolhe numa linha só.
-- **Ambiente** (`workspace environment`): onde os processos rodam. Local, ou uma distro WSL no
-  Windows.
+- **Ambiente** (`workspace environment`): onde os processos rodam. No Mac, sempre local.
 
 ## Arquivos e projeto
 - **Workspace**: a pasta raiz aberta, que o explorer mostra e a busca percorre.

@@ -1,6 +1,7 @@
 # 0014 — WebView2 no Windows: declarações do SDK, loader ao lado do exe, mídia na página
 
-Data: 2026-10-20 · Status: aceita (revê a linha de mídia do ADR 0012)
+Data: 2026-10-20 · Status: substituída por `docs/adr/0050-windows-app-retired.md` (o app
+saiu em 2026-12-23; antes, revia a linha de mídia do ADR 0012)
 
 ## Contexto
 O preview web, o Markdown renderizado e parte da mídia precisam de uma página web no app Windows

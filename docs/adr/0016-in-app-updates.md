@@ -33,7 +33,6 @@ não tem conta Apple Developer (ADR 0007).
 - O app só se atualiza onde pode escrever: em /Applications de um usuário administrador ou em
   ~/Applications. Aberto direto do DMG ou de Downloads (translocado pelo macOS), ele explica e
   manda mover para Aplicativos.
-- Windows fica para depois, com a mesma ideia e o mesmo `latest.json` estendido; os comandos são só
-  do Mac por enquanto (`tools/check_command_parity.py`).
+- Só no Mac (o app do Windows saiu em 2026-12-23, `docs/adr/0050-windows-app-retired.md`).
 - Sparkle volta à mesa se o Cadex ganhar conta Apple Developer e precisar de atualização delta ou
   de canais (beta/estável).

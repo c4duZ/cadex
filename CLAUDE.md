@@ -6,8 +6,8 @@ Workspace de desenvolvimento centrado no terminal, nativo e escrito do zero.
 - **Trabalho em andamento:** seguir `docs/plans/README.md` (planos do fim do terminal até o MVP no
   Mac, em ordem). Começar uma sessão lendo este arquivo, o índice e o plano da vez.
 - Código próprio, licença MIT.
-- O app mais leve e rápido possível em cada sistema: macOS primeiro, Windows depois, sobre o mesmo
-  núcleo.
+- O app mais leve e rápido possível no macOS. Só Mac: o app do Windows saiu em 2026-12-23
+  (`docs/adr/0050-windows-app-retired.md`).
 - Instalar em um passo: um comando (`curl ... | sh`) ou o DMG, sem dependências
   (`docs/adr/0007-one-step-install.md`).
 - Tudo configurável por arquivo de texto, e um agente configura o Cadex editando-os
@@ -24,7 +24,7 @@ Workspace de desenvolvimento centrado no terminal, nativo e escrito do zero.
 | source-control | sim | sim | status, diff, stage, commit, push e pull via o binário git |
 | git-history | sim | sim | log de commits e grafo |
 | worktrees | sim | sim | worktree por tarefa: New Task, status e comentário, hooks de preparo |
-| workspace | sim | não | diretórios autorizados, diretório de lançamento, ambiente (WSL no Windows) |
+| workspace | sim | não | diretórios autorizados, diretório de lançamento, ambiente |
 | editor | sim | sim | ler código: números de linha, dobrar, destaque de sintaxe (tree-sitter), linha atual |
 | preview | não | sim | preview web de servidores locais e URLs; escolher elemento para o agente |
 | media-preview | não | sim | imagem, vídeo, áudio e PDF com os frameworks do sistema |
@@ -76,8 +76,7 @@ Workspace de desenvolvimento centrado no terminal, nativo e escrito do zero.
 ## Como eu quero
 - `core/`: núcleo em Zig, exposto por uma API C (`docs/adr/0002-zig-core-with-c-api.md`). O engine
   da memória é Rust, num executável à parte (`docs/adr/0028-project-memory.md`).
-  `apps/macos/`: Swift com AppKit e Metal. `apps/windows/`: Zig com Win32 e
-  Direct3D 11, Windows 11 (`docs/adr/0012-windows-zig-win32-d3d11.md`).
+  `apps/macos/`: Swift com AppKit e Metal.
 - Toda ação é um comando registrado na feature `command-palette`; menus, botões e atalhos só
   disparam comandos pelo id.
 - O que 2+ features usam sobe para `core/shared/` ou `apps/macos/shared/`. Só isso vai para lá.
@@ -94,15 +93,13 @@ Workspace de desenvolvimento centrado no terminal, nativo e escrito do zero.
 - Ao mudar ponto de entrada, regra ou comando de uma feature, atualize o `CLAUDE.md` dela junto.
 - README: a página de quem chega, não o histórico do projeto. Feature nova entra como uma linha
   curta na seção do assunto dela ("O terminal e a janela", "Código e git", "Agentes", "A memória do
-  projeto", "Vários agentes de uma vez", "Outras máquinas", "Do seu jeito"), marcada "(Mac)" se só
-  existir lá; o detalhe fica na spec e no ADR, com o link. Atalho só na tabela, conferido em
+  projeto", "Vários agentes de uma vez", "Outras máquinas", "Do seu jeito"); o detalhe fica na spec e no ADR, com o link. Atalho só na tabela, conferido em
   `docs/guides/commands.md`; tamanho com a versão em que foi medido. Mudou ou saiu algo, a linha
   muda ou sai junto (o dono, 2026-11-23: o README tinha virado um catadão).
 - Termo novo do domínio entra em `docs/CONTEXT.md`. Decisão que alguém proporia desfazer vira ADR.
 
 ## Como validar
-- `make check` antes de entregar: manifestos, testes do núcleo e do engine da memória, testes do app macOS e o build do
-  app Windows (compila daqui; roda só na VM, com `make windows-core-test` e `make windows-run`).
+- `make check` antes de entregar: manifestos, testes do núcleo e do engine da memória, testes do app macOS.
 - `make manifests`: todo `CLAUDE.md` tem as quatro seções e todo caminho citado entre crases existe
   (`tools/check_manifests.py`).
 - `make core-test`: `zig build test` com o alocador de teste (pega vazamento de memória).
