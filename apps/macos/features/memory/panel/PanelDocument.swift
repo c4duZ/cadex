@@ -90,7 +90,7 @@ public final class MemoryPanelDocument: TabDocument {
 
     public func focus() {
         guard case .section = trail.current else { _ = host.window?.makeFirstResponder(screen); return }
-        refresh()
+        MousePress.afterClick { [weak self] in self?.refresh() }
         if section == .projects { host.window?.makeFirstResponder(overview) }
     }
 

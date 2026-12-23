@@ -35,24 +35,14 @@ extension WindowSession {
                      guard let folder = self?.projects?.activeFolder else { return }
                      self?.openProjectPage(folder, section: .memory)
                  }),
-         // The project's own settings, beside its Overview (plan 32 D): the defaults stay in ⌘,.
+         // The project's own settings, the page's last section (one place, 2026-12-23: a second page of
+         // the same settings opened from the sidebar's menu): the defaults stay in ⌘,.
          Command(id: "project.show-settings", title: T("Show the Project's Settings", "Mostrar as configurações do projeto"),
                  keywords: ["project", "settings", "memory", "ai-memory.toml", "projeto", "configurações", "memória"],
                  category: .view, action: .run { [weak self] in
                      guard let folder = self?.projects?.activeFolder else { return }
-                     self?.openProjectSettings(folder)
+                     self?.openProjectPage(folder, section: .settings)
                  })]
-    }
-
-    func openProjectSettings(_ folder: String) {
-        if let index = projects?.projects.firstIndex(where: { $0.folder == folder }) { projects?.select(index) }
-        if let open = tabs?.document(identity: ProjectSettingsDocument.identity(for: folder)) { return tabs?.open(open) ?? () }
-        tabs?.open(makeProjectSettings(folder))
-    }
-
-    /// The page's sections: the project's memory (its .ai-memory.toml) for now.
-    func makeProjectSettings(_ folder: String) -> ProjectSettingsDocument {
-        ProjectSettingsDocument(folder: folder) { [weak self] in [self?.projectLook(folder), self?.projectMemoryForm(folder)].compactMap { $0 } }
     }
 
     /// The project's page, on a section and a line when given (plan 34 G).
@@ -107,14 +97,13 @@ extension WindowSession {
 
     /// How the project shows in the rail, on top of its Settings: Edit Name and Image… and pinned.
     func projectLook(_ folder: String) -> NSView {
-        let name = projects?.projects.first { $0.folder == folder }?.name ?? (folder as NSString).lastPathComponent
-        return ProjectSettingsLook(picture: projectPicture(folder), name: name, folder: folder, pinned: projects?.isPinned(folder) ?? false,
-                                   edit: { [weak self] in self?.projectTarget = folder; _ = self?.commands.run("project.edit") },
-                                   pinned: { [weak self] on in
-                                       guard let self, let projects = self.projects, projects.isPinned(folder) != on else { return }
-                                       self.projectTarget = folder
-                                       _ = self.commands.run("project.pin")
-                                   })
+        ProjectSettingsLook(pinned: projects?.isPinned(folder) ?? false,
+                            edit: { [weak self] in self?.projectTarget = folder; _ = self?.commands.run("project.edit") },
+                            pinned: { [weak self] on in
+                                guard let self, let projects = self.projects, projects.isPinned(folder) != on else { return }
+                                self.projectTarget = folder
+                                _ = self.commands.run("project.pin")
+                            })
     }
 
     /// A live session comes to the front; an ended one goes on in a tab of its folder.
@@ -125,6 +114,9 @@ extension WindowSession {
         tabs?.newTab(cwd: AgentHistoryLaunch.folder(entry))
         tabs?.activeTerminal?.typeWhenReady(AgentHistoryLaunch.resume(entry) + "\n")
     }
+
+    /// "1 account", "2 accounts".
+    private static func count(_ n: Int, _ one: String, _ many: String) -> String { "\(n) " + (n == 1 ? one : many) }
 
     private func loadProjectPage(_ folder: String, show: @escaping @MainActor (ProjectPageState) -> Void) {
         let name = projects?.projects.first { $0.folder == folder }?.name ?? (folder as NSString).lastPathComponent
@@ -165,12 +157,12 @@ extension WindowSession {
                                               note: ProjectPageWords.tasksNote(working: tasks.filter { $0.state == .working }.count,
                                                                                needYou: tasks.filter { $0.state == .needs }.count)),
                         ProjectPageState.Stat(label: T("This week", "Esta semana"), value: ProjectPageWords.usd(cost),
-                                              note: T("\(week.count) sessions · \(Set(week.map(\.account)).count) accounts",
-                                                      "\(week.count) sessões · \(Set(week.map(\.account)).count) contas")),
-                        ProjectPageState.Stat(label: T("Merged", "Juntados"), value: pulls ? "\(lines.count) PRs" : T("\(lines.count) merges", "\(lines.count) merges"),
+                                              note: T(Self.count(week.count, "session", "sessions") + " · " + Self.count(Set(week.map(\.account)).count, "account", "accounts"),
+                                                      Self.count(week.count, "sessão", "sessões") + " · " + Self.count(Set(week.map(\.account)).count, "conta", "contas"))),
+                        ProjectPageState.Stat(label: T("Merged", "Juntados"), value: pulls ? "\(lines.count) PRs" : Self.count(lines.count, "merge", "merges"),
                                               note: lastMerge),
                         // Knowledge only, as the head and the Memory section count it.
-                        ProjectPageState.Stat(label: T("Memory", "Memória"), value: knowledge.map { T("\($0.count) pages", "\($0.count) páginas") } ?? T("off", "desligada"),
+                        ProjectPageState.Stat(label: T("Memory", "Memória"), value: knowledge.map { T(Self.count($0.count, "page", "pages"), Self.count($0.count, "página", "páginas")) } ?? T("off", "desligada"),
                                               note: knowledge.map { pages in "+\(pages.filter { ($0.time ?? .distantPast) >= today }.count) " + T("today", "hoje") } ?? ""),
                     ]
                     let accountName = { (dir: String) in accounts.first { $0.dir == dir }?.name ?? (dir as NSString).lastPathComponent }

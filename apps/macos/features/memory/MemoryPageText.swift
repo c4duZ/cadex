@@ -33,6 +33,15 @@ public enum MemoryPageText {
         return blocks
     }
 
+    /// The page's own "# Title": most pages say it only there, and showed as their file's name,
+    /// "imagem-do-projeto-corte" (the owner, 2026-12-23).
+    public static func title(_ text: String) -> String? {
+        guard let line = body(text).split(separator: "\n").first(where: { !$0.trimmingCharacters(in: .whitespaces).isEmpty }),
+              line.hasPrefix("# ") else { return nil }
+        let title = plain(String(line.dropFirst(2)))
+        return title.isEmpty ? nil : title
+    }
+
     /// What comes after the frontmatter (the whole text when there is none).
     public static func body(_ text: String) -> String {
         let lines = text.split(separator: "\n", omittingEmptySubsequences: false)
@@ -65,10 +74,11 @@ public enum MemoryPageText {
         return tags
     }
 
-    /// `code`, **bold**, *italic* and [text](link) as their plain text.
+    /// `code`, **bold**, *italic*, [text](link) and [[folder/page|words]] as their plain text.
     static func plain(_ text: String) -> String {
         var out = text.trimmingCharacters(in: .whitespaces)
         out = out.replacingOccurrences(of: #"\[([^\]]+)\]\([^)]*\)"#, with: "$1", options: .regularExpression)
+        out = out.replacingOccurrences(of: #"\[\[(?:[^\]|]*\|)?(?:[^\]|/]*/)*([^\]|]+)\]\]"#, with: "$1", options: .regularExpression)
         for mark in ["**", "`", "__"] { out = out.replacingOccurrences(of: mark, with: "") }
         return out
     }

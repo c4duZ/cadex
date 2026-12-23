@@ -145,7 +145,7 @@ let lookTests: [(name: String, body: Checks.Body)] = [
     ("the project's Settings: Edit Name and Image… and the pinned box (plan 36 E)", {
         var edits = 0
         var pins: [Bool] = []
-        let look = ProjectSettingsLook(picture: nil, name: "cadex", pinned: true, edit: { edits += 1 }, pinned: { pins.append($0) })
+        let look = ProjectSettingsLook(pinned: true, edit: { edits += 1 }, pinned: { pins.append($0) })
         expect(look.pinShown)
         look.clickPin()
         expect(pins == [false] && !look.pinShown, "\(pins)")

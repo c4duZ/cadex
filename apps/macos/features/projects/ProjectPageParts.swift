@@ -11,6 +11,10 @@ typealias PP = DesignTokens.Project
 @MainActor
 func pageLabel(_ text: String, size: CGFloat, color: NSColor, weight: NSFont.Weight = .regular, tracking: CGFloat = 0) -> NSTextField {
     let label = NSTextField(labelWithString: "")
+    // The cell's own font too: a single-line cell puts the baseline by it, not by the text's. At the
+    // system's 13 pt the 20 pt titles drew 5 pt high, cut at the top, and the small labels and tags
+    // 4 pt low, cut at the bottom (measured, 2026-12-23).
+    label.font = UILooks.font(size, weight: weight)
     label.attributedStringValue = NSAttributedString(string: text, attributes: [
         .font: UILooks.font(size, weight: weight), .foregroundColor: color, .kern: UILooks.pt(size) * tracking,
     ])

@@ -124,7 +124,9 @@ extension WindowSession {
         projects.start(folder: folder.root, openFolder: folder.launchedWithFolder || !isMain) { [weak self] identity in
             // Archive & History comes back too (plan 27 C): a tab, not a file.
             if identity == AgentHistoryDocument.identity, let self { return AgentHistoryDocument(page: self.makeHistoryPage()) }
-            if identity.hasPrefix("project:settings:"), let self { return self.makeProjectSettings(String(identity.dropFirst("project:settings:".count))) }
+            // Settings was a page of its own until 2026-12-23: saved then, it does not come back (it is a
+            // section of the project's page).
+            if identity.hasPrefix("project:settings:") { return nil }
             if identity.hasPrefix("project:"), let self { return self.makeProjectPage(String(identity.dropFirst("project:".count))) }
             if identity == BoardDocument.identity, let self { return self.makeBoard() }
             if identity == ProjectsListDocument.identity, let self { return self.makeProjectsPage() }

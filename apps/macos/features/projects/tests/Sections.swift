@@ -1,7 +1,7 @@
 import AppKit
 import Checks
 import Icons
-import UILooks
+@testable import UILooks
 @testable import Projects
 
 // The project page's sections (plan 34 C to E): the switch inside the page, the list and the
@@ -34,6 +34,7 @@ func sectionsPage(_ section: ProjectSection) -> (ProjectPageDocument, NSWindow) 
                          buttons: [PageDetail.Button("Resume", primary: true) {}, PageDetail.Button("View the Page") {}],
                          fold: PageDetail.Fold(title: "What this session was given", text: "> profile\nIndent with tabs."))
     }
+    actions.sectionView = { $0 == .settings ? ProjectSettingsLook(pinned: true, edit: {}, pinned: { _ in }) : nil }
     let page = ProjectPageDocument(folder: "/tmp/bkdg-center", actions: actions)
     let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 1200, height: 760), styleMask: [.titled], backing: .buffered, defer: false)
     window.contentView = page.view
@@ -74,5 +75,48 @@ let sectionTests: [(name: String, body: Checks.Body)] = [
         folds[0].toggle()
         Checks.expect(folds[0].isOpen && body?.isHidden == false, "open, the text shows")
         saveSectionsSnapshot(page.view, "project-sessions")
+    }),
+    ("a page's words sit inside their own line at every size: nothing cut at the top or at the bottom", { @MainActor in
+        // The single-line cell put the baseline by its own 13 pt font (2026-12-23).
+        for size in [9, 9.5, 10.5, 13, 16, 20, 22] as [CGFloat] {
+            let label = pageLabel("HEH", size: size, color: .black, weight: .bold)
+            label.frame = NSRect(origin: .zero, size: label.fittingSize)
+            guard let bitmap = label.bitmapImageRepForCachingDisplay(in: label.bounds) else { return Checks.expect(false, "no bitmap") }
+            label.cacheDisplay(in: label.bounds, to: bitmap)
+            let inked = { (y: Int) in (0..<bitmap.pixelsWide).contains { (bitmap.colorAt(x: $0, y: y)?.alphaComponent ?? 0) > 0.5 } }
+            Checks.expect(!inked(0) && !inked(bitmap.pixelsHigh - 1), "\(size) pt is cut")
+        }
+    }),
+    ("under a translucent window the cards and the list are one denser glass", { @MainActor in
+        DesignTokens.applyTheme(chrome: nil, text: nil, glass: true)
+        defer { DesignTokens.applyTheme(chrome: nil, text: nil) }
+        for color in [PP.Stat.bg, PP.Row.bg, PP.Account.bg, PP.Group.bg] { Checks.expect(color.alphaComponent == DesignTokens.cardOpacity) }
+        let (page, _) = sectionsPage(.memory)
+        let list = sectionViews(ListRow.self, in: page.view).first?.superview
+        Checks.expect(list?.layer?.backgroundColor?.alpha == DesignTokens.cardOpacity, "the list's card")
+        saveSectionsSnapshot(page.view, "project-memory-glass")
+    }),
+    ("a page read again during a press waits for the click: the pressed section still opens", { @MainActor in
+        let (page, window) = sectionsPage(.overview)
+        window.makeFirstResponder(nil)
+        page.focus()
+        Checks.expect(window.firstResponder === page.view, "the page has the keyboard")
+        let real = MousePress.isDown
+        MousePress.isDown = { true }
+        let pressed = sectionViews(SectionSwitch.self, in: page.view).first
+        page.reload()
+        Checks.expect(pressed?.window === window, "what was pressed is still on the page")
+        MousePress.isDown = { false }
+        try? await Task.sleep(for: .milliseconds(200))
+        Checks.expect(pressed?.window == nil, "read again once the button is up")
+        MousePress.isDown = real
+    }),
+    ("Settings: a form's width on a wide page, and the project said once", { @MainActor in
+        let (page, _) = sectionsPage(.settings)
+        let look = sectionViews(ProjectSettingsLook.self, in: page.view).first
+        Checks.expect(look?.frame.width == UILooks.pt(DesignTokens.Sheet.newTaskWidth), "\(look?.frame.width ?? 0)")
+        Checks.expect(page.view.frame.width == 1200, "the window keeps its size: \(page.view.frame.width)")
+        Checks.expect(sectionViews(NSTextField.self, in: page.view).filter { $0.stringValue == "bkdg-center" }.count == 1)
+        saveSectionsSnapshot(page.view, "project-settings")
     }),
 ]

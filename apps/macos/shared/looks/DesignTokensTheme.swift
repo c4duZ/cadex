@@ -26,8 +26,13 @@ public extension DesignTokens {
     }
 
     /// The grounds of the frame: what a translucent window (appearance.windowOpacity) turns into
-    /// glass. Cards, buttons, chips and selections over them stay solid.
+    /// glass. Buttons, chips and selections over them stay solid; cards are a denser glass (`card`).
     static let grounds = ["bg.window", "bg.inset", "bg.drawer", "bg.paneIdle", "bg.chrome", "bg.sidebar"]
+    /// The cards' ground, on every page: under a translucent window neither clear (their text sat on
+    /// the wallpaper) nor solid, a glass denser than the window's (the owner, 2026-12-23: "com
+    /// opacidade maior e um pouco mais opacos"). Over the window's own tint, so it closes with the slider.
+    static let card = "bg.card"
+    static let cardOpacity: CGFloat = 0.5
 
     /// The frame in a theme's colors, from its frame color and its text (`nil`: Cadex Night,
     /// the mockups as they are). With `glass` the grounds go see-through: the window paints
@@ -55,6 +60,9 @@ public extension DesignTokens {
                 solid[name] = color
                 next[name] = color.withAlphaComponent(CGFloat(i + 1) / 255)
             }
+            let ground = next[card] ?? cadexNight[card].map { rgb($0) } ?? .clear
+            solid[card] = ground
+            next[card] = ground.withAlphaComponent(cardOpacity)
             // The quiet texts halfway up to the primary: over glass the ground is whatever lies
             // behind, a light wallpaper too, and their mid gray vanished there (New Project…, the
             // sidebar's foot, the status bar's left in full screen; the owner, 2026-11-27).
@@ -96,7 +104,7 @@ public extension DesignTokens {
     /// also gives its solid color, as "<name>#solid".
     static func themedColors() -> [String: NSColor] {
         var colors = Dictionary(uniqueKeysWithValues: cadexNight.map { name, value in (name, palette[name] ?? rgb(value)) })
-        for name in grounds { colors[name + "#solid"] = solidGrounds[name] ?? colors[name] }
+        for name in grounds + [card] { colors[name + "#solid"] = solidGrounds[name] ?? colors[name] }
         return colors
     }
 
@@ -115,7 +123,7 @@ public extension DesignTokens {
             ink[ColorKey(old)] = new
         }
         // Text and icons in a ground's color stay solid under glass (the primary button's label).
-        for name in grounds {
+        for name in grounds + [card] {
             if let old = before[name + "#solid"], let new = now[name + "#solid"] { ink[ColorKey(old)] = new }
         }
         guard !map.isEmpty else { return }

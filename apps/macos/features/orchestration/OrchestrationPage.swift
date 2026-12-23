@@ -43,6 +43,8 @@ final class OrchestrationPage: NSView {
     required init?(coder: NSCoder) { fatalError("OrchestrationPage is created in code") }
 
     override var isFlipped: Bool { true }
+    /// It takes the keyboard: without it each press inside read the page again (MousePress).
+    override var acceptsFirstResponder: Bool { true }
 
     /// The sections, each across the page.
     func show(_ sections: [NSView]) {

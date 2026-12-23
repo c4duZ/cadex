@@ -76,7 +76,7 @@ public enum MemoryWiki {
         let generated = front.map("generated")
         let written = MemoryJSON.date(front.scalar("updated_at")) ?? MemoryJSON.date(generated["at"])
         let sources = front.list("sources")
-        var page = MemoryPage(path: path, relative: relative, title: front.scalar("title") ?? name,
+        var page = MemoryPage(path: path, relative: relative, title: front.scalar("title") ?? MemoryPageText.title(head) ?? name,
                               kind: front.scalar("kind") ?? front.scalar("type"), sessionID: sessionID(front, relative: relative),
                               agent: front.scalar("agent") ?? sources.first?["author"] ?? generated["by"],
                               time: written ?? modified, summary: front.scalar("summary"), learnedAt: written)

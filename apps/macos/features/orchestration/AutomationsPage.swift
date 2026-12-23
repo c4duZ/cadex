@@ -69,7 +69,10 @@ public final class AutomationsPageDocument: TabDocument {
         refresh()
     }
 
-    public func focus() { refresh() }
+    public func focus() {
+        page.window?.makeFirstResponder(page)
+        MousePress.afterClick { [weak self] in self?.refresh() }
+    }
     public func confirmClose(in window: NSWindow?, then close: @escaping @MainActor () -> Void) { close() }
     public func close() {}
 
@@ -115,7 +118,7 @@ public final class AutomationsPageDocument: TabDocument {
         stack.layer?.borderColor = DesignTokens.Color.lineDefault.cgColor
         stack.layer?.borderWidth = DesignTokens.Stroke.hairline
         stack.layer?.cornerRadius = UILooks.pt(DesignTokens.Radius.card)
-        stack.layer?.backgroundColor = DesignTokens.Color.bgSidebar.cgColor
+        stack.layer?.backgroundColor = DesignTokens.Color.bgCard.cgColor
         stack.layer?.masksToBounds = true
         for row in rows { row.widthAnchor.constraint(equalTo: stack.widthAnchor).isActive = true }
         return stack

@@ -50,7 +50,7 @@ extension WindowSession {
         store.setMemoryOff(!store.isMemoryOff(folder), for: folder)
         // An open Settings page shows the change; after the switch that may have run this is done.
         DispatchQueue.main.async { [weak self] in
-            (self?.tabs?.document(identity: ProjectSettingsDocument.identity(for: folder)) as? ProjectSettingsDocument)?.reload()
+            (self?.tabs?.document(identity: ProjectPageDocument.identity(for: folder)) as? ProjectPageDocument)?.reload()
         }
     }
 

@@ -103,10 +103,15 @@ agora sempre com a pasta (`../adr/0035-work-frame.md`).
 - Memória: a busca e as páginas agrupadas (regras, decisões, cuidados, padrões, outras) com o
   sinal do tipo; a escolhida aparece renderizada, sem o frontmatter (o tipo, de qual sessão veio, a
   conta, o corpo), com Editar (o .md no editor), Abrir a sessão e Apagar…. A busca da memória do ⌘K
-  abre aqui.
+  abre aqui. Página sem título no frontmatter usa o próprio "# Título", não o nome do arquivo; um link
+  [[pasta/página]] aparece como texto.
 - Automações: as do projeto, com o liga e desliga, Criar automação e a página de todas;
-  Configurações: no topo, "In the sidebar" (a prévia, Edit Name and Image… e a caixa de fixado,
-  plano 36 E), depois a memória do projeto (o .ai-memory.toml, plano 32).
+  Configurações: "Barra lateral" (nome, imagem e cor com Editar…, e Fixado; plano 36 E), depois a
+  memória do projeto (o .ai-memory.toml, plano 32), na largura de um formulário. É o único lugar
+  delas: "Project Settings…" no menu do projeto e project.show-settings abrem esta seção (o dono,
+  2026-12-23: havia uma segunda página, igual e com outra cara).
+- Com a janela translúcida, os cartões, as linhas e as listas são um vidro mais fechado que o fundo
+  (`docs/spec/themes.md`).
 - A página Projetos (project.show-all, no ⌘K): um cartão por projeto com a imagem, a pasta
   e o branch, tarefas, sessões, memórias e o que acontece agora; o cartão abre a página do projeto.
   Ela não edita nada (ADR 0038); Add project é o mesmo "Novo projeto…" da barra lateral.

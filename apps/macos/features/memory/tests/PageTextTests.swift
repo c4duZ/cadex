@@ -13,6 +13,11 @@ func pageTextTests() -> [(name: String, body: Checks.Body)] { [
                           .item("Apagadas 6 páginas"), .item("handoff escrito")], "\(blocks)")
         expect(MemoryPageText.tags(text) == ["ai-memory", "cadex"])
     }),
+    ("a page with no title in its frontmatter is called by its own heading; a link to a page reads as its words", {
+        expect(MemoryPageText.title("---\nkind: rule\n---\n\n# Notas de `release`\n\ntexto") == "Notas de release")
+        expect(MemoryPageText.title("---\nkind: rule\n---\ntexto\n# Depois") == nil)
+        expect(MemoryPageText.plain("Ver [[gotchas/avatar-borrado]] e [[decisions/x|a decisão]].") == "Ver avatar-borrado e a decisão.")
+    }),
     ("tags inline, and none without a frontmatter", {
         expect(MemoryPageText.tags("---\ntags: [a, \"b c\"]\n---\nbody") == ["a", "b c"])
         expect(MemoryPageText.tags("no frontmatter\ntags: [a]").isEmpty)

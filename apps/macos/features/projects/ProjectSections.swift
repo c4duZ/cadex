@@ -110,10 +110,11 @@ class ChoiceSwitch: NSStackView {
         layer?.borderColor = DesignTokens.Color.lineDefault.cgColor
         layer?.borderWidth = DesignTokens.Stroke.hairline
         layer?.cornerRadius = UILooks.pt(DesignTokens.Radius.item)
-        spacing = UILooks.pt(2)
+        spacing = UILooks.pt(PP.Sections.gap)
         // As wide as its words, in a column wider than them.
         setHuggingPriority(.required, for: .horizontal)
-        edgeInsets = NSEdgeInsets(top: UILooks.pt(3), left: UILooks.pt(3), bottom: UILooks.pt(3), right: UILooks.pt(3))
+        let inset = UILooks.pt(PP.Sections.padding)
+        edgeInsets = NSEdgeInsets(top: inset, left: inset, bottom: inset, right: inset)
         for (index, title) in titles.enumerated() {
             let on = index == chosen
             let label = pageLabel(title, size: DesignTokens.FontSize.panel, color: on ? DesignTokens.Color.textPrimary : DesignTokens.Color.textSecondary,
@@ -122,7 +123,7 @@ class ChoiceSwitch: NSStackView {
             item.wantsLayer = true
             item.layer?.cornerRadius = UILooks.pt(DesignTokens.Radius.control)
             item.layer?.backgroundColor = on ? DesignTokens.Color.bgSelected.cgColor : nil
-            item.hold(label, padding: NSEdgeInsets(top: 5, left: 12, bottom: 5, right: 12))
+            item.hold(label, padding: PP.Sections.Item.padding)
             item.onPress = { [weak self] in self?.press(index) }
             item.setAccessibilityElement(true)
             item.setAccessibilityRole(.radioButton)

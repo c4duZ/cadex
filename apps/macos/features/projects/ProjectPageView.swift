@@ -65,7 +65,11 @@ public final class ProjectPageDocument: TabDocument {
         reload()
     }
 
-    public func focus() { reload() }
+    /// The page takes the keyboard: without it each press inside was a new arrival and read it all again.
+    public func focus() {
+        page.takeKeyboard()
+        reload()
+    }
     public func confirmClose(in window: NSWindow?, then close: @escaping @MainActor () -> Void) { close() }
     public func close() { actions.shown(false) }
 
@@ -75,8 +79,10 @@ public final class ProjectPageDocument: TabDocument {
         reads += 1
         let read = reads
         actions.load { [weak self] state in
-            guard let self, read == self.reads else { return }
-            self.show(state)
+            MousePress.afterClick {
+                guard let self, read == self.reads else { return }
+                self.show(state)
+            }
         }
     }
     private var reads = 0
@@ -109,8 +115,25 @@ public final class ProjectPageDocument: TabDocument {
         case .automations:
             page.show(head: top, body: automations(state))
         case .settings:
-            page.show(head: top, body: actions.sectionView(section) ?? NSView())
+            page.show(head: top, body: Self.form(actions.sectionView(section) ?? NSView()))
         }
+    }
+
+    /// A form keeps a form's width: across a wide page each switch sat a screen away from its name
+    /// (the owner, 2026-12-23).
+    private static func form(_ content: NSView) -> NSView {
+        let body = NSView()
+        content.translatesAutoresizingMaskIntoConstraints = false
+        body.addSubview(content)
+        let full = content.widthAnchor.constraint(equalTo: body.widthAnchor)
+        // Under the window's own hold on its size (500): above it, the form's width shrank the window.
+        full.priority = .init(400)
+        NSLayoutConstraint.activate([
+            content.leadingAnchor.constraint(equalTo: body.leadingAnchor), content.topAnchor.constraint(equalTo: body.topAnchor),
+            content.bottomAnchor.constraint(equalTo: body.bottomAnchor), content.trailingAnchor.constraint(lessThanOrEqualTo: body.trailingAnchor),
+            content.widthAnchor.constraint(lessThanOrEqualToConstant: UILooks.pt(DesignTokens.Sheet.newTaskWidth)), full,
+        ])
+        return body
     }
 
     /// This project's automations, each with its switch; Create automation and the whole page.
@@ -152,7 +175,7 @@ public final class ProjectPageDocument: TabDocument {
         let switcher = SectionSwitch()
         switcher.show(section)
         switcher.onChoose = { [weak self] chosen in self?.show(section: chosen) }
-        let stack = vertical([crumb, head(state), switcher], gap: 10)
+        let stack = vertical([crumb, head(state), switcher], gap: PP.Sections.above)
         stack.setCustomSpacing(UILooks.pt(PP.Stat.gridGap + PP.Head.gap / 2), after: stack.arrangedSubviews[1])
         stack.arrangedSubviews[1].widthAnchor.constraint(equalTo: stack.widthAnchor).isActive = true
         return stack
@@ -217,7 +240,9 @@ public final class ProjectPageDocument: TabDocument {
         }
         var right: [NSView] = [sectionLabel(T("AUTOMATIONS", "AUTOMAÇÕES"))] + jobs
         if jobs.isEmpty { right.append(pageLabel(T("None in this project", "Nenhuma neste projeto"), size: PP.Row.Meta.fontSize, color: PP.Row.Meta.color)) }
-        let chips = PageFlow(state.accounts.map(accountChip), mode: .wrap, gap: PP.Account.gap)
+        let chips: NSView = state.accounts.isEmpty
+            ? pageLabel(T("None in the last 30 days", "Nenhuma nos últimos 30 dias"), size: PP.Row.Meta.fontSize, color: PP.Row.Meta.color)
+            : PageFlow(state.accounts.map(accountChip), mode: .wrap, gap: PP.Account.gap)
         right += [sectionLabel(T("ACCOUNTS USED HERE", "CONTAS USADAS AQUI")), chips]
         let rightStack = vertical(right, gap: C.listGap)
         rightStack.setCustomSpacing(UILooks.pt(C.listGap + PP.Label.marginTop), after: right[right.count - 3])
@@ -275,6 +300,13 @@ final class FlippedPage: NSView {
     required init?(coder: NSCoder) { fatalError("FlippedPage is created in code") }
 
     override var isFlipped: Bool { true }
+    override var acceptsFirstResponder: Bool { true }
+
+    /// The keyboard, unless something in the page (its search) has it.
+    func takeKeyboard() {
+        if let holder = window?.firstResponder as? NSView, holder.isDescendant(of: self) { return }
+        window?.makeFirstResponder(self)
+    }
 
     func show(head: NSView, stats: NSView, columns: (left: NSView, right: NSView)) {
         column.arrangedSubviews.forEach { $0.removeFromSuperview() }

@@ -62,10 +62,13 @@ temas que ele já usava em outros apps.
   ficava quase sólido. O que vira vidro (o dono, 2026-11-18): a moldura, as colunas, os painéis, o
   terminal, o editor e o Markdown (o fundo padrão deles transparente), o ⌘K, os menus, os popovers e
   a janela de configurações (cada um com o fosco e a cor dele nessa opacidade). Fica sólido: linhas,
-  texto, cartões, botões, chips, seleções, campos, a folha de Nova tarefa e o preview web (a página
+  texto, botões, chips, seleções, campos, a folha de Nova tarefa e o preview web (a página
   desenha o fundo dela, como no navegador). O vidro é sempre fosco: o fundo de tela nítido sob um tom fino
   brigava com o texto (o dono, 2026-11-18, uma ilustração verde e clara). ⌘K:
   theme.toggle-translucent (100% ou 10%, o vidro forte como era) e theme.toggle-vibrancy. Sem efeito no alto contraste.
+- Os cartões (token bg.card: página do projeto, início, Memória, Automações, quadro) são um vidro mais
+  fechado que a janela: 50% da cor deles por cima do tom dela, e fecham junto com o slider. Nem
+  transparentes, que o texto caía na foto, nem sólidos (o dono, 2026-12-23).
 - O vidro (o dono, 2026-11-24, a partir do print de quem mexeu no Cadex na máquina dele; um vidro só
   desde 2026-11-27): o fundo de tela aparece atrás da janela inteira desfocado e com as formas (o
   desfoque de fundo de janela do próprio macOS, o mesmo do "background blur" do Ghostty e do iTerm2,

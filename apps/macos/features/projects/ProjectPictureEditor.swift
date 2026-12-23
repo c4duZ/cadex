@@ -37,7 +37,7 @@ final class ProjectPictureEditor: NSView {
         let controls = NSStackView(views: [mode, zoomRow, groundRow, buttons, previews])
         controls.orientation = .vertical
         controls.alignment = .leading
-        controls.spacing = UILooks.pt(12)
+        controls.spacing = UILooks.pt(DesignTokens.Project.Picture.controlsGap)
         let line = NSStackView(views: [square, controls])
         line.alignment = .top
         line.spacing = UILooks.pt(DesignTokens.NewTask.Frame.inset)
@@ -46,7 +46,7 @@ final class ProjectPictureEditor: NSView {
         NSLayoutConstraint.activate([
             line.topAnchor.constraint(equalTo: topAnchor), line.bottomAnchor.constraint(equalTo: bottomAnchor),
             line.leadingAnchor.constraint(equalTo: leadingAnchor), line.trailingAnchor.constraint(lessThanOrEqualTo: trailingAnchor),
-            slider.widthAnchor.constraint(equalToConstant: UILooks.pt(180)),
+            slider.widthAnchor.constraint(equalToConstant: UILooks.pt(DesignTokens.Project.Picture.zoomWidth)),
         ])
         square.onCrop = { [weak self] in
             guard let self else { return }

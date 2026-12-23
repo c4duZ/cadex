@@ -17,6 +17,15 @@ import sys
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 # Written for the new frame, relative to the repository (plan that added it).
 FRAME_FILES = [
+    "apps/macos/features/projects/ProjectSplit.swift",  # 2026-12-23
+    "apps/macos/features/projects/ProjectSections.swift",  # 2026-12-23
+    "apps/macos/features/projects/ProjectFold.swift",  # 2026-12-23
+    "apps/macos/features/projects/ProjectSettingsLook.swift",  # 2026-12-23
+    "apps/macos/features/projects/ProjectsListView.swift",  # 2026-12-23
+    "apps/macos/features/projects/ProjectEditForm.swift",  # 2026-12-23
+    "apps/macos/features/projects/ProjectEditParts.swift",  # 2026-12-23
+    "apps/macos/features/projects/ProjectPictureEditor.swift",  # 2026-12-23
+    "apps/macos/features/projects/PictureCropView.swift",  # 2026-12-23
     "apps/macos/features/memory/panel/PanelParts.swift",  # plano 40
     "apps/macos/features/memory/panel/PanelCards.swift",  # plano 40
     "apps/macos/features/memory/panel/PanelOverviewView.swift",  # plano 40
@@ -38,7 +47,6 @@ FRAME_FILES = [
     "apps/macos/features/memory/panel/PanelAgentView.swift",  # plano 40 D
     "apps/macos/features/memory/panel/PanelNavigation.swift",  # plano 40 D
     "apps/macos/features/sidebar/WorkSidebarMemory.swift",  # plano 40
-    "apps/macos/features/projects/ProjectSettingsDocument.swift",  # plano 32
     "apps/macos/features/memory/MemoryProjectForm.swift",  # plano 32
     "apps/macos/features/settings/SettingsNavigation.swift",  # plano 32
     "apps/macos/shared/customize/CustomizePageView.swift",  # plano 32

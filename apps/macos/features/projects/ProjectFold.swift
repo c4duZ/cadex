@@ -17,12 +17,11 @@ final class ProjectFold: NSStackView {
         super.init(frame: .zero)
         orientation = .vertical
         alignment = .leading
-        spacing = UILooks.pt(6)
+        spacing = UILooks.pt(PP.Fold.gap)
         caret.contentTintColor = DesignTokens.Color.textTertiary
-        let title = pageLabel(fold.title.uppercased(), size: DesignTokens.FontSize.caption, color: DesignTokens.Color.textTertiary,
-                              weight: .bold, tracking: 0.06)
+        let title = sectionLabel(fold.title.uppercased())
         let line = NSStackView(views: [caret, title])
-        line.spacing = UILooks.pt(4)
+        line.spacing = UILooks.pt(PP.Fold.caretGap)
         let head = PageBox()
         head.hold(line, padding: NSEdgeInsets())
         head.onPress = { [weak self] in self?.toggle() }
@@ -47,7 +46,7 @@ final class ProjectFold: NSStackView {
 
     private func show(open: Bool) {
         isOpen = open
-        caret.image = (open ? Icon.caretDown : Icon.caretRight).image(size: UILooks.pt(10))
+        caret.image = (open ? Icon.caretDown : Icon.caretRight).image(size: UILooks.pt(PP.Fold.caret))
         body.isHidden = !open
     }
 }

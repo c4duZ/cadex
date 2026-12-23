@@ -67,12 +67,15 @@ public final class ProjectsListDocument: TabDocument {
         reload()
     }
 
-    public func focus() { reload() }
+    public func focus() {
+        page.takeKeyboard()
+        reload()
+    }
     public func confirmClose(in window: NSWindow?, then close: @escaping @MainActor () -> Void) { close() }
     public func close() {}
 
     public func reload() {
-        actions.load { [weak self] cards in self?.show(cards) }
+        actions.load { [weak self] cards in MousePress.afterClick { self?.show(cards) } }
     }
 
     func show(_ cards: [ProjectCard]) {

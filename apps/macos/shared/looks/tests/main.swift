@@ -142,7 +142,7 @@ let exitCode = await Checks.run([
         expect(drawn.map { ColorKey($0) } == ColorKey(DesignTokens.Color.textMuted), "the word draws the new color: \(String(describing: drawn))")
         DesignTokens.applyTheme(chrome: nil, text: nil)
     }),
-    ("a translucent window: the grounds turn to glass, cards and text in a ground's color stay solid", {
+    ("a translucent window: the grounds turn to glass, cards to a denser one, and text in a ground's color stays solid", {
         let view = NSView(frame: NSRect(x: 0, y: 0, width: 10, height: 10))
         view.wantsLayer = true
         view.layer?.backgroundColor = DesignTokens.Color.bgChrome.cgColor
@@ -154,13 +154,13 @@ let exitCode = await Checks.run([
         var before = DesignTokens.themedColors()
         expect(DesignTokens.applyTheme(chrome: nil, text: nil, glass: true))
         DesignTokens.repaint(view, from: before)
-        expect(DesignTokens.Color.bgChrome.alphaComponent < 0.05 && DesignTokens.Color.bgCard.alphaComponent == 1)
-        expect(view.layer!.backgroundColor!.alpha < 0.05 && card.layer!.backgroundColor!.alpha == 1, "the ground is glass, the card solid")
+        expect(DesignTokens.Color.bgChrome.alphaComponent < 0.05 && DesignTokens.Color.bgCard.alphaComponent == DesignTokens.cardOpacity)
+        expect(view.layer!.backgroundColor!.alpha < 0.05 && abs(card.layer!.backgroundColor!.alpha - DesignTokens.cardOpacity) < 0.01, "the ground is glass, the card a denser one")
         expect(label.textColor!.alphaComponent == 1, "the text stays solid")
         before = DesignTokens.themedColors()
         DesignTokens.applyTheme(chrome: nil, text: nil)
         DesignTokens.repaint(view, from: before)
-        expect(ColorKey(view.layer!.backgroundColor!) == ColorKey(DesignTokens.Color.bgChrome.cgColor), "solid again")
+        expect(ColorKey(view.layer!.backgroundColor!) == ColorKey(DesignTokens.Color.bgChrome.cgColor) && card.layer!.backgroundColor!.alpha == 1, "solid again")
     }),
     ("a small picture: reduced to the exact pixels, a color never past its alpha, one tile per screen", {
         let context = CGContext(data: nil, width: 240, height: 240, bitsPerComponent: 8, bytesPerRow: 0, space: CGColorSpace(name: CGColorSpace.sRGB)!,

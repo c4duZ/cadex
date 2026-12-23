@@ -115,8 +115,8 @@ public extension DesignTokens {
         public enum Stat {
             public static let padding = NSEdgeInsets(top: 14, left: 16, bottom: 14, right: 16)
             public static let radius: CGFloat = DesignTokens.Radius.pane
-            public static var bg: NSColor { DesignTokens.Color.bgSidebar }
-            public static var border: NSColor { DesignTokens.Color.lineSubtle }
+            public static var bg: NSColor { DesignTokens.Color.bgCard }
+            public static var border: NSColor { DesignTokens.Color.lineDefault }
             public enum Label {
                 public static let fontSize: CGFloat = DesignTokens.FontSize.meta
                 public static var color: NSColor { DesignTokens.Color.textMuted }
@@ -136,8 +136,8 @@ public extension DesignTokens {
         public enum Row {
             public static let padding = NSEdgeInsets(top: 10, left: 12, bottom: 10, right: 12)
             public static let radius: CGFloat = DesignTokens.Radius.row
-            public static var bg: NSColor { DesignTokens.Color.bgSidebar }
-            public static var border: NSColor { DesignTokens.Color.lineSubtle }
+            public static var bg: NSColor { DesignTokens.Color.bgCard }
+            public static var border: NSColor { DesignTokens.Color.lineDefault }
             public static let gap: CGFloat = 12
             public static let textGap: CGFloat = 2
             public enum Meta {
@@ -182,8 +182,8 @@ public extension DesignTokens {
         public enum Account {
             public static let padding = NSEdgeInsets(top: 6, left: 10, bottom: 6, right: 10)
             public static let radius: CGFloat = DesignTokens.Radius.row
-            public static var bg: NSColor { DesignTokens.Color.bgSidebar }
-            public static var border: NSColor { DesignTokens.Color.lineSubtle }
+            public static var bg: NSColor { DesignTokens.Color.bgCard }
+            public static var border: NSColor { DesignTokens.Color.lineDefault }
             public static let gap: CGFloat = 8
             public static var muted: NSColor { DesignTokens.Color.textMuted }
             public static var warn: NSColor { DesignTokens.Color.stateNeeds }
@@ -192,13 +192,84 @@ public extension DesignTokens {
         public enum Group {
             public static let padding = NSEdgeInsets(top: 12, left: 14, bottom: 12, right: 14)
             public static let radius: CGFloat = DesignTokens.Radius.pane
-            public static var bg: NSColor { DesignTokens.Color.bgSidebar }
-            public static var border: NSColor { DesignTokens.Color.lineSubtle }
-            public static var divider: NSColor { DesignTokens.Color.lineSubtle }
+            public static var bg: NSColor { DesignTokens.Color.bgCard }
+            public static var border: NSColor { DesignTokens.Color.lineDefault }
+            public static var divider: NSColor { DesignTokens.Color.lineDefault }
             public static let labelGap: CGFloat = 8
             public static let sectionGap: CGFloat = 28
             public static let textGap: CGFloat = 2
             public static let gap: CGFloat = 16
+        }
+        public enum Sections {
+            public static let above: CGFloat = 10
+            public static let gap: CGFloat = 2
+            public static let padding: CGFloat = 3
+            public enum Item {
+                public static let padding = NSEdgeInsets(top: 5, left: 12, bottom: 5, right: 12)
+            }
+        }
+        public enum Split {
+            public static let gap: CGFloat = 16
+            public static let detailRatio: CGFloat = 1.05
+        }
+        public enum List {
+            public static let radius: CGFloat = DesignTokens.Radius.pane
+            public static var bg: NSColor { DesignTokens.Color.bgCard }
+            public static var border: NSColor { DesignTokens.Color.lineDefault }
+            public enum Row {
+                public static let padding = NSEdgeInsets(top: 10, left: 12, bottom: 10, right: 12)
+                public static let gap: CGFloat = 10
+                public static let textGap: CGFloat = 2
+            }
+            public enum Group {
+                public static let padding = NSEdgeInsets(top: 10, left: 12, bottom: 4, right: 12)
+            }
+            public enum Empty {
+                public static let padding = NSEdgeInsets(top: 12, left: 12, bottom: 12, right: 12)
+            }
+            public enum Search {
+                public static let margin = NSEdgeInsets(top: 10, left: 10, bottom: 6, right: 10)
+                public static let padding = NSEdgeInsets(top: 6, left: 10, bottom: 6, right: 10)
+                public static let gap: CGFloat = 8
+                public static let icon: CGFloat = 13
+                public static let radius: CGFloat = DesignTokens.Radius.row
+                public static var bg: NSColor { DesignTokens.Color.bgButton }
+                public static var border: NSColor { DesignTokens.Color.lineControl }
+            }
+        }
+        public enum Detail {
+            public static let padding = NSEdgeInsets(top: 16, left: 18, bottom: 16, right: 18)
+            public static let radius: CGFloat = DesignTokens.Radius.pane
+            public static var bg: NSColor { DesignTokens.Color.bgCard }
+            public static var border: NSColor { DesignTokens.Color.lineDefault }
+            public static let gap: CGFloat = 8
+            public static let buttonsAbove: CGFloat = 16
+            public enum Title {
+                public static let fontSize: CGFloat = DesignTokens.FontSize.glyph
+                public static var weight: NSFont.Weight { DesignTokens.FontWeight.bold }
+            }
+            public static let tagGap: CGFloat = 6
+            public enum Logo {
+                public static let size: CGFloat = 10
+                public static let gap: CGFloat = 4
+            }
+        }
+        public enum Kind {
+            public static let size: CGFloat = 20
+            public static let glyph: CGFloat = 12
+            public static let tint: CGFloat = 0.14
+            public enum Chip {
+                public static let padding = NSEdgeInsets(top: 2, left: 7, bottom: 2, right: 7)
+            }
+        }
+        public enum Fold {
+            public static let gap: CGFloat = 6
+            public static let caret: CGFloat = 10
+            public static let caretGap: CGFloat = 4
+        }
+        public enum Picture {
+            public static let controlsGap: CGFloat = 12
+            public static let zoomWidth: CGFloat = 180
         }
     }
     enum Home {
@@ -219,7 +290,7 @@ public extension DesignTokens {
         }
         public enum Prompt {
             public static let radius: CGFloat = DesignTokens.Radius.sheet
-            public static var bg: NSColor { DesignTokens.Color.bgSidebar }
+            public static var bg: NSColor { DesignTokens.Color.bgCard }
             public static var border: NSColor { DesignTokens.Color.lineControl }
             public static var shadow: [DesignTokens.ShadowLayer] { DesignTokens.Shadow.haloInput }
             public static let padding = NSEdgeInsets(top: 16, left: 18, bottom: 12, right: 18)
@@ -239,7 +310,7 @@ public extension DesignTokens {
         public enum Card {
             public static let padding: CGFloat = 14
             public static let radius: CGFloat = DesignTokens.Radius.card
-            public static var bg: NSColor { DesignTokens.Color.bgSidebar }
+            public static var bg: NSColor { DesignTokens.Color.bgCard }
             public static var border: NSColor { DesignTokens.Color.lineSubtle }
             public static let gap: CGFloat = 6
             public enum Text {
@@ -260,7 +331,7 @@ public extension DesignTokens {
         public enum Recent {
             public static let padding = NSEdgeInsets(top: 10, left: 12, bottom: 10, right: 12)
             public static let radius: CGFloat = DesignTokens.Radius.item
-            public static var bg: NSColor { DesignTokens.Color.bgSidebar }
+            public static var bg: NSColor { DesignTokens.Color.bgCard }
             public static var border: NSColor { DesignTokens.Color.lineSubtle }
             public static let gap: CGFloat = 12
             public static let listGap: CGFloat = 6

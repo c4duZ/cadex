@@ -44,10 +44,9 @@
   o título, quantos, Adicionar projeto e um `ProjectCard` por projeto (nome, pasta e branch, tarefas,
   sessões, memórias, o que acontece agora com o ponto do estado), em 3, 2 ou 1 colunas; o clique
   abre a página do projeto. O app junta (`../../app/ProjectsPageWiring.swift`, project.show-all).
+  Texto de página sai de `pageLabel`, que dá a fonte também à célula: sem ela, os títulos saem cortados
+  em cima e as etiquetas embaixo (2026-12-23). Cartões e listas usam o token bg.card, o vidro mais fechado da janela translúcida.
   `FlippedPage.show(head:body:)`: página de cabeçalho e corpo, sem colunas.
-- `ProjectSettingsDocument.swift` (plano 32 D): a página Settings do projeto, ao lado do Overview
-  (identidade `project:settings:<pasta>`, no grupo das páginas), com as seções que o app dá (a
-  memória do projeto, o .ai-memory.toml); os padrões de todos ficam na janela de configurações.
 - `ProjectLook.swift` (plano 36 fase B): `ProjectLook` (nome, cor, imagem, emoji), `look(of:)` e
   `setLook(_:for:)` (nome vazio volta ao da pasta; a imagem trocada sai da pasta), `storeImage(from:)`
   (cortada no meio) e `storeImage(_:crop:)`: em `imagesFolder`, project-images ao lado do
@@ -68,10 +67,10 @@
   antes (sem "pinned") volta tudo fixado. O seletor ⇧⌘S mostra a imagem e o emoji. `arrange`
   (plano 36 E): a ordem arrastada no trilho, o mostrado continua o mostrado, acima da linha fixa
   (um vazio nunca se solta por arrasto).
-- `ProjectSettingsLook.swift` (plano 36 E; refeito em 2026-11-19): o topo das Settings do projeto,
-  a imagem, o nome e a pasta com Editar… ao lado (project.edit), e a seção Barra lateral com Fixado
-  (project.pin), nas peças de `../../shared/customize/SettingGroup.swift`; a página não tem título
-  nem explicação próprios. A página Projects não edita nada (ADR 0038); a página do projeto tem Open
+- `ProjectSettingsLook.swift` (plano 36 E; 2026-12-23): a primeira seção das Settings do projeto,
+  Barra lateral: "Name, image and color" com Editar… (project.edit) e Fixado (project.pin), nas peças de
+  `../../shared/customize/SettingGroup.swift`. As Settings moram só na página do projeto (seção
+  `.settings`, na largura de um formulário); o projeto já está no cabeçalho dela. A página Projects não edita nada (ADR 0038); a página do projeto tem Open
   terminal (ProjectPageActions.openTerminal).
 - `ProjectsMemoryOff.swift` (plano 35 I): as pastas com a memória do projeto desligada neste Mac
   (`memoryOff`, `isMemoryOff`, `setMemoryOff`, que salva e avisa `onMemoryOffChange`); valem com o

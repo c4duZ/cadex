@@ -56,10 +56,12 @@ public final class BoardDocument: TabDocument {
     /// Reads the cards again (the tab shows, a task changed).
     public func reload() {
         actions.load { [weak self] cards in
-            guard let self else { return }
-            self.cards = cards
-            if let filter = self.filter, !cards.contains(where: { $0.filter == filter }) { self.filter = nil }
-            self.show()
+            MousePress.afterClick {
+                guard let self else { return }
+                self.cards = cards
+                if let filter = self.filter, !cards.contains(where: { $0.filter == filter }) { self.filter = nil }
+                self.show()
+            }
         }
     }
 
