@@ -13,15 +13,20 @@ public final class FrameSheet: NSView {
     private var keys: Any?
     private var first: NSView?
     private var finished = false
+    /// A place of the window left lit while the sheet shows, in window coordinates (the project's line
+    /// that an edit changes); nil: all of it dimmed.
+    private var lit: (() -> NSRect?)?
+    private let dim = SheetDim()
 
     /// Shows the sheet over the window's content; `done` gets true for the main button.
     @discardableResult
     /// `cancel`: the Cancel button's words, in the app's language (this module has no strings).
-    public static func show(in window: NSWindow, title: String, text: String?, body: NSView, primary: String, cancel: String, first: NSView? = nil,
+    public static func show(in window: NSWindow, title: String, text: String?, body: NSView, primary: String, cancel: String, first: NSView? = nil, lit: (() -> NSRect?)? = nil,
                             done: @escaping @MainActor (Bool) -> Void) -> FrameSheet? {
         guard let host = window.contentView else { return nil }
         let sheet = FrameSheet(title: title, text: text, body: body, primary: primary, cancel: cancel, done: done)
         sheet.first = first
+        sheet.light(lit)
         sheet.translatesAutoresizingMaskIntoConstraints = false
         host.addSubview(sheet, positioned: .above, relativeTo: nil)
         NSLayoutConstraint.activate([
@@ -61,6 +66,26 @@ public final class FrameSheet: NSView {
             }
             return event
         }
+    }
+
+    private func light(_ place: (() -> NSRect?)?) {
+        guard let place else { return }
+        lit = place
+        layer?.backgroundColor = nil
+        dim.frame = bounds
+        dim.autoresizingMask = [.width, .height]
+        addSubview(dim, positioned: .below, relativeTo: panel)
+    }
+
+    public override func layout() {
+        super.layout()
+        refreshLit()
+    }
+
+    /// The lit place again: what is under it moved.
+    public func refreshLit() {
+        guard let lit else { return }
+        dim.lit = lit().map { dim.convert($0, from: nil) }
     }
 
     /// Closes the sheet as a press of its buttons would (the tests answer through it).
@@ -150,5 +175,21 @@ public final class FrameSheet: NSView {
             row.trailingAnchor.constraint(equalTo: box.trailingAnchor), row.bottomAnchor.constraint(equalTo: box.bottomAnchor),
         ])
         return box
+    }
+}
+
+/// The sheet's dimming with a place left lit. Drawn, not a shape layer: that one covered the panel in
+/// front of it (seen in the app, 2026-12-23).
+private final class SheetDim: NSView {
+    var lit: NSRect? { didSet { if lit != oldValue { needsDisplay = true } } }
+    override var isFlipped: Bool { true }
+
+    override func draw(_ dirtyRect: NSRect) {
+        let path = NSBezierPath(rect: bounds)
+        path.windingRule = .evenOdd
+        let radius = UILooks.pt(DesignTokens.Radius.control)
+        if let lit { path.append(NSBezierPath(roundedRect: lit, xRadius: radius, yRadius: radius)) }
+        DesignTokens.Sheet.scrim.setFill()
+        path.fill()
     }
 }

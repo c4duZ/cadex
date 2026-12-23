@@ -28,7 +28,13 @@ agora sempre com a pasta (`../adr/0035-work-frame.md`).
   project.next (⌃⌘→) e project.previous (⌃⌘←), dando a volta; e o ⌘J, por atenção. O foco volta para onde estava no projeto.
 - **Editar:** project.edit (Edit Name and Image…, no clique direito, nas Configurações do projeto e
   no ⌘K) abre a folha com o nome (vazio volta ao da pasta), a imagem (Choose Image…, Remove; ou solta
-  num quadrado da faixa), o emoji e a cor, com a prévia. project.rename e
+  na folha, na linha do projeto ou num quadrado da faixa), o emoji e a cor, com a prévia.
+  A imagem fica **Cortar** (arrastar move, a rolagem, a pinça e o controle dão zoom de 1 a 4) ou
+  **Inteira** (sem corte); atrás dela, a cor do projeto, branco ou preto. Enquanto a folha está aberta,
+  a linha do projeto na barra lateral fica acesa e mostra o avatar como vai ficar; Cancelar o devolve.
+  A original e o corte ficam guardados, e editar de novo parte deles (uma imagem de antes de
+  2026-12-23 só tem o quadrado de 128 px). Solta fora da folha, entra cortada no meio.
+  A imagem é reduzida uma vez, para os pixels exatos da tela, e refeita ao mudar de monitor. project.rename e
   project.set-color continuam no ⌘K; a cor pinta o avatar e a barra de abas enquanto o projeto
   aparece (`themes.md`, cores de trabalho).
 - project.close encerra os terminais e documentos do projeto (pergunta antes se algum roda um

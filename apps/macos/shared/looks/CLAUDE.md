@@ -49,6 +49,10 @@
   pedido (campo, popup, caixa de combinação, área de texto, checkbox), com o rótulo de seção em
   cima. As folhas da orquestração usam (`../../app/FormSheetWiring.swift`), no lugar do alerta do
   sistema.
+  `lit`: um lugar da janela que a folha não escurece (a linha do projeto que ela edita).
+- `SharpPicture.swift`: imagem pequena (o avatar do projeto) reduzida uma vez só, do arquivo aos
+  pixels exatos da tela, com leve nitidez; `SharpPictureView` no lugar de NSImageView, que borrava
+  o logo numa tela 1x (medido no print do dono, 2026-12-23).
 - `FramePill.swift` (plano 31 C): a pílula de filtro do quadro (components.board.filters.pill), que
   o quadro e o arquivo de conversas usam.
 - `UILooks.swift`: o app chama UILooks.configure uma vez, antes de montar qualquer tela. As telas

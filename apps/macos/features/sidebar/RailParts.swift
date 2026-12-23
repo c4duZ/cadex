@@ -17,7 +17,7 @@ final class RailTile: NSView {
     /// An image file dropped on the tile (it becomes the project's picture).
     var onDropImage: ((URL) -> Void)?
     private let face = NSView()
-    private let picture = NSImageView()
+    private let picture = SharpPictureView()
     private let mark = NSTextField(labelWithString: "")
     private let ring = NSView()
     private let badge = NSView()
@@ -37,9 +37,8 @@ final class RailTile: NSView {
         mark.font = project.emoji?.isEmpty == false ? UILooks.font(T.emojiSize) : UILooks.font(T.fontSize, weight: T.weight)
         // The picture fills the face, cut by its corners.
         face.layer?.masksToBounds = true
-        picture.imageScaling = .scaleProportionallyUpOrDown
-        picture.image = project.image.flatMap { NSImage(contentsOfFile: $0) }
-        picture.isHidden = picture.image == nil
+        picture.path = project.image
+        picture.isHidden = project.image == nil
         mark.isHidden = !picture.isHidden
         mark.textColor = T.color
         mark.alignment = .center

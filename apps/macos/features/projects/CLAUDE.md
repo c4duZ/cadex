@@ -50,10 +50,14 @@
   memória do projeto, o .ai-memory.toml); os padrões de todos ficam na janela de configurações.
 - `ProjectLook.swift` (plano 36 fase B): `ProjectLook` (nome, cor, imagem, emoji), `look(of:)` e
   `setLook(_:for:)` (nome vazio volta ao da pasta; a imagem trocada sai da pasta), `storeImage(from:)`
-  (a imagem copiada para `imagesFolder`, project-images ao lado do projects.json, cortada quadrada
-  no meio e pequena, em PNG; a origem pode sumir) e `ProjectPicture`, o quadrado que as páginas
-  desenham. `ProjectEditForm.swift`: o formulário da folha "Edit project" (nome; imagem com Choose
-  Image…, Remove e o emoji; a cor; ao criar, a pasta), com a prévia como o trilho mostra;
+  (cortada no meio) e `storeImage(_:crop:)`: em `imagesFolder`, project-images ao lado do
+  projects.json, vão o quadrado que se desenha (até 1024 px, sem ampliar), a original (até 2048) e o
+  corte em JSON, com nome novo a cada corte; `original(of:)` os devolve para editar; e `ProjectPicture`, o quadrado que as páginas
+  desenham. `ProjectEditForm.swift`: o formulário da folha "Edit project" (nome, imagem, emoji, cor;
+  ao criar, a pasta); `onChange` avisa o app, que mostra o avatar ao vivo na barra lateral.
+  `ProjectPictureEditor.swift`: Cortar ou Inteira, o zoom, o fundo, Choose Image… e Remove;
+  `PictureCropView.swift`: o quadrado que se arrasta; `PictureCrop.swift`: o corte e o desenho dele
+  (`render`) e a leitura do arquivo (`PictureSource`);
   `ProjectEditParts.swift`: a prévia (`ProjectPreview`, também nos cartões da página Projetos e no
   cabeçalho da página do projeto) e a bolinha de cor. O app mostra a folha e aplica
   (`../../app/ProjectEditWiring.swift`).

@@ -78,6 +78,8 @@
   o parado fica de fora), na ordem da árvore dentro de cada grupo, e o filtro por palavras; as
   sessões de fora do Cadex entram pelo `init(session:)`. O app faz delas a lista da paleta
   (`../../app/JumpWiring.swift`).
+- `WorkLiveAvatar.swift`: `showLive` põe na linha do projeto o avatar que está sendo cortado na folha
+  de edição (nil devolve o dele) e `lineFrame(of:)` diz onde a linha está, para a folha a deixar acesa.
 
 ## Como validar
 - `make macos-test` passa: a lista Trabalho (as linhas, o lugar aceso, os cliques, o menu da tarefa,

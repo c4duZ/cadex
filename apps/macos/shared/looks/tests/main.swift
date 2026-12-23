@@ -162,6 +162,45 @@ let exitCode = await Checks.run([
         DesignTokens.repaint(view, from: before)
         expect(ColorKey(view.layer!.backgroundColor!) == ColorKey(DesignTokens.Color.bgChrome.cgColor), "solid again")
     }),
+    ("a small picture: reduced to the exact pixels, a color never past its alpha, one tile per screen", {
+        let context = CGContext(data: nil, width: 240, height: 240, bitsPerComponent: 8, bytesPerRow: 0, space: CGColorSpace(name: CGColorSpace.sRGB)!,
+                                bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)!
+        context.setFillColor(CGColor(srgbRed: 1, green: 1, blue: 1, alpha: 1))
+        context.fill(CGRect(x: 80, y: 0, width: 80, height: 240))
+        let tile = SharpPicture.tile(context.makeImage()!, pixels: 24)!
+        let bytes = [UInt8](tile.dataProvider!.data! as Data)
+        expect(tile.width == 24 && bytes.count >= 24 * 24 * 4)
+        expect(bytes[12 * tile.bytesPerRow + 12 * 4] == 255 && bytes[12 * tile.bytesPerRow + 2 * 4 + 3] == 0, "the bar, and nothing beside it")
+        expect((0..<24 * 24).allSatisfy { bytes[$0 * 4] <= bytes[$0 * 4 + 3] })
+        let file = NSTemporaryDirectory() + "sharp-\(UUID().uuidString).png"
+        try? NSBitmapImageRep(cgImage: context.makeImage()!).representation(using: .png, properties: [:])!.write(to: URL(fileURLWithPath: file))
+        expect(SharpPicture.image(path: file, side: 16)?.representations.map(\.pixelsWide) == [16, 32])
+        try? FileManager.default.removeItem(atPath: file)
+        expect(SharpPicture.image(path: file, side: 16) == nil, "a file gone: none")
+    }),
+    ("a sheet with a lit place: the rest of the window dimmed, the place and the panel not", {
+        let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 900, height: 600), styleMask: [.titled], backing: .buffered, defer: false)
+        let host = NSView(frame: NSRect(x: 0, y: 0, width: 900, height: 600))
+        host.wantsLayer = true
+        host.layer?.backgroundColor = NSColor.white.cgColor
+        window.contentView = host
+        let red = NSView()
+        red.wantsLayer = true
+        red.layer?.backgroundColor = NSColor.red.cgColor
+        red.heightAnchor.constraint(equalToConstant: 200).isActive = true
+        let sheet = FrameSheet.show(in: window, title: "Edit", text: nil, body: red, primary: "Save", cancel: "Cancel",
+                                    lit: { NSRect(x: 10, y: 500, width: 100, height: 30) }) { _ in }
+        host.layoutSubtreeIfNeeded()
+        let bitmap = host.bitmapImageRepForCachingDisplay(in: host.bounds)!
+        host.cacheDisplay(in: host.bounds, to: bitmap)
+        let scale = CGFloat(bitmap.pixelsWide) / 900
+        @MainActor func at(_ x: CGFloat, _ y: CGFloat) -> NSColor? { bitmap.colorAt(x: Int(x * scale), y: Int((600 - y) * scale))?.usingColorSpace(.sRGB) }
+        expect((at(60, 515)?.redComponent ?? 0) > 0.95, "the place is lit: \(String(describing: at(60, 515)))")
+        expect((at(60, 85)?.redComponent ?? 1) < 0.7, "its mirror is not (a flipped view): \(String(describing: at(60, 85)))")
+        let inside = red.convert(NSPoint(x: red.bounds.midX, y: red.bounds.midY), to: nil)
+        expect((at(inside.x, inside.y)?.redComponent ?? 0) > 0.9, "the panel is over the dimming: \(String(describing: at(inside.x, inside.y)))")
+        sheet?.finish(false)
+    }),
     ("out-of-range values are clamped", {
         UILooks.configure(zoom: 9, compact: false, fontFamily: "", fontSize: 1)
         expect(UILooks.zoom == 1.5 && UILooks.fontSize == 9)

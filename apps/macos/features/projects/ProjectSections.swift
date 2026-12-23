@@ -83,13 +83,27 @@ public struct PageDetail {
     }
 }
 
-/// The segmented control of the sections (the proposal's `.seg`): a rounded tray, the chosen one
-/// raised.
+/// The segmented control of the sections (the proposal's `.seg`).
 @MainActor
-final class SectionSwitch: NSStackView {
+final class SectionSwitch: ChoiceSwitch {
     var onChoose: ((ProjectSection) -> Void)?
 
     func show(_ chosen: ProjectSection) {
+        show(ProjectSection.allCases.map(\.title), chosen: ProjectSection.allCases.firstIndex(of: chosen) ?? 0) { [weak self] in
+            self?.onChoose?(ProjectSection.allCases[$0])
+        }
+    }
+}
+
+/// One of a few words: a rounded tray, the chosen one raised.
+@MainActor
+class ChoiceSwitch: NSStackView {
+    private(set) var chosen = 0
+    private var pick: ((Int) -> Void)?
+
+    func show(_ titles: [String], chosen: Int, pick: @escaping (Int) -> Void) {
+        self.chosen = chosen
+        self.pick = pick
         arrangedSubviews.forEach { $0.removeFromSuperview() }
         wantsLayer = true
         layer?.backgroundColor = DesignTokens.Color.bgCard.cgColor
@@ -97,21 +111,26 @@ final class SectionSwitch: NSStackView {
         layer?.borderWidth = DesignTokens.Stroke.hairline
         layer?.cornerRadius = UILooks.pt(DesignTokens.Radius.item)
         spacing = UILooks.pt(2)
+        // As wide as its words, in a column wider than them.
+        setHuggingPriority(.required, for: .horizontal)
         edgeInsets = NSEdgeInsets(top: UILooks.pt(3), left: UILooks.pt(3), bottom: UILooks.pt(3), right: UILooks.pt(3))
-        for section in ProjectSection.allCases {
-            let on = section == chosen
-            let label = pageLabel(section.title, size: DesignTokens.FontSize.panel, color: on ? DesignTokens.Color.textPrimary : DesignTokens.Color.textSecondary,
+        for (index, title) in titles.enumerated() {
+            let on = index == chosen
+            let label = pageLabel(title, size: DesignTokens.FontSize.panel, color: on ? DesignTokens.Color.textPrimary : DesignTokens.Color.textSecondary,
                                   weight: on ? .semibold : .regular)
             let item = PageBox()
             item.wantsLayer = true
             item.layer?.cornerRadius = UILooks.pt(DesignTokens.Radius.control)
             item.layer?.backgroundColor = on ? DesignTokens.Color.bgSelected.cgColor : nil
             item.hold(label, padding: NSEdgeInsets(top: 5, left: 12, bottom: 5, right: 12))
-            item.onPress = { [weak self] in self?.onChoose?(section) }
+            item.onPress = { [weak self] in self?.press(index) }
             item.setAccessibilityElement(true)
             item.setAccessibilityRole(.radioButton)
-            item.setAccessibilityLabel(section.title)
+            item.setAccessibilityLabel(title)
+            item.setAccessibilityValue(on)
             addArrangedSubview(item)
         }
     }
+
+    func press(_ index: Int) { pick?(index) }
 }

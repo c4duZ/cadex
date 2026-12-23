@@ -11,43 +11,48 @@ import UILooks
 final class WorkAvatar: NSView {
     typealias A = DesignTokens.WorkSidebar.Avatar
 
+    private let picture = SharpPictureView()
+    private let mark = NSTextField(labelWithString: "")
+
     init(_ project: WorkProject) {
         super.init(frame: .zero)
         wantsLayer = true
         layer?.cornerRadius = UILooks.pt(A.radius)
         layer?.masksToBounds = true
-        let tint = project.tint.map { NSColor(srgbRed: $0[0], green: $0[1], blue: $0[2], alpha: 1) } // token-exempt: the project's own color, from the app
-        // Without a color, line.control as the reference's: on bg.button it all but vanished and the
-        // one project with a color looked bigger than the others (the owner, 2026-11-20).
-        layer?.backgroundColor = (tint ?? A.bg).cgColor
-        if let path = project.image, let image = NSImage(contentsOfFile: path) {
-            let view = NSImageView(image: image)
-            view.imageScaling = .scaleProportionallyUpOrDown
-            pin(view)
-        } else {
-            let mark = NSTextField(labelWithString: project.emoji.flatMap { $0.isEmpty ? nil : $0 } ?? project.initials)
-            mark.font = UILooks.font(A.fontSize, weight: A.weight)
-            mark.textColor = DesignTokens.Color.textPrimary
-            mark.alignment = .center
-            mark.translatesAutoresizingMaskIntoConstraints = false
-            addSubview(mark)
-            NSLayoutConstraint.activate([mark.centerXAnchor.constraint(equalTo: centerXAnchor),
-                                         mark.centerYAnchor.constraint(equalTo: centerYAnchor)])
+        mark.font = UILooks.font(A.fontSize, weight: A.weight)
+        mark.textColor = DesignTokens.Color.textPrimary
+        mark.alignment = .center
+        for view in [picture, mark] as [NSView] {
+            view.translatesAutoresizingMaskIntoConstraints = false
+            addSubview(view)
         }
         translatesAutoresizingMaskIntoConstraints = false
-        NSLayoutConstraint.activate([widthAnchor.constraint(equalToConstant: UILooks.pt(A.size)),
-                                     heightAnchor.constraint(equalToConstant: UILooks.pt(A.size))])
+        NSLayoutConstraint.activate([
+            widthAnchor.constraint(equalToConstant: UILooks.pt(A.size)), heightAnchor.constraint(equalToConstant: UILooks.pt(A.size)),
+            mark.centerXAnchor.constraint(equalTo: centerXAnchor), mark.centerYAnchor.constraint(equalTo: centerYAnchor),
+            picture.topAnchor.constraint(equalTo: topAnchor), picture.bottomAnchor.constraint(equalTo: bottomAnchor),
+            picture.leadingAnchor.constraint(equalTo: leadingAnchor), picture.trailingAnchor.constraint(equalTo: trailingAnchor),
+        ])
+        show(project)
     }
 
     @available(*, unavailable)
     required init?(coder: NSCoder) { fatalError("WorkAvatar is created in code") }
 
-    private func pin(_ view: NSView) {
-        view.translatesAutoresizingMaskIntoConstraints = false
-        addSubview(view)
-        NSLayoutConstraint.activate([view.topAnchor.constraint(equalTo: topAnchor), view.bottomAnchor.constraint(equalTo: bottomAnchor),
-                                     view.leadingAnchor.constraint(equalTo: leadingAnchor), view.trailingAnchor.constraint(equalTo: trailingAnchor)])
+    /// `live`: a picture still in memory, being cut in the Edit project sheet.
+    func show(_ project: WorkProject, live: CGImage? = nil) {
+        let tint = project.tint.map { NSColor(srgbRed: $0[0], green: $0[1], blue: $0[2], alpha: 1) } // token-exempt: the project's own color, from the app
+        // Without a color, line.control as the reference's: on bg.button it all but vanished and the
+        // one project with a color looked bigger than the others (the owner, 2026-11-20).
+        layer?.backgroundColor = (tint ?? A.bg).cgColor
+        picture.path = project.image
+        picture.picture = live
+        picture.isHidden = project.image == nil && live == nil
+        mark.isHidden = !picture.isHidden
+        mark.stringValue = project.emoji.flatMap { $0.isEmpty ? nil : $0 } ?? project.initials
     }
+
+    var pictureShown: Bool { !picture.isHidden }
 }
 
 /// One line of the Work list (components.workSidebar.row): an optional caret, an optional avatar,
@@ -76,6 +81,8 @@ final class WorkRow: NSView {
     private let pageIcon = NSImageView()
     private let press = RailPress()
     let title: String
+    /// The project whose line it is; nil: another line.
+    var projectID: String?
     private(set) var selected = false
     private let caret = NSImageView()
     private var hovering = false {

@@ -19,6 +19,7 @@ import SourceControl
 import Projects
 import Tabs
 import Themes
+import UILooks
 
 /// One window (docs/spec/workspace.md): its workspace folder, projects and
 /// tabs, explorer, search and git, and its own commands, which the menu and
@@ -31,6 +32,8 @@ final class WindowSession: NSObject, NSWindowDelegate {
     var menu: CommandMenu?
     /// The project a right click in the rail chose, for the command its menu runs next (plan 36 B).
     var projectTarget: String?
+    /// The Edit project sheet while it shows (its lit line follows the sidebar).
+    weak var editSheet: FrameSheet?
     /// The app menu for this window's commands, set when it is key.
     private(set) var mainMenu: NSMenu?
     var palette: CommandPaletteController?

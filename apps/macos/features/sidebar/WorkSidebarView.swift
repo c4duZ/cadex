@@ -57,6 +57,9 @@ public final class WorkSidebarView: NSView {
     /// Nothing open: the recents drawn instead of the projects (`WorkRecents.swift`).
     var recentsShown: [WorkRecent]?
 
+    /// The avatar being edited, over the project's own (`WorkLiveAvatar.swift`).
+    var live: (face: WorkProject, picture: CGImage?)?
+
     public init(run: @escaping (String) -> Void) {
         self.run = run
         super.init(frame: .zero)
@@ -150,6 +153,7 @@ public final class WorkSidebarView: NSView {
         // sat 5 pt closer to the first project than the board (measured 2026-11-20, the owner).
         list.setCustomSpacing(UILooks.pt(W.Section.padding.bottom), after: labelBox)
         for project in projects { addProject(project, place: place) }
+        drawLive()
         // As the reference: the arrow's room, a + where the avatar goes, the quiet color; it began under
         // the arrows, out of line with the projects (the owner, 2026-11-20).
         let new = WorkRow(title: T("New Project…", "Novo projeto…"), caret: nil, caretSlot: true, avatar: WorkIconSlot(.plus), bold: false,
@@ -166,6 +170,7 @@ public final class WorkSidebarView: NSView {
         // avatar and the name under the others'.
         let row = WorkRow(title: project.name, caret: project.places.isEmpty ? nil : project.expanded, caretSlot: true, avatar: WorkAvatar(project), bold: true,
                           fontSize: W.Row.fontSize, meta: meta, selected: false)
+        row.projectID = project.id
         row.onPress = { [weak self] in self?.onPickProject?(project.id) }
         if onOpenProjectPage != nil {
             row.onOpenPage = { [weak self] in self?.onOpenProjectPage?(project.id) }

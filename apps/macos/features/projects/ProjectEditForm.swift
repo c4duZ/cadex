@@ -10,24 +10,28 @@ public final class ProjectEditForm: NSView {
     typealias NT = DesignTokens.NewTask
     public let nameField = NSTextField()
     let emojiField = NSTextField()
-    private let preview = ProjectPreview()
+    /// The sidebar's size and the pages'.
+    private let small = ProjectPreview(size: DesignTokens.WorkSidebar.Avatar.size, radius: DesignTokens.WorkSidebar.Avatar.radius)
+    private let large = ProjectPreview()
+    private let smallName = FrameField.text("")
+    let picture: ProjectPictureEditor
+    /// Anything the avatar shows changed (the app draws it in the sidebar while the sheet is open).
+    public var onChange: (() -> Void)?
     private let folderLabel = FrameField.text("")
     private var swatches: [(name: String?, view: ColorSwatch)] = []
-    /// A new picture picked (a file of the Mac); applied on Save.
-    public private(set) var pickedImage: URL?
-    /// The picture there was is taken away on Save.
-    public private(set) var removesImage = false
     public private(set) var color: String?
     public private(set) var folder: String?
-    private let currentImage: String?
 
-    /// `colors`: the work colors by name and how they look; `image`: the current picture's file;
+    /// `colors`: the work colors by name and how they look; `picture`: the current one's original and crop;
     /// `folder`: nil edits, a path (or "") creates and shows the folder row.
-    public init(name: String, color: String?, colors: [(name: String, color: NSColor)], image: String?, emoji: String?,
+    public init(name: String, color: String?, colors: [(name: String, color: NSColor)], picture current: (image: CGImage, crop: PictureCrop)?, emoji: String?,
                 folder: String?) {
         self.color = color
         self.folder = folder
-        currentImage = image
+        let previews = NSStackView(views: [small, smallName, large])
+        previews.spacing = UILooks.pt(DesignTokens.WorkSidebar.Row.gap)
+        previews.setCustomSpacing(UILooks.pt(DesignTokens.NewTask.Frame.inset), after: smallName)
+        picture = ProjectPictureEditor(image: current?.image, crop: current?.crop ?? PictureCrop(), previews: previews)
         super.init(frame: .zero)
         nameField.stringValue = name
         nameField.placeholderString = T("The project's name", "O nome do projeto")
@@ -37,7 +41,7 @@ public final class ProjectEditForm: NSView {
         emojiField.action = #selector(emojiChanged)
         nameField.delegate = self
         emojiField.delegate = self
-        var rows: [NSView] = [FrameField.labeled(T("Name", "Nome"), FrameField.field(nameField)), pictureRow(), colorRow(colors)]
+        var rows: [NSView] = [FrameField.labeled(T("Name", "Nome"), FrameField.field(nameField)), pictureRow(), emojiRow(), colorRow(colors)]
         if let folder {
             folderLabel.stringValue = folder.isEmpty ? T("No folder chosen", "Nenhuma pasta escolhida") : folder
             let choose = DesignButton.make(T("Choose…", "Escolher…"), .secondary) { [weak self] in self?.chooseFolder() }
@@ -50,6 +54,7 @@ public final class ProjectEditForm: NSView {
             column.leadingAnchor.constraint(equalTo: leadingAnchor), column.trailingAnchor.constraint(equalTo: trailingAnchor),
         ])
         for row in rows { row.widthAnchor.constraint(equalTo: column.widthAnchor).isActive = true }
+        picture.onChange = { [weak self] in self?.refreshPreview() }
         refreshPreview()
     }
 
@@ -58,18 +63,22 @@ public final class ProjectEditForm: NSView {
 
     public var emoji: String { emojiField.stringValue.trimmingCharacters(in: .whitespaces) }
 
+    /// The picture on Save: as it was, taken away, or this image cut this way.
+    public enum Picture { case kept, removed, new(CGImage, PictureCrop) }
+    public var chosenPicture: Picture {
+        guard picture.changed else { return .kept }
+        return picture.image.map { .new($0, picture.crop) } ?? .removed
+    }
+    /// The picture as the avatar draws it now; nil: the emoji or the letters.
+    public var shownPicture: CGImage? { picture.rendered }
+
     private func pictureRow() -> NSView {
-        let choose = DesignButton.make(T("Choose Image…", "Escolher imagem…"), .secondary) { [weak self] in self?.chooseImage() }
-        let remove = DesignButton.make(T("Remove", "Tirar"), .secondary) { [weak self] in
-            self?.pickedImage = nil
-            self?.removesImage = true
-            self?.refreshPreview()
-        }
+        FrameField.labeled(T("Picture", "Imagem"), picture)
+    }
+
+    private func emojiRow() -> NSView {
         emojiField.widthAnchor.constraint(equalToConstant: UILooks.pt(DesignTokens.Rail.width)).isActive = true
-        let row = line([preview, choose, remove, FrameField.field(emojiField)])
-        let hint = FrameField.wrapping(T("An image of the Mac (or dropped on the project in the rail), an emoji, or the name's letter.",
-                                         "Uma imagem do Mac (ou solta no projeto, no trilho), um emoji ou a letra do nome."))
-        return FrameField.labeled(T("Picture", "Imagem"), FrameField.column([row, hint], gap: NT.Frame.labelBottom))
+        return FrameField.labeled(T("Emoji, when there is no picture", "Emoji, quando não há imagem"), line([FrameField.field(emojiField)]))
     }
 
     private func colorRow(_ colors: [(name: String, color: NSColor)]) -> NSView {
@@ -93,21 +102,6 @@ public final class ProjectEditForm: NSView {
         return stack
     }
 
-    private func chooseImage() {
-        let panel = NSOpenPanel()
-        panel.allowedContentTypes = [.image]
-        panel.canChooseDirectories = false
-        guard let window else { return }
-        panel.beginSheetModal(for: window) { [weak self] response in
-            MainActor.assumeIsolated {
-                guard response == .OK, let url = panel.url, let self else { return }
-                self.pickedImage = url
-                self.removesImage = false
-                self.refreshPreview()
-            }
-        }
-    }
-
     private func chooseFolder() {
         let panel = NSOpenPanel()
         panel.canChooseDirectories = true
@@ -126,15 +120,18 @@ public final class ProjectEditForm: NSView {
 
     @objc private func emojiChanged() { refreshPreview() }
 
-    /// The tile as the rail will show it.
+    /// The avatar as the sidebar and the pages will show it, and the app told (its sidebar shows it too).
     func refreshPreview() {
-        let image = pickedImage.flatMap { NSImage(contentsOf: $0) } ?? (removesImage ? nil : currentImage.flatMap { NSImage(contentsOfFile: $0) })
         let swatch = swatches.first { $0.name == color }?.view.color
         let letter = nameField.stringValue.first { $0.isLetter || $0.isNumber }.map { String($0).uppercased() } ?? "•"
-        preview.show(image: image, mark: emoji.isEmpty ? letter : emoji, emoji: !emoji.isEmpty, color: swatch)
+        for preview in [small, large] {
+            preview.show(picture: picture.rendered, mark: emoji.isEmpty ? letter : emoji, emoji: !emoji.isEmpty, color: swatch)
+        }
+        smallName.stringValue = nameField.stringValue
+        picture.square.ground = swatch ?? DesignTokens.Rail.Tile.bg
         for (name, view) in swatches { view.chosen = name == color }
+        onChange?()
     }
-
 }
 
 extension ProjectEditForm: NSTextFieldDelegate {

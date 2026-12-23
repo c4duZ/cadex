@@ -129,6 +129,8 @@ extension WindowSession {
             strip.requests = AgentAttention.shared.cards.count
         }
         showPlace()
+        // The line lit under the Edit project sheet may have moved.
+        if let editSheet { DispatchQueue.main.async { editSheet.refreshLit() } }
     }
 
     /// Folded or unfolded, as the owner left it (projects.json, plan 38); the shown one unfolded

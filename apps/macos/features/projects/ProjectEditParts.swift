@@ -6,15 +6,14 @@ import UILooks
 @MainActor
 final class ProjectPreview: NSView {
     typealias T = DesignTokens.Rail.Tile
-    private let picture = NSImageView()
+    private let picture = SharpPictureView()
     private let mark = NSTextField(labelWithString: "")
 
-    init() {
+    init(size: CGFloat = T.size, radius: CGFloat = T.radius) {
         super.init(frame: .zero)
         wantsLayer = true
-        layer?.cornerRadius = UILooks.pt(T.radius)
+        layer?.cornerRadius = UILooks.pt(radius)
         layer?.masksToBounds = true
-        picture.imageScaling = .scaleProportionallyUpOrDown
         mark.alignment = .center
         mark.textColor = T.color
         for view in [picture, mark] {
@@ -22,8 +21,8 @@ final class ProjectPreview: NSView {
             addSubview(view)
         }
         NSLayoutConstraint.activate([
-            widthAnchor.constraint(equalToConstant: UILooks.pt(T.size)),
-            heightAnchor.constraint(equalToConstant: UILooks.pt(T.size)),
+            widthAnchor.constraint(equalToConstant: UILooks.pt(size)),
+            heightAnchor.constraint(equalToConstant: UILooks.pt(size)),
             picture.topAnchor.constraint(equalTo: topAnchor), picture.bottomAnchor.constraint(equalTo: bottomAnchor),
             picture.leadingAnchor.constraint(equalTo: leadingAnchor), picture.trailingAnchor.constraint(equalTo: trailingAnchor),
             mark.centerXAnchor.constraint(equalTo: centerXAnchor), mark.centerYAnchor.constraint(equalTo: centerYAnchor),
@@ -33,10 +32,12 @@ final class ProjectPreview: NSView {
     @available(*, unavailable)
     required init?(coder: NSCoder) { fatalError("ProjectPreview is created in code") }
 
-    func show(image: NSImage?, mark text: String, emoji: Bool, color: NSColor?) {
-        picture.image = image
-        picture.isHidden = image == nil
-        mark.isHidden = image != nil
+    /// `path`: the picture's file; `picture`: one in memory (the sheet's crop).
+    func show(path: String? = nil, picture image: CGImage? = nil, mark text: String, emoji: Bool, color: NSColor?) {
+        picture.path = path
+        picture.picture = image
+        picture.isHidden = image == nil && path == nil
+        mark.isHidden = !picture.isHidden
         mark.stringValue = text
         mark.font = emoji ? UILooks.font(T.emojiSize) : UILooks.font(T.fontSize, weight: T.weight)
         layer?.backgroundColor = (color ?? T.bg).cgColor
@@ -49,7 +50,7 @@ final class ProjectPreview: NSView {
         let preview = ProjectPreview()
         let letter = name.first { $0.isLetter || $0.isNumber }.map { String($0).uppercased() } ?? "•"
         let emoji = picture.emoji?.isEmpty == false ? picture.emoji : nil
-        preview.show(image: picture.image.flatMap { NSImage(contentsOfFile: $0) }, mark: emoji ?? letter, emoji: emoji != nil, color: picture.tint)
+        preview.show(path: picture.image, mark: emoji ?? letter, emoji: emoji != nil, color: picture.tint)
         return preview
     }
 }

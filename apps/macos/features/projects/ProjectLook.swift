@@ -1,4 +1,5 @@
 import AppKit
+import UILooks
 
 /// How a project shows itself (plan 36 phase B; docs/adr/0038-rail-and-side-column.md): the name
 /// the owner gave (not the folder's), its color, and a picture or an emoji in place of the letter.
@@ -44,7 +45,7 @@ extension ProjectsController {
         let trimmed = look.name.trimmingCharacters(in: .whitespaces)
         project.name = trimmed.isEmpty ? Self.name(of: folder) : trimmed
         project.color = look.color
-        if let old = project.image, old != look.image, let url = imageURL(old) { try? FileManager.default.removeItem(at: url) }
+        if let old = project.image, !old.isEmpty, old != look.image { removeImage(old) }
         project.image = look.image
         let emoji = look.emoji?.trimmingCharacters(in: .whitespaces)
         project.emoji = emoji?.isEmpty == false ? emoji : nil
@@ -52,33 +53,52 @@ extension ProjectsController {
         scheduleSave()
     }
 
-    /// The picture at `url` copied into `imagesFolder`, cut square from its middle and made small
-    /// (`side` points at 2×), as PNG; its name, or nil when it does not read as an image.
-    public func storeImage(from url: URL, side: CGFloat = 64) -> String? {
-        guard let image = NSImage(contentsOf: url), let data = Self.squarePNG(image, pixels: Int(side * 2)) else { return nil }
+    /// The picture at `url` as the project's, cut square from its middle; its name, or nil when it
+    /// does not read as an image.
+    public func storeImage(from url: URL) -> String? {
+        PictureSource.read(url).flatMap { storeImage($0, crop: PictureCrop()) }
+    }
+
+    /// The picture as `crop` leaves it, a new file in `imagesFolder` (nobody keeps an old one drawn),
+    /// with the original and the crop next to it; its name.
+    public func storeImage(_ original: CGImage, crop: PictureCrop) -> String? {
         let name = UUID().uuidString + ".png"
+        guard let shown = crop.render(original).flatMap(PictureSource.png), let source = PictureSource.png(original),
+              let how = try? JSONEncoder().encode(crop) else { return nil }
+        let files = pictureFiles(name)
         do {
             try FileManager.default.createDirectory(at: imagesFolder, withIntermediateDirectories: true)
-            try data.write(to: imagesFolder.appendingPathComponent(name), options: .atomic)
+            try source.write(to: files.original, options: .atomic)
+            try how.write(to: files.crop, options: .atomic)
+            try shown.write(to: files.shown, options: .atomic)
             return name
         } catch {
+            removeImage(name)
             return nil
         }
     }
 
-    /// The middle square of `image`, `pixels` wide, as PNG.
-    static func squarePNG(_ image: NSImage, pixels: Int) -> Data? {
-        guard let source = image.cgImage(forProposedRect: nil, context: nil, hints: nil), source.width > 0, source.height > 0 else { return nil }
-        let side = min(source.width, source.height)
-        let crop = CGRect(x: (source.width - side) / 2, y: (source.height - side) / 2, width: side, height: side)
-        guard let square = source.cropping(to: crop),
-              let context = CGContext(data: nil, width: pixels, height: pixels, bitsPerComponent: 8, bytesPerRow: 0,
-                                      space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)
-        else { return nil }
-        context.interpolationQuality = .high
-        context.draw(square, in: CGRect(x: 0, y: 0, width: pixels, height: pixels))
-        guard let out = context.makeImage() else { return nil }
-        return NSBitmapImageRep(cgImage: out).representation(using: .png, properties: [:])
+    /// The original of a picture and its crop, to edit it; one stored before 2026-12-23 has only its
+    /// small square, which is then the original.
+    public func original(of name: String?) -> (image: CGImage, crop: PictureCrop)? {
+        guard let name, let shown = imageURL(name) else { return nil }
+        let files = pictureFiles(name)
+        if let image = SharpPicture.load(files.original.path), let data = try? Data(contentsOf: files.crop),
+           let crop = try? JSONDecoder().decode(PictureCrop.self, from: data) {
+            return (image, crop)
+        }
+        return SharpPicture.load(shown.path).map { ($0, PictureCrop()) }
+    }
+
+    private func pictureFiles(_ name: String) -> (shown: URL, original: URL, crop: URL) {
+        let base = (name as NSString).deletingPathExtension
+        return (imagesFolder.appendingPathComponent(name), imagesFolder.appendingPathComponent(base + "-original.png"),
+                imagesFolder.appendingPathComponent(base + "-crop.json"))
+    }
+
+    private func removeImage(_ name: String) {
+        let files = pictureFiles(name)
+        for url in [files.shown, files.original, files.crop] { try? FileManager.default.removeItem(at: url) }
     }
 }
 

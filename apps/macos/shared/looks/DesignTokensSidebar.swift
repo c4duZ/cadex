@@ -107,7 +107,7 @@ public extension DesignTokens {
             }
         }
         public enum Avatar {
-            public static let size: CGFloat = 22
+            public static let size: CGFloat = 24
             public static let radius: CGFloat = DesignTokens.Radius.tag
             public static var bg: NSColor { DesignTokens.Color.lineControl }
             public static let fontSize: CGFloat = DesignTokens.FontSize.badge
@@ -190,7 +190,7 @@ public extension DesignTokens {
         public static let gap: CGFloat = 8
         public static var hover: NSColor { DesignTokens.Color.bgSelected }
         public enum Avatar {
-            public static let size: CGFloat = 22
+            public static let size: CGFloat = 24
             public static let radius: CGFloat = DesignTokens.Radius.tag
             public static var bg: NSColor { DesignTokens.Color.lineControl }
             public static let fontSize: CGFloat = DesignTokens.FontSize.badge

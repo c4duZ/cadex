@@ -12,7 +12,7 @@ final class TitleBarPlace: NSView {
     var onPress: (() -> Void)?
     private let avatar = NSView()
     private let mark = NSTextField(labelWithString: "")
-    private let picture = NSImageView()
+    private let picture = SharpPictureView()
     private let words = NSTextField(labelWithString: "")
     private var hovering = false { didSet { layer?.backgroundColor = hovering ? P.hover.cgColor : nil } }
 
@@ -28,7 +28,6 @@ final class TitleBarPlace: NSView {
         // the same tokens, letters in text.primary, line.control without the project's color.
         mark.textColor = DesignTokens.Color.textPrimary
         mark.alignment = .center
-        picture.imageScaling = .scaleProportionallyUpOrDown
         for view in [mark, picture] as [NSView] {
             view.translatesAutoresizingMaskIntoConstraints = false
             avatar.addSubview(view)
@@ -72,8 +71,8 @@ final class TitleBarPlace: NSView {
         line.append(NSAttributedString(string: "  ▾", attributes: [.font: UILooks.font(P.Chevron.fontSize), .foregroundColor: P.Chevron.color]))
         words.attributedStringValue = line
         mark.stringValue = text
-        picture.image = image.flatMap { NSImage(contentsOfFile: $0) }
-        picture.isHidden = picture.image == nil
+        picture.path = image
+        picture.isHidden = image == nil
         mark.isHidden = !picture.isHidden
         avatar.layer?.backgroundColor = (tint ?? P.Avatar.bg).cgColor
         let said = [project, task].compactMap { $0 }.joined(separator: " › ")

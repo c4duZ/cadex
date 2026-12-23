@@ -3,6 +3,7 @@ import CommandPalette
 import Icons
 import Menus
 import Projects
+import Sidebar
 import Strings
 import Terminal
 import Themes
@@ -125,17 +126,25 @@ extension WindowSession {
     func editProject(_ folder: String) {
         guard let projects, let look = projects.look(of: folder) else { return }
         let form = ProjectEditForm(name: look.name, color: look.color, colors: workColorChoices(),
-                                   image: projects.imageURL(look.image)?.path, emoji: look.emoji, folder: nil)
-        form.widthAnchor.constraint(equalToConstant: 420).isActive = true
-        showForm(T("Edit Project", "Editar o projeto"), text: folder, form: form, primary: T("Save", "Salvar"), first: form.nameField) { [weak self] in
-            self?.apply(form, to: folder, keeping: look.image)
+                                   picture: projects.original(of: look.image), emoji: look.emoji, folder: nil)
+        let sidebar = workspace?.sidebar
+        sidebar?.scrollToLine(of: folder)
+        // The project's line in the sidebar shows the avatar as it is being cut, lit through the sheet's
+        // dimming; Cancel puts it back (the owner, 2026-12-23).
+        form.onChange = { [weak self, weak form, weak sidebar] in
+            guard let self, let form, let sidebar else { return }
+            sidebar.showLive(WorkProject(id: folder, name: form.nameField.stringValue, tint: Self.workTint(form.color), emoji: form.emoji),
+                             picture: form.shownPicture)
+            self.editSheet?.refreshLit()
         }
+        editSheet = showForm(T("Edit Project", "Editar o projeto"), text: folder, form: form, primary: T("Save", "Salvar"), first: form.nameField,
+                             lit: { [weak sidebar] in sidebar?.lineFrame(of: folder) }, ended: { [weak sidebar] in sidebar?.showLive(nil) },
+                             accepted: { [weak self] in self?.apply(form, to: folder, keeping: look.image) })
     }
 
     /// The rail's "+": the same sheet with the folder; Save opens the project and gives it the look.
     func createProject() {
-        let form = ProjectEditForm(name: "", color: nil, colors: workColorChoices(), image: nil, emoji: nil, folder: "")
-        form.widthAnchor.constraint(equalToConstant: 420).isActive = true
+        let form = ProjectEditForm(name: "", color: nil, colors: workColorChoices(), picture: nil, emoji: nil, folder: "")
         showForm(T("New Project", "Novo projeto"), text: T("A folder of code, with the name and image you choose.",
                                                           "Uma pasta de código, com o nome e a imagem que você escolher."),
                  form: form, primary: T("Create", "Criar"), first: form.nameField) { [weak self] in
@@ -151,7 +160,11 @@ extension WindowSession {
 
     private func apply(_ form: ProjectEditForm, to folder: String, keeping image: String?) {
         guard let projects else { return }
-        let picture = form.pickedImage.flatMap { projects.storeImage(from: $0) } ?? (form.removesImage ? nil : image)
+        let picture: String? = switch form.chosenPicture {
+        case .kept: image
+        case .removed: nil
+        case .new(let original, let crop): projects.storeImage(original, crop: crop) ?? image
+        }
         projects.setLook(ProjectLook(name: form.nameField.stringValue, color: form.color, image: picture, emoji: form.emoji), for: folder)
         refreshWorkColor()
         refreshTree()

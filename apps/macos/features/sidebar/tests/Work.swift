@@ -70,6 +70,22 @@ let workChecks: [(name: String, body: Checks.Body)] = [
             try? bitmap.representation(using: .png, properties: [:])?.write(to: URL(fileURLWithPath: dir + "/sidebar-projects.png"))
         }
     }),
+    ("a picture being cut shows on the project's line, stays through a redraw, and goes back on Cancel", {
+        let view = WorkSidebarView { _ in }
+        view.frame = NSRect(x: 0, y: 0, width: 300, height: 400)
+        let bea = WorkProject(id: "/bea", name: "Bea", terminals: 1)
+        view.show([bea], place: nil)
+        @MainActor func avatar() -> WorkAvatar? { view.list.arrangedSubviews.flatMap(\.descendants).compactMap { $0 as? WorkAvatar }.first }
+        expect(avatar()?.pictureShown == false)
+        let picture = CGContext(data: nil, width: 8, height: 8, bitsPerComponent: 8, bytesPerRow: 0, space: CGColorSpace(name: CGColorSpace.sRGB)!,
+                                bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)?.makeImage()
+        view.showLive(bea, picture: picture)
+        expect(avatar()?.pictureShown == true)
+        view.show([WorkProject(id: "/bea", name: "Bea", terminals: 2)], place: nil)
+        expect(avatar()?.pictureShown == true, "an agent changed the list with the sheet open")
+        view.showLive(nil)
+        expect(avatar()?.pictureShown == false)
+    }),
     ("the switch: Work by default; Files shows the view the app gave, and back", {
         var modes: [WorkSidebarMode] = []
         let view = WorkSidebarView { _ in }
