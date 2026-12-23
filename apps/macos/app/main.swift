@@ -128,7 +128,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             // measured two different paths and the preview's CPU jumped between 3 and 14 %
             // (2026-12-09). Never ordered in: shown and then minimized, each run flashed on the
             // owner's screen (the owner, 2026-12-23: "parar de piscar Cadex na minha tela").
-            if ProcessInfo.processInfo.environment["CADEX_MINIMIZED"] != "1" { main.window.orderFrontRegardless() }
+            if ProcessInfo.processInfo.environment["CADEX_MINIMIZED"] == "1" {
+                // A panel of its own (a card's "Read all") orders its window in with it: clear, and
+                // far off every screen, with what opens under it.
+                (main.window as? CadexWindow)?.staysOff = true
+                main.window.alphaValue = 0
+                main.window.setFrameOrigin(NSPoint(x: -30000, y: -30000))
+            } else {
+                main.window.orderFrontRegardless()
+            }
         } else {
             main.window.makeKeyAndOrderFront(nil)
             NSApp.activate(ignoringOtherApps: true)

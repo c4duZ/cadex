@@ -15,6 +15,8 @@ import AppKit
 /// menu bar and the Dock, which come back at the edges; the wallpaper shows through.
 /// appearance.fullScreen picks it ("auto": with a translucent window).
 final class CadexWindow: NSWindow {
+    /// A test run off screen (CADEX_MINIMIZED, main.swift): macOS does not bring it back onto a display.
+    var staysOff = false
     static let ownFullScreenDidChange = Notification.Name("CadexWindow.ownFullScreenDidChange")
 
     /// The settings' choice: the green button, ⌃⌘F and window.toggle-full-screen go to Cadex's full screen.
@@ -69,7 +71,7 @@ final class CadexWindow: NSWindow {
 
     /// The menu bar's area is the window's too: AppKit keeps a titled window below it.
     override func constrainFrameRect(_ frameRect: NSRect, to screen: NSScreen?) -> NSRect {
-        isInOwnFullScreen ? frameRect : super.constrainFrameRect(frameRect, to: screen)
+        isInOwnFullScreen || staysOff ? frameRect : super.constrainFrameRect(frameRect, to: screen)
     }
 
     override func becomeKey() {
