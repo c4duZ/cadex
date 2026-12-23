@@ -120,8 +120,8 @@
   clique abre o quadro; os pedidos não são contados lá (estão na linha de cada terminal e na pílula da barra de cima).
 - Plano 38 fase E: a barra de cima (`TitleBarView.swift`) começa com o botão da barra lateral (⌘B), o
   lugar (`TitleBarPlace.swift`: o avatar e "projeto › tarefa ▾"; o clique abre o menu do lugar,
-  `PlaceWiring.swift`: o main e as tarefas do projeto, a página do projeto, os outros projetos e
-  Trocar de projeto…; nos terminais da pasta pessoal, "Sem projeto ▾" em vez do lugar escondido, que
+  `PlaceWiring.swift`, que dá o que está aberto ao `PlaceMenu` da sidebar; as tarefas são as worktrees
+  (`treeTasks`), porque os lugares do sidebarModel são terminais; nos terminais da pasta pessoal, "Sem projeto ▾" em vez do lugar escondido, que
   deixava um buraco na barra), as abas do lugar e o "+", Revisar (`TitleBarReview`, git.review-open) só numa
   tarefa depois de um fio; à direita, a pílula, a conta (`TitleBarAccount.swift`, a sessão de 5 h e a semana empilhadas, cada uma com a barra, o número e a hora do reinício, relidas quando uma sessão grava o uso (`titleUsageWatch`), menos opacas com o número de mais de um dia, sem dizer a idade, e nada ao lado delas (o "próximo" fica na dica); o clique
   troca, agents.switch-account; o cartão das contas ao passar o mouse), a busca e a engrenagem

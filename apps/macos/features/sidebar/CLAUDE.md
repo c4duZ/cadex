@@ -78,6 +78,10 @@
   o parado fica de fora), na ordem da árvore dentro de cada grupo, e o filtro por palavras; as
   sessões de fora do Cadex entram pelo `init(session:)`. O app faz delas a lista da paleta
   (`../../app/JumpWiring.swift`).
+- `PlaceMenu.swift` (2026-12-23): as linhas do menu do lugar da barra de cima (PlaceMenu.entries, uma
+  função pura: os projetos, o atual, as tarefas dele e onde se está; `run` recebe o id do comando e a
+  pasta), com as regras de `../../../../docs/spec/tabs.md`; `WorkAvatar.image(of:)`, o avatar da barra
+  lateral como imagem, para uma lista que desenha imagens. Fica aqui porque o modelo e o avatar são daqui.
 - `WorkLiveAvatar.swift`: `showLive` põe na linha do projeto o avatar que está sendo cortado na folha
   de edição (nil devolve o dele) e `lineFrame(of:)` diz onde a linha está, para a folha a deixar acesa.
 
@@ -85,4 +89,5 @@
 - `make macos-test` passa: a lista Trabalho (as linhas, o lugar aceso, os cliques, o menu da tarefa,
   a imagem solta), o seletor, a fila, os recentes, o modo Memória; a faixa (um quadrado por projeto, o escolhido com
   o halo, a peça de estado só fora de parado, o ponto, o clique, o pé com os comandos; arrastar), o sidebar.find
-  achando pelo nome no modelo, o ⌘J.
+  achando pelo nome no modelo, o ⌘J, o menu do lugar (`tests/PlaceMenu.swift`; com CADEX_SNAPSHOT_DIR,
+  as imagens dele a 1x e 2x).

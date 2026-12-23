@@ -377,7 +377,7 @@ let package = Package(
         ),
         .executableTarget(
             name: "SidebarTests",
-            dependencies: ["Sidebar", "StateGlyph", "Checks"],
+            dependencies: ["Sidebar", "Menus", "StateGlyph", "UILooks", "Checks"],
             path: "features/sidebar/tests",
             linkerSettings: [.unsafeFlags(["-L", coreLibDir])]
         ),

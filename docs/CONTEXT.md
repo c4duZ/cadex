@@ -45,7 +45,8 @@ numa conversa entra nesta lista. Entre parênteses, o nome usado no código.
 - **Fila "Precisa de você"** (`needs-you queue`): o cartão âmbar no topo da barra lateral com os
   pedidos abertos dos agentes (permissão, pergunta), em qualquer vista e largura; a casa única deles.
 - **Lugar** (`place`): onde se está, "projeto › tarefa", no começo da barra de cima; o clique abre
-  o menu do lugar: trocar de projeto ou de tarefa, voltar ao main e abrir a página do projeto. As
+  o menu do lugar: trocar de projeto ou de tarefa, voltar aos terminais do projeto (o main), criar um
+  projeto e abrir a página ou as configurações dele. As
   abas de cima são as do lugar.
 - **Pílula** (`needs-you pill`): na barra de cima, com a barra lateral fechada, quem espera você
   ("checkout-copy precisa de você"); o clique leva ao pedido.

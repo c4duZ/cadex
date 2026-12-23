@@ -13,13 +13,19 @@ seções TitleBar, Terminals e Pane; tokens components.tab e components.pane em
 ### Abas
 - A barra de cima, da esquerda para a direita (`../adr/0039-sidebar-with-work-and-files.md`, plano
   38): o botão da barra lateral (⌘B, aceso com ela aberta); **o lugar**, o avatar e "projeto ›
-  tarefa ▾" (no main, só o projeto), cujo clique abre o menu do lugar: o main e as tarefas do
-  projeto (place.go), a página do projeto, os outros projetos (project.go) e "Trocar de projeto…"
-  (project.switch, a lista com busca no ⌘K), cada linha um comando com a pasta dela; as abas do lugar e o "+"; **Revisar**, só dentro de uma tarefa, um botão com
+  tarefa ▾" (no main, só o projeto), cujo clique abre o menu do lugar (abaixo); as abas do lugar e o "+"; **Revisar**, só dentro de uma tarefa, um botão com
   contorno depois de um fio (git.review-open); à direita, a pílula "precisa de você" (só com a barra
   lateral fechada e algum pedido aberto; `sidebar.md`) e Buscar ⌘K no fim. A conta, o quadro, o sino
   e a engrenagem não estão na barra de cima (a conta e o café na barra de baixo, o quadro no pé da
   barra lateral, ⌘, e o menu para as configurações).
+- **O menu do lugar** diz onde se está e para onde ir, cada linha um comando com a pasta dela:
+  - **Projetos:** todos, na ordem da barra lateral (que não muda ao trocar), cada um com o avatar
+    dele e ✓ no atual (project.go), e "Novo projeto…" no fim (project.create). Acima de 8, mostra 8,
+    o atual sempre entre eles, e "Achar projeto…" (project.switch, a lista com busca no ⌘K).
+  - **O nome do projeto,** só quando ele tem tarefa: "Terminais" (o main) e as tarefas, com ✓ no
+    lugar onde se está (place.go).
+  - "Página do projeto" (project.show-overview) e "Configurações do projeto…" (project.show-settings).
+  - Nos terminais da pasta pessoal ("Sem projeto"), só o grupo Projetos, sem ✓.
 - As abas são do lugar escolhido na barra lateral (`sidebar.md`): os terminais e documentos do
   projeto fora de tarefa (o main), ou os de uma tarefa (na worktree dela). Os terminais só aparecem
   aqui, nunca listados na barra lateral. As tarefas não são itens da barra de abas: elas estão na
