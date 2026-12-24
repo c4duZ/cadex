@@ -629,4 +629,5 @@ let exitCode = await Checks.run([
         close(ends.server); close(ends.phone)
     }),
 ])
-exit(inboxExit != 0 ? inboxExit : exitCode)
+let noticeExit = await Checks.run(noticeChecks)
+exit([inboxExit, noticeExit, exitCode].first { $0 != 0 } ?? 0)

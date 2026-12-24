@@ -92,7 +92,9 @@ extension AppDelegate {
 
     private func postMac(_ entry: AgentFeedEntry, stop: AgentStop, session: AgentSession?, agent: String, key: String) {
         guard entry.kind != .failed, !AgentNotifier.shared.mutedMachines.contains("local"), AgentNotifier.shared.wants(stop) else { return }
-        AgentNotifier.shared.postStop(id: session?.id ?? "terminal-" + key, agent: agent, project: entry.project,
+        var place = noticePlace(key: key)
+        place.session = session?.id
+        AgentNotifier.shared.postStop(id: session?.id ?? "terminal-" + key, place: place, agent: agent, project: entry.project,
                                       account: entry.account, name: entry.session, stop)
     }
 
@@ -101,8 +103,8 @@ extension AppDelegate {
         guard settings.store.settings.web.https, WebWiring.enabled else { return }
         guard let title, let body else { return Self.notifyPhones(entry, store: Self.webPushStore) }
         if let key = entry.key, WebMirror.shared.isWatched(key) { return }
-        WebPushSender.send(title: title, body: body, terminal: entry.key, store: Self.webPushStore,
-                           request: entry.kind == .permission || entry.kind == .question, waiting: AgentAttention.shared.cards.count)
+        WebPushSender.send(title: title, body: body, terminal: entry.key, kept: entry.key.flatMap(webTerminal)?.keptID, store: Self.webPushStore,
+                           waiting: AgentAttention.shared.cards.count)
     }
 }
 

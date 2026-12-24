@@ -378,7 +378,9 @@
   2 min, se ainda espera); as sessões de fora do Cadex seguem pelo AgentNotifier (inCadex).
 - `ProgramNotifications.swift`: a notificação pedida por um programa num terminal (OSC 777, OSC 9)
   vira uma do macOS (terminal.programNotifications), uma por terminal, não enquanto você o olha (`ownerLooks`); o
-  clique vem pelo AgentNotifier.onOpenTerminal (o único delegate do centro) e leva ao terminal.
+  clique vem pelo AgentNotifier.onOpen (o único delegate do centro). `NoticeWiring.swift`: o clique em
+  qualquer notificação leva ao terminal dela, em qualquer janela, aba ou gaveta, espera os terminais
+  voltarem se o clique abriu o Cadex, e diz quando o terminal já fechou.
 - `HomeWiring.swift` (plano 29 fase A): a tela de início da feature `home` no centro
   (WorkspaceView.showHome: sem as abas e o "+", o painel da direita fechado e devolvido depois),
   quando os projetos acabam (`onNone`) e pelo home.show; some quando um projeto aparece. O Enter

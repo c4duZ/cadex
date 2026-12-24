@@ -106,7 +106,6 @@ button.it:active, .it.has-go:active { background: var(--veil-hover); }
 @keyframes pop { from { opacity: 0; transform: scale(0.96); } }
 /* The Mac away: the answers wait. */
 .off .pair .ans, .off .opt { opacity: 0.4; pointer-events: none; }
-.rq.lit { border-radius: 12px; box-shadow: inset 0 0 0 1.5px var(--state-needs), 0 0 0 6px var(--halo-needs); transition: box-shadow 0.3s; }
 
 /* Projects: the Mac's line, the face and the beads; open, its terminals on the thread. */
 .pr { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 52px; padding: 0 12px 0 9px; border: 0; border-radius: 12px;

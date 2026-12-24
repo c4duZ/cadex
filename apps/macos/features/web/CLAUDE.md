@@ -130,9 +130,9 @@
   `page/viewer.js` (o que um toque num link abre: o arquivo pelo servidor de arquivos, com Abrir e
   Baixar; o servidor local pela porta do Mac; um endereço da internet no Safari, aberto no próprio
   toque), `page/push.js` (o botão Ativar avisos, só em HTTPS e aberto pela Tela de Início; a
-  inscrição vai ao Mac a cada conexão; um aviso tocado abre o terminal dele), `page/sw.js` (o service
+  inscrição vai ao Mac a cada conexão; um aviso tocado abre sempre o terminal dele, pelo endereço, pela mensagem ou pelo que o service worker anotou), `page/sw.js` (o service
   worker: guarda os arquivos da página, a lista dele conferida nos testes, mostra o aviso e, no toque,
-  abre a página no terminal), `page/manifest.webmanifest` e os
+  anota o terminal e abre a página nele), `page/manifest.webmanifest` e os
   ícones (gerados por `../../../../tools/design/web_icons.swift`) e `page/tokens.css` (gerado por
   `../../../../tools/design/build_tokens.py`, não editar). Uma conexão que religa sozinha ao voltar do fundo
   e ao trocar de rede (ping, e sem pong em 3 s abre outra). No app empacotado os arquivos vão soltos
@@ -164,6 +164,7 @@
   depois só as linhas mudadas, o tamanho do telefone (o menor de dois, o dele de volta), o que se
   digita chegando ao terminal, o endereço local reconhecido, os bytes até um servidor local e o 502
   sem ninguém, os links só das linhas mudadas, a resposta ao toque, o aviso cifrado igual ao exemplo
-  do RFC 8291, o token VAPID verificável, o arquivo de push (0600), só o login do dono pelo Serve.
+  do RFC 8291, o token VAPID verificável, o arquivo de push (0600), só o login do dono pelo Serve;
+  o toque num aviso com a página fechada, congelada ou carregada de novo (`tests/Notices.swift`).
 - No iPhone, com o Tailscale: o QR code abre a página e ela diz "Conectado ao <Mac>"; bloquear e
   desbloquear religa.

@@ -39,7 +39,6 @@ extension AppDelegate {
         let who = entry.session.isEmpty ? entry.project : entry.session
         let title = who.isEmpty ? what : "\(who) · \(what)"
         let body = [entry.project == who ? "" : entry.project, entry.text].filter { !$0.isEmpty }.joined(separator: " · ")
-        WebPushSender.send(title: title, body: body, terminal: entry.key, store: store,
-                           request: entry.kind == .permission || entry.kind == .question, waiting: AgentAttention.shared.cards.count)
+        WebPushSender.send(title: title, body: body, terminal: entry.key, store: store, waiting: AgentAttention.shared.cards.count)
     }
 }

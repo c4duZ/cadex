@@ -31,8 +31,8 @@ function agoWords(prefix, seconds) {
   return words === "agora" ? prefix + " agora" : prefix + " há " + words;
 }
 
-// A live home from the Mac (`restored` false) or the one kept on the phone (saved.js).
-function drawHome(home, restored) {
+// A live home from the Mac (`restored` false) or the one kept on the phone (saved.js); `fresh`: just sent.
+function drawHome(home, restored, fresh) {
   state.home = home;
   if (!restored) state.live = true;
   if (term.id) drawTermState();
@@ -51,8 +51,7 @@ function drawHome(home, restored) {
   drawConn();
   if (restored) return;
   drawBadge(home.waiting.length);
-  if (state.openAfterHome && openById(state.openAfterHome)) { state.openAfterHome = null; return; }
-  if (state.focusRequest) { focusRequest(state.focusRequest); return; }
+  if (landNotice(fresh === true)) return;
   if (state.view !== "term" && state.view !== "viewer") show("home");
 }
 

@@ -109,7 +109,7 @@ function requestBody(card, item, permission) {
 function openRequestTerminal(card, pane) {
   const id = card.item && card.item.terminal;
   if (pane && id) reader.choice.set(id, pane);
-  if (!id || !openById(id)) toast("Esse terminal não está mais aberto no Mac");
+  if (!id || !openById({ terminal: id })) toast("Esse terminal não está mais aberto no Mac");
 }
 
 function permissionWords(item) {

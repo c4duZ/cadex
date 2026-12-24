@@ -137,7 +137,7 @@ function received(message) {
       if (message.terminal === term.id) { closeTerminal(); toast("O terminal fechou no Mac"); }
       break;
     case "home":
-      drawHome(message, false);
+      drawHome(message, false, true);
       saveHome(message);
       break;
     case "push-ok":

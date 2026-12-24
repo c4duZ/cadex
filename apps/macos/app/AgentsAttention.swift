@@ -110,6 +110,9 @@ extension AppDelegate {
         NSApp.activate(ignoringOtherApps: true)
         found.window.window.makeKeyAndOrderFront(nil)
         found.window.projects?.select(found.space)
+        // The project shown already changes nothing above, and the home screen stayed over the
+        // terminal (2026-12-24).
+        found.window.hideHome()
         found.window.tabs?.focus(found.terminal)
     }
 

@@ -69,8 +69,8 @@ O Cadex Web é a caixa de entrada do trabalho dos agentes (`docs/adr/0049-cadex-
   `localhost:3000` passando pelo Mac, endereço da internet no Safari.
 
 **Avisos e conexão**
-- O iPhone avisa quando um agente pede permissão, pergunta algo, termina ou falha. O aviso de um
-  pedido abre o Início com o cartão aceso, pronto para responder; os outros abrem o terminal. O ícone
+- O iPhone avisa quando um agente pede permissão, pergunta algo, termina ou falha. Tocar no
+  aviso leva sempre ao terminal dele. O ícone
   mostra quantos agentes esperam você. O terminal que você já está olhando não avisa.
 - Pelo ícone em HTTPS, a página abre na hora mesmo com o Mac longe: a última tela aparece esmaecida
   até ele responder. Ao lado do nome do Mac fica o estado da conexão.

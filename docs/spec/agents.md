@@ -354,8 +354,11 @@ de leitura (só enquanto aparece) passam a valer para o lugar novo.
   Chrome, sem aviso, 2026-12-15). O arquivo de status ainda avisa das sessões de fora do Cadex. Nos
   15 s depois de o Cadex abrir, as paradas que os terminais restaurados relatam não avisam.
 - Permissão e pergunta furam o Foco do macOS (sensíveis ao tempo); "terminou" não.
-- Clicar leva ao terminal do agente, trazendo a janela, o projeto e a aba. Uma notificação por
-  sessão: a nova troca a anterior.
+- Clicar leva sempre ao terminal de onde ela veio, trazendo a janela, o projeto, a aba ou a gaveta, e
+  tirando a tela de início da frente. A notificação guarda o terminal, não só a sessão: sem sessão
+  conhecida, ou com ela terminada, o clique não fazia nada ou abria o painel de arquivos (o dono,
+  2026-12-24). Vale depois de o Cadex reabrir; se o terminal já fechou, o Cadex diz. Uma notificação
+  por sessão: a nova troca a anterior.
 - Três chaves, cada tipo desligável sozinho: agents.notifyPermission, agents.notifyQuestion e
   agents.notifyFinished, ligadas por padrão; com agents.sessions desligado, nenhuma. Os sons em
   agents.soundPermission, agents.soundQuestion e agents.soundFinished ("none", "default", o nome de

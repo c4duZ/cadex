@@ -78,9 +78,13 @@ public struct WebTerminal: Equatable, Sendable {
     public var last: String
     /// The command a plain shell runs; `since` is then when it started.
     public var command: String
+    /// Its name in the daemon, the same after Cadex opens again: a notice sent before finds it.
+    public var kept: String?
 
     public init(id: String, name: String, state: String? = nil, note: String = "", waiting: String = "", since: Double? = nil,
-                account: String? = nil, claude: Bool = false, doing: String = "", unseen: Bool = false, ask: String = "", last: String = "", command: String = "") {
+                account: String? = nil, claude: Bool = false, doing: String = "", unseen: Bool = false, ask: String = "", last: String = "", command: String = "",
+                kept: String? = nil) {
+        self.kept = kept
         self.ask = ask
         self.last = last
         self.command = command
@@ -109,6 +113,7 @@ public struct WebTerminal: Equatable, Sendable {
         if !ask.isEmpty { out["ask"] = ask }
         if !last.isEmpty { out["last"] = last }
         if !command.isEmpty { out["command"] = command }
+        if let kept { out["kept"] = kept }
         return out
     }
 }

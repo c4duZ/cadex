@@ -108,6 +108,8 @@ extension WindowSession {
     /// now, so it leaves Notification Center (docs/spec/agents.md).
     func forgetFocusedAgentNotification() {
         guard let active = tabs?.activeTerminal else { return }
+        // Posted with no session known (AgentStopRouter).
+        AgentNotifier.shared.forget("terminal-" + AppDelegate.key(active))
         for session in AgentsController.shared.sessions where terminal(of: session)?.terminal === active {
             AgentNotifier.shared.forget(session.id)
         }
@@ -184,11 +186,7 @@ extension AppDelegate {
                   let found = key.terminal(of: session) else { return false }
             return key.tabs?.activeTerminal === found.terminal
         }
-        notifier.onOpen = { [weak self] id in
-            guard let session = AgentsController.shared.sessions.first(where: { $0.id == id }) else { return }
-            NSApp.activate(ignoringOtherApps: true)
-            self?.sessions.first?.openAgent(session)
-        }
+        notifier.onOpen = { [weak self] place in self?.openNotice(place) }
         // A hidden account whose login changed (another account or
         // organization) comes back; a window's reset does not count.
         AgentUsageController.shared.onLoginChanged = { [weak self] dir in

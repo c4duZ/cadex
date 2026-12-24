@@ -160,6 +160,16 @@ let exitCode = await Checks.run([
         expect(AgentStop.classify([done, line(["type": "user", "message": ["content": "[Request interrupted by user]"]])]) == .interrupted)
         expect(!AgentNotifier.shared.wants(.interrupted))
     }),
+    ("a notification's place finds its terminal, after Cadex opens again too, and never another's", {
+        let place = AgentNoticePlace(terminal: "12", kept: "k", session: "s")
+        expect(AgentNoticePlace(info: place.info) == place)
+        expect(place.matches(kept: "k", key: "99") && !place.matches(kept: "other", key: "12"))
+        let unkept = AgentNoticePlace(terminal: "12")
+        expect(unkept.matches(kept: nil, key: "12") && !unkept.matches(kept: nil, key: "13"))
+        let old = AgentNoticePlace(info: ["terminal": "12", "launch": "another run"])
+        expect(!old.matches(kept: nil, key: "12"), "an address of another run")
+        expect(AgentNoticePlace(terminal: "").isEmpty && !AgentNoticePlace(session: "s").isEmpty && !AgentNoticePlace(session: "s").namesTerminal)
+    }),
     ("a notification only when a working agent starts waiting, by kind, and not while you look", {
         let home = fakeHome()
         defer { try? fm.removeItem(atPath: home) }

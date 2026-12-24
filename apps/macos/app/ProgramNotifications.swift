@@ -8,7 +8,7 @@ import UserNotifications
 /// in any terminal, unless terminal.programNotifications is off or you
 /// look at that terminal. One per terminal: a new one replaces the last.
 /// A click brings that terminal to the front, through the agents' center
-/// delegate (AgentNotifier.onOpenTerminal), the app's only one.
+/// delegate (AgentNotifier.onOpen, NoticeWiring.swift), the app's only one.
 extension AppDelegate {
     func startProgramNotifications() {
         NotificationCenter.default.addObserver(forName: TerminalView.programDidNotify, object: nil, queue: .main) { [weak self] note in
@@ -21,7 +21,7 @@ extension AppDelegate {
                 self.postProgramNotification(from: view, title: title, body: body)
             }
         }
-        AgentNotifier.shared.onOpenTerminal = { [weak self] key in self?.goToAgent(key: key, pid: 0) }
+        _ = Self.startedAt
     }
 
     private func postProgramNotification(from view: TerminalView, title: String, body: String) {
@@ -42,7 +42,7 @@ extension AppDelegate {
         content.subtitle = subtitle
         content.body = body
         content.sound = .default
-        content.userInfo = ["terminal": key]
+        content.userInfo = noticePlace(key: key).info
         center.add(UNNotificationRequest(identifier: "terminal-" + key, content: content, trigger: nil))
     }
 }

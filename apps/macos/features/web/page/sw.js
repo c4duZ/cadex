@@ -34,21 +34,28 @@ self.addEventListener("push", (event) => {
     body: notice.body || "",
     icon: "/icon-192.png",
     tag: notice.terminal || undefined,
-    data: { terminal: notice.terminal || null, request: !!notice.request },
+    data: { terminal: notice.terminal || null, kept: notice.kept || null },
   })]));
 });
 
+// A tap goes to the terminal, always (the owner, 2026-12-24; a request opened its card on Início
+// before). iOS freezes a page in the background and may load it again as it comes back: a message
+// alone was lost then, and the page came up where it was. So the tap is also written down, and the
+// page reads it when it comes into view (push.js); `at` tells the two apart from another tap.
 self.addEventListener("notificationclick", (event) => {
   event.notification.close();
-  const terminal = event.notification.data && event.notification.data.terminal;
-  // A request opens its card on Início, ready to answer; anything else, the terminal (plan 43 G).
-  const request = !!(event.notification.data && event.notification.data.request);
-  const url = "/" + (terminal ? (request ? "?r=" : "?t=") + encodeURIComponent(terminal) : "");
-  event.waitUntil(self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((open) => {
-    for (const client of open) {
-      client.postMessage({ type: request ? "open-request" : "open-terminal", terminal });
-      return client.focus();
-    }
-    return self.clients.openWindow(url);
-  }));
+  const data = event.notification.data || {};
+  const notice = { terminal: data.terminal || null, kept: data.kept || null, at: Date.now() };
+  const written = notice.terminal
+    ? caches.open("cadex-notice").then((cache) => cache.put("/notice", new Response(JSON.stringify(notice)))).catch(() => {}) : Promise.resolve();
+  const url = "/" + (notice.terminal ? "?t=" + encodeURIComponent(notice.terminal) + (notice.kept ? "&k=" + encodeURIComponent(notice.kept) : "") + "&at=" + notice.at : "");
+  const shown = self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((open) => {
+    const client = open.find((one) => one.visibilityState === "visible") || open[0];
+    if (!client) return self.clients.openWindow(url);
+    const tell = () => { if (notice.terminal) client.postMessage({ type: "open-terminal", notice }); };
+    tell();
+    // Again once it is in front: a frozen page may not have heard the first.
+    return client.focus().then(tell, () => self.clients.openWindow(url));
+  });
+  event.waitUntil(Promise.all([written, shown]));
 });

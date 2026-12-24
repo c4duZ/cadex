@@ -80,7 +80,7 @@ extension AppDelegate {
                            doing: agent?.message ?? "", unseen: terminal?.agentEndedUnseen ?? false,
                            ask: agent?.state == .blocked ? WindowSession.says(terminal, ask: card) : "",
                            last: terminal.map { AgentLastWords.shared.said(by: $0) } ?? "",
-                           command: command.map(TerminalCommand.shortName) ?? "")
+                           command: command.map(TerminalCommand.shortName) ?? "", kept: terminal?.keptID)
     }
 
     /// The phone's answer to a request (ADR 0049), as the bell's buttons and ⌘K answer it.

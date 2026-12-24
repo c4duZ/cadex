@@ -231,8 +231,10 @@ terminal enquanto a página está aberta.
   própria na fase F).
 - A primeira vez, a página pede a permissão de avisos do iOS com um botão (o iOS só pergunta a partir
   de um toque).
-- O aviso de um pedido (permissão ou pergunta) abre o Início com o cartão dele em vista, aceso por
-  um instante, pronto para responder; os outros abrem o terminal. O ícone mostra quantos esperam
+- Tocar num aviso leva sempre ao terminal dele, também o de um pedido (o dono, 2026-12-24; antes o
+  pedido abria o cartão no Início). O iOS congela a página no fundo e às vezes a carrega de novo, e o
+  toque se perdia: ele fica anotado no telefone e a página o lê ao voltar à vista. Um aviso de antes
+  de o Cadex reabrir acha o mesmo terminal; se ele já fechou, a página diz. O ícone mostra quantos esperam
   você. Um terminal que o telefone já está olhando não avisa (plano 43 G).
 - Quando o telefone avisa (o dono, 2026-12-15: avisava de tudo na hora, com ele no Mac): na hora,
   se você está longe do Mac (a tela dormindo ou bloqueada, ou nada tocado há 2 min); senão, um pedido
@@ -343,5 +345,5 @@ não conhece. Tempos em segundos desde 1970.
 - [ ] Pelo ícone em HTTPS, a página abre na hora com o Mac longe, esmaecida (plano 43 D).
 - [ ] Novo começa um agente com o pedido num projeto e conta escolhidos, e a página entra nele;
   deslizar de lado vai ao terminal vizinho (plano 43 G).
-- [ ] O aviso de um pedido abre o Início com o cartão aceso, e o ícone mostra quantos esperam (plano
-  43 G).
+- [ ] No iPhone, tocar num aviso, de pedido ou não, leva ao terminal dele com a página fechada, no
+  fundo e aberta noutro terminal; o ícone mostra quantos esperam (o dono, 2026-12-24).

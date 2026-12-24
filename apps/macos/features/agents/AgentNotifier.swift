@@ -36,10 +36,8 @@ public final class AgentNotifier: NSObject {
     /// The session runs in a Cadex terminal: its stops come from the terminal's own report through
     /// the app (AgentStopRouter), decided once for the Mac and the phone; here only the others.
     public var inCadex: (AgentSession) -> Bool = { _ in false }
-    /// A click on a notification: go to the session, by its id.
-    public var onOpen: ((String) -> Void)?
-    /// A click on a program's notification (posted by the app): its terminal's key.
-    public var onOpenTerminal: ((String) -> Void)?
+    /// A click on a notification, an agent's or a program's (posted by the app): where it goes.
+    public var onOpen: ((AgentNoticePlace) -> Void)?
 
     /// Each stop that notifies, before it is posted (the tests' window in).
     var didStop: ((AgentSession, AgentStop) -> Void)?
@@ -181,11 +179,11 @@ public final class AgentNotifier: NSObject {
     }
 
     /// A stop the app decided to tell (AgentStopRouter), with the agent's session id when known.
-    public func postStop(id: String, agent: String, project: String, account: String, name: String, _ stop: AgentStop) {
-        post(id: id, agent: agent, project: project, account: account, name: name, stop)
+    public func postStop(id: String, place: AgentNoticePlace, agent: String, project: String, account: String, name: String, _ stop: AgentStop) {
+        post(id: id, place: place, agent: agent, project: project, account: account, name: name, stop)
     }
 
-    private func post(id: String, agent: String, project: String, account: String, name: String, _ stop: AgentStop) {
+    private func post(id: String, place: AgentNoticePlace? = nil, agent: String, project: String, account: String, name: String, _ stop: AgentStop) {
         guard Self.canPost else { return }
         let center = UNUserNotificationCenter.current()
         askPermission()
@@ -200,7 +198,7 @@ public final class AgentNotifier: NSObject {
         // A request passes the Mac's Focus; a finished turn does not (the owner, 2026-12-15).
         if case .permission = stop { content.interruptionLevel = .timeSensitive }
         if case .question = stop { content.interruptionLevel = .timeSensitive }
-        content.userInfo = ["session": id]
+        content.userInfo = (place ?? AgentNoticePlace(session: id)).info
         // One per session: a new stop replaces the one before it.
         center.add(UNNotificationRequest(identifier: "agent-" + id, content: content, trigger: nil))
     }
@@ -215,15 +213,8 @@ extension AgentNotifier: UNUserNotificationCenterDelegate {
 
     public nonisolated func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse,
                                                    withCompletionHandler completionHandler: @escaping () -> Void) {
-        let info = response.notification.request.content.userInfo
-        let id = info["session"] as? String
-        let terminal = info["terminal"] as? String
-        DispatchQueue.main.async {
-            MainActor.assumeIsolated {
-                if let id { AgentNotifier.shared.onOpen?(id) }
-                if let terminal { AgentNotifier.shared.onOpenTerminal?(terminal) }
-            }
-        }
+        let place = AgentNoticePlace(info: response.notification.request.content.userInfo)
+        DispatchQueue.main.async { MainActor.assumeIsolated { AgentNotifier.shared.onOpen?(place) } }
         completionHandler()
     }
 }
