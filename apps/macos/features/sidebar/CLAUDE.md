@@ -60,6 +60,10 @@
   (`WorkBackRow`, sidebar.show-work; o Esc também) no lugar do seletor, com a versão à direita
   (`setMemoryVersion`), e a vista que o app dá (`setMemory`, as seções da feature memory) no lugar da
   lista. Tokens: components.memoryPanel.nav.
+- Uma linha que encabeça outras (o `icon`, a `note` e a `tip` de WorkPlace; plano 45, um bot sobre as sessões
+  dele): o ícone no lugar do nó, o nome quieto e a nota à direita, sem estado próprio; dobrado, não
+  conta como nó. A barra não sabe o que é. `onSeen` diz quando a lista aparece e some, para o app ler
+  o que só ela mostra (`tests/Heads.swift`).
 - `WorkRecents.swift` (fase G): nada aberto, `showRecents` lista os recentes (`WorkRecent`: a cara
   do projeto e quando foi usado), Novo projeto… (project.create) e Abrir pasta… (project.new, com o
   atalho que o app dá), sem o seletor e com o Quadro ao lado de "Recentes"; `onPickRecent` diz a pasta; o próximo `show` com projetos

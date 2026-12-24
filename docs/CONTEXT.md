@@ -27,6 +27,9 @@ numa conversa entra nesta lista. Entre parênteses, o nome usado no código.
   restaurado entre sessões. É o que antes se chamava **space** (`space`), agora sempre com pasta.
 - **Tela de início** (`home`): o centro quando nenhum projeto está aberto: a caixa do pedido, os
   cartões Terminal, Agent, Task e Race e os projetos recentes.
+- **Bot, robô, rodada e entrega** (`bots`): o bot é o do Grok; o robô, o programa que ele chama e que
+  roda as sessões do Claude em outra máquina; a rodada vai da chamada ao relatório; a entrega é o
+  relatório dado ao bot para mandar, não a prova de que chegou (`docs/spec/bots.md`).
 - **Gaveta de terminais** (`terminal drawer`): os terminais rápidos fora de qualquer projeto, que
   sobem de baixo por cima do centro (⌃`).
 - **Peça de estado** (`state glyph`): o sinal único de estado do app (trabalhando, precisa de você,

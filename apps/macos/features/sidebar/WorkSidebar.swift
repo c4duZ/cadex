@@ -1,4 +1,5 @@
 import Foundation
+import Icons
 import StateGlyph
 import UILooks
 
@@ -57,7 +58,7 @@ public struct WorkProject: Equatable, Sendable {
 
     /// Folded: one knot per terminal. A request with no terminal of its own known still shows, amber.
     var beads: [GlyphState?] {
-        let states = places.isEmpty ? knots : places.map(\.state)
+        let states = places.isEmpty ? knots : places.filter { $0.icon == nil }.map(\.state)
         return waiting > 0 && !states.contains(.needs) ? states + [.needs] : states
     }
 
@@ -80,9 +81,18 @@ public struct WorkPlace: Equatable, Sendable {
     public var says: String
     /// It finished and nobody looked yet: the name in bold.
     public var unseen: Bool
+    /// A line that heads the ones under it (a bot, plan 45): its icon in the knot's place, quieter,
+    /// with a note at the right ("2 of 4").
+    public var icon: Icon?
+    public var note: String
+    /// More for the tip and VoiceOver.
+    public var tip: String
 
     public init(id: String, name: String, isMain: Bool = false, state: GlyphState? = nil, terminals: Int = 0, says: String = "",
-                unseen: Bool = false) {
+                unseen: Bool = false, icon: Icon? = nil, note: String = "", tip: String = "") {
+        self.icon = icon
+        self.note = note
+        self.tip = tip
         self.id = id
         self.name = name
         self.isMain = isMain

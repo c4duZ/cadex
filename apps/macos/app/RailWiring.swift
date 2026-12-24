@@ -18,13 +18,14 @@ extension WindowSession {
         sidebar.onPickProject = { [weak self] folder in self?.pickProject(folder) }
         // The project's page, by its icon on the line (the name goes to the terminals).
         sidebar.onOpenProjectPage = { [weak self] folder in
-            guard !Self.isLoose(folder) else { return }
+            guard !Self.isLoose(folder), !folder.hasPrefix(Self.botProject) else { return }
             self?.pickProject(folder)
             _ = self?.commands.run("project.show-overview")
         }
+        sidebar.onSeen = { [weak self] seen in self?.watchBots(seen) }
         sidebar.onPickPlace = { [weak self] folder in self?.pickPlace(folder) }
         sidebar.onToggle = { [weak self] folder in self?.toggleProject(folder) }
-        sidebar.menuFor = { [weak self] folder in self?.railMenu(folder) ?? [] }
+        sidebar.menuFor = { [weak self] folder in folder.hasPrefix(Self.botProject) ? [] : self?.railMenu(folder) ?? [] }
         // A task's terminal: the task's menu (status, remove…), found by the terminal's folder.
         sidebar.menuForPlace = { [weak self] id in
             guard let self else { return [] }
@@ -144,13 +145,13 @@ extension WindowSession {
         guard let sidebar = workspace?.sidebar else { return }
         let folder = projects?.activeFolder.flatMap { Self.isLoose($0) ? nil : $0 }
         // The focused terminal's line is lit (no line while a page shows).
-        let place = folder != nil && tabs?.showsPage == false ? tabs?.activeTerminal.map { Self.terminalPlace + AppDelegate.key($0) } : nil
-        let model = sidebarModel()
+        let place = botPlaceShown ?? (folder != nil && tabs?.showsPage == false ? tabs?.activeTerminal.map { Self.terminalPlace + AppDelegate.key($0) } : nil)
+        let work = sidebarModel(), model = withBots(work)
         if model.isEmpty { drawNothingOpen(sidebar) } else { sidebar.show(model, place: place) }
-        workspace?.statusBar.only = model.isEmpty ? Self.nothingOpenItems : nil
+        workspace?.statusBar.only = work.isEmpty ? Self.nothingOpenItems : nil
         sidebar.boardOpen = tabs?.activeDocument?.identity == BoardDocument.identity
         if let strip = workspace?.rail {
-            strip.show(stripModel(model), chosen: folder)
+            strip.show(stripModel(work), chosen: folder)
             strip.requests = AgentAttention.shared.cards.count
         }
         showPlace()
@@ -162,10 +163,15 @@ extension WindowSession {
     /// until the owner folds it.
     func isExpanded(_ folder: String) -> Bool {
         if let choice = projects?.projects.first(where: { $0.folder == folder })?.expanded { return choice }
-        return folder == projects?.activeFolder
+        // A robot's session running in it opens it too, or its line would show nowhere (plan 45).
+        return folder == projects?.activeFolder || botGroups().contains { $0.project == folder }
     }
 
     func toggleProject(_ folder: String) {
+        if folder.hasPrefix(Self.botProject) {
+            foldedBots.formSymmetricDifference([folder])
+            return drawRail()
+        }
         projects?.setExpanded(!isExpanded(folder), for: folder)
         drawRail()
     }
@@ -175,6 +181,7 @@ extension WindowSession {
     static let terminalPlace = "terminal:"
 
     func pickPlace(_ folder: String) {
+        if pickBot(folder) { return }
         if folder.hasPrefix(Self.terminalPlace) { return pickInTree(.terminal(String(folder.dropFirst(Self.terminalPlace.count)))) }
         if let project = projects?.projects.first(where: { $0.folder == folder }) {
             pickProject(project.folder)

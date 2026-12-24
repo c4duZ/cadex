@@ -13,6 +13,11 @@ final class AgentTranscriptView: NSView {
     private let heading: String
     private let detail: String
     private var entries: [AgentTranscriptEntry] = []
+    /// What stands around the entries (`frame`); empty in a subagent's.
+    private var before = NSAttributedString()
+    private var after = NSAttributedString()
+    /// No heading and no "Reading…": whoever holds it says those (AgentTranscriptLines).
+    private var bare: Bool { heading.isEmpty && detail.isEmpty }
     private let scroll = NSScrollView()
     // TextKit 2 lays out only what is in view: in the release app TextKit 1
     // jumped 70 MB while opening a 34 MB log and kept +20 MB open; this keeps
@@ -58,11 +63,38 @@ final class AgentTranscriptView: NSView {
         let atBottom = isAtBottom
         let first = entries.isEmpty
         entries += new
-        if first { redraw() } else { text.textStorage?.append(drawn(new)) }
-        if atBottom || first { text.scrollToEndOfDocument(nil) }
+        if first { redraw() } else if let storage = text.textStorage { storage.insert(drawn(new), at: storage.length - after.length) }
+        if atBottom || first { follow() }
+    }
+
+    /// Text before the conversation and after it; only what changed is written, so a selection stays.
+    func frame(before: NSAttributedString, after: NSAttributedString) {
+        let atBottom = isAtBottom
+        if !before.isEqual(to: self.before) {
+            (self.before, self.after) = (before, after)
+            redraw()
+        } else if !after.isEqual(to: self.after), let storage = text.textStorage {
+            storage.replaceCharacters(in: NSRange(location: storage.length - self.after.length, length: self.after.length), with: after)
+            self.after = after
+        } else { return }
+        if atBottom { follow() }
+    }
+
+    /// To the last line. TextKit 2 only guesses the height of what it has not laid out: a report that
+    /// had just come stayed cut at the window's edge (seen in the app, 2026-12-24). Measured whole only
+    /// here, in a conversation of a few hours; a subagent's log can be 34 MB.
+    private func follow() {
+        guard bare, let manager = text.textLayoutManager else { return text.scrollToEndOfDocument(nil) }
+        layoutSubtreeIfNeeded()
+        manager.ensureLayout(for: manager.documentRange)
+        let height = max(manager.usageBoundsForTextContainer.maxY + text.textContainerInset.height * 2, scroll.contentView.bounds.height)
+        if text.frame.height != height { text.setFrameSize(NSSize(width: text.frame.width, height: height)) }
+        scroll.contentView.scroll(to: NSPoint(x: 0, y: height - scroll.contentView.bounds.height))
+        scroll.reflectScrolledClipView(scroll.contentView)
     }
 
     func clear() {
+        (before, after) = (NSAttributedString(), NSAttributedString())
         entries = []
         text.textStorage?.setAttributedString(NSAttributedString())
     }
@@ -73,11 +105,12 @@ final class AgentTranscriptView: NSView {
 
     private func redraw() {
         let style = AgentTranscriptStyle(colors: colors)
-        let all = NSMutableAttributedString(attributedString: style.heading(heading, detail))
-        if entries.isEmpty {
+        let all = NSMutableAttributedString(attributedString: bare ? before : style.heading(heading, detail))
+        if entries.isEmpty, !bare {
             all.append(NSAttributedString(string: T("Reading…", "Lendo…"), attributes: [.font: style.font, .foregroundColor: colors.secondary]))
         }
         all.append(drawn(entries))
+        all.append(after)
         text.textStorage?.setAttributedString(all)
     }
 

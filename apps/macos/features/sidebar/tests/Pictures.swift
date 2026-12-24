@@ -45,7 +45,7 @@ private let many = (1...12).map { n -> WorkProject in
 
 /// The view over `ground` (what lies behind a translucent window), into dir/name.png at 2x.
 @MainActor
-private func picture(_ name: String, _ dir: String, width: CGFloat = 248, height: CGFloat = 560, ground: NSColor? = nil, hover: String? = nil,
+func picture(_ name: String, _ dir: String, width: CGFloat = 248, height: CGFloat = 560, ground: NSColor? = nil, hover: String? = nil,
                      _ fill: (WorkSidebarView) -> Void) {
     let view = WorkSidebarView { _ in }
     view.onOpenProjectPage = { _ in }

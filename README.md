@@ -98,6 +98,8 @@ Tudo tem teto de gasto, de duração e de agentes, e o Cadex mostra antes o que 
   por um formulário.
 - **Tailscale** (opcional): as máquinas da sua tailnet, rodar uma tarefa ou o Docker de outra máquina
   ([ADR 0030](docs/adr/0030-installed-tailscale.md), [ADR 0031](docs/adr/0031-run-on-remote.md)).
+- **Sessões do robô:** as sessões que um robô seu roda em outra máquina, na barra lateral, só para
+  ler ([spec](docs/spec/bots.md)).
 - **Terminais que sobrevivem ao app** (desligado por padrão): seguem rodando com o Cadex fechado
   ([ADR 0022](docs/adr/0022-terminal-daemon.md)).
 

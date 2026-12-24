@@ -49,6 +49,8 @@ tema, por conta, por item da barra de status) e não estão aqui: o ⌘K os most
 | `app.install-update` | Install Update and Reopen |  |
 | `app.quit` | Quit Cadex | `cmd+q` |
 | `app.skip-update` | Don't Remind Me About This Update |  |
+| `bots.show-session` | Show a Robot's Session… |  |
+| `bots.show-timeline` | Show a Bot's Timeline… |  |
 | `computer-use.agent` | Computer Use Settings |  |
 | `computer-use.open-permissions` | Open Computer Use Permissions |  |
 | `computer-use.revoke-apps` | Forget Apps Allowed to Agents |  |

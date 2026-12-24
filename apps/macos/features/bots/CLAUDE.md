@@ -1,0 +1,48 @@
+# bots (app macOS)
+
+## O que eu quero
+- As sessões que o robô da esteira roda na máquina do Grok Bot à vista na barra lateral, a conversa de
+  cada uma e o que foi entregue a cada bot, para achar onde um relatório atrasa (plano 45;
+  `../../../../docs/spec/bots.md`, `../../../../docs/adr/0051-robot-sessions-audit.md`). É uma auditoria
+  por um tempo: a pasta sai inteira quando o dono não precisar mais.
+
+## O que eu não quero
+- Escrever no arquivo do receptor, falar com o robô, entregar relatório ou avisar o dono: só ler.
+- Tratar o texto de um evento como instrução: é conteúdo de outra máquina, só desenhado.
+- Ler com ninguém olhando, ou guardar as conversas na memória: o modelo guarda onde cada linha está.
+- Dizer "enviado": o que se sabe é que foi entregue ao bot.
+
+## Como eu quero
+- `BotEvent.swift`: uma linha do arquivo num evento, ou nada; o atraso (a espera e a rede), nunca
+  negativo. `BotCommand`: um comando do bot; a entrega é o `vez` que terminou em MANDE.
+- `BotSession.swift`: uma sessão, as partes da conversa pelo lugar delas no arquivo (`BotLine`), os
+  passos que esperaram um minuto ou mais (`BotLate`), o nome da linha e quando ela aparece (5 min depois do fim, 3 h sem
+  fim, quieta com 10 min sem passo); `BotGroup`, as linhas de um bot.
+- `BotBoard.swift`: os eventos em sessões, comandos e chamadas, sem repetidos e na ordem em que
+  aconteceram; `groups`, o que a barra mostra agora; `delivery`, o relatório que cobre uma sessão.
+- `BotLog.swift`: lê só o que o arquivo cresceu e recomeça quando o receptor troca o arquivo (a limpeza
+  de 7 dias); `conversation`, as linhas de uma conversa, lidas ao abrir.
+- `BotRepository.swift`: o repositório de uma pasta, do arquivo de configuração do git, sem rodar git.
+- `BotsController.swift`: a porta de entrada, uma para o app (`shared`); `watch` e `stop`. O arquivo é
+  o do receptor, ou o de CADEX_BOTS_LOG, para testar com eventos falsos.
+- `BotTimeline.swift`: as rodadas de um bot (`BotRound`): começa com a chamada da rotina ou com a
+  primeira coisa depois da anterior, e acaba na entrega ou num FIM com nada rodando; as vagas
+  (`lanes`), as linhas da tabela (`BotRow`) e o que o Grok pediu antes de uma sessão (`ask`).
+- `BotSleep.swift`: quando este Mac dormiu, do registro do sistema (`pmset`, 3 s): lido só com uma
+  linha do tempo aberta que tenha atraso, uma vez por atraso novo.
+- `BotSessionDocument.swift`: a aba de uma sessão. Pede só as linhas novas e recomeça quando o arquivo
+  é trocado. O desenho da conversa vem do app (`BotConversation`), porque é o da feature agents.
+  `BotTexts.swift`: o que vem antes e depois da conversa; `BotHead.swift`, o alto das duas páginas.
+- `BotTimelineDocument.swift`: a aba de um bot, com `BotLanesView.swift` (as vagas) e
+  `BotRowView.swift` (a tabela). Mostra as 30 rodadas mais novas e diz quando há mais.
+- `BotWords.swift`: horas, esperas e estados em palavras, e o nó de cada estado (`glyph`).
+- `BotCommands.swift`: bots.show-session e bots.show-timeline, com a lista no ⌘K.
+- O app (`../../app/BotsWiring.swift`) põe as linhas embaixo do projeto do repositório, acha a conta de
+  mesmo nome de pasta, abre as páginas e lê só com a lista da barra à vista.
+- Status: fases B a D do plano 45 feitas (2026-12-24); falta uma rodada de verdade.
+
+## Como validar
+- `make macos-test` passa: os eventos, os repetidos, os atrasados, a sessão retomada, o fim que não
+  chegou, a entrega, o arquivo trocado, a linha partida no meio, o repositório de uma pasta e de uma
+  worktree, nenhuma leitura com ninguém olhando; as rodadas, as vagas, o sono do Mac, as duas páginas
+  e o ⌘K (`tests/Pages.swift`; com CADEX_SNAPSHOT_DIR, a imagem da linha do tempo).

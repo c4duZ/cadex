@@ -2,6 +2,7 @@ import AgentTools
 import ComputerUse
 import Agents
 import AppKit
+import Bots
 import Orchestration
 import Worktrees
 import CommandPalette
@@ -126,6 +127,8 @@ extension WindowSession {
         commands.register(muteMachineCommand(palette: palette))
         commands.register(ShareCommands.all(palette: palette, actions: shareActions()))
         commands.register(webCommands())
+        commands.register(BotCommands.all(palette: palette, openSession: { [weak self] id in self?.openBotSession(id) },
+                                          openTimeline: { [weak self] bot in self?.openBotTimeline(bot) }))
         commands.register(StatusBarCommands.all({ [weak self] in self?.workspace?.statusBar }, palette: palette,
                                                 customize: { [weak self] in self?.openCustomize("statusBar") }))
         makeProjects(palette: palette)

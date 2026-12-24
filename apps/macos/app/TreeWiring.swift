@@ -1,4 +1,5 @@
 import AppKit
+import Bots
 import Orchestration
 import Projects
 import SourceControl
@@ -83,12 +84,14 @@ extension WindowSession {
             var found: [String: [TaskWorktree]] = [:]
             var branches: [String: String] = [:]
             var tallies: [String: (added: Int, removed: Int)] = [:]
+            var repositories: [String: String] = [:]
             for folder in folders {
                 // The main worktree and the project's own folder are not its tasks (a project that
                 // is itself a worktree listed itself: review of 2026-11-17).
                 let tasks = Array(WorktreesCore.list(repo: folder).dropFirst()).filter { $0.path != folder }
                 found[folder] = tasks
                 branches[folder] = AgentProject.of(folder).branch ?? ""
+                repositories[folder] = BotRepository.of(folder)
                 for task in tasks {
                     if let tally = ReviewTally.of(worktree: task.path, start: known[task.path]) { tallies[task.path] = (tally.added, tally.removed) }
                 }
@@ -103,6 +106,7 @@ extension WindowSession {
                     // (plan 36 D: at launch it took the project, the list not read yet).
                     self.followProject()
                     self.treeBranches = branches
+                    self.treeRepositories = repositories
                     self.treeTallies = tallies
                     // What is gone is forgotten: a task made again at the same path starts fresh.
                     let alive = Set(found.values.flatMap { $0.map(\.path) })

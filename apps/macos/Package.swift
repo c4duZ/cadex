@@ -119,6 +119,9 @@ let package = Package(
         .target(name: "Web", dependencies: ["CommandPalette", "Strings"], path: "features/web",
                 exclude: ["CLAUDE.md", "tests"], resources: [.copy("page")],
                 swiftSettings: [.unsafeFlags(["-enable-testing"], .when(configuration: .debug))]),
+        // The robot's sessions on the Grok Bot's machine, read only (docs/spec/bots.md, ADR 0051).
+        .target(name: "Bots", dependencies: ["CommandPalette", "Icons", "StateGlyph", "Strings", "Tabs", "UILooks"], path: "features/bots", exclude: ["CLAUDE.md", "tests"],
+                swiftSettings: [.unsafeFlags(["-enable-testing"], .when(configuration: .debug))]),
         // Races, runs and automations: many agents at once (docs/spec/orchestration.md, ADR 0033).
         .target(name: "Orchestration", dependencies: ["CommandPalette", "Icons", "Menus", "SessionKit", "Strings", "Tabs", "StateGlyph", "UILooks"], path: "features/orchestration", exclude: ["CLAUDE.md", "tests"],
                 linkerSettings: [.linkedLibrary("sqlite3")]),
@@ -377,7 +380,7 @@ let package = Package(
         ),
         .executableTarget(
             name: "SidebarTests",
-            dependencies: ["Sidebar", "Menus", "StateGlyph", "UILooks", "Checks"],
+            dependencies: ["Sidebar", "Icons", "Menus", "StateGlyph", "UILooks", "Checks"],
             path: "features/sidebar/tests",
             linkerSettings: [.unsafeFlags(["-L", coreLibDir])]
         ),
@@ -514,6 +517,8 @@ let package = Package(
                           linkerSettings: [.unsafeFlags(["-L", coreLibDir])]),
         .executableTarget(name: "WebTests", dependencies: ["Web", "Checks", "CommandPalette"], path: "features/web/tests",
                           linkerSettings: [.unsafeFlags(["-L", coreLibDir])]),
+        .executableTarget(name: "BotsTests", dependencies: ["Bots", "StateGlyph", "Strings", "UILooks", "Checks"], path: "features/bots/tests",
+                          linkerSettings: [.unsafeFlags(["-L", coreLibDir])]),
         .executableTarget(name: "OrchestrationTests", dependencies: ["Orchestration", "SessionKit", "StateGlyph", "UILooks", "Checks"], path: "features/orchestration/tests",
                           linkerSettings: [.unsafeFlags(["-L", coreLibDir])]),
         .executableTarget(name: "SessionKitTests", dependencies: ["SessionKit", "Checks"], path: "shared/session-kit/tests"),
@@ -521,7 +526,7 @@ let package = Package(
 
         .executableTarget(
             name: "Cadex",
-            dependencies: ["Terminal", "CommandPalette", "Shortcuts", "Tabs", "Themes", "StatusBar", "Sidebar", "Inspector", "Home", "Customize", "Agents", "AgentTools", "ComputerUse", "Memory", "Review", "SessionKit", "Worktrees", "SSH", "Machines", "Web", "Orchestration", "Icons", "Settings", "Explorer", "Search", "Editor", "Markdown", "MediaPreview", "Preview", "SourceControl", "GitHistory", "Projects", "Menus", "Power", "Strings", "Updates", "UILooks"],
+            dependencies: ["Terminal", "CommandPalette", "Shortcuts", "Tabs", "Themes", "StatusBar", "Sidebar", "Inspector", "Home", "Customize", "Agents", "AgentTools", "ComputerUse", "Memory", "Review", "SessionKit", "Worktrees", "SSH", "Machines", "Web", "Bots", "Orchestration", "Icons", "Settings", "Explorer", "Search", "Editor", "Markdown", "MediaPreview", "Preview", "SourceControl", "GitHistory", "Projects", "Menus", "Power", "Strings", "Updates", "UILooks"],
             path: "app",
             exclude: ["CLAUDE.md"],
             linkerSettings: [.unsafeFlags(["-L", coreLibDir])]

@@ -72,6 +72,11 @@ final class WindowSession: NSObject, NSWindowDelegate {
     /// Each project's branch, read with its tasks (not on every redraw: review of 2026-11-17).
     var treeBranches: [String: String] = [:]
     var treeWatch: UUID?
+    /// Each project's repository, for the robot's sessions (BotsWiring.swift); read with its tasks.
+    var treeRepositories: [String: String] = [:]
+    var botsWatch: UUID?
+    /// The robot's repositories with no project here that the owner folded.
+    var foldedBots: Set<String> = []
     var treeObserver: NSObjectProtocol?
     /// The newest list asked: an older one that comes back later is dropped.
     var treeLoad = 0
@@ -362,6 +367,7 @@ final class WindowSession: NSObject, NSWindowDelegate {
     func windowWillClose(_ notification: Notification) {
         // What this window watched lets go: the tree's tasks, the bar's items.
         if let treeWatch { WorktreesController.shared.stop(treeWatch) }
+        watchBots(false)
         if let treeObserver { NotificationCenter.default.removeObserver(treeObserver) }
         treeClock?.invalidate()
         if let pageKeys { NSEvent.removeMonitor(pageKeys) }

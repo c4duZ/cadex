@@ -169,6 +169,9 @@
   do agente veio no plano 19 (feature tabs). Fase C do plano 18 (contas gerenciadas) no código; falta criar uma conta de
   verdade e fazer o /login nela.
 
+- `AgentTranscriptLines.swift` (plano 45): a mesma conversa com as linhas dadas uma a uma, para uma
+  sessão cujo log não é um arquivo daqui (as do robô), com texto antes e depois dela; no fim, segue o
+  que chega até a última linha.
 - A Leitura do telefone (plano 44 B) usa o mesmo leitor com os limites web (`AgentTranscriptLimits`):
   `AgentTranscriptDetail.swift` dá a cada entrada a resposta (message.id), a chamada (tool_use_id), a
   hora, o turno e a tarefa que acabou, e o JSON da página; a aba do Mac fica curta.

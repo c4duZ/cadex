@@ -443,6 +443,9 @@
   TabsController só dela, painéis planos), drawer.toggle (⌥⌘`) e drawer.move-to-project (⌘↩,
   indisponível sem o foco na gaveta, para a tecla seguir ao terminal), o item "Terminal ⌥⌘`" da
   barra de status; WorkspaceView.showDrawer a põe no pé do centro.
+- `BotsWiring.swift` (plano 45; `../../../docs/spec/bots.md`): as linhas do robô na barra, embaixo do
+  projeto com o mesmo repositório (`treeRepositories`, lido com as tarefas) ou no fim da lista; um
+  projeto sem escolha do dono abre sozinho enquanto tem sessão do robô. Abre as páginas da feature bots.
 - `CheckLineWiring.swift` (plano 29, revisão): a linha "make check passed · 2 min ago" do pé de
   Changes, o último comando de checagem (CheckLine, da source-control) que terminou num terminal da
   pasta, a cada redesenho da árvore. `ProjectsWiring.swift` dá às abas o grupo de cada pasta

@@ -121,7 +121,7 @@ final class WorkRow: WorkPressView {
 
     /// A project without a terminal steps back: its name and face quiet (the owner, 2026-12-23, in
     /// place of "nothing open").
-    private var rests: Bool { projectID != nil && face.project?.terminals == 0 && !onRecents }
+    private var rests: Bool { projectID != nil && face.project?.terminals == 0 && face.project?.places.isEmpty == true && !onRecents }
     /// A recent: no project is open, so none of them is quieter than another.
     var onRecents = false { didSet { paint() } }
 

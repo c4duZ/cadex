@@ -1,4 +1,5 @@
 import AppKit
+import Icons
 import StateGlyph
 import Strings
 import UILooks
@@ -20,11 +21,15 @@ final class WorkTerminalRow: WorkPressView {
     private let face = NSView()
     private let name: NSTextField
     private let says: NSTextField
+    private let note: NSTextField
+    private let sign = NSImageView()
     private let knot = StateGlyphView(size: L.knot)
     private let dot = NSView()
     private let above = NSView()
     private let below = NSView()
     private var tall: NSLayoutConstraint?
+    /// The name up to the row's end, or up to the note when there is one.
+    private var ends: (row: NSLayoutConstraint, note: NSLayoutConstraint)?
 
     override var title: String { place.name }
 
@@ -32,15 +37,16 @@ final class WorkTerminalRow: WorkPressView {
         self.place = place
         name = WorkLook.lineLabel(UILooks.font(L.fontSize))
         says = WorkLook.lineLabel(UILooks.font(L.says))
+        note = WorkLook.lineLabel(UILooks.monospacedDigits(L.says))
         super.init(frame: .zero)
-        for view in [above, below, dot, knot, face] as [NSView] {
+        for view in [above, below, dot, knot, sign, face] as [NSView] {
             view.wantsLayer = true
             view.translatesAutoresizingMaskIntoConstraints = false
             addSubview(view)
         }
         face.layer?.cornerRadius = UILooks.pt(L.radius)
         dot.layer?.cornerRadius = UILooks.pt(L.dot) / 2
-        [name, says].forEach(face.addSubview)
+        [name, says, note].forEach(face.addSubview)
         layOut()
         write(place, lit: lit, last: last)
     }
@@ -55,7 +61,16 @@ final class WorkTerminalRow: WorkPressView {
     }
 
     private func write(_ place: WorkPlace, lit: Bool, last: Bool) {
+        if place.icon != self.place.icon || sign.image == nil {
+            sign.image = place.icon?.fittedImage(size: UILooks.pt(DesignTokens.WorkSidebar.Row.icon))
+        }
         (self.place, self.lit, self.last) = (place, lit, last)
+        if note.stringValue != place.note { note.stringValue = place.note }
+        note.isHidden = place.note.isEmpty
+        let (off, on) = place.note.isEmpty ? (ends?.note, ends?.row) : (ends?.row, ends?.note)
+        off?.isActive = false
+        on?.isActive = true
+        sign.isHidden = place.icon == nil
         let words = WorkLook.oneLine(place.name), said = WorkLook.oneLine(place.says)
         if name.stringValue != words { name.stringValue = words }
         if says.stringValue != said { says.stringValue = said }
@@ -63,11 +78,12 @@ final class WorkTerminalRow: WorkPressView {
         tall?.constant = Self.height(says: !said.isEmpty)
         knot.state = place.state
         knot.isHidden = place.state == nil
-        dot.isHidden = place.state != nil
+        dot.isHidden = place.state != nil || place.icon != nil
         below.isHidden = last
-        let tip = said.isEmpty ? words : words + "\n" + said
+        let tip = [words, said, place.tip].filter { !$0.isEmpty }.joined(separator: "\n")
         if toolTip != tip { toolTip = tip }
-        speak([words, place.state?.words, place.unseen ? T("not seen yet", "ainda não visto") : nil, said.isEmpty ? nil : said]
+        speak([words, place.state?.words, place.unseen ? T("not seen yet", "ainda não visto") : nil, said.isEmpty ? nil : said,
+               place.note.isEmpty ? nil : place.note, place.tip.isEmpty ? nil : place.tip]
             .compactMap { $0 }.joined(separator: ", "))
         setAccessibilitySelected(lit)
         paint()
@@ -81,6 +97,12 @@ final class WorkTerminalRow: WorkPressView {
         let strong = place.unseen || lit
         name.font = UILooks.font(L.fontSize, weight: place.unseen ? L.unseenWeight : lit ? L.onWeight : .regular)
         name.textColor = strong ? DesignTokens.Color.textPrimary : DesignTokens.WorkSidebar.Row.color
+        if place.icon != nil {
+            name.font = UILooks.font(DesignTokens.FontSize.meta, weight: L.onWeight)
+            name.textColor = lit ? DesignTokens.Color.textPrimary : WorkLook.soft
+        }
+        note.textColor = WorkLook.soft
+        sign.contentTintColor = name.textColor
         // What it asks reads as the name does; the amber is only on the knot (amber text was 2.7:1 in a
         // light theme and 1.1:1 over glass, measured 2026-12-23).
         says.textColor = place.state == .needs ? DesignTokens.Color.textPrimary : WorkLook.soft
@@ -117,14 +139,16 @@ final class WorkTerminalRow: WorkPressView {
             below.bottomAnchor.constraint(equalTo: bottomAnchor),
             dot.widthAnchor.constraint(equalToConstant: UILooks.pt(L.dot)), dot.heightAnchor.constraint(equalToConstant: UILooks.pt(L.dot)),
         ]
-        for label in [name, says] {
-            rules += [label.leadingAnchor.constraint(equalTo: face.leadingAnchor, constant: side),
-                      label.trailingAnchor.constraint(equalTo: face.trailingAnchor, constant: -side)]
-        }
+        ends = (name.trailingAnchor.constraint(equalTo: face.trailingAnchor, constant: -side), name.trailingAnchor.constraint(equalTo: note.leadingAnchor, constant: -side))
+        note.setContentCompressionResistancePriority(.required, for: .horizontal)
+        note.setContentHuggingPriority(.required, for: .horizontal)
+        rules += [name.leadingAnchor.constraint(equalTo: face.leadingAnchor, constant: side), says.leadingAnchor.constraint(equalTo: face.leadingAnchor, constant: side),
+                  says.trailingAnchor.constraint(equalTo: face.trailingAnchor, constant: -side),
+                  note.trailingAnchor.constraint(equalTo: face.trailingAnchor, constant: -side), note.firstBaselineAnchor.constraint(equalTo: name.firstBaselineAnchor)]
         for line in [above, below] {
             rules += [line.widthAnchor.constraint(equalToConstant: DesignTokens.Stroke.hairline), line.centerXAnchor.constraint(equalTo: leadingAnchor, constant: axis)]
         }
-        for mark in [dot, knot] as [NSView] {
+        for mark in [dot, knot, sign] as [NSView] {
             rules += [mark.centerXAnchor.constraint(equalTo: leadingAnchor, constant: axis), mark.centerYAnchor.constraint(equalTo: topAnchor, constant: nameMiddle)]
         }
         NSLayoutConstraint.activate(rules)

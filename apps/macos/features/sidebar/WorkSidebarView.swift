@@ -29,6 +29,9 @@ public final class WorkSidebarView: NSView {
     public var onPickRecent: ((String) -> Void)?
     /// The switch was clicked: the app shows that view (and runs what goes with it).
     public var onMode: ((WorkSidebarMode) -> Void)?
+    /// The Work list came into sight (true) or left it: the app reads what only it shows (plan 45).
+    public var onSeen: ((Bool) -> Void)? { didSet { tellSeen(again: true) } }
+    private var seen = false
     /// The Board's page shows in the center: its button is lit.
     public var boardOpen = false { didSet { head.board.lit = boardOpen } }
     public private(set) var mode: WorkSidebarMode = .work
@@ -162,11 +165,30 @@ public final class WorkSidebarView: NSView {
         files?.isHidden = mode != .files || recentsShown != nil
         drawIfSeen()
         updateEdge()
+        tellSeen()
     }
 
     override public func viewDidUnhide() {
         super.viewDidUnhide()
         drawIfSeen()
+        tellSeen()
+    }
+
+    override public func viewDidHide() {
+        super.viewDidHide()
+        tellSeen()
+    }
+
+    override public func viewDidMoveToWindow() {
+        super.viewDidMoveToWindow()
+        tellSeen()
+    }
+
+    private func tellSeen(again: Bool = false) {
+        let now = window != nil && !scroll.isHidden && !isHiddenOrHasHiddenAncestor
+        guard now != seen || again else { return }
+        seen = now
+        onSeen?(now)
     }
 
     private func repaintLines() {

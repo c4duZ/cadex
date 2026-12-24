@@ -17,6 +17,12 @@ import sys
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 # Written for the new frame, relative to the repository (plan that added it).
 FRAME_FILES = [
+    "apps/macos/features/bots/BotHead.swift",  # plano 45
+    "apps/macos/features/bots/BotLanesView.swift",  # plano 45
+    "apps/macos/features/bots/BotRowView.swift",  # plano 45
+    "apps/macos/features/bots/BotSessionDocument.swift",  # plano 45
+    "apps/macos/features/bots/BotTexts.swift",  # plano 45
+    "apps/macos/features/bots/BotTimelineDocument.swift",  # plano 45
     "apps/macos/features/orchestration/BoardCardView.swift",  # 2026-12-23
     "apps/macos/features/orchestration/BoardCardParts.swift",  # 2026-12-23
     "apps/macos/features/orchestration/BoardColumnView.swift",  # 2026-12-23

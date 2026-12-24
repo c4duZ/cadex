@@ -124,6 +124,8 @@ public enum Icon: UInt32, CaseIterable, Sendable {
     case graph = 0xEB58
     case shieldCheck = 0xE40C
     case pulse = 0xE000
+    // The bots of the pipeline (plan 45).
+    case robot = 0xE762
 
     /// The fonts' family names inside the TTFs.
     static let fontName = "Phosphor"
