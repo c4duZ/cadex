@@ -512,8 +512,8 @@
   `tabActions` (`PaletteWiring.swift`). `main.swift` chama
   UILooks.configure com o zoom, a densidade e a fonte da interface antes de qualquer tela.
 - `MenuBarItem.swift`: o símbolo do Cadex na barra de menus do macOS (NSStatusItem), desenhado por
-  `CadexMark.swift` com os caminhos do `docs/cadex-icon.svg`, branco com o manter acordado
-  ligado, com a chama (fire-simple do Phosphor fill) saindo do braço de cima do >, e cinza desligado (o logo cheio nos dois); o clique roda power.toggle.
+  `CadexMark.swift` com os caminhos do `docs/cadex-symbol.svg`, branco com o manter acordado
+  ligado, com a chama no meio, e cinza sem ela desligado (as dobras sempre mais fracas); o clique roda power.toggle.
 - `WindowBackdrop.swift`: imagem de fundo atrás da área do terminal (desfoque calculado uma vez) e,
   com vibrância, a moldura fosca; depois de ligar, os botões da janela voltam para cima da camada.
   `Looks` junta a imagem, a vibrância e a opacidade da janela (SettingsBridge.looks); abaixo de 1,

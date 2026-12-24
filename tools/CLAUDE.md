@@ -33,6 +33,7 @@
   falha se o gerado não bate. `design/theme_recipes.py`: como cada cor segue o tema (do fundo e do
   texto dele, ou puxada para uma cor de estado), as receitas que o gerador escreve para
   `../apps/macos/shared/looks/DesignTokensTheme.swift`. Nada desses valores é digitado no Swift (ADR 0035).
+  `design/app_icon.sh`: o `../docs/cadex-icon.png` e a imagem do README, do `../docs/cadex-icon.svg` (rsvg-convert).
   `design/web_icons.swift`: os ícones da Tela de Início do Cadex Web (180, 192 e 512 px), do
   `../docs/cadex-icon.png` recortado no quadrado, com os cantos no escuro do fundo (plano 41 F).
 - `check_design_literals.py` (no `make manifests`, com `--self-test`): nos arquivos da moldura nova
