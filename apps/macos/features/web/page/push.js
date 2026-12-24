@@ -102,7 +102,7 @@ function openById(id) {
 // is gone (answered meanwhile), the terminal opens.
 function focusRequest(terminal) {
   state.focusRequest = null;
-  const card = [...document.querySelectorAll("#card-list .card")].find((node) => node.item && node.item.terminal === terminal);
+  const card = [...document.querySelectorAll("#card-list .rq")].find((node) => node.item && node.item.terminal === terminal);
   if (!card) { openById(terminal); return; }
   if (term.id) history.back();
   show("home");

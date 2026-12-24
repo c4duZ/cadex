@@ -209,6 +209,10 @@
   pergunta dele chegou tarde) vale pelo arquivo de sessão, que o app entrega em `noteAgentRecord`
   (2026-12-20); o relato do próprio agente sempre ganha.
 
+- Visto (plano 44, o dono, 2026-12-24): o fim de um agente com o dono longe (`ownerAway`, que o app
+  diz) fica não visto mesmo com o foco; sair do terminal (ou o telefone sair, `phoneLeft`) vê.
+  `agentEndedUnseen` conta também a falha, para o Terminou do telefone.
+
 ## Como validar
 - `make macos-test` passa. TerminalTests roda um zsh de verdade com a pasta da integração: os
   arquivos do dono (no `$HOME` e num `ZDOTDIR` próprio) e o `claude` chegando ao `cadex`; e o texto

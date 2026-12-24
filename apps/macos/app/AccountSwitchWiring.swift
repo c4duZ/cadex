@@ -91,13 +91,21 @@ extension WindowSession {
 
     /// The pid of the Claude running in `terminal`, by its live session.
     private func claudePid(in terminal: TerminalView) -> pid_t? {
-        AgentsController.shared.sessions.first { self.terminal(of: $0)?.terminal === terminal && $0.account.provider == .claude }.map { $0.pid }
+        AgentsController.shared.sessions.first { Self.runs($0, in: terminal) && $0.account.provider == .claude }.map { $0.pid }
     }
 
     /// The account of the Claude running in `terminal`, by its live session.
     func claudeAccount(in terminal: TerminalView) -> AgentAccount? {
         guard terminal.agentStatus != nil else { return nil }
-        return AgentsController.shared.sessions.first { self.terminal(of: $0)?.terminal === terminal && $0.account.provider == .claude }?.account
+        return AgentsController.shared.sessions.first { Self.runs($0, in: terminal) && $0.account.provider == .claude }?.account
+    }
+
+    /// The session's process group holds this terminal, the drawer's too (plan 44: its Claude had
+    /// no Leitura on the phone). A parked background session has no process (pid 0).
+    private static func runs(_ session: AgentSession, in terminal: TerminalView) -> Bool {
+        guard session.pid > 0 else { return false }
+        let group = getpgid(session.pid)
+        return group > 0 && terminal.foregroundGroup == group
     }
 
     /// The title bar's account (shownAccountDir, the same as the status bar's usage item), with its

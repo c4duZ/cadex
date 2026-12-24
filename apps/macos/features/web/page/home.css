@@ -1,17 +1,13 @@
-/* Início (plan 43 B; the approved mockup in docs/design/web/index.html): the content leads, the frame
-   steps back. The phone's text scale is the iPhone's (17 px rows, 15 px secondary, 34 px large
-   title), larger than the Mac's tokens, which are for a 13 px desktop; colors, corners and states
-   stay the Cadex Night tokens. Only transform and opacity animate, and "reduce motion" fades. */
+/* Início (plan 44 C; the approved design, docs/design/web-v2/index.html): the Mac sidebar's rows on the
+   phone, plain, a knot on a thread at the left, no rounded surface per section. The text scale is the
+   iPhone's (34 px title, 16.5 px names, 14.5 px second lines), larger than the Mac's 13 px tokens;
+   colors come from the theme (tokens.css, or theme.js from the Mac's). Only transform and opacity
+   animate, and "reduce motion" stills them. */
 :root {
-  --phone-title: 34px;
-  --phone-section: 20px;
-  --phone-row: 17px;
-  --phone-secondary: 15px;
   --phone-target: 44px;
   --ease-out: cubic-bezier(0.32, 0.72, 0, 1);
   /* The phone's surfaces, a step lighter than the Mac's: the card against the window measured 1.08:1
-     and a button against the card 1.05:1, nearly the same color (2026-12-15). These are the iOS dark
-     grouped steps (1.23:1 and 1.22:1 there); the Mac's tokens stay. The glyph meets 3:1 on the card. */
+     (2026-12-15). Cadex Night's here; theme.js derives them in another theme. */
   --phone-surface: #1C1E22;
   --phone-fill: #2C2F35;
   --phone-glyph: #666B74;
@@ -22,124 +18,124 @@
 .icon { width: 1.15em; height: 1.15em; flex: none; display: inline-block; vertical-align: -0.2em; }
 .chevron { color: var(--phone-glyph); width: 16px; height: 16px; }
 
-.home { padding: 0 0 calc(env(safe-area-inset-bottom) + 32px); }
-/* The Mac's name on the title's line, at the right: the line under it pushed everything down (the
-   owner, 2026-12-15: "passar o Mac do Cadu pra direita… fica um pouco clean"). */
-.large-title { display: flex; align-items: center; justify-content: space-between; gap: 12px;
-  padding: calc(env(safe-area-inset-top) + 8px) 20px 0; }
-.large-title h1 { margin: 0; font-size: var(--phone-title); font-weight: var(--font-weight-bold); letter-spacing: -0.4px; flex: none; }
-.conn { display: flex; align-items: center; gap: 7px; margin: 0; min-width: 0; color: var(--text-secondary); font-size: var(--phone-secondary); }
-.conn .mac { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.conn-state { color: var(--text-amber-note); white-space: nowrap; }
-/* Empty, it kept the 7 px gap and the name ended 27 px from the edge, not the title's 20 (measured,
-   2026-12-15). */
-.conn-state:empty { display: none; }
-/* On Início the line under the title says it (conn-state): the floating line would cover it. */
-body.offline:not(.in-term) .offline-line { display: none; }
+.home { padding: 0 0 calc(env(safe-area-inset-bottom) + 110px); }
+.lt { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: calc(env(safe-area-inset-top) + 8px) 20px 4px; }
+.lt h1 { margin: 0; font-size: 34px; font-weight: var(--font-weight-bold); letter-spacing: -0.4px; flex: none; }
+/* The Mac's name, "atualizando" while it connects, "Sem o Mac há N s" in amber after a real failure. */
+.mac { display: flex; align-items: center; gap: 7px; min-width: 0; color: var(--text-secondary); font-size: 15px; white-space: nowrap; }
+.mac .mac-name { overflow: hidden; text-overflow: ellipsis; }
+.mac .d { width: 7px; height: 7px; border-radius: 50%; background: var(--state-done); flex: none; }
+.mac.off { color: var(--text-amber-note); }
+.mac.off .d { background: var(--state-needs); }
 
-/* The level up (the owner, 2026-12-15: "visualmente feio e inconsistente"): the iPhone's inset grouped
-   lists. Each section is a title over one rounded surface; rows inside are split by hairlines that
-   start after the icon; a card is the same surface, with no colored outline. Color is kept for
-   state: a dot, a count, a word. */
-.home-section h2 { display: flex; align-items: center; gap: 8px; margin: 24px 20px 8px;
-  font-size: var(--phone-section); font-weight: var(--font-weight-bold); }
-.home-section h2 .count:not(:empty) { min-width: 22px; height: 22px; padding: 0 7px; border-radius: 11px; display: inline-grid; place-items: center;
-  background: var(--state-needs); color: var(--text-on-amber); font-size: 13px; font-weight: var(--font-weight-semibold); font-variant-numeric: tabular-nums; }
-.home-section .rows, #project-list { margin: 0 16px; border-radius: 14px; background: var(--phone-surface); overflow: hidden; }
-.home-section .rows:empty, #project-list:empty { display: none; }
-.calm { margin: 0 16px; min-height: 52px; padding: 0 16px; border-radius: 14px; background: var(--phone-surface); display: flex; align-items: center; gap: 10px;
-  color: var(--text-secondary); font-size: var(--phone-secondary); }
+.sec { margin-top: 18px; }
+.sh { display: flex; align-items: center; gap: 8px; margin: 0; padding: 0 20px 4px; height: 30px; font-size: 15px; font-weight: var(--font-weight-semibold); color: var(--text-secondary); }
+.sh .n { font-variant-numeric: tabular-nums; font-weight: var(--font-weight-medium); }
+.sh .pill:not(:empty) { background: var(--state-needs); color: var(--text-on-amber); font-size: 12px; font-weight: var(--font-weight-bold); border-radius: 9px; padding: 0 7px; line-height: 18px; }
+.list { position: relative; padding: 0 8px; }
+.calm { display: flex; align-items: center; gap: 10px; margin: 0; padding: 10px 20px 4px; color: var(--text-secondary); font-size: 15px; }
 .calm .icon { color: var(--state-done); }
 
-/* The cards (cards.js). */
-.card { margin: 0 16px 12px; padding: 14px 16px 16px; border-radius: 16px; background: var(--phone-surface); overflow: hidden; }
-.card .dot { width: 7px; height: 7px; }
-.card .who { display: flex; align-items: center; gap: 8px; font-size: var(--font-size-prompt); color: var(--text-secondary); min-width: 0; }
-/* Who asks, as a notification's sender: medium and gray, so the request is the only title. */
-.card .who-name { color: var(--text-secondary); font-weight: var(--font-weight-medium); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.card .who-where { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.card .who-when { margin-left: auto; color: var(--text-muted); flex: none; }
-.card .ask { margin: 10px 0 10px; font-size: var(--phone-row); font-weight: var(--font-weight-semibold); display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-.card .risk { padding: 2px 8px; border-radius: 6px; background: var(--tint-needs); color: var(--text-amber-note); font-size: 13px; font-weight: var(--font-weight-semibold); }
-.card .cmd { margin: 0; padding: 10px 12px; border-radius: var(--radius-pane); background: var(--bg-inset); color: var(--text-terminal-strong);
-  font: 13px/1.45 ui-monospace, "SF Mono", Menlo, monospace; white-space: pre-wrap; overflow-wrap: anywhere; }
-.acts { margin-top: 12px; }
-.acts.pair { display: flex; gap: 10px; }
-/* A question's options: one group, hairlines between, as an iOS choice list. */
-.acts.stack { display: flex; flex-direction: column; }
-.acts.stack .option { border-radius: 0; background: var(--phone-fill); }
-.acts.stack .option:first-child { border-radius: var(--radius-card) var(--radius-card) 0 0; }
-.acts.stack .option:has(+ .open-link), .acts.stack .option:last-child { border-bottom-left-radius: var(--radius-card); border-bottom-right-radius: var(--radius-card); }
-.acts.stack .open-link { align-self: flex-start; }
-.acts.stack .option + .option { box-shadow: inset 0 0.5px 0 0 var(--phone-line); }
-.answer, .option { min-height: var(--phone-target); border: 0; border-radius: var(--radius-card); font: inherit; font-size: var(--phone-row);
-  display: flex; align-items: center; gap: 6px; transition: transform 0.2s var(--ease-out), opacity 0.2s; }
-.answer { flex: 1; justify-content: center; font-weight: var(--font-weight-semibold); }
-.answer.no { background: var(--phone-fill); color: var(--text-primary); }
-/* Permitir is the screen's primary, filled as Novo and Começar are; Negar the plain one. */
-.answer.yes { background: var(--text-strong); color: #111; }
-.option { justify-content: space-between; padding: 0 14px; background: var(--phone-fill); color: var(--text-primary); text-align: left; }
-.answer:active { transform: scale(0.97); transition-duration: 0.08s; }
-.option:active { background: var(--phone-pressed); }
+/* A row: the knot on the thread, the words after it. The thread sits on a whole pixel (at 23.5 it
+   blurred at 3x and looked off the knots, the owner 2026-12-24); --ky is the first line's center. */
+/* A column from the top: a button centers its content, and a shell's row, one line only, had its name
+   below its dot (the owner, 2026-12-24). */
+.it { position: relative; display: flex; flex-direction: column; justify-content: flex-start; width: 100%; min-height: 58px; padding: 9px 12px 9px 40px; border: 0; border-radius: 12px;
+  background: none; color: inherit; font: inherit; text-align: left; --ky: 21px; -webkit-tap-highlight-color: transparent; }
+button.it:active, .it.has-go:active { background: var(--veil-hover); }
+.it > .k { position: absolute; left: 18.5px; top: calc(var(--ky) - 5px); }
+.it > .k.nil { left: 21.5px; top: calc(var(--ky) - 2px); }
+.it::before, .it::after { content: ""; position: absolute; left: 23px; width: 1px; background: var(--thread); }
+.it::before { top: 0; height: calc(var(--ky) - 10px); }
+.it::after { top: calc(var(--ky) + 10px); bottom: 0; }
+.list > .it:first-child::before, .list > .it:last-child::after, .kids > .it:last-child::after,
+.list > .rq:first-child > .it::before, .list > .rq:last-child > .it:last-child::after { display: none; }
+.l1 { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.nm { flex: 1; min-width: 0; font-size: 16.5px; font-weight: var(--font-weight-medium); color: var(--text-primary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.it.unseen .nm { font-weight: var(--font-weight-unread); color: var(--text-strong); }
+/* A column of its own: the faces one under the other, whatever the name (the owner, 2026-12-24: "não
+   pode ficar torto"). */
+.pj { display: flex; align-items: center; gap: 5px; flex: none; width: 112px; font-size: 13px; line-height: 16px; color: var(--text-secondary); }
+.pj span:not(.av) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.av { width: 16px; height: 16px; border-radius: 4px; display: grid; place-items: center; flex: none; font-size: 8.5px; font-weight: var(--font-weight-bold);
+  background: var(--bg-chip) center / cover no-repeat; color: var(--text-secondary); overflow: hidden; }
+.l2 { display: block; margin-top: 1px; font-size: 14.5px; color: var(--text-secondary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.l2.ask { color: var(--text-primary); }
+.mono { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 13.5px; }
+.l2 .bad { color: var(--accent-red-text); }
+/* Abrir on the second line: the project column above stays where it is on every row. */
+.go { position: absolute; right: 12px; bottom: 7px; height: 28px; padding: 0 12px; border-radius: 14px; background: var(--phone-fill);
+  font-size: 14px; font-weight: var(--font-weight-semibold); color: var(--text-primary); display: flex; align-items: center; }
+.it.has-go { cursor: pointer; }
+.it.has-go .l2 { padding-right: 80px; }
+
+/* A request (cards.js): its row, and under it, in the words' column, what answers it. */
+.rq-head { min-height: 0; padding-bottom: 6px; }
+.rq.blocked .rq-head { min-height: 58px; padding-bottom: 9px; }
+.req { position: relative; padding: 0 12px 12px 40px; }
+.req::before { content: ""; position: absolute; left: 23px; top: 0; bottom: 0; width: 1px; background: var(--thread); }
+.list > .rq:last-child > .req::before { display: none; }
+.cmd { margin: 0; padding: 10px 12px; border-radius: 10px; background: var(--bg-inset); color: var(--text-terminal-strong);
+  font: 13px/1.45 ui-monospace, "SF Mono", Menlo, monospace; white-space: pre-wrap; overflow-wrap: anywhere; box-shadow: inset 0 0 0 0.5px var(--phone-line); }
+.tag { display: inline-block; margin: 0 0 6px; font-size: 12px; font-weight: var(--font-weight-semibold); color: var(--text-secondary); }
+.tag.risk { margin-left: 6px; padding: 1px 7px; border-radius: 6px; color: var(--text-amber-note); background: var(--tint-needs); }
+.pair { display: flex; gap: 8px; margin-top: 10px; }
+.ans { flex: 1; height: 44px; border: 0; border-radius: 12px; font: inherit; font-size: 16px; font-weight: var(--font-weight-semibold);
+  display: flex; align-items: center; justify-content: center; gap: 6px; transition: transform 0.15s; }
+.ans:active { transform: scale(0.97); }
+.ans.no { background: var(--phone-fill); color: var(--text-primary); }
+/* Permitir is the screen's primary, filled as Novo and Começar are. */
+.ans.yes { background: var(--text-strong); color: var(--text-on-strong); }
+.opts { display: flex; flex-direction: column; border-radius: 12px; overflow: hidden; margin-top: 2px; }
+.opt { min-height: 44px; padding: 0 14px; border: 0; background: var(--phone-fill); color: var(--text-primary); font: inherit; font-size: 16px; text-align: left;
+  display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.opt + .opt { box-shadow: inset 0 0.5px 0 var(--phone-line); }
+.opt:active { background: var(--phone-pressed); }
+.req button[disabled]:not(.pressed) { opacity: 0.4; }
 /* Leaving for the conversation is not an answer: a link under the options, never one of them. */
-.open-link { min-height: var(--phone-target); margin-top: 4px; padding: 0; border: 0; background: none; color: var(--accent-link);
-  font: inherit; font-size: var(--phone-secondary); display: inline-flex; align-items: center; gap: 4px; }
+.open-link { display: inline-flex; align-items: center; gap: 4px; min-height: 40px; padding: 0; border: 0; background: none;
+  color: var(--accent-link); font: inherit; font-size: 15px; }
 .open-link .icon { width: 14px; height: 14px; }
-.open-solo { width: 100%; min-height: var(--phone-target); border: 0; border-radius: var(--radius-card); background: var(--phone-fill);
-  color: var(--text-primary); font: inherit; font-size: var(--phone-row); font-weight: var(--font-weight-semibold); }
+.open-solo { width: 100%; min-height: 44px; margin-top: 10px; border: 0; border-radius: 12px; background: var(--phone-fill); color: var(--text-primary);
+  font: inherit; font-size: 16px; font-weight: var(--font-weight-semibold); }
 .open-solo:active { background: var(--phone-pressed); }
-.acts button[disabled]:not(.pressed) { opacity: 0.4; }
-.confirmed { min-height: var(--phone-target); border-radius: var(--radius-card); display: flex; align-items: center; justify-content: center; gap: 6px;
-  font-size: var(--phone-row); font-weight: var(--font-weight-semibold); animation: appear 0.2s var(--ease-out); }
-.confirmed.allowed { background: var(--diff-add-bg); color: var(--accent-green-text); }
-.confirmed.denied { background: var(--phone-fill); color: var(--text-secondary); }
-@keyframes appear { from { opacity: 0; transform: scale(0.96); } }
+.ok { height: 44px; border-radius: 12px; display: flex; align-items: center; justify-content: center; gap: 6px; margin-top: 10px;
+  font-weight: var(--font-weight-semibold); animation: pop 0.2s; }
+.ok.yes { background: var(--diff-add-bg); color: var(--accent-green-text); }
+.ok.no { background: var(--phone-fill); color: var(--text-secondary); }
+@keyframes pop { from { opacity: 0; transform: scale(0.96); } }
+/* The Mac away: the answers wait. */
+.off .pair .ans, .off .opt { opacity: 0.4; pointer-events: none; }
+.rq.lit { border-radius: 12px; box-shadow: inset 0 0 0 1.5px var(--state-needs), 0 0 0 6px var(--halo-needs); transition: box-shadow 0.3s; }
 
-/* The agents' rows (home.js). */
-.agent-row, .project-head, .terminal-row { width: 100%; border: 0; background: none; color: inherit; font: inherit; text-align: left;
-  display: flex; align-items: center; gap: 12px; }
-.agent-row { min-height: 62px; padding: 10px 16px; position: relative; }
-/* Hairlines between rows, from after the icon to the edge. */
-.agent-row + .agent-row::before, .project + .project::before { content: ""; position: absolute; top: 0; left: 58px; right: 0;
-  height: 0.5px; background: var(--phone-line); }
-.agent-row:active, .project-head:active, .terminal-row:active { background: var(--phone-fill); }
-.ring { width: 30px; height: 30px; border-radius: 50%; flex: none; display: grid; place-items: center; background: var(--bg-chip); color: var(--text-muted); }
-.ring[data-state="working"] { background: rgba(91, 156, 245, 0.14); color: var(--state-working); }
-/* Working: a still ring that breathes slowly. Five spinners never stood still (2026-12-15). */
-.ring[data-state="working"]::before { content: ""; width: 10px; height: 10px; border-radius: 50%; background: currentColor;
-  animation: breathe 2.4s ease-in-out infinite; }
-@keyframes breathe { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: 0.45; transform: scale(0.8); } }
-.ring[data-state="done"] { background: rgba(63, 185, 122, 0.14); color: var(--state-done); }
-.ring[data-state="done"] .icon { animation: appear 0.3s var(--ease-out); }
-.text { flex: 1; min-width: 0; display: flex; flex-direction: column; }
-.line1 { display: flex; gap: 6px; align-items: baseline; font-size: var(--phone-row); font-weight: var(--font-weight-medium); min-width: 0; }
-.line1 .name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.line1 .where { color: var(--text-muted); font-weight: 400; white-space: nowrap; }
-.line2 { font-size: var(--phone-secondary); color: var(--text-secondary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-/* Unseen: the dot before the name, as Mail's unread, and the chevron stays. */
-.agent-row.unseen .name::before { content: ""; display: inline-block; width: 8px; height: 8px; margin: 0 6px 2px 0; border-radius: 50%;
-  vertical-align: middle; background: var(--state-working); }
-
-/* The projects (home.js), each opening to its terminals. */
-.project { position: relative; }
-.project-head { min-height: 60px; padding: 10px 16px; }
-.project .mark { width: 30px; height: 30px; border-radius: var(--radius-item); flex: none; display: grid; place-items: center;
-  background: var(--bg-chip); color: var(--text-secondary); font-size: var(--font-size-glyph); font-weight: var(--font-weight-semibold); }
-.project-head .chevron { transition: transform 0.25s var(--ease-out); transform: rotate(-90deg); }
-.project.open .project-head .chevron { transform: none; }
-.project-body { display: grid; grid-template-rows: 0fr; transition: grid-template-rows 0.3s var(--ease-out); }
-.project.open .project-body { grid-template-rows: 1fr; }
-.project-inner { overflow: hidden; }
-.terminal-row { min-height: var(--phone-target); padding: 0 16px 0 58px; font-size: var(--phone-secondary); }
-.terminal-row .name { flex: 1; color: var(--text-row); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.terminal-row .note { color: var(--text-muted); font-size: var(--font-size-prompt); font-variant-numeric: tabular-nums; }
-.project-actions { display: flex; gap: 8px; padding: 6px 16px 14px 58px; }
-
+/* Projects: the Mac's line, the face and the beads; open, its terminals on the thread. */
+.pr { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 52px; padding: 0 12px 0 9px; border: 0; border-radius: 12px;
+  background: none; color: inherit; font: inherit; text-align: left; }
+.pr:active { background: var(--veil-hover); }
+.av-slot { display: contents; }
+.av.large { width: 30px; height: 30px; border-radius: 8px; font-size: 12px; }
+.pn { flex: 1; min-width: 0; font-size: 16.5px; font-weight: var(--font-weight-semibold); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pr.rest .pn { color: var(--text-secondary); font-weight: var(--font-weight-medium); }
+.pr.rest .av { opacity: 0.72; }
+.beads { display: flex; gap: 4px; align-items: center; }
+.beads .k { width: 8px; height: 8px; }
+.beads .k.working, .beads .k.run { border-width: 1.5px; }
+.beads .k.nil { width: 4px; height: 4px; }
+.car { color: var(--phone-glyph); width: 16px; height: 16px; transition: transform 0.25s; }
+.pr.open .car { transform: rotate(90deg); }
+.kids { position: relative; }
+.kids .it { min-height: 54px; --ky: 20px; } /* the smaller name's center */
+.kids .it .nm { font-size: 15.5px; }
+.pacts { display: flex; gap: 8px; padding: 4px 12px 12px 40px; }
+.pr.rest + .kids + .pacts { padding-top: 0; }
+.np { height: 36px; padding: 0 12px; border: 0; border-radius: 18px; background: var(--phone-fill); color: var(--text-primary); font: inherit; font-size: 14px;
+  display: inline-flex; align-items: center; gap: 6px; }
+.np:active { background: var(--phone-pressed); }
+.np[disabled] { opacity: 0.5; }
+/* The notices' card (push.js) and Novo's buttons use .new. */
 .new { min-height: 36px; padding: 0 12px; border-radius: var(--radius-item); border: 0; background: var(--phone-fill); color: var(--text-primary);
   font: inherit; font-size: var(--font-size-prompt); display: inline-flex; align-items: center; gap: 6px; text-decoration: none; }
-.project-actions .new { min-height: var(--phone-target); }
 .new:active { background: var(--phone-pressed); }
-.new[disabled] { opacity: 0.5; }
 
 /* Moving between screens (show in app.js). */
 ::view-transition-old(root), ::view-transition-new(root) { animation-duration: 0.35s; animation-timing-function: var(--ease-out); }
@@ -147,48 +143,47 @@ body.offline:not(.in-term) .offline-line { display: none; }
 [data-go="in"]::view-transition-new(root) { animation-name: screen-in-right; }
 [data-go="out"]::view-transition-old(root) { animation-name: screen-out-right; animation-duration: 0.3s; }
 [data-go="out"]::view-transition-new(root) { animation-name: screen-in-left; animation-duration: 0.3s; }
+[data-go="next"]::view-transition-old(root) { animation-name: screen-out-left; }
+[data-go="next"]::view-transition-new(root) { animation-name: screen-in-right; }
+[data-go="prev"]::view-transition-old(root) { animation-name: screen-out-right; }
+[data-go="prev"]::view-transition-new(root) { animation-name: screen-in-left; }
 @keyframes screen-in-right { from { transform: translateX(24px); opacity: 0; } }
 @keyframes screen-out-left { to { transform: translateX(-12px); opacity: 0; } }
 @keyframes screen-in-left { from { transform: translateX(-12px); opacity: 0; } }
 @keyframes screen-out-right { to { transform: translateX(24px); opacity: 0; } }
 
-@media (prefers-reduced-motion: reduce) {
-  .ring[data-state="working"]::before { animation: none; }
-  .answer, .option, .project-head .chevron, .project-body { transition: none; }
-  .confirmed, .ring[data-state="done"] .icon { animation: none; }
-}
-
-/* Novo (new.js): the button at the thumb, and the sheet from the bottom. */
+/* Novo (new.js): the button at the thumb, and the sheet from the bottom; the subagents' sheet too. */
 .fab { position: fixed; left: 50%; bottom: calc(env(safe-area-inset-bottom) + 20px); transform: translateX(-50%); z-index: 15;
   height: 52px; padding: 0 24px; border: 0; border-radius: 26px; display: flex; align-items: center; gap: 8px;
-  background: rgba(231, 232, 234, 0.94); color: #111; font: inherit; font-size: var(--phone-row); font-weight: var(--font-weight-semibold);
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45); transition: transform 0.2s var(--ease-out); }
+  background: var(--text-strong); color: var(--text-on-strong); font: inherit; font-size: 17px; font-weight: var(--font-weight-semibold);
+  box-shadow: 0 8px 24px var(--shadow-45); transition: transform 0.2s var(--ease-out); }
 .fab:active { transform: translateX(-50%) scale(0.96); }
-body.in-term .fab, body.offline .fab { display: none; }
-.home { padding-bottom: calc(env(safe-area-inset-bottom) + 96px); }
-.new-scrim { position: fixed; inset: 0; z-index: 40; background: rgba(0, 0, 0, 0.5); opacity: 0; transition: opacity 0.4s var(--ease-out); }
-.new-sheet { position: fixed; left: 0; right: 0; bottom: 0; z-index: 41; padding: 8px 20px calc(env(safe-area-inset-bottom) + 18px);
-  border-radius: 28px 28px 0 0; background: var(--bg-raised); transform: translateY(105%); transition: transform 0.45s var(--ease-out); }
-body.new-open .new-scrim { opacity: 1; }
-body.new-open .new-sheet { transform: translateY(0); }
-.grab { width: 36px; height: 5px; margin: 0 auto 14px; border-radius: 3px; background: var(--scroll-thumb); }
-.new-title { margin: 0 0 12px; font-size: var(--phone-section); font-weight: var(--font-weight-bold); }
+body.in-term .fab { display: none; }
+.new-scrim { position: fixed; inset: 0; z-index: 40; background: rgba(0, 0, 0, 0.45); opacity: 0; transition: opacity 0.4s var(--ease-out); }
+.new-sheet, .sub-sheet { position: fixed; left: 0; right: 0; bottom: 0; z-index: 41; padding: 8px 20px calc(env(safe-area-inset-bottom) + 18px);
+  border-radius: 26px 26px 0 0; background: var(--bg-raised); transform: translateY(105%); transition: transform 0.45s var(--ease-out); }
+.sub-sheet { padding: 8px 12px calc(env(safe-area-inset-bottom) + 18px); max-height: 75dvh; overflow-y: auto; }
+.sub-sheet .new-title { margin: 0 8px 8px; }
+body.new-open #new-scrim, body.sub-open #sub-scrim { opacity: 1; }
+body.new-open .new-sheet, body.sub-open .sub-sheet { transform: translateY(0); }
+.grab { width: 36px; height: 5px; margin: 0 auto 12px; border-radius: 3px; background: var(--scroll-thumb); }
+.new-title { margin: 0 0 12px; font-size: 18px; font-weight: var(--font-weight-bold); }
 .new-sheet textarea { width: 100%; height: 120px; padding: 12px 14px; border: 0; border-radius: 14px; outline: 0; resize: none;
   background: var(--bg-inset); color: var(--text-primary); font: 17px/1.4 -apple-system, BlinkMacSystemFont, sans-serif; }
 .picks { display: flex; gap: 8px; flex-wrap: wrap; margin: 12px 0 16px; }
 .pick { display: flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 4px 0 12px; border-radius: 20px; background: var(--bg-chip); font-size: var(--font-size-prompt); }
 .pick span { color: var(--text-muted); }
 .pick select { min-height: 40px; max-width: 170px; border: 0; background: none; color: var(--text-primary); font: inherit; font-weight: var(--font-weight-semibold); }
-.new-go { width: 100%; height: 52px; border: 0; border-radius: 14px; background: var(--text-strong); color: #111; font: inherit;
-  font-size: var(--phone-row); font-weight: var(--font-weight-semibold); }
+.new-go { width: 100%; height: 52px; border: 0; border-radius: 14px; background: var(--text-strong); color: var(--text-on-strong); font: inherit;
+  font-size: 17px; font-weight: var(--font-weight-semibold); }
 .new-go[disabled] { opacity: 0.4; }
 .new-shell { width: 100%; min-height: var(--phone-target); margin-top: 6px; border: 0; background: none; color: var(--accent-link);
   font: inherit; font-size: 16px; display: flex; align-items: center; justify-content: center; gap: 6px; }
-.card.lit { box-shadow: inset 0 0 0 1.5px var(--state-needs), 0 0 0 6px var(--halo-needs); transition: box-shadow 0.3s; }
 
-/* Sliding to the next terminal (swipe.js). */
-[data-go="next"]::view-transition-old(root) { animation-name: screen-out-left; }
-[data-go="next"]::view-transition-new(root) { animation-name: screen-in-right; }
-[data-go="prev"]::view-transition-old(root) { animation-name: screen-out-right; }
-[data-go="prev"]::view-transition-new(root) { animation-name: screen-in-left; }
-@media (prefers-reduced-motion: reduce) { .new-sheet, .new-scrim { transition: opacity 0.15s; } .new-sheet { transform: none; } body:not(.new-open) .new-sheet { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .car, .ans { transition: none; }
+  .ok { animation: none; }
+  .new-sheet, .sub-sheet, .new-scrim { transition: opacity 0.15s; }
+  .new-sheet, .sub-sheet { transform: none; }
+  body:not(.new-open) .new-sheet, body:not(.sub-open) .sub-sheet { opacity: 0; }
+}

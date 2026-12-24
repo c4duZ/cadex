@@ -52,6 +52,8 @@ extension AppDelegate {
         guard NSApp.isActive, !OwnerPresence.screenAsleep, !OwnerPresence.locked, let window = terminal.window,
               window.isVisible, !window.isMiniaturized, window.occlusionState.contains(.visible),
               window.isKeyWindow || window.isMainWindow else { return false }
-        return sessions.first { $0.window === window }?.tabs?.activeTerminal === terminal
+        let session = sessions.first { $0.window === window }
+        if session?.drawerHasFocus == true { return session?.drawer?.tabs.activeTerminal === terminal }
+        return session?.tabs?.activeTerminal === terminal
     }
 }

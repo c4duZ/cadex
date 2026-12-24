@@ -47,6 +47,34 @@ extension TerminalView {
     /// It finished (done) while this terminal did not have the focus.
     public var agentFinishedUnseen: Bool { signals.agentUnseen && agentStatus?.state == .done }
 
+    /// Ended (done or failed) and the owner has not opened it: the phone's Terminou (plan 44).
+    public var agentEndedUnseen: Bool {
+        switch agentStatus?.state {
+        case .done: signals.agentUnseen
+        case .failed: !signals.failedSeen
+        default: false
+        }
+    }
+
+    /// Whether the owner is away from the Mac (the app says): an agent that ends then is not seen,
+    /// focused terminal or not, the notices' rule (the owner, 2026-12-24).
+    public static var ownerAway: @MainActor () -> Bool {
+        get { ownerAwayRule }
+        set { ownerAwayRule = newValue }
+    }
+    private static var ownerAwayRule: @MainActor () -> Bool = { false }
+
+    /// Cadex is the app in front (the tests say so themselves).
+    public static var appInFront: @MainActor () -> Bool = { NSApp?.isActive ?? true }
+
+    /// The phone opened this terminal or its Leitura and left without sending anything.
+    public func phoneLeft() { agentSeen() }
+
+    /// The keyboard leaves a terminal the owner had open: what ended there was seen.
+    func leftByOwner() {
+        if Self.appInFront(), window?.isKeyWindow == true, !Self.ownerAway() { agentSeen() }
+    }
+
     /// The agent reported or was seen: tabs refresh their title.
     public var onAgentStatus: (() -> Void)? {
         get { signals.onAgent }
@@ -75,8 +103,11 @@ extension TerminalView {
         case .idle, .done: if signals.quietSince == nil || (before != .idle && before != .done) { signals.quietSince = Date() }
         default: signals.quietSince = nil
         }
-        let looked = window?.isKeyWindow == true && window?.firstResponder === self
+        // Cadex in front too: a window stays key behind another app, and an agent ending there while
+        // the owner was in Chrome counted as seen (the test instance in the background, 2026-12-24).
+        let looked = Self.appInFront() && window?.isKeyWindow == true && window?.firstResponder === self && !Self.ownerAway()
         if signals.agent?.state == .done, before != .done, !looked { signals.agentUnseen = true }
+        if signals.agent?.state != before { signals.failedSeen = looked && signals.agent?.state == .failed }
         if signals.agent?.state != .done { signals.agentUnseen = false }
         // The agent waits for the owner: an amber mark where it asked (the Pane mockup).
         if signals.agent?.state == .blocked, before != .blocked { scrollbar.mark(cursorRow: lastCursorRow, needs: true) }
@@ -85,8 +116,10 @@ extension TerminalView {
     }
 
     func agentSeen() {
-        guard signals.agentUnseen else { return }
+        let failed = agentStatus?.state == .failed && !signals.failedSeen
+        guard signals.agentUnseen || failed else { return }
         signals.agentUnseen = false
+        if failed { signals.failedSeen = true }
         signals.onAgent?()
         NotificationCenter.default.post(name: Self.agentDidChange, object: self)
     }

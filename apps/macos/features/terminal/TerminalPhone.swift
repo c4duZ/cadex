@@ -167,11 +167,15 @@ extension TerminalView {
         return out
     }
 
+    static let phoneTypedMost = 512
+
     /// Text the phone typed, as typed on the Mac: what is typed goes to the bottom.
     public func phoneType(_ text: String) {
         guard let session, !text.isEmpty else { return }
         session.scrollToBottom()
-        session.write(text)
+        // A long text (Colar) goes as a paste, bracketed where the program asks: typed raw, a
+        // program reads it as keys and its line breaks as Enter (plan 44 D, 2026-12-24).
+        if text.utf8.count > Self.phoneTypedMost { session.paste(text) } else { session.write(text) }
     }
 
     /// A key from the page's row (or the iPhone's Return and Delete), with Shift or Ctrl.
@@ -200,7 +204,8 @@ extension TerminalView {
         guard let session, !text.isEmpty else { return }
         session.scrollToBottom()
         session.paste(text)
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) { [weak self] in
+        // A long paste takes the program longer to take in before the Enter (64 KB: 0.8 s).
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.15 + Double(text.utf8.count) / 100_000) { [weak self] in
             MainActor.assumeIsolated { self?.phoneKey(.enter) }
         }
     }

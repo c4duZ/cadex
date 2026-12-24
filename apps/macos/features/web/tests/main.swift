@@ -56,6 +56,7 @@ func server() -> WebServer {
 let upgradeHead = "GET /ws HTTP/1.1\r\nHost: mac.tail.ts.net:47102\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n"
     + "Sec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==\r\nSec-WebSocket-Version: 13\r\n"
 
+let inboxExit = await Checks.run(inboxChecks)
 let exitCode = await Checks.run([
     ("the accept key is the RFC's own example", {
         expect(WebSocketWire.acceptKey("dGhlIHNhbXBsZSBub25jZQ==") == "s3pPLMBiTxaQ9kYGzzhZRbK+xOo=")
@@ -403,7 +404,7 @@ let exitCode = await Checks.run([
         expect(publisher.startAnswer(["project": "/p/loja", "text": "  "])["ok"] as? Bool == false, "no words")
         expect(started == ["/p/loja /Users/x/.claude-a corrige o checkout", "/p/loja - e o resto"], "\(started)")
     }),
-    ("a Leitura message goes only to a Claude the last home showed, not empty, not over 8 KB", { @MainActor in
+    ("a Leitura message goes only to a Claude the last home showed, not empty, not over 64 KB", { @MainActor in
         let publisher = WebPublisher()
         var typed: [String] = []
         publisher.prompt = { terminal, text in typed.append(terminal + ": " + text); return true }
@@ -413,7 +414,7 @@ let exitCode = await Checks.run([
         expect(publisher.promptAnswer(["terminal": "8", "text": "ls", "id": "m2"])["ok"] as? Bool == false, "no Claude there")
         expect(publisher.promptAnswer(["terminal": "9", "text": "oi"])["ok"] as? Bool == false, "not shown")
         expect(publisher.promptAnswer(["terminal": "7", "text": "  \n "])["ok"] as? Bool == false, "empty")
-        expect(publisher.promptAnswer(["terminal": "7", "text": String(repeating: "a", count: 9000)])["ok"] as? Bool == false, "too long")
+        expect(publisher.promptAnswer(["terminal": "7", "text": String(repeating: "a", count: 70_000)])["ok"] as? Bool == false, "too long")
         expect(typed == ["7: e o modo escuro?"], "\(typed)")
         expect(publisher.promptAnswer(["terminal": "7", "text": "oi", "id": "m3"])["id"] as? String == "m3")
     }),
@@ -499,7 +500,7 @@ let exitCode = await Checks.run([
         mirror.received(["type": "ctrl", "terminal": "7", "letter": "c"], from: phone)
         mirror.received(["type": "scroll", "terminal": "7", "rows": -3], from: phone)
         mirror.received(["type": "scroll", "terminal": "7"], from: phone)
-        mirror.received(["type": "text", "terminal": "7", "text": String(repeating: "x", count: 5000)], from: phone)
+        mirror.received(["type": "text", "terminal": "7", "text": String(repeating: "x", count: 70_000)], from: phone)
         expect(mirror.received(["type": "rm", "terminal": "7"], from: phone) == false)
         expect(got == ["text 7 ls", "key 7 tab true", "ctrl 7 c", "scroll 7 -3", "scroll 7 end"])
         close(ends.server); close(ends.phone)
@@ -628,4 +629,4 @@ let exitCode = await Checks.run([
         close(ends.server); close(ends.phone)
     }),
 ])
-exit(exitCode)
+exit(inboxExit != 0 ? inboxExit : exitCode)

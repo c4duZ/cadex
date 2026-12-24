@@ -1,0 +1,970 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cadex Web v2 · mockup</title>
+<!-- A design proposal for the owner (2026-12-24), not the page: apps/macos/features/web/page/ is the page.
+     Self-contained: the Phosphor paths come from page/icons.js, the two project pictures from
+     docs/design/sidebar/7-cada-linha-conta.html. Every color of the "Novo" phone is derived in JS from the
+     theme's chrome and text with the Mac's own recipes (apps/macos/shared/looks/DesignTokens.swift). -->
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:#08090A;color:#E7E8EA;font:14px/1.45 -apple-system,"SF Pro Text",system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;text-align:left;cursor:pointer}
+:focus{outline:none}:focus-visible{outline:2px solid #5B9CF5;outline-offset:2px}
+svg.icon{width:1.15em;height:1.15em;flex:none;display:inline-block;vertical-align:-.2em}
+
+/* ---------- the page around the phones ---------- */
+.page{display:flex;gap:36px;align-items:flex-start;padding:28px 24px 60px;justify-content:center;flex-wrap:wrap}
+.side{width:330px;position:sticky;top:20px;max-height:calc(100vh - 40px);overflow:auto;scrollbar-width:thin;scrollbar-color:#2A2D33 transparent;padding-right:6px}
+.side h1{font-size:20px;margin:0 0 4px;font-weight:650;letter-spacing:-.01em}
+.side .sub{color:#9BA0A8;margin:0 0 16px;font-size:13px}
+.cap{font-size:12px;color:#8A9099;margin:14px 0 6px;font-weight:600}
+.seg2{display:flex;flex-wrap:wrap;gap:2px;background:#15171A;border-radius:9px;padding:2px}
+.seg2 button{flex:1 1 auto;padding:6px 9px;border-radius:7px;font-size:12.5px;color:#B4B8BD;text-align:center;white-space:nowrap}
+.seg2 button[aria-pressed=true]{background:#2A2D33;color:#F4F5F6;font-weight:600}
+.sw{display:flex;gap:6px;align-items:center;margin-top:8px;font-size:12px;color:#9BA0A8;flex-wrap:wrap}
+.sw i{width:14px;height:14px;border-radius:4px;display:inline-block;box-shadow:inset 0 0 0 1px rgba(255,255,255,.15)}
+.chk{display:flex;align-items:center;gap:8px;font-size:13px;color:#B4B8BD;margin-top:12px}
+.notes{font-size:13px;color:#C3C6CB;margin-top:16px;border-top:1px solid #25282D;padding-top:12px}
+.notes h2{font-size:14px;color:#F4F5F6;margin:0 0 6px}
+.notes h3{font-size:12px;color:#8A9099;font-weight:600;margin:14px 0 4px}
+.notes ul{margin:0;padding-left:16px}.notes li{margin:4px 0}
+.notes b{color:#F4F5F6;font-weight:600}
+.notes .new{color:#8FB8F7}
+.col{display:flex;flex-direction:column;align-items:center;gap:12px}
+.col>.lab{font-size:13px;font-weight:600;color:#B4B8BD}
+.col>.lab span{font-weight:400;color:#7C828B}
+.col[hidden]{display:none}
+
+/* ---------- the phone ---------- */
+.phone{width:390px;height:844px;border-radius:54px;position:relative;overflow:hidden;flex:none;isolation:isolate;
+  box-shadow:0 0 0 10px #1b1c1f,0 0 0 11px #2a2c30,0 40px 80px rgba(0,0,0,.6);background:var(--window)}
+.island{position:absolute;top:11px;left:50%;transform:translateX(-50%);width:122px;height:35px;background:#000;border-radius:20px;z-index:60}
+.sbar{position:absolute;top:0;left:0;right:0;height:50px;display:flex;justify-content:space-between;align-items:center;padding:6px 34px 0;font-weight:600;font-size:16px;z-index:59;pointer-events:none;color:var(--strong)}
+.wall,.veilw{position:absolute;inset:0;z-index:0;display:none}
+/* Vidro: a pre-blurred wallpaper drawn once (here: gradients, no filter), the window's tint over it. */
+.glass .wall{display:block;background:
+  radial-gradient(55% 40% at 18% 12%,#8a6bb8 0%,rgba(138,107,184,0) 72%),
+  radial-gradient(48% 38% at 88% 28%,#d98a5c 0%,rgba(217,138,92,0) 70%),
+  radial-gradient(60% 45% at 30% 62%,#3f7f9a 0%,rgba(63,127,154,0) 72%),
+  radial-gradient(70% 48% at 80% 92%,#b85f7a 0%,rgba(184,95,122,0) 70%),
+  linear-gradient(160deg,#2a2440,#1b2a3a 55%,#2b1f2e)}
+.glass .veilw{display:block;background:var(--glasstint)}
+.scr{position:absolute;inset:0;z-index:1;display:flex;flex-direction:column;background:var(--window);color:var(--primary)}
+.glass .scr{background:transparent}
+/* Vidro (shared/looks/Glass.swift, DesignTokensTheme.swift, orchestration/BoardLook.swift); no backdrop-filter anywhere.
+   Início is the Board's kind of page: the window's tint, the page's ground at 0.55 (Board.Glass.page), each card at 0.7
+   (Board.Glass.card) with the card's 1 pt line.default. Leitura is more glass: the tint at the slider's floor (0.62), no
+   page ground, and its surfaces the pages' cards at 0.5 (DesignTokens.cardOpacity) with no line. Buttons stay solid. */
+.glass:not(.reading) #s-home{background:var(--page-glass)}
+.glass .rq{margin:0 0 8px;border-radius:10px;background:var(--card-board);box-shadow:inset 0 0 0 1px var(--line-default)}
+.glass .rq .it::before,.glass .rq .it::after,.glass .rq .req::before{display:none}
+.glass.reading .veilw{background:var(--glasstint-read)}
+.glass.reading .out,.glass.reading .sa,.glass.reading .subs,.glass.reading .brief,.glass.reading .say pre{background:var(--card-glass);box-shadow:none}
+.glass.reading .sa:active{background:var(--veil-press)}
+.glass.reading .me{background:var(--msg-glass)}
+/* The field over the conversation in Vidro: a denser glass and the text fading under it; at the cards'
+   0.5 the lines behind showed through "Mensagem para o Claude" (the owner's view, 2026-12-24). */
+.glass.reading .field{background:color-mix(in srgb,var(--surface-solid) 90%,transparent);box-shadow:inset 0 0 0 1px var(--veil)}
+.glass .composer{background:linear-gradient(to top,color-mix(in srgb,var(--chrome) 88%,transparent) 62%,transparent)}
+.scroll{flex:1;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none}
+.scroll::-webkit-scrollbar{display:none}
+
+/* knots: the Mac sidebar's state on the thread */
+.k{width:10px;height:10px;border-radius:50%;display:block;flex:none}
+.k.working{border:2px solid var(--s-working);animation:breathe 2.4s ease-in-out infinite}
+.k.run{border:2px solid var(--s-working);border-top-color:transparent;animation:spin .9s linear infinite}
+.k.needs{background:var(--s-needs);box-shadow:0 0 0 3px var(--halo-needs)}
+.k.done{background:var(--s-done)}.k.failed{background:var(--s-failed)}
+.k.idle{border:1.5px solid var(--s-idle)}
+.k.say{background:var(--primary)}
+.k.nil{width:4px;height:4px;background:var(--thread)}
+@keyframes spin{to{transform:rotate(1turn)}}
+@keyframes breathe{0%,100%{opacity:1}50%{opacity:.4}}
+@media (prefers-reduced-motion:reduce){.k.working,.k.run,.spin,.shimmer{animation:none!important}}
+
+/* ---------- Início ---------- */
+.lt{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:58px 20px 4px}
+.lt h1{margin:0;font-size:34px;font-weight:700;letter-spacing:-.4px}
+.mac{display:flex;align-items:center;gap:7px;color:var(--soft);font-size:15px;min-width:0;white-space:nowrap}
+.mac .d{width:7px;height:7px;border-radius:50%;background:var(--s-done)}
+.mac .spin,.spin{width:11px;height:11px;border-radius:50%;border:1.6px solid currentColor;border-top-color:transparent;animation:spin .9s linear infinite;flex:none;display:inline-block}
+.mac.off{color:var(--amber-note)}
+.mac.off .d{background:var(--s-needs)}
+.sec{margin-top:18px}
+.sh{display:flex;align-items:center;gap:8px;padding:0 20px 4px;height:30px;font-size:15px;font-weight:600;color:var(--soft)}
+.sh .n{font-variant-numeric:tabular-nums;font-weight:500}
+.sh .pill{background:var(--s-needs);color:#1A1206;font-size:12px;font-weight:700;border-radius:9px;padding:0 7px;line-height:18px}
+.sh .upd{margin-left:auto;display:flex;align-items:center;gap:6px;font-size:13px;font-weight:500}
+.list{position:relative;padding:0 8px}
+/* a row: the knot on the thread at x=24, the words after it */
+.it{position:relative;display:block;width:100%;padding:9px 12px 9px 40px;border-radius:12px;min-height:58px;--ky:21px}
+.it:active{background:var(--veil-hover)}
+/* Centered on the thread, which sits on a whole pixel (at 23.5 it blurred at 3x and looked off the knots, 2026-12-24). */
+.it>.k{position:absolute;left:18.5px;top:calc(var(--ky) - 5px)}
+.it>.k.nil{left:21.5px;top:calc(var(--ky) - 2px)}
+.it::before,.it::after{content:"";position:absolute;left:23px;width:1px;background:var(--thread)}
+.it::before{top:0;height:calc(var(--ky) - 10px)}
+.it::after{top:calc(var(--ky) + 10px);bottom:0}
+.list>.it:first-child::before,.list>.it:last-child::after,.kids>.it:last-child::after,.list>.rq:first-child>.it::before,.list>.rq:last-child>.it:last-child::after{display:none}
+.l1{display:flex;align-items:center;gap:8px;min-width:0}
+.nm{flex:1;min-width:0;font-size:16.5px;font-weight:500;color:var(--primary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.it.unseen .nm{font-weight:650;color:var(--strong)}
+/* A column of its own: the logos one under the other, whatever the name (the owner, 2026-12-24: "não pode ficar torto"). */
+.pj{display:flex;align-items:center;gap:5px;flex:none;width:112px;font-size:13px;line-height:16px;color:var(--soft)}
+.pj span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.av{width:16px;height:16px;border-radius:4px;display:grid;place-items:center;font-size:8.5px;font-weight:700;flex:none;background-size:cover;background-position:center}
+.l2{display:block;font-size:14.5px;color:var(--soft);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:1px}
+.l2.ask{color:var(--primary)}
+.l2 .mono,.mono{font-family:ui-monospace,"SF Mono",Menlo,monospace;font-size:13.5px}
+.l2 .bad{color:var(--red-text)}
+/* On the second line: the project column above stays where it is on every line. */
+.go{position:absolute;right:12px;bottom:7px;height:28px;padding:0 12px;border-radius:14px;background:var(--fill);font-size:14px;font-weight:600;color:var(--primary);display:flex;align-items:center}
+.it.has-go .l2{padding-right:80px}
+/* what a request asks, under its row, in the words' column */
+.req{padding:0 12px 12px 40px;position:relative}
+.req::before{content:"";position:absolute;left:23px;top:0;bottom:0;width:1px;background:var(--thread)}
+.list>.rq:last-child>.req::before{display:none}
+.cmd{margin:0;padding:10px 12px;border-radius:10px;background:var(--inset);color:var(--term-strong);font:13px/1.45 ui-monospace,"SF Mono",Menlo,monospace;white-space:pre-wrap;overflow-wrap:anywhere;box-shadow:inset 0 0 0 .5px var(--line)}
+.tag{display:inline-block;margin:0 0 6px;font-size:12px;font-weight:600;color:var(--soft)}
+.tag.risk{color:var(--amber-note);background:var(--tint-needs);padding:1px 7px;border-radius:6px;margin-left:6px}
+.pair{display:flex;gap:8px;margin-top:10px}
+.ans{flex:1;height:44px;border-radius:12px;font-size:16px;font-weight:600;display:flex;align-items:center;justify-content:center;gap:6px;transition:transform .15s}
+.ans:active{transform:scale(.97)}
+.ans.no{background:var(--fill)}
+.ans.yes{background:var(--strong);color:var(--on-strong)}
+.opts{display:flex;flex-direction:column;border-radius:12px;overflow:hidden;margin-top:2px}
+.opt{min-height:44px;padding:0 14px;background:var(--fill);font-size:16px;display:flex;align-items:center;justify-content:space-between;gap:8px}
+.opt+.opt{box-shadow:inset 0 .5px 0 var(--line)}
+.opt small{color:var(--soft);font-size:13px}
+.opt:active{background:var(--pressed)}
+.link{display:inline-flex;align-items:center;gap:4px;min-height:40px;color:var(--link);font-size:15px}
+.ok{height:44px;border-radius:12px;display:flex;align-items:center;justify-content:center;gap:6px;font-weight:600;margin-top:10px;animation:pop .2s}
+.ok.yes{background:var(--diff-add-bg);color:var(--green-text)}
+.ok.no{background:var(--fill);color:var(--soft)}
+@keyframes pop{from{opacity:0;transform:scale(.96)}}
+.leave{transition:opacity .25s,transform .25s;opacity:0;transform:scale(.97)}
+.off .pair .ans,.off .opt{opacity:.4;pointer-events:none}
+.calm{display:flex;align-items:center;gap:10px;padding:10px 20px 4px 20px;color:var(--soft);font-size:15px}
+.calm .icon{color:var(--s-done)}
+/* projects: the Mac's line, the avatar and the beads */
+.pr{display:flex;align-items:center;gap:12px;width:100%;min-height:52px;padding:0 12px 0 9px;border-radius:12px}
+.pr:active{background:var(--veil-hover)}
+.pr .av{width:30px;height:30px;border-radius:8px;font-size:12px}
+.pr .pn{flex:1;min-width:0;font-size:16.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pr.rest .pn{color:var(--soft);font-weight:500}.pr.rest .av{opacity:.72}
+.beads{display:flex;gap:4px;align-items:center}
+.beads .k{width:8px;height:8px}.beads .k.working{border-width:1.5px}
+.car{color:var(--glyph);width:16px;height:16px;transition:transform .25s}
+.pr.open .car{transform:rotate(90deg)}
+.kids{position:relative;margin-left:0}
+.kids .it{min-height:54px}
+.kids .it .nm{font-size:15.5px}
+.pacts{display:flex;gap:8px;padding:4px 12px 12px 40px}
+.np{height:36px;padding:0 12px;border-radius:18px;background:var(--fill);font-size:14px;display:inline-flex;align-items:center;gap:6px}
+.fab{position:absolute;left:50%;bottom:30px;transform:translateX(-50%);z-index:10;height:52px;padding:0 24px;border-radius:26px;background:var(--strong);color:var(--on-strong);font-size:17px;font-weight:600;display:flex;align-items:center;gap:8px;box-shadow:0 8px 24px rgba(0,0,0,.35)}
+
+/* ---------- an agent: header, Leitura, Terminal ---------- */
+.nav{padding:50px 8px 8px;background:var(--chrome);border-bottom:.5px solid var(--line-default);flex:none;position:relative;z-index:3}
+.glass .nav{background:transparent}
+.navrow{display:flex;align-items:center;gap:4px;min-height:44px}
+.back{display:flex;align-items:center;gap:0;color:var(--link);font-size:17px;height:44px;padding:0 6px 0 2px;flex:none}
+.back .icon{width:24px;height:24px}
+.ttl{flex:1;min-width:0;text-align:center}
+.ttl .t{font-weight:600;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ttl .s{font-size:12.5px;color:var(--soft);display:flex;gap:5px;align-items:center;justify-content:center;white-space:nowrap}
+.ttl .s .k{width:7px;height:7px}.ttl .s .k.working,.ttl .s .k.run{border-width:1.5px}
+.acct{height:28px;padding:0 10px;border-radius:14px;background:var(--button);box-shadow:inset 0 0 0 .5px var(--line-control);font-size:12.5px;font-weight:600;display:flex;align-items:center;gap:6px;flex:none}
+.acct span{font-weight:400;color:var(--muted)}
+/* the Mac sidebar's Work | Files switch (WorkSwitch, DesignTokens.WorkSidebar.Switch): a track of the text at 0.07, the
+   chosen one at 0.14, radius 9 and 7, padding and gap 2, no stroke, no shadow; 30 pt tall here for the thumb (26 on the Mac) */
+.segc{position:relative;display:flex;gap:2px;padding:2px;border-radius:9px;background:var(--veil-track);margin:6px 6px 0}
+.segc button{flex:1;height:30px;border-radius:7px;font-size:14px;font-weight:500;color:var(--soft);text-align:center;position:relative;z-index:1}
+.segc button.on{color:var(--primary);font-weight:600}
+.segc .knob{position:absolute;top:2px;bottom:2px;left:2px;width:calc(50% - 3px);border-radius:7px;background:var(--veil-press);transition:transform .3s cubic-bezier(.32,.72,0,1)}
+.segc.term .knob{transform:translateX(calc(100% + 2px))}
+.subs{display:flex;align-items:center;gap:8px;margin:8px 6px 0;height:34px;padding:0 12px;border-radius:10px;background:var(--veil-sheet);font-size:14px;color:var(--primary);width:calc(100% - 12px)}
+.subs .k{width:9px;height:9px}.subs .k.run{border-width:1.5px}
+.subs .icon:last-child{margin-left:auto;color:var(--glyph)}
+.subs b{font-weight:600}
+/* the flow: a column of dots, as Claude Code's terminal */
+.flow{padding:10px 16px 150px 16px;-webkit-user-select:text;user-select:text}
+/* Each item declares its first line's center (--ly) and the knot sits on it, centered on x=6 by translate: a
+   narration line is 22.5 px (15/1.5), a final answer 24 (16/1.5), a tool or the live line 28, the time line 21, a
+   subagent card's first line 10+20/2. Sizes: 8 px, the running ring 9 with a 1.5 stroke. */
+.f{position:relative;padding-left:22px;margin:0 0 10px;--ly:11.25px}
+.f.fin{--ly:12px}.f.st{--ly:10.5px}.f.tli{--ly:14px}.f.sb{--ly:20px;padding-left:0}
+.f>.k,.f>.star{position:absolute;left:6px;top:var(--ly);translate:-50% -50%}
+.f>.k{width:8px;height:8px}.f>.k.run{border-width:1.5px;width:9px;height:9px}
+.star{display:block;width:12px;text-align:center;font-size:13px;line-height:13px;color:var(--soft)}
+.f.st .say{font-size:14px;line-height:21px}
+.turn{display:flex;align-items:center;gap:10px;margin:22px 0 12px;color:var(--muted);font-size:12px;font-variant-numeric:tabular-nums}
+.turn::before,.turn::after{content:"";flex:1;height:.5px;background:var(--line-default)}
+.turn:first-child{margin-top:6px}
+.me{margin:0 0 14px auto;max-width:84%;width:fit-content;padding:9px 14px;border-radius:18px 18px 6px 18px;background:var(--user-msg);font-size:16px;line-height:1.4;color:var(--primary)}
+.say{font-size:15px;line-height:1.5;color:var(--soft)}
+.say p{margin:0 0 8px}.say p:last-child{margin-bottom:0}
+.say.final{font-size:16px;color:var(--primary)}
+.say code{font:13.5px ui-monospace,"SF Mono",Menlo,monospace;background:var(--chip);padding:1px 5px;border-radius:5px}
+.say strong{color:var(--strong);font-weight:600}
+.say h3{font-size:17px;line-height:24px;margin:0 0 8px;color:var(--strong);font-weight:650}
+.say h4{font-size:15px;margin:12px 0 6px;color:var(--strong);font-weight:600}
+.say ol,.say ul{margin:0 0 10px;padding-left:22px}.say li{margin:3px 0}
+.say pre{margin:0 0 10px;padding:10px 12px;border-radius:10px;background:var(--inset);font:12.5px/1.5 ui-monospace,"SF Mono",Menlo,monospace;overflow-x:auto;white-space:pre;color:var(--term-strong);box-shadow:inset 0 0 0 .5px var(--line)}
+/* a table: scrolls sideways, the first column stays */
+.tbl{overflow-x:auto;margin:4px 0 12px;border-radius:10px;box-shadow:inset 0 0 0 .5px var(--line-default);scrollbar-width:none}
+.tbl::-webkit-scrollbar{display:none}
+.tbl table{border-collapse:separate;border-spacing:0;font-size:14px;min-width:100%}
+.tbl th,.tbl td{text-align:left;padding:8px 12px;white-space:nowrap;border-bottom:.5px solid var(--line-default)}
+.tbl tr:last-child td{border-bottom:0}
+.tbl th{font-weight:600;color:var(--strong);font-size:13px}
+.tbl th:first-child,.tbl td:first-child{position:sticky;left:0;background:var(--window);box-shadow:inset -.5px 0 0 var(--line-default);font-weight:600;color:var(--primary)}
+.glass .tbl th:first-child,.glass .tbl td:first-child{background:var(--sticky-glass)}
+/* a tool: one line, opens to its output */
+.tl{display:flex;align-items:center;gap:8px;width:100%;min-height:28px;font-size:15px;color:var(--body)}
+.tl .lb{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tl .add{color:var(--green-text);font-size:12.5px}.tl .del{color:var(--red-text);font-size:12.5px}
+.tl .st{font-size:12.5px;font-weight:600}.st.good{color:var(--green-text)}.st.bad{color:var(--red-text)}.st.live{color:var(--soft);font-weight:500}
+.tl .car{width:14px;height:14px}
+.f.open>.tl .car,.g1.open>.tl .car{transform:rotate(90deg)}
+.out{display:none;margin:6px 0 2px;padding:8px 10px;border-radius:10px;background:var(--surface);font:12.5px/1.55 ui-monospace,"SF Mono",Menlo,monospace;overflow-x:auto;white-space:pre;color:var(--muted)}
+.f.open>.out,.g1.open>.out{display:block}
+.out .a{background:var(--diff-add-bg);color:var(--diff-add-text);display:block;margin:0 -10px;padding:0 10px}
+.out .d{background:var(--diff-del-bg);color:var(--diff-del-text);display:block;margin:0 -10px;padding:0 10px}
+.out .c{color:var(--body)}
+.grp{display:none;margin:2px 0 0;padding-left:4px;border-left:1px solid var(--thread)}
+.f.open>.grp{display:block}
+/* a group's command: its own column (x=6 of the line), on its 28 px line's center */
+.g1{position:relative;padding:0 0 0 18px}
+.g1>.k{position:absolute;left:6px;top:14px;translate:-50% -50%;width:7px;height:7px}.g1>.k.run{border-width:1.5px;width:8px;height:8px}
+.g1 .tl{font-size:14px}
+/* a subagent: a card in the flow */
+.sa{display:flex;align-items:center;gap:10px;width:100%;padding:10px 12px;border-radius:12px;background:var(--surface);box-shadow:inset 0 0 0 .5px var(--line)}
+.sa:active{background:var(--fill)}
+.sa .ic{width:28px;height:28px;border-radius:8px;display:grid;place-items:center;background:var(--chip);color:var(--soft);flex:none}
+.sa .ic.st{background:transparent}
+.sa .ic.st .k{position:static;translate:none;width:14px;height:14px}
+.sa .ic.st .k.run{border-width:2px}
+.sa .tx{flex:1;min-width:0}
+.sa{align-items:center}.sa .a1{font-size:15px;line-height:20px;color:var(--primary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sa .a1 b{font-weight:600;color:var(--soft);font-size:13px;margin-right:6px}
+.sa .a2{display:block;font-size:13px;line-height:18px;color:var(--soft)}
+.sa>.icon{color:var(--glyph)}
+.brief{padding:10px 12px;border-radius:12px;background:var(--veil-sheet);font-size:15px;color:var(--body);margin:2px 0 14px}
+.brief small{display:block;font-size:12px;color:var(--muted);font-weight:600;margin-bottom:2px}
+.f.live{display:flex;align-items:center;min-height:28px;margin:10px 0 0;font-size:15px}
+.shimmer{background:linear-gradient(90deg,var(--muted) 0%,var(--strong) 50%,var(--muted) 100%);background-size:200% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:sh 1.8s linear infinite}
+@keyframes sh{from{background-position:100% 0}to{background-position:-100% 0}}
+.composer{position:absolute;left:0;right:0;bottom:0;z-index:4;padding:26px 12px 30px;background:linear-gradient(to top,var(--fade) 68%,transparent)}
+.field{display:flex;align-items:flex-end;gap:8px;padding:5px 5px 5px 14px;border-radius:22px;background:var(--surface-solid);box-shadow:inset 0 0 0 .5px var(--line-control)}
+.field textarea{flex:1;min-height:34px;max-height:110px;padding:6px 0;border:0;outline:0;resize:none;background:none;color:var(--primary);font:17px/22px -apple-system,sans-serif}
+.field textarea::placeholder{color:var(--muted)}
+.send{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:var(--strong);color:var(--on-strong);flex:none}
+.send.stop{background:var(--fill);color:var(--strong)}
+.subfoot{position:absolute;left:0;right:0;bottom:0;z-index:4;padding:14px 20px 34px;text-align:center;font-size:13px;color:var(--muted);background:linear-gradient(to top,var(--fade) 70%,transparent)}
+/* Terminal */
+.screen{flex:1;overflow:auto;padding:8px 10px 10px;font:12.5px/17px ui-monospace,"SF Mono",Menlo,monospace;color:var(--term);white-space:pre;background:var(--chrome);scrollbar-width:none}
+.glass .screen{background:transparent}
+.screen .b{color:var(--term-strong)}.screen .g{color:var(--ansi-green)}.screen .m{color:var(--ansi-dim)}.screen .p{color:var(--ansi-magenta)}.screen .u{color:var(--ansi-blue);text-decoration:underline}
+.screen .caret{display:inline-block;width:7px;height:15px;background:var(--strong);vertical-align:-3px}
+.keys{display:flex;gap:4px;padding:6px 6px 30px;background:var(--chrome);border-top:.5px solid var(--line-default)}
+.glass .keys{background:transparent}
+.keys button{flex:1 1 44px;height:46px;border-radius:7px;background:var(--button);box-shadow:inset 0 0 0 .5px var(--line-control);display:grid;place-items:center;font-size:15px}
+.keys .icon{width:20px;height:20px}
+.keys .gap{margin-left:6px}
+.keys .enter{flex:1.3 1 60px;background:var(--s-working);color:#fff;box-shadow:none}
+/* sheet, toast */
+.dim{position:absolute;inset:0;z-index:20;background:rgba(0,0,0,.45);opacity:0;pointer-events:none;transition:opacity .3s}
+.dim.on{opacity:1;pointer-events:auto}
+.sheet{position:absolute;left:0;right:0;bottom:0;z-index:21;padding:8px 12px 34px;border-radius:26px 26px 0 0;background:var(--raised);transform:translateY(105%);transition:transform .4s cubic-bezier(.32,.72,0,1)}
+.sheet.on{transform:none}
+.grab{width:36px;height:5px;border-radius:3px;background:var(--thumb);margin:0 auto 12px}
+.sheet h3{margin:0 8px 8px;font-size:18px}
+.sheet .it{min-height:58px}
+.toast{position:absolute;left:50%;top:104px;transform:translate(-50%,-8px);z-index:30;padding:8px 14px;border-radius:18px;background:var(--raised);box-shadow:0 6px 20px rgba(0,0,0,.3),inset 0 0 0 .5px var(--line-control);font-size:14px;color:var(--primary);opacity:0;transition:opacity .25s,transform .25s;pointer-events:none;white-space:nowrap}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+
+/* ---------- "Hoje": today's page, its Cadex Night values from page/*.css ---------- */
+.today{--window:#0C0D0F;--strong:#F4F5F6;color:#E7E8EA}
+.today .scr{background:#0C0D0F}
+.h-lt{display:flex;align-items:center;justify-content:space-between;padding:58px 20px 0}
+.h-lt h1{margin:0;font-size:34px;font-weight:700;letter-spacing:-.4px}
+.h-conn{display:flex;align-items:center;gap:7px;color:#9BA0A8;font-size:15px}
+.h-conn i{width:8px;height:8px;border-radius:50%;background:#3FB97A}
+.h-h2{display:flex;align-items:center;gap:8px;margin:24px 20px 8px;font-size:20px;font-weight:700}
+.h-cnt{min-width:22px;height:22px;padding:0 7px;border-radius:11px;display:inline-grid;place-items:center;background:#F2A93B;color:#1A1206;font-size:13px;font-weight:600}
+.h-card{margin:0 16px 12px;padding:14px 16px 16px;border-radius:16px;background:#1C1E22}
+.h-who{display:flex;align-items:center;gap:8px;font-size:14px;color:#9BA0A8}
+.h-who i{width:7px;height:7px;border-radius:50%;background:#F2A93B;box-shadow:0 0 0 3px rgba(242,169,59,.18)}
+.h-who span:last-child{margin-left:auto;color:#8A9099}
+.h-ask{margin:10px 0;font-size:17px;font-weight:600}
+.h-cmd{padding:10px 12px;border-radius:10px;background:#0F1012;color:#EDEEF0;font:13px/1.45 ui-monospace,Menlo,monospace;white-space:pre-wrap}
+.h-pair{display:flex;gap:10px;margin-top:12px}
+.h-pair b{flex:1;height:44px;border-radius:12px;display:grid;place-items:center;font-size:17px;font-weight:600;background:#2C2F35}
+.h-pair b+b{background:#F4F5F6;color:#111}
+.h-opts{margin-top:12px;border-radius:12px;overflow:hidden}
+.h-opts b{display:flex;align-items:center;min-height:44px;padding:0 14px;background:#2C2F35;font-weight:400;font-size:17px}
+.h-opts b+b{box-shadow:inset 0 .5px 0 #33363C}
+.h-link{color:#9BC1FF;font-size:15px;margin-top:10px;display:block}
+.h-rows{margin:0 16px;border-radius:14px;background:#1C1E22;overflow:hidden}
+.h-row{display:flex;align-items:center;gap:12px;min-height:62px;padding:10px 16px;position:relative}
+.h-row+.h-row::before{content:"";position:absolute;top:0;left:58px;right:0;height:.5px;background:#33363C}
+.h-ring{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;flex:none;background:rgba(91,156,245,.14);color:#5B9CF5}
+.h-ring::before{content:"";width:10px;height:10px;border-radius:50%;background:currentColor;animation:breathe 2.4s ease-in-out infinite}
+.h-ring.ok{background:rgba(63,185,122,.14);color:#3FB97A}.h-ring.ok::before{display:none}
+.h-ring.m{border-radius:9px;background:rgba(111,207,151,.2);color:#6FCF97;font-weight:600;font-size:16px}.h-ring.m::before{display:none}
+.h-tx{flex:1;min-width:0}
+.h-l1{font-size:17px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.h-l1 span{color:#8A9099;font-weight:400;margin-left:6px}
+.h-l1 i{display:inline-block;width:8px;height:8px;border-radius:50%;background:#5B9CF5;margin-right:6px;vertical-align:1px}
+.h-l2{font-size:15px;color:#9BA0A8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.h-chev{color:#666B74;width:16px;height:16px}
+.h-fab{position:absolute;left:50%;bottom:30px;transform:translateX(-50%);height:52px;padding:0 24px;border-radius:26px;background:rgba(231,232,234,.94);color:#111;font-size:17px;font-weight:600;display:flex;align-items:center;gap:8px;z-index:5}
+.h-nav{padding:50px 12px 6px 4px;background:#121316}
+.h-nr{display:flex;align-items:center;gap:4px}
+.h-nr .back{color:#9BC1FF}
+.h-tt{flex:1;min-width:0}.h-tt b{display:block;font-weight:600}.h-tt span{font-size:12px;color:#9BA0A8}
+.h-tt span::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:#5B9CF5;margin-right:5px}
+.h-chip{height:28px;padding:0 10px;border-radius:14px;background:#1A1C20;box-shadow:inset 0 0 0 .5px #2A2D33;font-size:12px;font-weight:600;display:flex;align-items:center}
+.h-seg{padding:6px 12px 10px;background:#121316;border-bottom:.5px solid #25282D}
+.h-seg div{display:flex;padding:2px;border-radius:9px;background:#22252A}
+.h-seg b{flex:1;height:32px;display:grid;place-items:center;border-radius:7px;font-size:14px;color:#9BA0A8}
+.h-seg b.on{background:#3a3e45;color:#F4F5F6}
+.h-read{padding:12px 18px 140px}
+.h-me{margin:6px 0 16px auto;max-width:82%;width:fit-content;padding:10px 14px;border-radius:18px 18px 6px 18px;background:#1C1F24;font-size:16px}
+.h-say{font-size:16px;line-height:1.5;color:#D5D7DB;margin:0 0 12px}
+.h-tool{margin:8px 0;border-radius:12px;background:#1C1E22;min-height:44px;display:flex;align-items:center;gap:10px;padding:0 12px;font-size:15px;color:#C3C6CB}
+.h-tool>.icon:first-child{color:#8A9099}
+.h-tool span{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.h-tool em{font-style:normal;font-size:12px;font-weight:600}
+.h-live{display:flex;align-items:center;gap:10px;font-size:15px;margin-top:14px}
+.h-live i{width:20px;height:20px;border-radius:50%;background:rgba(91,156,245,.14);display:grid;place-items:center}
+.h-live i::before{content:"";width:9px;height:9px;border-radius:50%;border:2px solid #5B9CF5;border-top-color:transparent;animation:spin .9s linear infinite}
+.h-comp{position:absolute;left:0;right:0;bottom:0;padding:28px 12px 30px;background:linear-gradient(to top,#0C0D0F 72%,transparent)}
+.h-field{display:flex;align-items:center;gap:8px;padding:5px 5px 5px 14px;border-radius:22px;background:#1C1E22;box-shadow:inset 0 0 0 .5px #2A2D33;color:#8A9099;font-size:17px}
+.h-field span{flex:1}.h-field b{width:34px;height:34px;border-radius:50%;background:#2C2F35;display:grid;place-items:center;color:#F4F5F6}
+.h-off{position:absolute;inset:0;z-index:8;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;color:#9BA0A8;font-size:15px}
+.h-dim .scroll{opacity:.6}
+.h-pillbar{position:absolute;left:50%;top:120px;transform:translateX(-50%);z-index:9;background:rgba(40,32,18,.92);color:#F2D29B;border-radius:18px;padding:8px 14px;font-size:14px;display:flex;gap:8px;align-items:center;white-space:nowrap}
+</style>
+</head>
+<body>
+<div class="page">
+  <aside class="side">
+    <h1>Cadex Web · nova página</h1>
+    <p class="sub">Proposta para aprovar antes de construir. Tudo clica no telefone "Novo". Dados fictícios. iPhone 390×844.</p>
+    <div class="cap">Tela</div>
+    <div class="seg2" id="jump"></div>
+    <div class="cap">Situação do Início</div>
+    <div class="seg2" id="conn"></div>
+    <div class="cap">Tema do Mac</div>
+    <div class="seg2" id="theme"></div>
+    <div class="sw" id="swatch"></div>
+    <label class="chk"><input type="checkbox" id="showToday" checked> Mostrar "Hoje" ao lado</label>
+    <div class="notes" id="notes"></div>
+  </aside>
+  <div class="col" id="colToday"><div class="lab">Hoje <span>· a página atual, refeita do código</span></div><div class="phone today" id="today"></div></div>
+  <div class="col"><div class="lab">Novo <span>· clique</span></div><div class="phone" id="phone"></div></div>
+</div>
+<script>
+"use strict";
+const PHOSPHOR = {
+  "caret-left": "M165.66,202.34a8,8,0,0,1-11.32,11.32l-80-80a8,8,0,0,1,0-11.32l80-80a8,8,0,0,1,11.32,11.32L91.31,128Z",
+  "caret-right": "M181.66,133.66l-80,80a8,8,0,0,1-11.32-11.32L164.69,128,90.34,53.66a8,8,0,0,1,11.32-11.32l80,80A8,8,0,0,1,181.66,133.66Z",
+  "caret-down": "M213.66,101.66l-80,80a8,8,0,0,1-11.32,0l-80-80A8,8,0,0,1,53.66,90.34L128,164.69l74.34-74.35a8,8,0,0,1,11.32,11.32Z",
+  "check": "M229.66,77.66l-128,128a8,8,0,0,1-11.32,0l-56-56a8,8,0,0,1,11.32-11.32L96,188.69,218.34,66.34a8,8,0,0,1,11.32,11.32Z",
+  "plus": "M224,128a8,8,0,0,1-8,8H136v80a8,8,0,0,1-16,0V136H40a8,8,0,0,1,0-16h80V40a8,8,0,0,1,16,0v80h80A8,8,0,0,1,224,128Z",
+  "terminal-window": "M128,128a8,8,0,0,1-3,6.25l-40,32a8,8,0,1,1-10-12.5L107.19,128,75,102.25a8,8,0,1,1,10-12.5l40,32A8,8,0,0,1,128,128Zm48,24H136a8,8,0,0,0,0,16h40a8,8,0,0,0,0-16Zm56-96V200a16,16,0,0,1-16,16H40a16,16,0,0,1-16-16V56A16,16,0,0,1,40,40H216A16,16,0,0,1,232,56ZM216,200V56H40V200H216Z",
+  "arrow-down": "M205.66,149.66l-72,72a8,8,0,0,1-11.32,0l-72-72a8,8,0,0,1,11.32-11.32L120,196.69V40a8,8,0,0,1,16,0V196.69l58.34-58.35a8,8,0,0,1,11.32,11.32Z",
+  "arrow-left": "M224,128a8,8,0,0,1-8,8H59.31l58.35,58.34a8,8,0,0,1-11.32,11.32l-72-72a8,8,0,0,1,0-11.32l72-72a8,8,0,0,1,11.32,11.32L59.31,120H216A8,8,0,0,1,224,128Z",
+  "arrow-up": "M205.66,117.66a8,8,0,0,1-11.32,0L136,59.31V216a8,8,0,0,1-16,0V59.31L61.66,117.66a8,8,0,0,1-11.32-11.32l72-72a8,8,0,0,1,11.32,0l72,72A8,8,0,0,1,205.66,117.66Z",
+  "arrow-right": "M221.66,133.66l-72,72a8,8,0,0,1-11.32-11.32L196.69,136H40a8,8,0,0,1,0-16H196.69L138.34,61.66a8,8,0,0,1,11.32-11.32l72,72A8,8,0,0,1,221.66,133.66Z",
+  "arrow-elbow-down-left": "M200,32V176a8,8,0,0,1-8,8H67.31l34.35,34.34a8,8,0,0,1-11.32,11.32l-48-48a8,8,0,0,1,0-11.32l48-48a8,8,0,0,1,11.32,11.32L67.31,168H184V32a8,8,0,0,1,16,0Z",
+  "dots-three": "M140,128a12,12,0,1,1-12-12A12,12,0,0,1,140,128Zm56-12a12,12,0,1,0,12,12A12,12,0,0,0,196,116ZM60,116a12,12,0,1,0,12,12A12,12,0,0,0,60,116Z",
+  "stop": "M200,40H56A16,16,0,0,0,40,56V200a16,16,0,0,0,16,16H200a16,16,0,0,0,16-16V56A16,16,0,0,0,200,40Zm0,160H56V56H200V200Z",
+  "magnifying-glass": "M229.66,218.34l-50.07-50.06a88.11,88.11,0,1,0-11.31,11.31l50.06,50.07a8,8,0,0,0,11.32-11.32ZM40,112a72,72,0,1,1,72,72A72.08,72.08,0,0,1,40,112Z",
+  "broom": "M235.5,216.81c-22.56-11-35.5-34.58-35.5-64.8V134.73a15.94,15.94,0,0,0-10.09-14.87L165,110a8,8,0,0,1-4.48-10.34l21.32-53a28,28,0,0,0-16.1-37,28.14,28.14,0,0,0-35.82,16,.61.61,0,0,0,0,.12L108.9,79a8,8,0,0,1-10.37,4.49L73.11,73.14A15.89,15.89,0,0,0,55.74,76.8C34.68,98.45,24,123.75,24,152a111.45,111.45,0,0,0,31.18,77.53A8,8,0,0,0,61,232H232a8,8,0,0,0,3.5-15.19ZM67.14,88l25.41,10.3a24,24,0,0,0,31.23-13.45l21-53c2.56-6.11,9.47-9.27,15.43-7a12,12,0,0,1,6.88,15.92L145.69,93.76a24,24,0,0,0,13.43,31.14L184,134.73V152c0,.33,0,.66,0,1L55.77,101.71A108.84,108.84,0,0,1,67.14,88Zm48,128a87.53,87.53,0,0,1-24.34-42,8,8,0,0,0-15.49,4,105.16,105.16,0,0,0,18.36,38H64.44A95.54,95.54,0,0,1,40,152a85.9,85.9,0,0,1,7.73-36.29l137.8,55.12c3,18,10.56,33.48,21.89,45.16Z",
+  "sign-out": "M120,216a8,8,0,0,1-8,8H48a8,8,0,0,1-8-8V40a8,8,0,0,1,8-8h64a8,8,0,0,1,0,16H56V208h56A8,8,0,0,1,120,216Zm109.66-93.66-40-40a8,8,0,0,0-11.32,11.32L204.69,120H112a8,8,0,0,0,0,16h92.69l-26.35,26.34a8,8,0,0,0,11.32,11.32l40-40A8,8,0,0,0,229.66,122.34Z",
+  "command": "M180,144H160V112h20a36,36,0,1,0-36-36V96H112V76a36,36,0,1,0-36,36H96v32H76a36,36,0,1,0,36,36V160h32v20a36,36,0,1,0,36-36ZM160,76a20,20,0,1,1,20,20H160ZM56,76a20,20,0,0,1,40,0V96H76A20,20,0,0,1,56,76ZM96,180a20,20,0,1,1-20-20H96Zm16-68h32v32H112Zm68,88a20,20,0,0,1-20-20V160h20a20,20,0,0,1,0,40Z",
+  "clipboard-text": "M168,152a8,8,0,0,1-8,8H96a8,8,0,0,1,0-16h64A8,8,0,0,1,168,152Zm-8-40H96a8,8,0,0,0,0,16h64a8,8,0,0,0,0-16Zm56-64V216a16,16,0,0,1-16,16H56a16,16,0,0,1-16-16V48A16,16,0,0,1,56,32H92.26a47.92,47.92,0,0,1,71.48,0H200A16,16,0,0,1,216,48ZM96,64h64a32,32,0,0,0-64,0ZM200,48H173.25A47.93,47.93,0,0,1,176,64v8a8,8,0,0,1-8,8H88a8,8,0,0,1-8-8V64a47.93,47.93,0,0,1,2.75-16H56V216H200Z",
+  "copy": "M216,32H88a8,8,0,0,0-8,8V80H40a8,8,0,0,0-8,8V216a8,8,0,0,0,8,8H168a8,8,0,0,0,8-8V176h40a8,8,0,0,0,8-8V40A8,8,0,0,0,216,32ZM160,208H48V96H160Zm48-48H176V88a8,8,0,0,0-8-8H96V48H208Z",
+  "warning": "M236.8,188.09,149.35,36.22h0a24.76,24.76,0,0,0-42.7,0L19.2,188.09a23.51,23.51,0,0,0,0,23.72A24.35,24.35,0,0,0,40.55,224h174.9a24.35,24.35,0,0,0,21.33-12.19A23.51,23.51,0,0,0,236.8,188.09ZM222.93,203.8a8.5,8.5,0,0,1-7.48,4.2H40.55a8.5,8.5,0,0,1-7.48-4.2,7.59,7.59,0,0,1,0-7.72L120.52,44.21a8.75,8.75,0,0,1,15,0l87.45,151.87A7.59,7.59,0,0,1,222.93,203.8ZM120,144V104a8,8,0,0,1,16,0v40a8,8,0,0,1-16,0Zm20,36a12,12,0,1,1-12-12A12,12,0,0,1,140,180Z",
+  "x": "M205.66,194.34a8,8,0,0,1-11.32,11.32L128,139.31,61.66,205.66a8,8,0,0,1-11.32-11.32L116.69,128,50.34,61.66A8,8,0,0,1,61.66,50.34L128,116.69l66.34-66.35a8,8,0,0,1,11.32,11.32L139.31,128Z",
+  "arrow-clockwise": "M240,56v48a8,8,0,0,1-8,8H184a8,8,0,0,1,0-16H211.4L184.81,71.64l-.25-.24a80,80,0,1,0-1.67,114.78,8,8,0,0,1,11,11.63A95.44,95.44,0,0,1,128,224h-1.32A96,96,0,1,1,195.75,60L224,85.8V56a8,8,0,1,1,16,0Z",
+  "sparkle": "M197.58,129.06,146,110l-19-51.62a15.92,15.92,0,0,0-29.88,0L78,110l-51.62,19a15.92,15.92,0,0,0,0,29.88L78,178l19,51.62a15.92,15.92,0,0,0,29.88,0L146,178l51.62-19a15.92,15.92,0,0,0,0-29.88ZM137,164.22a8,8,0,0,0-4.74,4.74L112,223.85,91.78,169A8,8,0,0,0,87,164.22L32.15,144,87,123.78A8,8,0,0,0,91.78,119L112,64.15,132.22,119a8,8,0,0,0,4.74,4.74L191.85,144ZM144,40a8,8,0,0,1,8-8h16V16a8,8,0,0,1,16,0V32h16a8,8,0,0,1,0,16H184V64a8,8,0,0,1-16,0V48H152A8,8,0,0,1,144,40ZM248,88a8,8,0,0,1-8,8h-8v8a8,8,0,0,1-16,0V96h-8a8,8,0,0,1,0-16h8V72a8,8,0,0,1,16,0v8h8A8,8,0,0,1,248,88Z",
+  "pencil-simple": "M227.31,73.37,182.63,28.68a16,16,0,0,0-22.63,0L36.69,152A15.86,15.86,0,0,0,32,163.31V208a16,16,0,0,0,16,16H92.69A15.86,15.86,0,0,0,104,219.31L227.31,96a16,16,0,0,0,0-22.63ZM92.69,208H48V163.31l88-88L180.69,120ZM192,108.68,147.31,64l24-24L216,84.68Z",
+  "file-text": "M213.66,82.34l-56-56A8,8,0,0,0,152,24H56A16,16,0,0,0,40,40V216a16,16,0,0,0,16,16H200a16,16,0,0,0,16-16V88A8,8,0,0,0,213.66,82.34ZM160,51.31,188.69,80H160ZM200,216H56V40h88V88a8,8,0,0,0,8,8h48V216Zm-32-80a8,8,0,0,1-8,8H96a8,8,0,0,1,0-16h64A8,8,0,0,1,168,136Zm0,32a8,8,0,0,1-8,8H96a8,8,0,0,1,0-16h64A8,8,0,0,1,168,168Z",
+  "globe": "M128,24h0A104,104,0,1,0,232,128,104.12,104.12,0,0,0,128,24Zm88,104a87.61,87.61,0,0,1-3.33,24H174.16a157.44,157.44,0,0,0,0-48h38.51A87.61,87.61,0,0,1,216,128ZM102,168H154a115.11,115.11,0,0,1-26,45A115.27,115.27,0,0,1,102,168Zm-3.9-16a140.84,140.84,0,0,1,0-48h59.88a140.84,140.84,0,0,1,0,48ZM40,128a87.61,87.61,0,0,1,3.33-24H81.84a157.44,157.44,0,0,0,0,48H43.33A87.61,87.61,0,0,1,40,128ZM154,88H102a115.11,115.11,0,0,1,26-45A115.27,115.27,0,0,1,154,88Zm52.33,0H170.71a135.28,135.28,0,0,0-22.3-45.6A88.29,88.29,0,0,1,206.37,88ZM107.59,42.4A135.28,135.28,0,0,0,85.29,88H49.63A88.29,88.29,0,0,1,107.59,42.4ZM49.63,168H85.29a135.28,135.28,0,0,0,22.3,45.6A88.29,88.29,0,0,1,49.63,168Zm98.78,45.6a135.28,135.28,0,0,0,22.3-45.6h35.66A88.29,88.29,0,0,1,148.41,213.6Z",
+  "list-checks": "M224,128a8,8,0,0,1-8,8H128a8,8,0,0,1,0-16h88A8,8,0,0,1,224,128ZM128,72h88a8,8,0,0,0,0-16H128a8,8,0,0,0,0,16Zm88,112H128a8,8,0,0,0,0,16h88a8,8,0,0,0,0-16ZM82.34,42.34,56,68.69,45.66,58.34A8,8,0,0,0,34.34,69.66l16,16a8,8,0,0,0,11.32,0l32-32A8,8,0,0,0,82.34,42.34Zm0,64L56,132.69,45.66,122.34a8,8,0,0,0-11.32,11.32l16,16a8,8,0,0,0,11.32,0l32-32a8,8,0,0,0-11.32-11.32Zm0,64L56,196.69,45.66,186.34a8,8,0,0,0-11.32,11.32l16,16a8,8,0,0,0,11.32,0l32-32a8,8,0,0,0-11.32-11.32Z",
+};
+const ic = (n, c = "") => `<svg class="icon ${c}" viewBox="0 0 256 256" aria-hidden="true"><path fill="currentColor" d="${PHOSPHOR[n]}"/></svg>`;
+const IMG = { bkdg: "data:image/png;base64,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", portfolio: "data:image/png;base64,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" };
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+
+/* ---------- themes: what the Mac sends (Theme.swift's interface), and the Mac's recipes ---------- */
+const THEMES = {
+  night: { name: "Cadex Night", chrome: "#121316", text: "#E7E8EA", panel: "#131417", panelBorder: "#25282D", field: "#17191C", secondaryText: "#9BA0A8", accent: "#5B9CF5",
+    ansi: { green: "#6FCF97", blue: "#8FB8F7", magenta: "#A98BF0", dim: "#7C828B" } },
+  day: { name: "Cadex Day", chrome: "#F9F9FA", text: "#1D1F23", panel: "#F9F9FA", panelBorder: "#E1E3E6", field: "#F1F2F4", secondaryText: "#5F646C", accent: "#2F6FDB",
+    ansi: { green: "#22663F", blue: "#2559B8", magenta: "#6A3DA8", dim: "#8A8F98" } },
+  /* chrome is the terminal's ground after Theme.onTerminalGround (the catalog's #181825 becomes #1e1e2e) */
+  mocha: { name: "Catppuccin Mocha", chrome: "#1E1E2E", text: "#CDD6F4", panel: "#1E1E2E", panelBorder: "#313244", field: "#181825", secondaryText: "#7F849C", accent: "#CBA6F7",
+    ansi: { green: "#A6E3A1", blue: "#89B4FA", magenta: "#F5C2E7", dim: "#6C7086" } },
+};
+const hex = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
+const toHex = (c) => "#" + c.map((v) => Math.round(Math.min(255, Math.max(0, v))).toString(16).padStart(2, "0")).join("");
+const mix = (a, b, f) => { const x = hex(a), y = hex(b); return toHex(x.map((v, i) => v + (y[i] - v) * f)); };
+const rgba = (h, a) => `rgba(${hex(h).join(",")},${a})`;
+const lum = (h) => hex(h).map((v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }).reduce((s, v, i) => s + v * [0.2126, 0.7152, 0.0722][i], 0);
+/* DesignTokens.recipes, the same numbers: neutral = mix(chrome, text, f), ink = mix(hue, text, g), tint = mix(chrome, hue, f) */
+const NEUTRAL = { window: -0.0298, inset: -0.0157, chrome: 0, card: 0.0172, raised: 0.0266, button: 0.0423, "user-msg": 0.0564, chip: 0.0564, segment: 0.0846,
+  "line-default": 0.0987, "line-control": 0.1238, thumb: 0.2037, strong: 1.0596, "term-strong": 1.0282, primary: 1, row: 0.9216, term: 0.8699, body: 0.8417,
+  secondary: 0.6645, muted: 0.5893, tertiary: 0.5235, "on-strong": -0.0063,
+  /* the phone's own steps (home.css: the card against the window measured 1.08:1, so a step lighter) */
+  surface: 0.0564, fill: 0.13, line: 0.15, pressed: 0.17, glyph: 0.36, knob: 0.2 };
+const INK = { "amber-note": ["#F2A93B", 0.5583], "green-text": ["#3FB97A", 0.2873], "red-text": ["#EF5B5B", 0.3302], link: ["#5B9CF5", 0.4574], "diff-add-text": ["#3FB97A", 0.7283], "diff-del-text": ["#EF5B5B", 0.6607] };
+const TINT = { "diff-add-bg": ["#3FB97A", 0.0983], "diff-del-bg": ["#EF5B5B", 0.0986], "tint-needs": ["#F2A93B", 0.0384] };
+/* Glass (shared/looks/Glass.swift and DesignTokensTheme.swift): the window's tint over the wallpaper (0.62 at the
+   slider's floor, here a window opacity of 0.4), cards at 0.5 over it, buttons and chips solid, the quiet texts lifted. */
+const GLASS = { tint: 0.747, floorTint: 0.62, card: 0.5, boardPage: 0.55, boardCard: 0.7, muted: 0.45, tertiary: 0.5, soft: 0.75 };
+
+function themeVars(t, glass) {
+  const v = {};
+  for (const [k, f] of Object.entries(NEUTRAL)) v[k] = mix(t.chrome, t.text, f);
+  for (const [k, [h, g]] of Object.entries(INK)) v[k] = mix(h, t.text, g);
+  for (const [k, [h, f]] of Object.entries(TINT)) v[k] = mix(t.chrome, h, f);
+  v.soft = v.secondary;
+  v["surface-solid"] = v.surface;
+  v.fade = v.window;
+  /* the veils of DesignTokens.Opacity: veil 0.11, hover 0.06, press 0.14, track 0.07, thread 0.24 */
+  v.veil = rgba(t.text, 0.11); v["veil-press"] = rgba(t.text, 0.14); v["veil-track"] = rgba(t.text, 0.07);
+  v["veil-hover"] = rgba(t.text, 0.06); v["veil-sheet"] = rgba(t.text, 0.055); v.thread = rgba(t.text, 0.24);
+  v["halo-needs"] = "rgba(242,169,59,0.18)";
+  Object.assign(v, { "s-working": "#5B9CF5", "s-needs": "#F2A93B", "s-done": "#3FB97A", "s-failed": "#EF5B5B", "s-idle": "#6B7079" });
+  v["ansi-green"] = t.ansi.green; v["ansi-blue"] = t.ansi.blue; v["ansi-magenta"] = t.ansi.magenta; v["ansi-dim"] = t.ansi.dim;
+  if (glass) {
+    v.glasstint = rgba(v.chrome, GLASS.tint);
+    v["glasstint-read"] = rgba(v.chrome, GLASS.floorTint);
+    v["page-glass"] = rgba(v.window, GLASS.boardPage);
+    v["card-board"] = rgba(v.card, GLASS.boardCard);
+    v["card-glass"] = rgba(v.card, GLASS.card);
+    v["msg-glass"] = rgba(v["user-msg"], 0.7);
+    v.surface = rgba(v.card, GLASS.card);
+    v.muted = mix(v.muted, v.primary, GLASS.muted);
+    v.tertiary = mix(v.tertiary, v.primary, GLASS.tertiary);
+    v.soft = mix(v.secondary, v.primary, GLASS.soft);
+    v.fade = rgba(v.chrome, 0.45);
+    v["sticky-glass"] = rgba(v.chrome, 0.92);
+  }
+  return v;
+}
+function applyTheme(el, key) {
+  const glass = key === "glass";
+  const t = THEMES[glass ? "night" : key];
+  const v = themeVars(t, glass);
+  for (const [k, val] of Object.entries(v)) el.style.setProperty("--" + k, val);
+  el.classList.toggle("glass", glass);
+}
+/* an avatar's letters dark on a light color, light on a dark one (the Mac's InkOn) */
+function av(p, cls = "") {
+  if (p.img) return `<span class="av ${cls}" style="background-image:url(${IMG[p.img]})" aria-hidden="true"></span>`;
+  const ink = lum(p.tint) > 0.4 ? "#111214" : "#F4F5F6";
+  return `<span class="av ${cls}" style="background:${p.tint};color:${ink}" aria-hidden="true">${p.emoji || p.ini}</span>`;
+}
+
+/* ---------- data (fictitious) ---------- */
+const PROJECTS = [
+  { id: "cadex", name: "cadex", ini: "CA", tint: "#6FCF97" },
+  { id: "bkdg", name: "bkdg-center", img: "bkdg" },
+  { id: "portfolio", name: "portfolio", img: "portfolio" },
+  { id: "notas", name: "notas", emoji: "📓", tint: "#2D2D30" },
+];
+const P = (id) => PROJECTS.find((p) => p.id === id);
+function freshTerminals() {
+  return [
+    { id: "n1", p: "cadex", name: "Cartões do Início", state: "needs", kind: "perm", ask: "Quer rodar no terminal", cmd: "make check && git add -A apps/macos/features/web", since: "1 min" },
+    { id: "n2", p: "bkdg", name: "Medidor de volume", state: "needs", kind: "ask", ask: "Qual tabela usar para o medidor?", opts: [["processos_volume", "recomendada"], ["Criar uma tabela nova", ""]], since: "3 min" },
+    { id: "n3", p: "portfolio", name: "Galeria responsiva", state: "needs", kind: "blocked", ask: "Espera uma escolha no terminal", since: "6 min" },
+    { id: "w1", p: "cadex", name: "Leitura do celular", state: "working", says: "Rodando os testes do app", since: "4 min", subs: 2 },
+    { id: "w2", p: "bkdg", name: "Reestruturação do ClickUp", state: "working", says: "Editando scripts/mover_listas.py", since: "2 min" },
+    { id: "w3", p: "cadex", name: "zsh", state: "working", shell: true, says: "$ make perf", since: "7 min" },
+    { id: "d1", p: "bkdg", name: "Captura de movimentação", state: "done", unseen: true, says: "Terminou há 4 min", last: "Pronto: 3 tribunais novos na captura", t: 4 },
+    { id: "d2", p: "cadex", name: "Corrigir o deslizar", state: "failed", unseen: true, says: "Falhou há 12 min", last: "make check: 2 testes falharam", t: 12 },
+    { id: "d3", p: "portfolio", name: "Fotos otimizadas", state: "done", unseen: true, says: "Terminou há 1 h", last: "3 formatos por foto, 41% menor", t: 60 },
+    { id: "i1", p: "cadex", name: "zsh", state: null, shell: true },
+    { id: "i2", p: "bkdg", name: "Notas da reunião", state: "idle", says: "Parado há 2 h" },
+  ];
+}
+
+/* The Leitura of w1. A turn: from the owner's message to the end of the work. */
+const DIFF = `<span class="c">@@ -88,9 +88,21 @@</span>
+<span class="d">-  if (last && last.bunch && last.bunchKind === kind)</span>
+<span class="a">+  // Only what came in the same reply joins a group.</span>
+<span class="a">+  if (last && last.group && last.reply === entry.reply)</span>
+<span class="c">     return addToGroup(last, entry);</span>`;
+const FINAL1 = `### Pronto: a Leitura tem a coluna de bolinhas
+Cada mensagem tem a bolinha dela, e os turnos ficam separados com a hora.
+
+| Parte | Antes | Agora |
+|---|---|---|
+| Bolinhas | nenhuma | uma por mensagem, na mesma coluna |
+| Grupos | toda leitura seguida | só o que veio na mesma resposta |
+| Turnos | sem divisão | uma linha com a hora |
+| Testes | 85 | 91 |
+
+#### Para conferir
+1. Abra um agente com subagentes e toque num cartão.
+2. Gire o telefone numa tabela: a primeira coluna fica parada.
+
+\`\`\`
+make macos-test   91/91 passed
+\`\`\``;
+function freshFlow() {
+  return [
+    { k: "turn", t: "13:58 · 11 min" },
+    { k: "me", t: "a leitura do celular tá difícil de escanear. deixa igual ao terminal do claude, com as bolinhas" },
+    { k: "say", t: "Vou ver como a Leitura desenha hoje e onde entram as ferramentas." },
+    { k: "group", st: "done", icon: "file-text", label: "Leu 3 arquivos", items: [
+      { st: "done", label: "page/read.js", out: "Leu 245 linhas" }, { st: "done", label: "page/read.css", out: "Leu 112 linhas" }, { st: "done", label: "docs/spec/web.md", out: "Leu 252 linhas" }] },
+    { k: "sub", id: "s0" },
+    { k: "say", t: "O registro já marca cada resposta com um id: dá para agrupar só o que veio junto." },
+    { k: "tool", st: "done", icon: "pencil-simple", label: "page/read.js", add: 64, del: 22, out: DIFF, html: true },
+    { k: "group", st: "failed", icon: "terminal-window", label: "Rodou 2 comandos", status: ["bad", "1 falhou"], items: [
+      { st: "failed", label: "make macos-test", mono: true, status: ["bad", "falhou"], out: "Reading.groups: esperava 1 grupo, veio 2\nReading.turns: esperava 3 turnos, veio 1\n89/91 passed" },
+      { st: "done", label: "git diff --stat", mono: true, out: " page/read.js  | 86 +++++++++++------\n page/read.css | 41 ++++++--\n 2 files changed" }] },
+    { k: "say", t: "Dois testes ainda contavam do jeito antigo. Corrijo o agrupamento e rodo de novo." },
+    { k: "tool", st: "done", icon: "pencil-simple", label: "page/read.js", add: 9, del: 4, out: `<span class="a">+  const reply = entry.reply || entry.id;</span>`, html: true },
+    { k: "tool", st: "done", icon: "terminal-window", label: "make macos-test", mono: true, status: ["good", "passou"], out: "91/91 passed" },
+    { k: "star", t: "Trabalhou por 6 min 12 s" },
+    { k: "say", final: true, t: FINAL1 },
+    { k: "turn", t: "14:09 · agora" },
+    { k: "me", t: "boa. agora roda os testes de novo e confere no tema claro" },
+    { k: "say", t: "Rodo a suíte e, em paralelo, peço a dois subagentes o contraste no tema claro e as telas que usam a linha antiga." },
+    { k: "sub", id: "s1" },
+    { k: "sub", id: "s2" },
+    { k: "tool", st: "run", icon: "terminal-window", label: "make macos-test", mono: true, status: ["live", "1 min"], out: "Building for debugging...\n[ 61/91] Reading.turns" },
+  ];
+}
+const SUBS = {
+  s0: { type: "Explore", desc: "Mapear onde o registro separa as respostas", state: "done", meta: "terminou · 48 s · 9 ferramentas",
+    brief: "Procure no WebReading.swift e no read.js onde cada entrada do registro ganha o id da resposta do agente. Diga os arquivos e as linhas.",
+    flow: [
+      { k: "group", st: "done", icon: "magnifying-glass", label: "Buscou 4 vezes", items: [
+        { st: "done", label: "\"message.id\" em apps/macos", out: "3 resultados" }, { st: "done", label: "\"reply\" em page/", out: "nenhum" },
+        { st: "done", label: "\"requestId\" em apps/macos", out: "2 resultados" }, { st: "done", label: "\"entries\" em page/read.js", out: "6 resultados" }] },
+      { k: "group", st: "done", icon: "file-text", label: "Leu 5 arquivos", items: [
+        { st: "done", label: "WebReading.swift", out: "Leu 188 linhas" }, { st: "done", label: "WebReadingSource.swift", out: "Leu 140 linhas" },
+        { st: "done", label: "page/read.js", out: "Leu 245 linhas" }, { st: "done", label: "page/app.js", out: "Leu 207 linhas" }, { st: "done", label: "tests/main.swift", out: "Leu 96 linhas" }] },
+      { k: "star", t: "Trabalhou por 48 s" },
+      { k: "say", final: true, t: "O id da resposta já vem do registro em `message.id` e o Mac o joga fora em `WebReadingSource.swift:61`. Basta mandá-lo junto como `reply`; a página compara esse campo." },
+    ] },
+  s1: { type: "general-purpose", desc: "Conferir o contraste no tema claro", state: "run", meta: "rodando · 32 s · 5 ferramentas",
+    brief: "Meça o contraste dos textos da Leitura no Cadex Day: a bolinha, a narração, a resposta e a tabela. Diga o que ficar abaixo de 4,5:1.",
+    flow: [
+      { k: "tool", st: "done", icon: "file-text", label: "Leu themes/CadexDay.swift", out: "Leu 24 linhas" },
+      { k: "tool", st: "done", icon: "magnifying-glass", label: "Buscou \"text-secondary\" em page/", out: "9 resultados" },
+      { k: "say", t: "A narração usa o secundário: no claro dá 5,9:1. Falta a primeira coluna da tabela." },
+      { k: "tool", st: "run", icon: "terminal-window", label: "python3 tools/design/contrast.py --theme day", mono: true, status: ["live", "12 s"], out: "medindo 14 pares…" },
+    ] },
+  s2: { type: "Explore", desc: "Achar as telas que usam a linha antiga", state: "run", meta: "rodando · 18 s · 3 ferramentas",
+    brief: "Ache todo lugar da página que usa .tool-head ou o agrupamento por tipo (BUNCHES).",
+    flow: [
+      { k: "tool", st: "done", icon: "magnifying-glass", label: "Buscou \"BUNCHES\" em page/", out: "2 resultados" },
+      { k: "tool", st: "run", icon: "magnifying-glass", label: "Buscou \".tool-head\" em page/", status: ["live", "agora"], out: "" },
+    ] },
+};
+
+/* ---------- state ---------- */
+const S = { screen: "home", agent: "w1", sub: null, pane: "read", conn: "ok", theme: "night", sheet: false, open: new Set(["cadex"]), sentHere: false, today: true };
+let T = freshTerminals(), FLOW = freshFlow(), answered = {};
+const find = (id) => T.find((t) => t.id === id);
+
+/* ---------- Início ---------- */
+function connHTML() {
+  if (S.conn === "loading") return `<span class="mac"><span class="spin"></span>atualizando</span>`;
+  if (S.conn === "off") return `<span class="mac off"><span class="d"></span>Sem o Mac há 40 s</span>`;
+  return `<span class="mac"><span class="d"></span>Mac do Cadu</span>`;
+}
+function rowAgent(t, opts = {}) {
+  const p = P(t.p);
+  const knot = t.state ? `<span class="k ${t.state}"></span>` : `<span class="k nil"></span>`;
+  let l2 = "";
+  if (t.state === "working") l2 = t.shell ? `<span class="mono">${esc(t.says)}</span> · ${t.since}` : `${esc(t.says)} · ${t.since}${t.subs ? ` · ${t.subs} subagentes` : ""}`;
+  else if (t.state === "done") l2 = `${t.says} · ${esc(t.last)}`;
+  else if (t.state === "failed") l2 = `<span class="bad">${t.says}</span> · ${esc(t.last)}`;
+  else if (t.state === "idle") l2 = t.says;
+  else if (t.state === "needs") l2 = `${esc(t.ask)} · ${t.since}`;
+  const pj = opts.noProject ? "" : `<span class="pj">${av(p)}<span>${esc(p.name)}</span></span>`;
+  return `<button class="it ${t.unseen ? "unseen" : ""}" data-a="open:${t.id}">${knot}<span class="l1"><span class="nm">${esc(t.name)}</span>${pj}</span>${l2 ? `<span class="l2${t.state === "needs" ? " ask" : ""}">${l2}</span>` : ""}</button>`;
+}
+function rowRequest(t) {
+  const p = P(t.p), a = answered[t.id];
+  const head = `<span class="k needs"></span><span class="l1"><span class="nm">${esc(t.name)}</span><span class="pj">${av(p)}<span>${esc(p.name)}</span></span></span><span class="l2 ask">${esc(t.ask)} · ${t.since}</span>`;
+  if (t.kind === "blocked") return `<div class="rq"><button class="it has-go" data-a="term:${t.id}">${head}<span class="go">Abrir</span></button></div>`;
+  let body = "";
+  if (a) body = `<div class="ok ${a.yes ? "yes" : "no"}">${a.yes ? ic("check") : ""}${esc(a.words)}</div>`;
+  else if (t.kind === "perm") body = `<span class="tag">Rodar no terminal</span><pre class="cmd">${esc(t.cmd)}</pre><div class="pair"><button class="ans no" data-a="deny:${t.id}">Negar</button><button class="ans yes" data-a="allow:${t.id}">Permitir</button></div>`;
+  else body = `<div class="opts">${t.opts.map(([o, n], i) => `<button class="opt" data-a="pick:${t.id}:${i}">${esc(o)}${n ? `<small>${n}</small>` : ""}</button>`).join("")}</div><button class="link" data-a="open:${t.id}">Abrir a conversa ${ic("caret-right")}</button>`;
+  return `<div class="rq" data-k="${t.id}"><div class="it" style="min-height:0;padding-bottom:6px">${head}</div><div class="req">${body}</div></div>`;
+}
+function homeHTML() {
+  const needs = T.filter((t) => t.state === "needs");
+  const working = T.filter((t) => t.state === "working");
+  const finished = T.filter((t) => (t.state === "done" || t.state === "failed") && t.unseen).sort((a, b) => a.t - b.t);
+  let needsBody;
+  if (S.conn === "loading") needsBody = `<div class="calm"><span class="spin"></span>Conferindo os pedidos no Mac…</div>`;
+  else if (S.conn === "empty") needsBody = `<div class="calm">${ic("check")}Nada esperando você</div>`;
+  else needsBody = `<div class="list">${needs.map(rowRequest).join("")}</div>`;
+  const needsHead = `<div class="sh">Precisa de você${S.conn !== "loading" && S.conn !== "empty" && needs.length ? `<span class="pill">${needs.length}</span>` : ""}</div>`;
+  const sec = (title, rows) => rows.length ? `<section class="sec"><div class="sh">${title}<span class="n">${rows.length}</span></div><div class="list">${rows.map((t) => rowAgent(t)).join("")}</div></section>` : "";
+  const projects = PROJECTS.map((p) => {
+    const ts = T.filter((t) => t.p === p.id && (S.conn !== "empty" || t.state !== "needs"));
+    const open = S.open.has(p.id) && ts.length;
+    const beads = !open && ts.length ? `<span class="beads">${ts.slice(0, 6).map((t) => `<span class="k ${t.state || "nil"}"></span>`).join("")}</span>` : "";
+    const head = `<button class="pr ${open ? "open" : ""} ${ts.length ? "" : "rest"}" data-a="fold:${p.id}">${av(p)}<span class="pn">${esc(p.name)}</span>${beads}${ts.length ? ic("caret-right", "car") : ""}</button>`;
+    if (!open) return head + (ts.length ? "" : `<div class="pacts" style="padding-top:0">${newBtns()}</div>`);
+    return head + `<div class="kids">${ts.map((t) => rowAgent(t, { noProject: true })).join("")}</div><div class="pacts">${newBtns()}</div>`;
+  }).join("");
+  return `<div class="scr" id="s-home"><div class="scroll" id="homeScroll">
+    <div class="lt"><h1>Início</h1>${connHTML()}</div>
+    <section class="sec ${S.conn === "off" ? "off" : ""}">${needsHead}${needsBody}</section>
+    ${sec("Trabalhando", working)}
+    ${sec("Terminou", finished)}
+    <section class="sec"><div class="sh">Projetos</div><div class="list">${projects}</div></section>
+    <div style="height:110px"></div>
+  </div><button class="fab" data-a="toast:A folha Novo continua como hoje">${ic("plus")}Novo</button></div>`;
+}
+const newBtns = () => `<button class="np" data-a="toast:Novo terminal no Mac">${ic("terminal-window")}Novo terminal</button><button class="np" data-a="toast:Novo Claude no Mac">${ic("sparkle")}Novo Claude</button>`;
+
+/* ---------- Leitura ---------- */
+function inline(s) {
+  return esc(s).replace(/`([^`]+)`/g, "<code>$1</code>").replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>");
+}
+function md(text) {
+  const L = text.split("\n"); let i = 0, out = "";
+  while (i < L.length) {
+    const l = L[i];
+    if (l.startsWith("```")) { const c = []; for (i++; i < L.length && !L[i].startsWith("```"); i++) c.push(L[i]); out += `<pre>${esc(c.join("\n"))}</pre>`; i++; }
+    else if (/^\|/.test(l)) {
+      const rows = []; for (; i < L.length && /^\|/.test(L[i]); i++) if (!/^\|[-\s|:]+\|$/.test(L[i])) rows.push(L[i].slice(1, -1).split("|").map((c) => c.trim()));
+      out += `<div class="tbl"><table><tr>${rows[0].map((c) => `<th>${inline(c)}</th>`).join("")}</tr>${rows.slice(1).map((r) => `<tr>${r.map((c) => `<td>${inline(c)}</td>`).join("")}</tr>`).join("")}</table></div>`;
+    }
+    else if (/^###\s/.test(l)) { out += `<h3>${inline(l.slice(4))}</h3>`; i++; }
+    else if (/^####\s/.test(l)) { out += `<h4>${inline(l.slice(5))}</h4>`; i++; }
+    else if (/^\d+\.\s/.test(l)) { let li = ""; for (; i < L.length && /^\d+\.\s/.test(L[i]); i++) li += `<li>${inline(L[i].replace(/^\d+\.\s/, ""))}</li>`; out += `<ol>${li}</ol>`; }
+    else if (/^[-*]\s/.test(l)) { let li = ""; for (; i < L.length && /^[-*]\s/.test(L[i]); i++) li += `<li>${inline(L[i].slice(2))}</li>`; out += `<ul>${li}</ul>`; }
+    else if (l.trim()) { const p = []; for (; i < L.length && L[i].trim() && !/^(```|\||#|\d+\.\s|[-*]\s)/.test(L[i]); i++) p.push(L[i]); out += `<p>${inline(p.join(" "))}</p>`; }
+    else i++;
+  }
+  return out;
+}
+const knot = (st) => `<span class="k ${st === "run" ? "run" : st}"></span>`;
+function toolLine(x) {
+  const status = x.status ? `<span class="st ${x.status[0]}">${x.status[1]}</span>` : "";
+  const nums = x.add ? `<span class="add">+${x.add}</span><span class="del">−${x.del}</span>` : "";
+  const label = x.icon === "pencil-simple" ? `Editou ${x.label}` : x.label;
+  return `<button class="tl" data-a="tog">${x.icon ? `<span style="color:var(--muted)">${ic(x.icon)}</span>` : ""}<span class="lb ${x.mono ? "mono" : ""}">${esc(label)}</span>${nums}${status}${ic("caret-right", "car")}</button>`;
+}
+function flowItem(x, i) {
+  if (x.k === "turn") return `<div class="turn">${x.t}</div>`;
+  if (x.k === "me") return `<div class="me">${esc(x.t)}</div>`;
+  if (x.k === "star") return `<div class="f st"><span class="star">✻</span><span class="say">${x.t}</span></div>`;
+  if (x.k === "say") return `<div class="f${x.final ? " fin" : ""}">${knot("say")}<div class="say ${x.final ? "final" : ""}">${x.final ? md(x.t) : `<p>${inline(x.t)}</p>`}</div></div>`;
+  if (x.k === "tool") return `<div class="f tli">${knot(x.st)}${toolLine(x)}${x.out ? `<div class="out">${x.html ? x.out : esc(x.out)}</div>` : ""}</div>`;
+  if (x.k === "group") return `<div class="f tli">${knot(x.st)}${toolLine({ ...x, label: x.label })}<div class="grp">${x.items.map((y) => `<div class="g1">${knot(y.st)}${toolLine({ ...y, icon: null })}<div class="out">${esc(y.out)}</div></div>`).join("")}</div></div>`;
+  // The subagent's state inside its card, where the star was: blue while it runs, green once done; no
+  // knot outside it (a ring beside a box made no sense, the owner 2026-12-24).
+  if (x.k === "sub") { const s = SUBS[x.id]; return `<div class="f sb"><button class="sa" data-a="sub:${x.id}"><span class="ic st"><span class="k ${s.state === "run" ? "run" : "done"}"></span></span><span class="tx"><span class="a1" style="display:block"><b>${s.type}</b>${esc(s.desc)}</span><span class="a2">${s.meta}</span></span>${ic("caret-right")}</button></div>`; }
+  return "";
+}
+function navHTML(title, sub, state, backLabel, backTo, withSeg) {
+  const running = Object.values(SUBS).filter((s) => s.state === "run").length;
+  // A subagent's page: the back only an arrow, so the title fits on its row, cut with "…" when long
+  // (beside "‹ Claude" it was cut after a few letters; the owner, 2026-12-24).
+  if (!withSeg) return `<div class="nav"><div class="navrow"><button class="back" data-a="${backTo}" aria-label="Voltar a ${backLabel}">${ic("caret-left")}</button>
+    <div class="ttl"><div class="t">${esc(title)}</div><div class="s">${state ? `<span class="k ${state}"></span>` : ""}${sub}</div></div><span style="width:32px;flex:none"></span></div></div>`;
+  return `<div class="nav"><div class="navrow"><button class="back" data-a="${backTo}">${ic("caret-left")}${backLabel}</button>
+    <div class="ttl"><div class="t">${esc(title)}</div><div class="s">${state ? `<span class="k ${state}"></span>` : ""}${sub}</div></div>
+    ${withSeg ? `<button class="acct" data-a="toast:As contas continuam como hoje">pessoal<span>41%</span></button>` : `<span style="width:64px"></span>`}</div>
+    ${withSeg ? `<div class="segc ${S.pane === "term" ? "term" : ""}"><span class="knob"></span><button class="${S.pane === "read" ? "on" : ""}" data-a="pane:read">Leitura</button><button class="${S.pane === "term" ? "on" : ""}" data-a="pane:term">Terminal</button></div>` : ""}
+    ${withSeg && S.pane === "read" && running ? `<button class="subs" data-a="sheet">${`<span class="k run"></span>`}<span><b>${running} subagentes</b> rodando · 1 terminou</span>${ic("caret-right")}</button>` : ""}</div>`;
+}
+function agentHTML() {
+  const t = find(S.agent) || find("w1"), p = P(t.p);
+  const stateWord = { working: "trabalhando", needs: "esperando você", done: "terminou", failed: "falhou", idle: "parado" }[t.state] || "shell";
+  const nav = navHTML(t.name, `${esc(p.name)} · ${stateWord}`, t.state === "working" ? "working" : t.state, "Início", "home", !t.shell);
+  if (S.pane === "term" || t.shell) return `<div class="scr" data-swipe="1">${nav}${termBody(t)}</div>`;
+  const live = t.state === "working" ? `<div class="f tli live">${knot("run")}<span class="shimmer">${esc(t.says || "Trabalhando")}…</span></div>` : "";
+  return `<div class="scr" data-swipe="1">${nav}<div class="scroll" id="flow"><div class="flow">${FLOW.map(flowItem).join("")}${live}</div></div>
+    <div class="composer"><div class="field"><textarea id="msg" rows="1" placeholder="Mensagem para o Claude"></textarea><button class="send ${t.state === "working" ? "stop" : ""}" id="send" data-a="send" aria-label="Enviar">${t.state === "working" ? ic("stop") : ic("arrow-up")}</button></div></div></div>`;
+}
+function subHTML() {
+  const s = SUBS[S.sub];
+  const nav = navHTML(s.desc, `subagente · ${s.type} · ${s.state === "run" ? "rodando" : "terminou"}`, s.state === "run" ? "run" : "done", "Claude", "agent", false);
+  const live = s.state === "run" ? `<div class="f tli live">${knot("run")}<span class="shimmer">Trabalhando…</span></div>` : "";
+  return `<div class="scr">${nav}<div class="scroll"><div class="flow"><div class="brief"><small>O pedido do Claude</small>${esc(s.brief)}</div>${s.flow.map(flowItem).join("")}${live}</div></div>
+    <div class="subfoot">Um subagente responde ao Claude, não a você.</div></div>`;
+}
+function termBody(t) {
+  const shell = t.shell;
+  const txt = shell ? `<span class="m">~/cadex</span> <span class="g">main</span> $ make perf
+<span class="m">perf: app de release, 6 situações</span>
+  terminal jorrando ......... <span class="g">41 MB</span>  ok
+  TUI ....................... <span class="g">38 MB</span>  ok
+  pasta pessoal ............. <span class="g">52 MB</span>  ok
+  agente salvando arquivos .. medindo<span class="caret"></span>` :
+`<span class="p">╭─── Claude Code ────────────────────────╮</span>
+<span class="p">│</span>  cadex · ~/Cadu/Trabalho/cadu/cadex    <span class="p">│</span>
+<span class="p">╰────────────────────────────────────────╯</span>
+
+<span class="b">&gt; boa. agora roda os testes de novo e confere</span>
+<span class="b">  no tema claro</span>
+
+<span class="b">⏺</span> Rodo a suíte e, em paralelo, peço a dois
+  subagentes o contraste no tema claro.
+
+<span class="b">⏺</span> <span class="b">Task</span>(Conferir o contraste no tema claro)
+  ⎿  5 tool uses · 32s
+
+<span class="b">⏺</span> <span class="b">Task</span>(Achar as telas que usam a linha antiga)
+  ⎿  3 tool uses · 18s
+
+<span class="b">⏺</span> <span class="b">Bash</span>(make macos-test)
+  ⎿  Building for debugging...
+     [ 61/91] Reading.turns
+
+<span class="g">✻</span> Running the app tests… <span class="m">(1m · esc to interrupt)</span>
+
+<span class="p">╭────────────────────────────────────────╮</span>
+<span class="p">│</span> &gt; <span class="caret"></span>
+<span class="p">╰────────────────────────────────────────╯</span>
+<span class="m">  ⏵⏵ auto mode · cadex · 41%</span>`;
+  return `<div class="screen" id="screen">${txt}</div>
+  <div class="keys"><button>esc</button><button class="gap">${ic("arrow-left")}</button><button>${ic("arrow-up")}</button><button>${ic("arrow-down")}</button><button>${ic("arrow-right")}</button><button class="gap">${ic("dots-three")}</button><button class="enter">${ic("arrow-elbow-down-left")}</button></div>`;
+}
+function sheetHTML() {
+  const rows = Object.entries(SUBS).sort((a, b) => (a[1].state === "run" ? 0 : 1) - (b[1].state === "run" ? 0 : 1)).map(([id, s]) =>
+    `<button class="it" data-a="sub:${id}"><span class="k ${s.state === "run" ? "run" : "done"}"></span><span class="l1"><span class="nm">${esc(s.desc)}</span><span class="pj"><span>${s.type}</span></span></span><span class="l2">${s.meta}</span></button>`).join("");
+  return `<div class="dim ${S.sheet ? "on" : ""}" data-a="unsheet"></div><div class="sheet ${S.sheet ? "on" : ""}"><div class="grab"></div><h3>Subagentes deste Claude</h3><div class="list">${rows}</div></div>`;
+}
+
+/* ---------- "Hoje" ---------- */
+function todayHome() {
+  const card1 = `<div class="h-card"><div class="h-who"><i></i><span>Claude</span><span>cadex</span><span>1 min</span></div><div class="h-ask">Rodar no terminal</div><div class="h-cmd">make check &amp;&amp; git add -A apps/macos/features/web</div><div class="h-pair"><b>Negar</b><b>Permitir</b></div></div>`;
+  const card2 = `<div class="h-card"><div class="h-who"><i></i><span>Claude</span><span>bkdg-center</span><span>3 min</span></div><div class="h-ask">Qual tabela usar para o medidor?</div><div class="h-opts"><b>processos_volume</b><b>Criar uma tabela nova</b></div><span class="h-link">Abrir a conversa ›</span></div>`;
+  const row = (ring, n, w, l2, unseen) => `<div class="h-row"><span class="h-ring ${ring}">${ring === "ok" ? ic("check") : ""}</span><span class="h-tx"><span class="h-l1">${unseen ? "<i></i>" : ""}${n}<span>${w}</span></span><span class="h-l2" style="display:block">${l2}</span></span>${ic("caret-right", "h-chev")}</div>`;
+  const proj = (m, n, l2, img) => `<div class="h-row"><span class="h-ring m" ${img ? `style="background:url(${IMG[img]}) center/cover"` : ""}>${img ? "" : m}</span><span class="h-tx"><span class="h-l1">${n}</span><span class="h-l2" style="display:block">${l2}</span></span>${ic("caret-down", "h-chev")}</div>`;
+  const loading = S.conn === "loading";
+  const body = loading ? `<div class="h-off"><b style="color:#E7E8EA;font-size:17px">Conectando ao Mac…</b></div>` : `<div class="scroll ${S.conn === "off" ? "" : ""}">
+    <div class="h-lt"><h1>Início</h1><span class="h-conn"><i style="${S.conn === "off" ? "background:#F2A93B" : ""}"></i>Mac do Cadu${S.conn === "off" ? '<span style="color:#F2D29B">· reconectando</span>' : ""}</span></div>
+    <div class="h-h2">Precisa de você ${S.conn === "empty" ? "" : '<span class="h-cnt">2</span>'}</div>
+    ${S.conn === "empty" ? `<div class="h-rows"><div class="h-row" style="min-height:52px;color:#9BA0A8">${ic("check")} Nada esperando você</div></div>` : card1 + card2}
+    <div class="h-h2">Trabalhando</div><div class="h-rows">${row("", "Leitura do celular", "cadex", "Rodando os testes do app · 4 min")}${row("", "Reestruturação do ClickUp", "bkdg-center", "Editando scripts/mover_listas.py · 2 min")}</div>
+    <div class="h-h2">Terminou</div><div class="h-rows">${row("ok", "Captura de movimentação", "bkdg-center", "terminou · 4 min", 1)}${row("ok", "Fotos otimizadas", "portfolio", "terminou · 1 h", 1)}</div>
+    <div class="h-h2">Projetos</div><div class="h-rows">${proj("CA", "cadex", "5 terminais · 4 agentes")}${proj("", "bkdg-center", "1 esperando você · 4 terminais", "bkdg")}${proj("", "portfolio", "1 esperando você · 2 terminais", "portfolio")}${proj("📓", "notas", "nenhum terminal aberto")}</div>
+    <div style="height:110px"></div></div><div class="h-fab">${ic("plus")}Novo</div>`;
+  return `<div class="scr ${S.conn === "off" ? "h-dim" : ""}">${body}${S.conn === "off" ? '<div class="h-pillbar"><span class="spin"></span>Reconectando ao Mac…</div>' : ""}</div>`;
+}
+function todayRead() {
+  const tool = (i, l, extra = "") => `<div class="h-tool">${ic(i)}<span>${l}</span>${extra}${ic("caret-right", "h-chev")}</div>`;
+  return `<div class="scr"><div class="h-nav"><div class="h-nr"><span class="back">${ic("caret-left")}</span><div class="h-tt"><b>Leitura do celular</b><span>cadex · trabalhando</span></div><span class="h-chip">pessoal&nbsp;<span style="color:#7C828B;font-weight:400">41%</span></span></div></div>
+    <div class="h-seg"><div><b class="on">Leitura</b><b>Terminal</b></div></div>
+    <div class="scroll"><div class="h-read">
+      <div class="h-me">a leitura do celular tá difícil de escanear. deixa igual ao terminal do claude, com as bolinhas</div>
+      <p class="h-say">Vou ver como a Leitura desenha hoje e onde entram as ferramentas.</p>
+      ${tool("magnifying-glass", "Leu 3 arquivos")}
+      ${tool("sparkle", "Subagente: Mapear onde o registro separa as respostas")}
+      <p class="h-say">O registro já marca cada resposta com um id: dá para agrupar só o que veio junto.</p>
+      ${tool("pencil-simple", "page/read.js", '<em style="color:#6FCF97">+64</em><em style="color:#F08A8A">−22</em>')}
+      ${tool("terminal-window", "Rodou 3 comandos", '<em style="color:#F08A8A">falhou</em>')}
+      <p class="h-say">Dois testes ainda contavam do jeito antigo. Corrijo o agrupamento e rodo de novo.</p>
+      ${tool("pencil-simple", "page/read.js", '<em style="color:#6FCF97">+9</em><em style="color:#F08A8A">−4</em>')}
+      <p class="h-say">Pronto: a Leitura tem a coluna de bolinhas</p>
+      <p class="h-say">Cada mensagem tem a bolinha dela, e os turnos ficam separados com a hora.</p>
+      <p class="h-say">| Parte | Antes | Agora | |---|---|---| | Bolinhas | nenhuma | uma por mensagem, na mesma coluna | | Grupos | toda leitura seguida | só o que veio na mesma resposta | | Turnos | sem divisão | uma linha com a hora | | Testes | 85 | 91 |</p>
+      <p class="h-say">Para conferir</p>
+      <ul class="h-say" style="padding-left:20px"><li>Abra um agente com subagentes e toque num cartão.</li><li>Gire o telefone numa tabela: a primeira coluna fica parada.</li></ul>
+      <div class="h-me">boa. agora roda os testes de novo e confere no tema claro</div>
+      <p class="h-say">Rodo a suíte e, em paralelo, peço a dois subagentes o contraste no tema claro e as telas que usam a linha antiga.</p>
+      ${tool("sparkle", "Subagente: Conferir o contraste no tema claro")}
+      ${tool("sparkle", "Subagente: Achar as telas que usam a linha antiga")}
+      <div class="h-live"><i></i><span class="shimmer">Rodando os testes do app…</span></div>
+    </div></div>
+    <div class="h-comp"><div class="h-field"><span>Mensagem para o Claude</span><b>${ic("stop")}</b></div></div></div>`;
+}
+function todayTerm() {
+  return `<div class="scr"><div class="h-nav"><div class="h-nr"><span class="back">${ic("caret-left")}</span><div class="h-tt"><b>Leitura do celular</b><span>cadex · trabalhando</span></div><span class="h-chip">pessoal</span></div></div>
+    <div class="h-seg"><div><b>Leitura</b><b class="on">Terminal</b></div></div>${termBody({ shell: false })}</div>`;
+}
+
+/* ---------- notes per screen ---------- */
+const NOTES = {
+  home: `<h2>Início</h2>
+    <h3>O que muda</h3><ul>
+    <li><b>A linha da barra lateral do Mac</b>: o estado é o nó no fio, à esquerda; embaixo do nome, o que o agente faz, pede ou desde quando terminou. Some a superfície arredondada de cada seção e o anel de 30 pt.</li>
+    <li><b>Precisa de você</b> junta todo pedido (Permitir e Negar, as opções) e o agente parado <span class="new">sem cartão</span>, com Abrir, que vai ao terminal dele.</li>
+    <li><b>Trabalhando</b> traz também o <span class="new">comando longo de um shell</span> (o comando em mono).</li>
+    <li><b>Terminou</b> traz o que <span class="new">falhou</span> (nó vermelho), o mais recente em cima, com a última frase do agente. Sai quando você abre o terminal, no Mac ou aqui, e sai sem mandar nada. Experimente: abra "Captura de movimentação" e volte.</li>
+    <li><b>Projetos</b> com a foto do projeto quando tem; senão emoji ou inicial na cor dele. Dobrado, um nó por terminal; aberto, os terminais no fio, como no Mac.</li>
+    <li><b>Conexão</b>: nunca "Nada esperando você" enquanto conecta; em cima, só "atualizando". Caiu de verdade: "Sem o Mac há 40 s", em âmbar e pequeno, sem esmaecer a tela; os botões esperam.</li></ul>
+    <h3>Hoje</h3><ul><li>"Conectando ao Mac…" toma a tela inteira; caído, a tela esmaece sob um balão.</li><li>Falhou não aparece em Terminou; o parado sem cartão e o shell não aparecem em lugar nenhum.</li></ul>
+    <h3>Dado novo do Mac</h3><ul><li>O agente parado sem cartão, a última frase do agente que terminou, o comando do shell e há quanto tempo roda, e a foto do projeto (pequena, uma vez).</li></ul>`,
+  read: `<h2>Leitura</h2>
+    <h3>O que muda</h3><ul>
+    <li><b>A coluna de bolinhas</b> do terminal do Claude Code: bolinha da cor do texto = o que o agente diz; verde = ação que deu certo; vermelha = falhou; anel girando = ainda roda; ✻ = tempo ("Trabalhou por 6 min 12 s").</li>
+    <li><b>Turnos</b> separados por uma linha fina com a hora e quanto durou. O balão é só seu.</li>
+    <li><b>A resposta final</b> do turno em texto cheio; a narração do meio, menor e mais apagada.</li>
+    <li><b>Grupo só do que veio na mesma resposta</b>. Toque em "Rodou 2 comandos": cada um abre a própria saída e diz se passou.</li>
+    <li><b>Markdown</b>: tabela de verdade (role de lado; a primeira coluna fica), títulos, lista numerada, bloco de código.</li>
+    <li><b>Subagentes</b>: um cartão por subagente no fluxo (tipo, o que faz, girando enquanto roda, depois "terminou · 48 s · 9 ferramentas"). Tocar abre a Leitura dele. Em cima, "2 subagentes rodando" abre a lista.</li></ul>
+    <h3>Hoje</h3><ul><li>Toda ferramenta é um cartão do mesmo peso; leituras seguidas viram uma linha mesmo de respostas diferentes; a tabela sai como texto com barras; o subagente é uma linha que não abre.</li></ul>
+    <h3>Dado novo do Mac</h3><ul><li>O id da resposta em cada entrada, o tempo do turno, e o registro de cada subagente (o Claude Code grava um por subagente).</li></ul>`,
+  sub: `<h2>Leitura de um subagente</h2><ul>
+    <li>Em cima, o pedido que o Claude deu a ele, numa caixa que não é balão (não foi você que escreveu).</li>
+    <li>O mesmo fluxo de bolinhas. Sem campo de mensagem: o subagente responde ao Claude.</li>
+    <li>"‹ Claude" volta à Leitura principal no mesmo lugar.</li></ul>`,
+  term: `<h2>Terminal</h2><ul>
+    <li>Igual a hoje: a tela do terminal, a fileira esc ◀ ▲ ▼ ▶ ⋯ ⏎. Muda só a cor: o fundo e o texto vêm do tema do Mac.</li>
+    <li>Leitura e Terminal: o controle em cima, ou deslizar de lado na tela (para a esquerda, o Terminal), como a spec já diz. Arraste aqui com o mouse.</li>
+    <li>Um shell abre direto no terminal, sem o controle.</li></ul>`,
+};
+const THEME_NOTE = `<h3>Tema</h3><ul><li>O Mac manda as cores do tema; a página deriva todo o resto com as <b>mesmas receitas do Mac</b> (DesignTokens.recipes: a mistura do fundo com o texto). As cores de estado são as do Cadex em todo tema.</li>
+  <li>"Hoje" fica no Cadex Night: a página atual tem as cores fixas.</li></ul>`;
+const GLASS_NOTE = `<h3>Vidro: o vidro do Mac, com os números dele</h3><ul>
+  <li>O Mac manda uma vez o papel de parede já borrado (um JPEG pequeno). A página o põe numa camada fixa atrás de tudo; por cima, só cores com alfa.</li>
+  <li><b>Início</b> como o Board do Mac: a tinta da janela (0,75), o chão da página a 0,55 e cada cartão de pedido a 0,7 com a linha de 1 pt do cartão.</li>
+  <li><b>Leitura</b> com mais vidro: a tinta no piso do Mac (0,62), sem chão, e as superfícies (saídas, cartão do subagente, "2 subagentes rodando", o pedido do Claude, código, o campo) como os cartões das páginas do Mac, a 0,5 e <b>sem contorno</b>. O campo leva só o véu de 0,11.</li>
+  <li><b>Leitura | Terminal</b> é o Trabalho | Arquivos da barra do Mac, em todo tema: trilho do texto a 0,07, o escolhido a 0,14, raio 9 e 7, sem linha nem sombra.</li>
+  <li>Botões continuam sólidos e os textos baixos clareiam (0,45, 0,5 e 0,75 rumo ao principal), como no Mac. O Mac não tem token de brilho ou reflexo; nada disso foi inventado aqui.</li>
+  <li><b>Não custa nada ao rodar</b>: sem backdrop-filter nem borrão ao vivo, que pesa na rolagem do iPhone.</li>
+  <li>Sem papel de parede, ou com a opacidade da janela do Mac em 1, o telefone fica opaco como hoje.</li></ul>`;
+
+/* ---------- drawing ---------- */
+const phone = document.getElementById("phone"), today = document.getElementById("today");
+const FRAME = `<div class="wall"></div><div class="veilw"></div><div class="island"></div><div class="sbar"><span>9:41</span><span style="font-size:14px">100%</span></div>`;
+let toastTimer;
+function draw(keepScroll = true) {
+  const old = phone.querySelector(".scroll"), y = keepScroll && old ? old.scrollTop : 0;
+  let body;
+  if (S.screen === "home") body = homeHTML();
+  else if (S.screen === "sub") body = subHTML();
+  else body = agentHTML();
+  phone.classList.toggle("reading", S.screen !== "home");
+  phone.innerHTML = FRAME + body + (S.screen === "agent" ? sheetHTML() : "") + `<div class="toast" id="toast"></div>`;
+  const sc = phone.querySelector(".scroll");
+  if (sc) sc.scrollTop = y;
+  applyTheme(phone, S.theme);
+  today.innerHTML = FRAME + (S.screen === "home" ? todayHome() : S.screen === "agent" && S.pane === "term" ? todayTerm() : todayRead());
+  applyTheme(today, "night");
+  drawSide();
+}
+function toast(words) {
+  const t = phone.querySelector("#toast"); t.textContent = words; t.classList.add("on");
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove("on"), 2200);
+}
+function seg(id, items, cur, key) {
+  document.getElementById(id).innerHTML = items.map(([v, n]) => `<button data-k="${key}" data-v="${v}" aria-pressed="${cur === v}">${n}</button>`).join("");
+}
+function drawSide() {
+  const scr = S.screen === "agent" && S.pane === "term" ? "term" : S.screen === "agent" ? "read" : S.screen;
+  seg("jump", [["home", "Início"], ["read", "Leitura"], ["sub", "Subagente"], ["term", "Terminal"]], scr, "jump");
+  seg("conn", [["ok", "Normal"], ["loading", "Abrindo"], ["off", "Sem o Mac"], ["empty", "Nada esperando"]], S.conn, "conn");
+  seg("theme", [["night", "Night"], ["day", "Day"], ["mocha", "Mocha"], ["glass", "Vidro"]], S.theme, "theme");
+  const t = THEMES[S.theme === "glass" ? "night" : S.theme];
+  document.getElementById("swatch").innerHTML = "O Mac manda:" + ["chrome", "panel", "panelBorder", "field", "text", "secondaryText", "accent"].map((k) => `<i title="${k} ${t[k]}" style="background:${t[k]}"></i>`).join("") + (S.theme === "glass" ? " + o fundo borrado" : "");
+  document.getElementById("notes").innerHTML = NOTES[scr] + (S.theme === "glass" ? GLASS_NOTE : THEME_NOTE);
+  document.getElementById("colToday").hidden = !S.today || scr === "sub";
+}
+
+/* ---------- actions ---------- */
+function leaveCard(id, words, yes, after) {
+  answered[id] = { words, yes };
+  draw();
+  setTimeout(() => {
+    phone.querySelectorAll(`[data-k="${id}"]`).forEach((n) => n.classList.add("leave"));
+    setTimeout(() => { delete answered[id]; after(); draw(); }, 260);
+  }, 1100);
+}
+function openAgent(id) {
+  const t = find(id);
+  S.agent = id; S.sentHere = false; S.screen = "agent"; S.pane = t.shell ? "term" : "read";
+  draw(false);
+  const f = document.getElementById("flow"); if (f) f.scrollTop = f.scrollHeight;
+}
+function backHome() {
+  const t = find(S.agent);
+  let said = "";
+  if (t && t.unseen) { if (S.sentHere) { t.state = "working"; t.says = "Lendo a sua mensagem"; t.since = "agora"; } t.unseen = false; said = S.sentHere ? "Voltou a trabalhar" : "Visto: saiu de Terminou"; }
+  S.screen = "home"; S.sheet = false;
+  draw(false);
+  if (said) toast(said);
+}
+function act(a) {
+  const [k, id, x] = a.split(":");
+  if (k === "open") return openAgent(id);
+  if (k === "term") { openAgent(id); S.pane = "term"; return draw(false); }
+  if (k === "fold") { S.open.has(id) ? S.open.delete(id) : S.open.add(id); return draw(); }
+  if (k === "allow" || k === "deny") {
+    if (S.conn === "off") return;
+    return leaveCard(id, k === "allow" ? "Permitido" : "Negado", k === "allow", () => { const t = find(id); t.state = "working"; t.says = k === "allow" ? "Rodando make check" : "Procurando outro caminho"; t.since = "agora"; });
+  }
+  if (k === "pick") { const t = find(id); return leaveCard(id, "Respondido: " + t.opts[+x][0], true, () => { t.state = "working"; t.says = "Criando a migração"; t.since = "agora"; }); }
+  if (k === "home") return backHome();
+  if (k === "agent") { S.screen = "agent"; S.pane = "read"; return draw(false); }
+  if (k === "pane") { S.pane = id; return draw(false); }
+  if (k === "sub") { S.sub = id; S.sheet = false; S.screen = "sub"; return draw(false); }
+  if (k === "sheet") { S.sheet = true; return draw(); }
+  if (k === "unsheet") { S.sheet = false; return draw(); }
+  if (k === "toast") return toast(id);
+  if (k === "tog") return;
+  if (k === "send") {
+    const m = document.getElementById("msg"), t = find(S.agent);
+    if (!m.value.trim()) { if (t.state === "working") { t.state = "done"; t.says = "Parado por você"; toast("Parar: Esc no terminal"); draw(); } return; }
+    FLOW.push({ k: "turn", t: "14:12 · agora" }, { k: "me", t: m.value.trim() });
+    S.sentHere = true; t.state = "working"; t.says = "Lendo a sua mensagem";
+    draw(); const f = document.getElementById("flow"); f.scrollTop = f.scrollHeight;
+  }
+}
+phone.addEventListener("click", (e) => {
+  const tl = e.target.closest(".tl");
+  if (tl) { (tl.parentElement).classList.toggle("open"); return; }
+  const el = e.target.closest("[data-a]"); if (el) act(el.dataset.a);
+});
+phone.addEventListener("input", (e) => {
+  if (e.target.id !== "msg") return;
+  const b = document.getElementById("send"), t = find(S.agent), has = e.target.value.trim();
+  b.classList.toggle("stop", !has && t.state === "working");
+  b.innerHTML = !has && t.state === "working" ? ic("stop") : ic("arrow-up");
+});
+/* sliding sideways on an agent swaps Leitura and Terminal (spec: to the left, the Terminal) */
+let sx = null, sy = 0;
+phone.addEventListener("pointerdown", (e) => { if (e.target.closest("[data-swipe]") && !e.target.closest(".tbl,.out,textarea,.screen")) { sx = e.clientX; sy = e.clientY; } else if (e.target.closest(".screen")) { sx = e.clientX; sy = e.clientY; } });
+phone.addEventListener("pointerup", (e) => {
+  if (sx === null) return; const dx = e.clientX - sx, dy = e.clientY - sy; sx = null;
+  if (S.screen !== "agent" || find(S.agent).shell || Math.abs(dx) < 70 || Math.abs(dy) > 50) return;
+  S.pane = dx < 0 ? "term" : "read"; draw(false);
+});
+document.querySelector(".side").addEventListener("click", (e) => {
+  const b = e.target.closest("[data-k]"); if (!b) return;
+  const k = b.dataset.k, v = b.dataset.v;
+  if (k === "theme") S.theme = v;
+  if (k === "conn") {
+    S.conn = v; T = freshTerminals(); answered = {};
+    if (v === "loading") setTimeout(() => { if (S.conn === "loading") { S.conn = "ok"; draw(); } }, 2600);
+  }
+  if (k === "jump") {
+    S.sheet = false;
+    if (v === "home") S.screen = "home";
+    else if (v === "sub") { S.screen = "sub"; S.sub = "s1"; }
+    else { S.screen = "agent"; S.agent = "w1"; S.pane = v === "term" ? "term" : "read"; }
+  }
+  draw(k !== "jump");
+});
+document.getElementById("showToday").addEventListener("change", (e) => { S.today = e.target.checked; drawSide(); });
+draw();
+</script>
+</body>
+</html>

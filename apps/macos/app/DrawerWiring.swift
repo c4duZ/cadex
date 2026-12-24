@@ -28,6 +28,11 @@ extension WindowSession {
                  })]
     }
 
+    /// The terminals of every project and of the drawer.
+    var everyTerminal: [TerminalView] {
+        (projects?.projects ?? []).flatMap(\.tabs.allTerminals) + (drawer?.tabs.allTerminals ?? [])
+    }
+
     /// The keyboard is in the drawer's terminal.
     var drawerHasFocus: Bool {
         guard let drawer, drawer.superview != nil, let responder = window.firstResponder as? NSView else { return false }

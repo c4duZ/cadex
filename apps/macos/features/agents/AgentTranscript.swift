@@ -18,14 +18,22 @@ public final class AgentTranscriptReader: @unchecked Sendable {
     /// preview; nil for an attachment) and the line breaks counted so far.
     private var skipping: (head: Data?, newlines: Int)?
 
-    public init(path: String) { self.path = path }
+    private let limits: AgentTranscriptLimits
+
+    public init(path: String, limits: AgentTranscriptLimits = .tab) {
+        self.path = path
+        self.limits = limits
+    }
 
     /// The entries added since the last call; none if the file is gone.
-    public func readNew() -> [AgentTranscriptEntry] {
+    public func readNew() -> [AgentTranscriptEntry] { readDetailed().compactMap(\.entry) }
+
+    /// The same with what only the phone shows: ids, times, turns and ended tasks.
+    public func readDetailed() -> [AgentTranscriptDetail] {
         guard let handle = FileHandle(forReadingAtPath: path) else { return [] }
         defer { try? handle.close() }
         try? handle.seek(toOffset: offset)
-        var entries: [AgentTranscriptEntry] = []
+        var entries: [AgentTranscriptDetail] = []
         while true {
             var piece = autoreleasepool { handle.readData(ofLength: Self.chunk) }
             if piece.isEmpty { break }
@@ -36,14 +44,16 @@ public final class AgentTranscriptReader: @unchecked Sendable {
                     continue
                 }
                 let count = skip.newlines + Self.escapedNewlines(in: piece[..<end])
-                if let head = skip.head { entries.append(AgentTranscriptParse.longResult(head: head, newlines: count)) }
+                if let head = skip.head {
+                    entries.append(AgentTranscriptParse.longDetail(head: head, tail: piece[..<end], newlines: count, limits: limits))
+                }
                 piece = piece.subdata(in: end + 1..<piece.count)
                 skipping = nil
             }
             partial.append(piece)
             var start = 0
             for end in Self.newlines(in: partial) {
-                entries += autoreleasepool { Self.entries(partial[start..<end]) }
+                entries += autoreleasepool { Self.details(partial[start..<end], limits: limits) }
                 start = end + 1
             }
             if start > 0 { partial = partial.subdata(in: start..<partial.count) }
@@ -63,12 +73,15 @@ public final class AgentTranscriptReader: @unchecked Sendable {
 
     /// One whole line: a long one left out gives at most its preview, told
     /// in place and copied only when kept (a result's line can be megabytes).
-    static func entries(_ line: Data) -> [AgentTranscriptEntry] {
-        guard line.count > AgentTranscriptParse.long else { return AgentTranscriptParse.entries(Data(line)) }
+    static func details(_ line: Data, limits: AgentTranscriptLimits) -> [AgentTranscriptDetail] {
+        guard line.count > AgentTranscriptParse.long else { return AgentTranscriptParse.details(Data(line), limits: limits) }
         let head = Data(line.prefix(Self.head))
-        guard AgentTranscriptParse.isLeftOut(head: head) else { return AgentTranscriptParse.entries(Data(line)) }
-        return AgentTranscriptParse.isResult(head: head) ? [AgentTranscriptParse.longResult(head: head, newlines: escapedNewlines(in: line[...]))] : []
+        guard AgentTranscriptParse.isLeftOut(head: head) else { return AgentTranscriptParse.details(Data(line), limits: limits) }
+        guard AgentTranscriptParse.isResult(head: head) else { return [] }
+        return [AgentTranscriptParse.longDetail(head: head, tail: line, newlines: escapedNewlines(in: line[...]), limits: limits)]
     }
+
+    static func entries(_ line: Data) -> [AgentTranscriptEntry] { details(line, limits: .tab).compactMap(\.entry) }
 
     /// Where the line breaks are, by memchr: Data.firstIndex walked the
     /// 34 MB log byte by byte in 600 ms (2026-10-21).

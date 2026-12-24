@@ -21,6 +21,7 @@ extension AppDelegate {
 
     func startStopRouter() {
         OwnerPresence.start()
+        TerminalView.ownerAway = { OwnerPresence.away }
         var seen = Date()
         let opened = Date()
         _ = AgentAttention.shared.watch { [weak self] in
@@ -38,7 +39,7 @@ extension AppDelegate {
 
     /// A second after the stop: told only if the agent still waits.
     private func route(_ entry: AgentFeedEntry) {
-        guard let key = entry.key, let terminal = locate({ Self.key($0) == key })?.terminal else {
+        guard let key = entry.key, let terminal = webTerminal(key) else {
             return notifyPhone(entry, title: nil, body: nil)
         }
         guard let status = terminal.agentStatus, status.state != .working else { return }

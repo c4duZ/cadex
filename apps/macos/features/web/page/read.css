@@ -1,112 +1,71 @@
-/* Leitura (plan 43 E; the approved mockup, docs/design/web/index.html): the agent's work as text in
-   the iPhone's type, the owner's words as bubbles, each tool a line that opens. Native scrolling. */
-.term .read, .term .composer { display: none; }
+/* Leitura's frame (plan 43 E and 44 C; the approved design, docs/design/web-v2/index.html): the
+   Leitura | Terminal switch, the scrolling text, the subagents' chip and the message field. The lines
+   of the text are flow.css's. Native scrolling and selection. */
+.term .read, .term .composer, .term .subfoot { display: none; }
 .term.reading .read { display: block; }
 .term.reading .composer { display: block; }
 .term.reading .screen, .term.reading .keys, .term.reading .to-end, .term.reading .mode-chip { display: none !important; }
+/* A subagent's page: no switch, no field (it answers the Claude, not the owner), a line instead. */
+.term.sub .seg-bar, .term.sub .composer { display: none !important; }
+.term.sub.reading .subfoot { display: block; }
 
-/* The control sits in the navigation bar, as iOS puts one: room above and below, the bar's line under
-   it; it was glued to the header's line (the owner's screenshot, 2026-12-15). */
-.seg-bar { padding: 6px 12px 10px; background: var(--bg-chrome); border-bottom: 0.5px solid var(--line-default); }
-.seg-bar:has(> .seg[hidden]) { display: none; }
+/* The Mac sidebar's Work | Files switch (WorkSwitch, DesignTokens.WorkSidebar.Switch): a track of the
+   text at 0.07, the chosen one at 0.14, radius 9 and 7, padding and gap 2, no stroke, no shadow; 30 pt
+   tall here for the thumb (26 on the Mac). The owner, 2026-12-24. */
+.seg-bar { padding: 0 6px 8px; background: var(--bg-chrome); border-bottom: 0.5px solid var(--line-default); }
+.seg-bar:has(> .seg[hidden]):has(> .subs[hidden]) { display: none; }
 .term-head:has(+ .seg-bar > .seg:not([hidden])) { border-bottom: 0; }
-.seg { position: relative; display: flex; padding: 2px; border-radius: 9px; background: var(--bg-segment); }
-.seg button { flex: 1; min-height: 32px; border: 0; border-radius: 7px; background: none; color: var(--text-secondary);
-  font: inherit; font-size: var(--font-size-prompt); font-weight: var(--font-weight-semibold); transition: background 0.25s var(--ease-out), color 0.2s; }
-.seg button { position: relative; z-index: 1; }
-.seg button.on { color: var(--text-strong); }
-/* The knob slides under the words, as in the approved design (it only swapped before). */
-.seg-knob { position: absolute; top: 2px; bottom: 2px; left: 2px; width: calc(50% - 2px); border-radius: 7px;
-  background: #3a3e45; box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3); transition: transform 0.3s var(--ease-out); }
-.seg:has(button[data-pane="term"].on) .seg-knob { transform: translateX(100%); }
+.seg { position: relative; display: flex; gap: 2px; padding: 2px; border-radius: 9px; background: var(--veil-track); }
+.seg button { position: relative; z-index: 1; flex: 1; height: 30px; border: 0; border-radius: 7px; background: none; color: var(--text-secondary);
+  font: inherit; font-size: 14px; font-weight: var(--font-weight-medium); }
+.seg button.on { color: var(--text-primary); font-weight: var(--font-weight-semibold); }
+.seg-knob { position: absolute; top: 2px; bottom: 2px; left: 2px; width: calc(50% - 3px); border-radius: 7px; background: var(--veil-press);
+  transition: transform 0.3s var(--ease-out); }
+.seg:has(button[data-pane="term"].on) .seg-knob { transform: translateX(calc(100% + 2px)); }
+/* "2 subagentes rodando · 1 terminou": opens the list (subagents.js). */
+.subs { display: flex; align-items: center; gap: 8px; width: 100%; height: 34px; margin-top: 8px; padding: 0 12px; border: 0; border-radius: 10px;
+  background: var(--veil-sheet); color: var(--text-primary); font: inherit; font-size: 14px; text-align: left; }
+.seg[hidden] + .subs { margin-top: 0; }
+.subs .k { width: 9px; height: 9px; }
+.subs .k.run { border-width: 1.5px; }
+.subs b { font-weight: var(--font-weight-semibold); }
+.subs .car { margin-left: auto; }
+.term:not(.reading) .subs { display: none; }
 
 .read { flex: 1; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain;
-  padding: 12px 18px 44px; -webkit-user-select: text; user-select: text; }
-.read-none { color: var(--text-tertiary); font-size: var(--phone-secondary); text-align: center; margin: 40px 20px; }
-.read .me { margin: 6px 0 16px auto; max-width: 82%; width: fit-content; padding: 10px 14px; border-radius: 18px 18px 6px 18px;
-  background: var(--bg-user-message); font-size: 16px; line-height: 1.4; white-space: pre-wrap; overflow-wrap: anywhere; }
+  padding: 10px 16px 44px; -webkit-user-select: text; user-select: text; }
+.term.sub .read { padding-bottom: 90px; }
+.read-none { color: var(--text-tertiary); font-size: 15px; text-align: center; margin: 40px 20px; }
 .read .me.pending { display: flex; flex-direction: column; gap: 4px; }
 .pending-note { font-size: var(--font-size-meta); color: var(--text-amber-note); text-align: right; }
-.read .me.failed .pending-note { color: var(--accent-red-text); }
-.say { font-size: 16px; line-height: 1.5; color: var(--text-row); overflow-wrap: anywhere; }
-.say p { margin: 0 0 12px; }
-.say ul { margin: 0 0 12px; padding-left: 20px; }
-.say li { margin: 3px 0; }
-.say code { font: 14px ui-monospace, "SF Mono", Menlo, monospace; background: var(--bg-chip); padding: 1px 5px; border-radius: 5px; }
-.say pre.code { margin: 0 0 12px; padding: 10px 12px; border-radius: var(--radius-pane); background: var(--bg-inset);
-  font: 13px/1.45 ui-monospace, "SF Mono", Menlo, monospace; overflow-x: auto; white-space: pre; }
-.say strong { color: var(--text-strong); }
+.subfoot { position: absolute; left: 0; right: 0; bottom: 0; z-index: 2; margin: 0; padding: 14px 20px calc(env(safe-area-inset-bottom) + 14px);
+  text-align: center; font-size: 13px; color: var(--text-muted); background: linear-gradient(to top, var(--bg-window) 70%, transparent); }
 
-/* The phone's surfaces (home.css): the tools against the window measured 1.08:1 (2026-12-15). */
-.tool { margin: 8px 0; border-radius: var(--radius-card); background: var(--phone-surface); overflow: hidden; }
-.tool-head { width: 100%; min-height: var(--phone-target); display: flex; align-items: center; gap: 10px; padding: 0 12px;
-  border: 0; background: none; color: var(--text-body); font: inherit; font-size: var(--phone-secondary); text-align: left; }
-.tool-head > .icon { color: var(--text-muted); }
-.tool.failed .tool-head > .icon:first-child { color: var(--accent-red-text); }
-.tool-label { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.tool-label.mono { font: 13.5px ui-monospace, "SF Mono", Menlo, monospace; }
-.tool .added { color: var(--accent-green-text); font-size: var(--font-size-meta); }
-.tool .removed { color: var(--accent-red-text); font-size: var(--font-size-meta); }
-.tool .chevron { transition: transform 0.25s var(--ease-out); }
-.tool.open .chevron { transform: rotate(90deg); }
-.tool.empty .chevron { visibility: hidden; }
-.tool-body { display: grid; grid-template-rows: 0fr; transition: grid-template-rows 0.3s var(--ease-out); }
-.tool.open .tool-body { grid-template-rows: 1fr; }
-.tool-inner { overflow: hidden; overflow-x: auto; font: 12.5px/1.6 ui-monospace, "SF Mono", Menlo, monospace; }
-.tool-inner p { margin: 0; padding: 0 12px; white-space: pre; }
-.tool-inner p:first-child { padding-top: 4px; } .tool-inner p:last-child { padding-bottom: 8px; }
-.tool-inner .plus { background: var(--diff-add-bg); color: var(--diff-add-text); }
-.tool-inner .minus { background: var(--diff-del-bg); color: var(--diff-del-text); }
-.tool-inner .out, .tool-inner .more { color: var(--text-tertiary); }
-.tool-inner .cmd { color: var(--text-body); white-space: pre-wrap; overflow-wrap: anywhere; }
-.tool-inner .item { font: 14px/1.5 -apple-system, BlinkMacSystemFont, sans-serif; color: var(--text-secondary); white-space: normal; padding-top: 3px; padding-bottom: 3px; }
-
-.read-live { display: flex; align-items: center; gap: 10px; margin: 14px 0 4px; font-size: var(--phone-secondary); }
-.ring.small { width: 20px; height: 20px; }
-/* One spinner here, the approved design's: the agent at work as you read. Início keeps its breathing
-   dots, where five spinners never stood still. */
-.read-live .ring[data-state="working"]::before { width: 9px; height: 9px; background: none; border: 2px solid currentColor;
-  border-top-color: transparent; animation: spin 0.9s linear infinite; }
-.tool .status { font-size: var(--font-size-meta); font-weight: var(--font-weight-semibold); }
-.tool .status.good { color: var(--accent-green-text); }
-.tool .status.bad { color: var(--accent-red-text); }
-.shimmer { background: linear-gradient(90deg, var(--text-muted) 0%, var(--text-strong) 50%, var(--text-muted) 100%); background-size: 200% 100%;
-  -webkit-background-clip: text; background-clip: text; color: transparent; animation: shimmer 1.8s linear infinite; }
-@keyframes shimmer { from { background-position: 100% 0; } to { background-position: -100% 0; } }
-.arrive { animation: arrive 0.2s var(--ease-out); }
-@keyframes arrive { from { opacity: 0; transform: translateY(8px); } }
-
-/* The field floats over the text's end, which fades under it, as in the approved design: a band with
-   a line above it read as a toolbar (2026-12-15). */
-.composer { position: relative; z-index: 2; margin-top: -28px; padding: 28px 12px calc(env(safe-area-inset-bottom) + 10px);
-  background: linear-gradient(to top, var(--bg-window) 72%, transparent); pointer-events: none; }
+/* The field floats over the text's end, which fades under it (a band with a line above read as a
+   toolbar, 2026-12-15). */
+.composer { position: relative; z-index: 2; margin-top: -26px; padding: 26px 12px calc(env(safe-area-inset-bottom) + 10px);
+  background: linear-gradient(to top, var(--bg-window) 68%, transparent); pointer-events: none; }
 .composer > * { pointer-events: auto; }
-.suggest { display: flex; gap: 8px; margin: 0 2px 8px; overflow-x: auto; scrollbar-width: none; }
-.suggest::-webkit-scrollbar { display: none; }
 /* 34 pt drawn, 44 to touch (::after). */
 .chip { position: relative; flex: none; height: 34px; padding: 0 14px; border: 0; border-radius: 17px; background: var(--phone-surface);
   box-shadow: inset 0 0 0 0.5px var(--line-control); color: var(--text-body); font: inherit; font-size: 14px; }
 .chip::after { content: ""; position: absolute; inset: -5px -4px; }
 .chip:active { background: var(--phone-fill); }
-.suggest { padding-top: 5px; }
 body.keyboard-msg .composer, .composer:focus-within { padding-bottom: 8px; }
 .composer-field { display: flex; align-items: flex-end; gap: 8px; padding: 5px 5px 5px 14px; border-radius: 22px; background: var(--phone-surface);
   box-shadow: inset 0 0 0 0.5px var(--line-control); }
 .composer textarea { flex: 1; min-height: 34px; max-height: 144px; padding: 6px 0; border: 0; outline: 0; resize: none; background: none;
   color: var(--text-primary); font: 17px/22px -apple-system, BlinkMacSystemFont, sans-serif; }
+.composer textarea::placeholder { color: var(--text-muted); }
 .send { width: 34px; height: 34px; flex: none; border: 0; border-radius: 50%; display: grid; place-items: center;
-  background: var(--text-strong); color: #111; transition: transform 0.2s var(--ease-out), opacity 0.2s, background 0.2s; }
+  background: var(--text-strong); color: var(--text-on-strong); transition: transform 0.2s var(--ease-out), opacity 0.2s, background 0.2s; }
 .send .icon { width: 18px; height: 18px; }
 .send[data-mode="stop"] { background: var(--phone-fill); color: var(--text-strong); }
 .send[disabled] { opacity: 0.3; }
 .send:active { transform: scale(0.9); }
 .needs-bar { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: var(--phone-target); padding: 0 6px 0 14px;
-  border-radius: 22px; background: var(--tint-needs); box-shadow: inset 0 0 0 0.5px var(--line-amber); color: var(--text-amber-note); font-size: var(--phone-secondary); }
+  border-radius: 22px; background: var(--tint-needs); box-shadow: inset 0 0 0 0.5px var(--line-amber); color: var(--text-amber-note); font-size: 15px; }
 .needs-bar button { min-height: 34px; padding: 0 12px; border: 0; border-radius: 17px; background: var(--state-needs); color: var(--text-on-amber);
   font: inherit; font-weight: var(--font-weight-semibold); }
 
-@media (prefers-reduced-motion: reduce) {
-  .arrive, .shimmer, .read-live .ring[data-state="working"]::before { animation: none; }
-  .shimmer { color: var(--text-secondary); background: none; }
-  .tool-body, .tool .chevron, .seg button, .seg-knob { transition: none; }
-}
+@media (prefers-reduced-motion: reduce) { .seg-knob, .send { transition: none; } }

@@ -169,6 +169,11 @@
   do agente veio no plano 19 (feature tabs). Fase C do plano 18 (contas gerenciadas) no código; falta criar uma conta de
   verdade e fazer o /login nela.
 
+- A Leitura do telefone (plano 44 B) usa o mesmo leitor com os limites web (`AgentTranscriptLimits`):
+  `AgentTranscriptDetail.swift` dá a cada entrada a resposta (message.id), a chamada (tool_use_id), a
+  hora, o turno e a tarefa que acabou, e o JSON da página; a aba do Mac fica curta.
+  `AgentSubagentWatch.swift` lista os subagentes de um registro com o estado, lendo só o que cresceu.
+
 ## Como validar
 - `make macos-test` passa: contas, sessões vivas e mortas, arquivo quebrado, projeto e worktree,
   subagentes, grupos, sem leitura com ninguém olhando ou desligado, sessão nova aparecendo sozinha.

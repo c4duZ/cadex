@@ -46,7 +46,7 @@ extension AppDelegate {
     func webTerminalsByKey() -> [String: (window: WindowSession, terminal: TerminalView)] {
         var out: [String: (window: WindowSession, terminal: TerminalView)] = [:]
         for window in sessions {
-            for terminal in (window.projects?.projects ?? []).flatMap(\.tabs.allTerminals) { out[Self.key(terminal)] = (window, terminal) }
+            for terminal in window.everyTerminal { out[Self.key(terminal)] = (window, terminal) }
         }
         return out
     }

@@ -1,0 +1,56 @@
+/* Vidro (plan 44 C; the approved design, docs/design/web-v2/index.html; the Mac's numbers from
+   shared/looks/Glass.swift, DesignTokensTheme.swift and orchestration/BoardLook.swift). theme.js puts
+   the wallpaper the Mac already blurred in a fixed layer behind the page and sets these colors with
+   the Mac's alphas. No backdrop-filter anywhere: a live blur weighs on the iPhone's scrolling (the
+   owner, 2026-12-24). Buttons and sheets stay solid. */
+.wall { position: fixed; inset: 0; z-index: -1; background: var(--bg-chrome) center / cover no-repeat; pointer-events: none; }
+/* The window's tint over the picture: Início's, and Leitura's at the slider's floor, more glass. */
+.wall::after { content: ""; position: absolute; inset: 0; background: var(--glass-tint); }
+body.glass.in-term .wall::after { background: var(--glass-tint-read); }
+html:has(body.glass) { background: var(--bg-chrome); }
+body.glass { background: transparent; }
+
+/* Início is as much glass as Leitura: a ground of its own on top of the tint hid the picture (the
+   owner, 2026-12-24); each request's card at the Board's 0.7 with the card's line. */
+body.glass .wall::after { background: var(--glass-tint-read); }
+body.glass .home { min-height: 100dvh; background: transparent; }
+body.glass .rq { margin: 0 0 8px; border-radius: 10px; background: var(--card-board); box-shadow: inset 0 0 0 1px var(--line-default); }
+body.glass .rq .it::before, body.glass .rq .it::after, body.glass .rq .req::before { display: none; }
+
+/* An agent: the frame transparent over the tint, the surfaces as the pages' cards at 0.5, no outline. */
+body.glass .term, body.glass .term-head, body.glass .seg-bar, body.glass .keys { background: transparent; }
+body.glass .screen { background: transparent !important; }
+body.glass .out, body.glass .sa, body.glass .subs, body.glass .brief, body.glass .say pre { background: var(--card-glass); box-shadow: none; }
+body.glass .sa:active { background: var(--veil-press); }
+body.glass .me { background: var(--msg-glass); }
+/* A table is one even glass card: each cell carries it, so the fixed first column is the same color
+   at rest (it was the window's near-black, the owner 2026-12-24). */
+body.glass .tbl { background: transparent; }
+body.glass .tbl th, body.glass .tbl td, body.glass .tbl th:first-child, body.glass .tbl td:first-child { background: var(--card-board); }
+body.glass .say code { background: var(--veil); }
+/* The field over the conversation: a denser glass and the text fading under it; at the cards' 0.5 the
+   lines behind showed through "Mensagem para o Claude" (the owner's view, 2026-12-24). */
+body.glass .composer-field { background: color-mix(in srgb, var(--surface-solid) 90%, transparent); box-shadow: inset 0 0 0 1px var(--veil); }
+body.glass .composer { background: linear-gradient(to top, var(--fade-glass) 62%, transparent); }
+body.glass .subfoot { background: linear-gradient(to top, var(--fade-glass) 70%, transparent); }
+
+/* Sheets and menus: the picture itself under a denser tint, lined up with the layer behind (theme.js
+   placeWall), with the Mac's popover line. */
+body.glass .sheet, body.glass .new-sheet, body.glass .sub-sheet, body.glass .key-menu, body.glass .toast {
+  background: linear-gradient(var(--frost-tint), var(--frost-tint)), var(--wall-image) left 50% bottom var(--wall-below, 0px) / var(--wall-size, cover) no-repeat, var(--bg-chrome);
+  box-shadow: inset 0 0 0 0.5px var(--line-popover), 0 16px 48px var(--shadow-60);
+}
+body.glass .viewer { background: linear-gradient(var(--glass-tint-read), var(--glass-tint-read)), var(--wall-image) center / cover no-repeat, var(--bg-chrome); }
+
+/* Chips, fields, avatars and quiet buttons: the Mac's veils, the text's color at a few percent, never a
+   solid gray. The main buttons (send, Novo, Começar) stay solid, as on the Mac. */
+body.glass .account-chip, body.glass .np, body.glass .pick, body.glass .account-fresh, body.glass .new-sheet textarea,
+body.glass .av.large:not([style*="background"]), body.glass .key:not(.go), body.glass .mode-chip span { background: var(--veil); border-color: var(--veil); }
+body.glass .key:not(.go):active, body.glass .key.on { background: var(--veil-press); }
+body.glass .account-card { background: var(--card-glass); border-color: transparent; }
+body.glass .account-card.current { background: color-mix(in srgb, var(--state-working) 16%, transparent); border-color: var(--line-selected); }
+body.glass .account-badge:not([data-state="failed"]) { background: color-mix(in srgb, var(--state-working) 16%, transparent); }
+body.glass .carry, body.glass .meter-track { background: var(--veil-track); }
+body.glass .carry-option { background: transparent; }
+body.glass .carry-option[aria-checked="true"] { background: var(--veil-press); box-shadow: none; }
+body.glass .grab { background: var(--veil-press); }

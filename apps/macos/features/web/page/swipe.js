@@ -15,7 +15,7 @@ function setupSwipe() {
   box.addEventListener("touchstart", (event) => {
     const point = event.touches[0];
     const edge = point.clientX < SWIPE_EDGE || point.clientX > window.innerWidth - SWIPE_EDGE;
-    const own = event.target.closest(".tool-inner, pre, .key-row, .composer, .key-menu, textarea");
+    const own = event.target.closest(".out, .tbl, pre, .key-row, .composer, .key-menu, textarea");
     swipe.start = edge || own || keys.open ? null : { x: point.clientX, y: point.clientY, across: false };
   }, { passive: true });
   box.addEventListener("touchmove", (event) => {
@@ -29,7 +29,7 @@ function setupSwipe() {
   box.addEventListener("touchend", (event) => {
     const start = swipe.start;
     swipe.start = null;
-    if (!start || !start.across) return;
+    if (!start || !start.across || reader.agent) return;
     const dx = (event.changedTouches[0] || {}).clientX - start.x;
     if (Math.abs(dx) < SWIPE_DISTANCE) return;
     if (!$("seg").hidden) return turnPage(dx < 0 ? "term" : "read");

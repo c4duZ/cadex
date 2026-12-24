@@ -30,8 +30,11 @@ public struct WebProject: Equatable, Sendable {
     /// The project's color as on the Mac ("#5B9CF5") and its emoji, for its mark on the phone.
     public var tint: String?
     public var emoji: String?
+    /// The project's picture as a small PNG data URL (WebPicture.thumbnail): never a disk path.
+    public var picture: String?
 
-    public init(id: String, name: String, terminals: [WebTerminal], tint: String? = nil, emoji: String? = nil) {
+    public init(id: String, name: String, terminals: [WebTerminal], tint: String? = nil, emoji: String? = nil, picture: String? = nil) {
+        self.picture = picture
         self.id = id
         self.name = name
         self.terminals = terminals
@@ -43,6 +46,7 @@ public struct WebProject: Equatable, Sendable {
         var out: [String: Any] = ["id": id, "name": name, "terminals": terminals.map(\.json)]
         if let tint { out["tint"] = tint }
         if let emoji, !emoji.isEmpty { out["emoji"] = emoji }
+        if let picture { out["picture"] = picture }
         return out
     }
 }
@@ -66,11 +70,20 @@ public struct WebTerminal: Equatable, Sendable {
     public var claude: Bool
     /// What its agent says it is doing ("Running tests…"), as it reported it.
     public var doing: String
-    /// It finished while nobody looked.
+    /// It ended (done or failed) and the owner has not opened it.
     public var unseen: Bool
+    /// What it asks in a sentence, while it needs the owner.
+    public var ask: String
+    /// The last thing a finished agent said (its first line).
+    public var last: String
+    /// The command a plain shell runs; `since` is then when it started.
+    public var command: String
 
     public init(id: String, name: String, state: String? = nil, note: String = "", waiting: String = "", since: Double? = nil,
-                account: String? = nil, claude: Bool = false, doing: String = "", unseen: Bool = false) {
+                account: String? = nil, claude: Bool = false, doing: String = "", unseen: Bool = false, ask: String = "", last: String = "", command: String = "") {
+        self.ask = ask
+        self.last = last
+        self.command = command
         self.doing = doing
         self.unseen = unseen
         self.account = account
@@ -93,6 +106,9 @@ public struct WebTerminal: Equatable, Sendable {
         if claude { out["claude"] = true }
         if !doing.isEmpty { out["doing"] = doing }
         if unseen { out["unseen"] = true }
+        if !ask.isEmpty { out["ask"] = ask }
+        if !last.isEmpty { out["last"] = last }
+        if !command.isEmpty { out["command"] = command }
         return out
     }
 }
@@ -106,7 +122,7 @@ public struct WebWaiting: Equatable, Sendable {
     public var project: String
     public var ask: String
     public var since: Double
-    /// "permission" or "question".
+    /// "permission", "question" or "blocked" (it needs the owner and has no card: only the terminal).
     public var kind: String
     /// For a permission, the tool ("Bash") and the whole command or file, never cut (ADR 0049: the
     /// owner sees what Permitir allows); for a question, its text and options.

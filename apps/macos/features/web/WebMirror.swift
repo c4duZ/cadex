@@ -36,6 +36,9 @@ public final class WebMirror {
         var last: WebScreen?
     }
 
+    /// A phone left this terminal: what ended there was seen (plan 44 A).
+    public var left: ((String) -> Void)?
+
     private(set) var viewers: [UUID: Viewer] = [:]
     private var timer: Timer?
     /// Sends to a phone (tests put a fake).
@@ -52,7 +55,13 @@ public final class WebMirror {
         switch type {
         case "view": view(terminal, cols: message["cols"] as? Int ?? 0, rows: message["rows"] as? Int ?? 0, by: connection)
         case "text":
-            if let text = message["text"] as? String, text.utf8.count <= 4096 { self.type?(terminal, text) }
+            guard let text = message["text"] as? String else { break }
+            // Past the limit it is said, never dropped in silence (the owner, 2026-12-24).
+            guard text.utf8.count <= WebPublisher.mostMessage else {
+                send(connection, ["type": "dropped", "terminal": terminal, "error": "Texto longo demais: não foi enviado"])
+                return true
+            }
+            self.type?(terminal, text)
         case "key":
             if let name = message["key"] as? String { key?(terminal, name, message["shift"] as? Bool ?? false) }
         case "ctrl":
@@ -82,7 +91,10 @@ public final class WebMirror {
         let before = viewers[connection.id]
         viewers[connection.id] = Viewer(connection: connection, terminal: terminal, cols: cols, rows: rows,
                                         last: before?.terminal == terminal ? before?.last : nil)
-        if let before, before.terminal != terminal { applySize(before.terminal) }
+        if let before, before.terminal != terminal {
+            applySize(before.terminal)
+            left?(before.terminal)
+        }
         applySize(terminal)
         startTimer()
     }
@@ -93,6 +105,7 @@ public final class WebMirror {
     func leave(_ id: UUID) {
         guard let gone = viewers.removeValue(forKey: id) else { return }
         applySize(gone.terminal)
+        left?(gone.terminal)
         if viewers.isEmpty { timer?.invalidate(); timer = nil }
     }
 

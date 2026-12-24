@@ -169,7 +169,7 @@ function schedulePlace() {
 // floating mid-screen (the owner's screenshots, 2026-12-15). In a terminal only what scrolls moves.
 function holdThePage(event) {
   if (!document.body.classList.contains("in-term")) return;
-  if (event.target.closest("#read, #screen, textarea, .tool-inner, .suggest, .key-menu, .viewer, .sheet, .new-sheet")) return;
+  if (event.target.closest("#read, #screen, textarea, .out, .tbl, .sub-sheet, .key-menu, .viewer, .sheet, .new-sheet")) return;
   event.preventDefault();
 }
 

@@ -283,7 +283,11 @@
   terminal na `home` (`accountDir(of:)`, o mesmo do `shownAccountDir`) e as contas com o uso; o
   `account` da página troca a conta do terminal pela chave como o `chooseFromCard` (com Claude,
   `switchAccount` sem foco; sem ele, `makeNextAccount`), ou, com `new`, abre um terminal no projeto
-  com o `goOnCommand` e deixa o de antes como está.
+  com o `goOnCommand` e deixa o de antes como está. Plano 44 (2026-12-24):
+  `WebHomeWiring.swift` junta os terminais de todas as janelas e da gaveta (`everyTerminal`, em
+  `DrawerWiring.swift`), com o que cada um faz, pede, disse ou roda; `WebReadWiring.swift` lê a
+  conversa e os subagentes dela; `WebThemeWiring.swift` diz o tema e o fundo borrado do Vidro. O
+  sino, o aviso e o "visto" (`OwnerPresence.swift`, ownerAway, no TerminalView) valem também na gaveta.
 - `EnvironmentWiring.swift` (plano 23, fase E): New Task num repositório com receita sobe o ambiente
   (os hooks de preparo antes, numa aba) em vez de abrir o agente no Mac; numa tarefa remota, pelo
   contexto do Docker da máquina; a máquina da receita vem escolhida no "Run on"; os quatro comandos;

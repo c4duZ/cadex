@@ -18,7 +18,7 @@ extension AppDelegate {
         NotificationCenter.default.addObserver(forName: TerminalView.agentDidChange, object: nil, queue: .main) { [weak self] _ in
             MainActor.assumeIsolated { self?.gatherAgentReports() }
         }
-        attention.onMarkUnread = { [weak self] key in self?.terminal(key: key)?.terminal.markAgentUnseen() }
+        attention.onMarkUnread = { [weak self] key in self?.webTerminal(key)?.markAgentUnseen() }
         AgentToolsServer.shared.onPermission = { [weak self] event, reply, cancel in
             guard let self else { return reply(nil) }
             let found = self.terminal(pid: event.pid)
@@ -46,7 +46,7 @@ extension AppDelegate {
     /// only if, right now, that terminal's agent still asks the same question; each key a moment
     /// after the one before, as the menu takes them (AgentAnswer). False: nothing was typed.
     func answer(_ request: AgentRequest, _ reply: AgentAnswer.Reply) -> Bool {
-        guard let key = request.key, let terminal = terminal(key: key)?.terminal, Self.stillAsks(terminal, request.message),
+        guard let key = request.key, let terminal = webTerminal(key), Self.stillAsks(terminal, request.message),
               let keys = AgentAnswer.keys(reply, options: request.options.count) else { return false }
         for (step, text) in keys.enumerated() {
             // Checked again before every key: the agent may move on, or the owner type in the
@@ -75,18 +75,16 @@ extension AppDelegate {
     func gatherAgentReports() {
         var reports: [AgentReport] = []
         for window in sessions {
-            for space in window.projects?.projects ?? [] {
-                for terminal in space.tabs.allTerminals {
-                    guard let status = terminal.agentStatus else { continue }
-                    let pid = terminal.foregroundGroup
-                    let session = AgentsController.shared.sessions.first { $0.pid == pid }
-                    reports.append(AgentReport(key: Self.key(terminal), pid: pid,
-                                               state: AgentReport.State(rawValue: "\(status.state)") ?? .idle,
-                                               kind: AgentReport.Kind(rawValue: "\(status.kind)") ?? .none,
-                                               message: status.message, finishedUnseen: terminal.agentFinishedUnseen,
-                                               project: Self.projectName(terminal.currentDirectory ?? ""),
-                                               session: Self.conversationName(terminal), account: session?.account.name ?? ""))
-                }
+            for terminal in window.everyTerminal {
+                guard let status = terminal.agentStatus else { continue }
+                let pid = terminal.foregroundGroup
+                let session = AgentsController.shared.sessions.first { $0.pid == pid }
+                reports.append(AgentReport(key: Self.key(terminal), pid: pid,
+                                           state: AgentReport.State(rawValue: "\(status.state)") ?? .idle,
+                                           kind: AgentReport.Kind(rawValue: "\(status.kind)") ?? .none,
+                                           message: status.message, finishedUnseen: terminal.agentFinishedUnseen,
+                                           project: Self.projectName(terminal.currentDirectory ?? ""),
+                                           session: Self.conversationName(terminal), account: session?.account.name ?? ""))
             }
         }
         AgentAttention.shared.update(reports)
@@ -106,11 +104,28 @@ extension AppDelegate {
     /// A card's or a feed line's terminal, brought to the front: its window,
     /// space and tab. Unknown: the beep.
     func goToAgent(key: String?, pid: Int32) {
-        guard let found = key.flatMap({ terminal(key: $0) }) ?? (pid > 0 ? terminal(pid: pid) : nil) else { return NSSound.beep() }
+        guard let found = key.flatMap({ terminal(key: $0) }) ?? (pid > 0 ? terminal(pid: pid) : nil) else {
+            return goToDrawerAgent(key: key, pid: pid)
+        }
         NSApp.activate(ignoringOtherApps: true)
         found.window.window.makeKeyAndOrderFront(nil)
         found.window.projects?.select(found.space)
         found.window.tabs?.focus(found.terminal)
+    }
+
+    /// The same for a quick terminal: its window in front, the drawer shown with the focus on it.
+    private func goToDrawerAgent(key: String?, pid: Int32) {
+        for window in sessions {
+            guard let drawer = window.drawer, let terminal = drawer.tabs.allTerminals.first(where: {
+                Self.key($0) == key || (pid > 0 && $0.foregroundGroup == pid)
+            }) else { continue }
+            NSApp.activate(ignoringOtherApps: true)
+            window.window.makeKeyAndOrderFront(nil)
+            if drawer.superview == nil { window.toggleDrawer() }
+            drawer.tabs.focus(terminal)
+            return
+        }
+        NSSound.beep()
     }
 
     private func terminal(key: String) -> (window: WindowSession, space: Int, terminal: TerminalView)? {

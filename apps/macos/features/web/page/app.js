@@ -8,23 +8,24 @@ const PAGE_VERSION = 1;
 const PING_EVERY = 20000;
 const RETRY_MAX = 10000;
 
-const state = { socket: null, retry: 500, pingTimer: null, retryTimer: null, mac: "", lastPong: 0, offlineTimer: null, lostToast: 0 };
+const state = { socket: null, retry: 500, pingTimer: null, retryTimer: null, mac: "", lastPong: 0, lostToast: 0,
+  link: "busy", failedAt: 0, linkTimer: null, live: false };
 // What the owner does that must reach the Mac: without the socket, said instead of dropped.
 const OWNER_ACTIONS = new Set(["key", "text", "ctrl", "scroll", "run", "account", "open"]);
 
 function $(id) { return document.getElementById(id); }
 
-// One of the page's screens: "status", "home", "term" or "viewer". Going deeper (home to a terminal,
+// One of the page's screens: "home", "term" or "viewer". Going deeper (home to a terminal,
 // a terminal to a file) the new screen comes in from the right, back the other way (View
 // Transitions, Safari 18); with "reduce motion", or the browser without them, it just changes.
 // Resolves once the new screen is in place: with a transition that is a moment later, and a screen
 // still hidden measures nothing (the terminal opened without telling the Mac its size, 2026-12-15).
-const DEPTH = { status: 0, home: 0, term: 1, viewer: 2 };
+const DEPTH = { home: 0, term: 1, viewer: 2 };
 
 function show(view) {
   const before = state.view;
   const swap = () => {
-    for (const name of ["status", "home", "term", "viewer"]) $(name).hidden = name !== view;
+    for (const name of ["home", "term", "viewer"]) $(name).hidden = name !== view;
     state.view = view;
     document.body.classList.toggle("in-term", view === "term");
   };
@@ -36,27 +37,46 @@ function show(view) {
   return document.startViewTransition(swap).updateCallbackDone.catch(() => {});
 }
 
-function showStatus(title, detail) {
-  // A terminal open stays on screen while the socket comes back; only the dot says so.
-  if ((state.view === "term" || state.view === "viewer") && term.id) return;
-  show("status");
-  $("status-title").textContent = title;
-  $("status-detail").textContent = detail || "";
+// How the link to the Mac is, for Início's title line and the line over a terminal (plan 44 C, the
+// approved design): "atualizando" while it connects, the Mac's name once it said hello, and "Sem o Mac
+// há N s" only after a real failure (a socket that closed or never opened) past a second. Opening the
+// page flashed "Reconectando ao Mac…" before any failure (the owner, 2026-12-24).
+function setLink(value) {
+  state.link = value;
+  if (value === "open") state.failedAt = 0;
+  if (value === "off" && !state.failedAt) state.failedAt = Date.now();
+  clearInterval(state.linkTimer);
+  if (state.failedAt) state.linkTimer = setInterval(drawLink, 1000);
+  drawLink();
 }
 
-function setLink(value) { $("link").dataset.state = value; }
+function linkWords() {
+  if (state.link === "open") return { kind: "on", text: state.mac || "Mac" };
+  const lost = state.failedAt ? (Date.now() - state.failedAt) / 1000 : 0;
+  if (lost < 1) return { kind: "busy", text: "atualizando" };
+  return { kind: "off", text: "Sem o Mac há " + (lost < 60 ? Math.floor(lost) + " s" : Math.floor(lost / 60) + " min") };
+}
+
+// Início says it beside the title; a terminal, in the small amber line under its header, the screen
+// not dimmed (the approved design). What needs the Mac waits meanwhile (the buttons go faint).
+function drawLink() {
+  const words = linkWords();
+  const off = words.kind === "off";
+  document.body.classList.toggle("offline", off);
+  $("offline").hidden = !off;
+  if (off) $("offline-words").textContent = words.text;
+  drawConn();
+}
 
 function connect() {
   clearTimeout(state.retryTimer);
   if (state.socket && state.socket.readyState <= 1) return;
-  setLink("connecting");
+  if (state.link !== "open") drawLink();
   const scheme = location.protocol === "https:" ? "wss:" : "ws:";
   const socket = new WebSocket(scheme + "//" + location.host + "/ws");
   state.socket = socket;
   socket.onopen = () => {
     state.retry = 500;
-    setLink("open");
-    setOffline(false);
     clearInterval(state.pingTimer);
     state.pingTimer = setInterval(() => send({ type: "ping" }), PING_EVERY);
   };
@@ -68,11 +88,8 @@ function connect() {
   socket.onclose = () => {
     clearInterval(state.pingTimer);
     if (state.socket !== socket) return;
-    setLink("closed");
-    // Once the home was drawn it stays, dimmed, with a line saying so: the whole screen went blank for
-    // "Sem conexão com o Mac" at every drop, and in a terminal nothing said it (2026-12-15).
-    if (state.home || term.id) setOffline(true);
-    else showStatus("Reconectando ao Mac…");
+    // The last screen stays as it was; only the words at the top say the Mac is away.
+    setLink("off");
     state.retryTimer = setTimeout(connect, state.retry);
     state.retry = Math.min(state.retry * 2, RETRY_MAX);
   };
@@ -89,30 +106,6 @@ function send(message) {
   return false;
 }
 
-// A drop under a second (a network change) shows nothing; past that, the screen dims under the
-// approved design's pill, "Reconectando ao Mac…", and only that: past eight seconds it listed the
-// likely reasons, which the owner did not want (2026-12-15).
-function setOffline(on) {
-  const line = $("offline");
-  if (!on) {
-    clearTimeout(state.offlineTimer);
-    state.offline = false;
-    line.hidden = true;
-    $("conn-state").textContent = "";
-    document.body.classList.remove("offline");
-    return;
-  }
-  // Each failed retry says it again: the clock runs from the first.
-  if (state.offline) return;
-  state.offline = true;
-  state.offlineTimer = setTimeout(() => {
-    $("offline-words").textContent = "Reconectando ao Mac…";
-    $("conn-state").textContent = "· reconectando…";
-    line.hidden = false;
-    document.body.classList.add("offline");
-  }, 1000);
-}
-
 function received(message) {
   switch (message.type) {
     case "hello":
@@ -126,10 +119,9 @@ function received(message) {
       state.mac = message.mac || "";
       state.pushKey = message.push || "";
       pushOnHello();
-      $("mac").textContent = state.mac;
+      setLink("open");
       document.title = "Cadex · " + state.mac;
       if (term.id) { if (state.view !== "viewer") show("term"); resumePane(); }
-      else if (!state.home) showStatus("Conectado ao " + state.mac, "");
       flushOutbox();
       break;
     case "screen":
@@ -145,7 +137,7 @@ function received(message) {
       if (message.terminal === term.id) { closeTerminal(); toast("O terminal fechou no Mac"); }
       break;
     case "home":
-      drawHome(message);
+      drawHome(message, false);
       saveHome(message);
       break;
     case "push-ok":
@@ -161,6 +153,15 @@ function received(message) {
       break;
     case "transcript":
       drawTranscript(message);
+      break;
+    case "subagents":
+      drawSubagents(message);
+      break;
+    case "theme":
+      applyTheme(message, true);
+      break;
+    case "dropped":
+      toast(message.error || "Não foi enviado");
       break;
     case "prompted":
       prompted(message);

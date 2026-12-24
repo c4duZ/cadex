@@ -26,40 +26,50 @@ public struct AgentDiffLine: Equatable, Sendable {
 /// One line of the log into entries, defensively: another program's format
 /// (ADR 0019), so what it cannot read gives nothing.
 enum AgentTranscriptParse {
-    static let maxText = 4000
-    static let previewLines = 3
-    static let diffLines = 8
+    static func entries(_ line: Data) -> [AgentTranscriptEntry] { details(line, limits: .tab).compactMap(\.entry) }
 
-    static func entries(_ line: Data) -> [AgentTranscriptEntry] {
-        guard let object = (try? JSONSerialization.jsonObject(with: line)) as? [String: Any],
-              let message = object["message"] as? [String: Any] else { return [] }
+    static func details(_ line: Data, limits: AgentTranscriptLimits) -> [AgentTranscriptDetail] {
+        guard let object = (try? JSONSerialization.jsonObject(with: line)) as? [String: Any] else { return [] }
         let type = object["type"] as? String
+        let at = (object["timestamp"] as? String).flatMap(date)
+        if type == "system", object["subtype"] as? String == "turn_duration", let ms = object["durationMs"] as? Double {
+            return [AgentTranscriptDetail(at: at, turn: ms / 1000)]
+        }
+        guard let message = object["message"] as? [String: Any] else { return [] }
         // A main session's log (the phone's Leitura, plan 43 E) has lines that are not the owner's:
         // Claude Code's own (isMeta: a hook's feedback), the summary after a compaction, the marks of
         // a slash command or a background task's notice. A subagent's log has none of them.
         if type == "user", object["isMeta"] as? Bool == true || object["isCompactSummary"] as? Bool == true { return [] }
-        if type == "user", let text = message["content"] as? String { return prompt(text) }
+        let reply = type == "assistant" ? message["id"] as? String : nil
+        func said(_ entry: AgentTranscriptEntry, use: String? = nil) -> AgentTranscriptDetail {
+            AgentTranscriptDetail(entry: entry, message: reply, use: use, at: at)
+        }
+        func typed(_ text: String) -> [AgentTranscriptDetail] {
+            if let use = endedTask(text) { return [AgentTranscriptDetail(at: at, ended: use)] }
+            return prompt(text, limits: limits).map { said($0) }
+        }
+        if type == "user", let text = message["content"] as? String { return typed(text) }
         let parts = message["content"] as? [[String: Any]] ?? []
-        return parts.flatMap { part -> [AgentTranscriptEntry] in
+        return parts.flatMap { part -> [AgentTranscriptDetail] in
             switch (type, part["type"] as? String) {
-            case ("user", "text"): return prompt(part["text"] as? String ?? "")
-            case ("user", "tool_result"): return [result(part)]
+            case ("user", "text"): return typed(part["text"] as? String ?? "")
+            case ("user", "tool_result"): return [said(result(part, limits: limits), use: part["tool_use_id"] as? String)]
             case ("assistant", "text"):
-                let text = trimmed(part["text"] as? String ?? "")
-                return text.isEmpty ? [] : [.reply(text)]
+                let text = trimmed(part["text"] as? String ?? "", to: limits.text)
+                return text.isEmpty ? [] : [said(.reply(text))]
             case ("assistant", "tool_use"):
                 let input = part["input"] as? [String: Any] ?? [:]
                 let name = part["name"] as? String ?? "?"
                 let note = name == "Bash" ? cut((input["description"] as? String ?? "").trimmingCharacters(in: .whitespacesAndNewlines), to: 100) : ""
-                return [.tool(name: name, subject: subject(input), diff: diff(input), note: note)]
+                return [said(.tool(name: name, subject: subject(input), diff: diff(input, limits: limits), note: note), use: part["id"] as? String)]
             default: return []
             }
         }
     }
 
     /// Claude Code's own marks ("[Request interrupted…") are not yours.
-    private static func prompt(_ text: String) -> [AgentTranscriptEntry] {
-        let text = trimmed(text)
+    private static func prompt(_ text: String, limits: AgentTranscriptLimits) -> [AgentTranscriptEntry] {
+        let text = trimmed(text, to: limits.prompt)
         return text.isEmpty || text.hasPrefix("[Request interrupted") || isMark(text) ? [] : [.prompt(text)]
     }
 
@@ -70,19 +80,19 @@ enum AgentTranscriptParse {
         return marks.contains { text.hasPrefix($0) }
     }
 
-    static func trimmed(_ text: String) -> String {
+    static func trimmed(_ text: String, to length: Int) -> String {
         let text = text.trimmingCharacters(in: .whitespacesAndNewlines)
-        return text.count > maxText ? String(text.prefix(maxText)) + "…" : text
+        return text.count > length ? String(text.prefix(length)) + "…" : text
     }
 
     /// A result's text, a string or a list of text parts, cut to a preview.
-    static func result(_ part: [String: Any]) -> AgentTranscriptEntry {
+    static func result(_ part: [String: Any], limits: AgentTranscriptLimits = .tab) -> AgentTranscriptEntry {
         let text: String
         if let string = part["content"] as? String { text = string } else {
             text = (part["content"] as? [[String: Any]] ?? []).compactMap { $0["text"] as? String }.joined(separator: "\n")
         }
         let lines = text.split(separator: "\n", omittingEmptySubsequences: true)
-        return .result(lines: lines.prefix(previewLines).map { cut(String($0)) }, more: max(0, lines.count - previewLines),
+        return .result(lines: lines.prefix(limits.preview).map { cut(String($0), to: limits.line) }, more: max(0, lines.count - limits.preview),
                        failed: part["is_error"] as? Bool ?? false)
     }
 
@@ -98,14 +108,14 @@ enum AgentTranscriptParse {
     }
 
     /// An edit's lines, taken out then put in, a few of each.
-    static func diff(_ input: [String: Any]) -> [AgentDiffLine] {
+    static func diff(_ input: [String: Any], limits: AgentTranscriptLimits = .tab) -> [AgentDiffLine] {
         let edits = (input["edits"] as? [[String: Any]]) ?? [input]
         var lines: [AgentDiffLine] = []
         for edit in edits {
             guard let old = edit["old_string"] as? String, let new = edit["new_string"] as? String else { continue }
-            lines += old.split(separator: "\n").prefix(diffLines).map { AgentDiffLine(added: false, text: cut(String($0))) }
-            lines += new.split(separator: "\n").prefix(diffLines).map { AgentDiffLine(added: true, text: cut(String($0))) }
-            if lines.count >= diffLines * 2 { break }
+            lines += old.split(separator: "\n").prefix(limits.diff).map { AgentDiffLine(added: false, text: cut(String($0), to: limits.line)) }
+            lines += new.split(separator: "\n").prefix(limits.diff).map { AgentDiffLine(added: true, text: cut(String($0), to: limits.line)) }
+            if lines.count >= limits.diff * 2 { break }
         }
         return lines
     }
@@ -129,13 +139,13 @@ enum AgentTranscriptParse {
     /// A long result's preview from its first bytes: the JSON string after
     /// "content":" (or "text":" in a list), undone by hand up to where the
     /// bytes stop. `newlines` counts its lines over the whole line.
-    static func longResult(head: Data, newlines: Int) -> AgentTranscriptEntry {
+    static func longResult(head: Data, newlines: Int, limits: AgentTranscriptLimits = .tab) -> AgentTranscriptEntry {
         let text = String(decoding: head, as: UTF8.self)
         guard let start = text.range(of: #""content":""#) ?? text.range(of: #""text":""#) else {
             return .result(lines: [], more: newlines + 1, failed: false)
         }
         let lines = unescaped(text[start.upperBound...]).split(separator: "\n", omittingEmptySubsequences: true)
-        let shown = lines.dropLast().prefix(previewLines).map { cut(String($0)) }
+        let shown = lines.dropLast().prefix(limits.preview).map { cut(String($0), to: limits.line) }
         return .result(lines: Array(shown), more: max(0, newlines + 1 - shown.count), failed: false)
     }
 

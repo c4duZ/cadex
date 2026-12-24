@@ -1,0 +1,113 @@
+/* Leitura's lines (flow.js, read.js; the approved design, docs/design/web-v2/index.html): a column of
+   dots as Claude Code's terminal. Each line declares its first line's center (--ly) and its dot sits on
+   it, centered on x=6: a narration line is 22.5 px (15/1.5), a final answer 24 (16/1.5), a tool or the
+   live line 28, the ✻ line 21, a subagent card's first line 10 + 20/2. Dots 8 px, the running ring 9. */
+.flow { -webkit-user-select: text; user-select: text; }
+.f { position: relative; margin: 0 0 10px; padding-left: 22px; --ly: 11.25px; }
+.f.fin { --ly: 12px; }
+.f.st { --ly: 10.5px; }
+.f.tli { --ly: 14px; }
+.f.sb { --ly: 20px; padding-left: 0; }
+.f > .k, .f > .star { position: absolute; left: 6px; top: var(--ly); transform: translate(-50%, -50%); }
+.f > .k { width: 8px; height: 8px; }
+.f > .k.run { width: 9px; height: 9px; border-width: 1.5px; }
+.f > .k.run { animation: spin-centered 0.9s linear infinite; }
+@keyframes spin-centered { from { transform: translate(-50%, -50%) rotate(0); } to { transform: translate(-50%, -50%) rotate(1turn); } }
+.star { display: block; width: 12px; text-align: center; font-size: 13px; line-height: 13px; color: var(--text-secondary); }
+.f.st .say { font-size: 14px; line-height: 21px; }
+
+/* A turn: a thin line with its time and length. The bubble is only the owner's. */
+.turn { display: flex; align-items: center; gap: 10px; margin: 22px 0 12px; color: var(--text-muted); font-size: 12px; font-variant-numeric: tabular-nums; }
+.turn::before, .turn::after { content: ""; flex: 1; height: 0.5px; background: var(--line-default); }
+.turn:first-child { margin-top: 6px; }
+.me { margin: 0 0 14px auto; max-width: 84%; width: fit-content; padding: 9px 14px; border-radius: 18px 18px 6px 18px; background: var(--bg-user-message);
+  font-size: 16px; line-height: 1.4; color: var(--text-primary); white-space: pre-wrap; overflow-wrap: anywhere; }
+
+/* The agent's words: narration quieter, the turn's final answer full. */
+.say { font-size: 15px; line-height: 1.5; color: var(--text-secondary); overflow-wrap: anywhere; }
+.say.final { font-size: 16px; color: var(--text-primary); }
+.say p { margin: 0 0 8px; }
+.say > :last-child { margin-bottom: 0; }
+.say code { font: 13.5px ui-monospace, "SF Mono", Menlo, monospace; background: var(--bg-chip); padding: 1px 5px; border-radius: 5px; }
+.say strong { color: var(--text-strong); font-weight: var(--font-weight-semibold); }
+.say a { color: var(--accent-link); text-decoration: none; }
+.say h3 { font-size: 17px; line-height: 24px; margin: 0 0 8px; color: var(--text-strong); font-weight: var(--font-weight-unread); }
+.say h4 { font-size: 15px; margin: 12px 0 6px; color: var(--text-strong); font-weight: var(--font-weight-semibold); }
+.say ol, .say ul { margin: 0 0 10px; padding-left: 22px; }
+.say li { margin: 3px 0; }
+.say li > ul, .say li > ol { margin: 3px 0 0; }
+.say blockquote { margin: 0 0 10px; padding-left: 12px; box-shadow: inset 2px 0 0 var(--line-control); color: var(--text-secondary); }
+.say hr { border: 0; height: 0.5px; background: var(--line-default); margin: 12px 0; }
+.say pre { margin: 0 0 10px; padding: 10px 12px; border-radius: 10px; background: var(--bg-inset); font: 12.5px/1.5 ui-monospace, "SF Mono", Menlo, monospace;
+  overflow-x: auto; white-space: pre; color: var(--text-terminal-strong); box-shadow: inset 0 0 0 0.5px var(--phone-line); }
+/* A table scrolls sideways; its first column stays. */
+.tbl { overflow-x: auto; margin: 4px 0 12px; border-radius: 10px; box-shadow: inset 0 0 0 0.5px var(--line-default); scrollbar-width: none; }
+.tbl::-webkit-scrollbar { display: none; }
+.tbl table { border-collapse: separate; border-spacing: 0; font-size: 14px; min-width: 100%; }
+.tbl th, .tbl td { text-align: left; padding: 8px 12px; white-space: nowrap; border-bottom: 0.5px solid var(--line-default); color: var(--text-body); }
+.tbl tr:last-child td { border-bottom: 0; }
+.tbl th { font-weight: var(--font-weight-semibold); color: var(--text-strong); font-size: 13px; }
+.tbl th:first-child, .tbl td:first-child { position: sticky; left: 0; background: var(--bg-window); box-shadow: inset -0.5px 0 0 var(--line-default);
+  font-weight: var(--font-weight-semibold); color: var(--text-primary); }
+
+/* A tool: one line, opens to its output. */
+.tl { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 28px; padding: 0; border: 0; background: none;
+  color: var(--text-body); font: inherit; font-size: 15px; text-align: left; }
+.tl .ti { display: flex; color: var(--text-muted); }
+.tl .lb { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tl .add { color: var(--accent-green-text); font-size: 12.5px; }
+.tl .del { color: var(--accent-red-text); font-size: 12.5px; }
+.tl .st { font-size: 12.5px; font-weight: var(--font-weight-semibold); }
+.tl .st:empty { display: none; }
+.st.good { color: var(--accent-green-text); }
+.st.bad { color: var(--accent-red-text); }
+.tl .car { width: 14px; height: 14px; }
+.empty > .tl .car { visibility: hidden; }
+.f.open > .tl .car, .g1.open > .tl .car { transform: rotate(90deg); }
+.out { display: none; margin: 6px 0 2px; padding: 8px 10px; border-radius: 10px; background: var(--phone-surface); overflow-x: auto;
+  font: 12.5px/1.55 ui-monospace, "SF Mono", Menlo, monospace; white-space: pre; color: var(--text-muted); }
+.out > span { display: block; }
+.f.open > .out, .g1.open > .out { display: block; }
+.out .a { background: var(--diff-add-bg); color: var(--diff-add-text); margin: 0 -10px; padding: 0 10px; }
+.out .d { background: var(--diff-del-bg); color: var(--diff-del-text); margin: 0 -10px; padding: 0 10px; }
+.out .c { color: var(--text-body); white-space: pre-wrap; overflow-wrap: anywhere; }
+.grp { display: none; margin: 2px 0 0; padding-left: 4px; border-left: 1px solid var(--thread); }
+.f.open > .grp { display: block; }
+/* A group's command: its own column (x=6 of the line), on its 28 px line's center. */
+.g1 { position: relative; padding: 0 0 0 18px; }
+.g1 > .k { position: absolute; left: 6px; top: 14px; transform: translate(-50%, -50%); width: 7px; height: 7px; }
+.g1 > .k.run { width: 8px; height: 8px; border-width: 1.5px; animation: spin-centered 0.9s linear infinite; }
+.g1 .tl { font-size: 14px; }
+
+/* A subagent: a card in the flow, its state inside where the star was. */
+.sa { display: flex; align-items: center; gap: 10px; width: 100%; padding: 10px 12px; border: 0; border-radius: 12px; background: var(--phone-surface);
+  box-shadow: inset 0 0 0 0.5px var(--phone-line); color: inherit; font: inherit; text-align: left; }
+.sa:active { background: var(--phone-fill); }
+/* The state on the first line's middle, the size of the flow's dots: a big dot floating at the card's
+   middle looked off (the owner, 2026-12-24). */
+.sa { align-items: flex-start; }
+.sa .ic { width: 12px; height: 20px; display: grid; place-items: center; flex: none; }
+.sa .ic .k { width: 10px; height: 10px; }
+.sa .ic .k.run { border-width: 1.5px; }
+.sa > .car { align-self: center; }
+.sa .tx { flex: 1; min-width: 0; }
+.sa .a1 { display: block; font-size: 15px; line-height: 20px; color: var(--text-primary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sa .a2 { display: block; font-size: 13px; line-height: 18px; color: var(--text-secondary); }
+.sa > .car { color: var(--phone-glyph); }
+/* The Claude's request to a subagent: a box, not a bubble (the owner did not write it). */
+.brief { margin: 2px 0 14px; padding: 10px 12px; border-radius: 12px; background: var(--veil-sheet); font-size: 15px; color: var(--text-body);
+  white-space: pre-wrap; overflow-wrap: anywhere; }
+.brief small { display: block; margin-bottom: 2px; font-size: 12px; color: var(--text-muted); font-weight: var(--font-weight-semibold); }
+
+/* What the agent does now, at the end. */
+.f.live { display: flex; align-items: center; min-height: 28px; margin: 10px 0 0; font-size: 15px; }
+.shimmer { background: linear-gradient(90deg, var(--text-muted) 0%, var(--text-strong) 50%, var(--text-muted) 100%); background-size: 200% 100%;
+  -webkit-background-clip: text; background-clip: text; color: transparent; animation: shimmer 1.8s linear infinite; }
+@keyframes shimmer { from { background-position: 100% 0; } to { background-position: -100% 0; } }
+.arrive { animation: arrive 0.2s var(--ease-out); }
+@keyframes arrive { from { opacity: 0; transform: translateY(8px); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .arrive, .shimmer, .f > .k.run, .g1 > .k.run { animation: none; }
+  .shimmer { color: var(--text-secondary); background: none; }
+}

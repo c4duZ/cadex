@@ -77,29 +77,6 @@ function drawComposer(found) {
     button.setAttribute("aria-label", stop ? "Parar o agente" : "Enviar");
   }
   button.disabled = !typed && !stop;
-  drawSuggestions(found);
-}
-
-// Suggestions above the field (the approved design), only when there is something to suggest: the
-// agent stopped and the field is empty. Each is the owner's words, sent as a message on a tap.
-// Continuar always; with files edited since the owner wrote, see the diff, and run the tests when
-// nothing ran after the last edit.
-function drawSuggestions(found) {
-  const box = $("suggest");
-  const idle = found.claude && found.state !== "working" && found.state !== "needs";
-  const empty = !$("msg").value.trim();
-  const words = idle && empty && reader.since.any
-    ? ["Continuar", ...(reader.since.edited ? ["Mostra o diff"] : []), ...(reader.since.edited && !reader.since.ranAfter ? ["Roda os testes"] : [])]
-    : [];
-  if (box.dataset.words === words.join("|")) return;
-  box.dataset.words = words.join("|");
-  box.hidden = !words.length;
-  box.replaceChildren(...words.map((text) => {
-    const chip = el("button", "chip", text);
-    chip.type = "button";
-    chip.addEventListener("click", () => queueMessage(text));
-    return chip;
-  }));
 }
 
 function queueMessage(text) {
@@ -128,25 +105,35 @@ function flushOutbox() {
   for (const item of outbox.items) if (item.state === "waiting") trySend(item);
 }
 
-function noteItem(item, words, failed) {
-  const label = item.node.querySelector(".pending-note");
-  label.textContent = words;
-  item.node.classList.toggle("failed", !!failed);
+function noteItem(item, words) {
+  item.node.querySelector(".pending-note").textContent = words;
 }
 
 function prompted(message) {
   const item = outbox.items.find((one) => one.id === message.id);
   if (!item) return;
-  if (!message.ok) {
-    item.state = "failed";
-    noteItem(item, (message.error || "Não foi enviado") + " · tocar para tentar de novo", true);
-    item.node.onclick = () => { item.node.onclick = null; trySend(item); noteItem(item, "Enviando…"); };
-    return;
-  }
+  if (!message.ok) return giveBack(item, message.error || "Não foi enviado");
   item.state = "sent";
   noteItem(item, "Enviado");
   // The log shows it soon as the owner's words: then this copy goes (dropDelivered), or in 20 s.
   setTimeout(() => removeItem(item), 20000);
+}
+
+// Refused, the words go back to the field to fix or send again: the bubble stayed in the conversation
+// for ever (the owner, 2026-12-24). What was written since stays after them.
+function giveBack(item, why) {
+  removeItem(item);
+  const field = $("msg");
+  const here = item.terminal === term.id;
+  const since = here ? field.value : outbox.drafts.get(item.terminal) || "";
+  const text = since.trim() ? item.text + "\n" + since : item.text;
+  outbox.drafts.set(item.terminal, text);
+  if (here) {
+    field.value = text;
+    growField();
+    drawComposer(findTerminal(term.id) || {});
+  }
+  toast(why);
 }
 
 function dropDelivered(entries) {

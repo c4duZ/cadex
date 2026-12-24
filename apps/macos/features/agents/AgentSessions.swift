@@ -180,6 +180,8 @@ public struct AgentSubagent: Equatable, Sendable {
     /// continued from another account's conversation, the origin's, where
     /// the subagents from before the copy stayed (test of 2026-11-14).
     public var dir = ""
+    /// The Agent call in the conversation that started it (the phone's card links them, plan 44 B).
+    public var toolUseID = ""
 
     /// Running: not finished, on a Claude Code that says so; on an older
     /// one, the log changed in the last 30 s. A long command left the log
@@ -225,7 +227,7 @@ public struct AgentSubagent: Equatable, Sendable {
         return []
     }
 
-    private static func read(folder dir: String) -> [AgentSubagent] {
+    static func read(folder dir: String) -> [AgentSubagent] {
         let fm = FileManager.default
         return ((try? fm.contentsOfDirectory(atPath: dir)) ?? []).filter { $0.hasSuffix(".meta.json") }.compactMap { file -> AgentSubagent? in
             guard let meta = json(dir + "/" + file) else { return nil }
@@ -235,7 +237,8 @@ public struct AgentSubagent: Equatable, Sendable {
             return AgentSubagent(id: id, type: meta["agentType"] as? String ?? "agent",
                                  description: meta["description"] as? String ?? id, lastWrite: date,
                                  finished: meta["finished"] as? Bool,
-                                 knowsFinished: meta["finished"] != nil || meta["spawnDepth"] != nil, dir: dir)
+                                 knowsFinished: meta["finished"] != nil || meta["spawnDepth"] != nil, dir: dir,
+                                 toolUseID: meta["toolUseId"] as? String ?? "")
         }
     }
 }

@@ -21,7 +21,10 @@ function openTerminal(terminal, project) {
   drawTermState();
   if (location.hash !== "#t") history.pushState({ terminal: terminal.id }, "", "#t");
   const id = terminal.id;
-  $("read-list").replaceChildren();
+  reader.agent = null;
+  $("term").classList.remove("sub");
+  clearReading();
+  forgetSubagents();
   $("read-none").hidden = true;
   reader.pane = "term";
   show("term").then(() => {
@@ -41,13 +44,19 @@ function closeTerminal() {
   show("home");
 }
 
-// The state in the header and the Modo chip, from the latest home.
+// The state in the header and the Modo chip, from the latest home: the title centered, under it the
+// project and the state after its knot (the approved design). A subagent's page has its own.
 function drawTermState() {
   const found = findTerminal(term.id);
   const words = found && found.state ? STATE_WORDS[found.state] : "shell";
-  // No "46 col": a terminal's width says nothing to the owner (plan 43 C).
-  $("term-sub").textContent = term.project + " · " + words;
-  $("term-sub").dataset.state = (found && found.state) || "";
+  if (reader.agent) drawSubHead();
+  else {
+    $("term-name").textContent = term.name;
+    // No "46 col": a terminal's width says nothing to the owner (plan 43 C).
+    const sub = $("term-sub");
+    sub.replaceChildren(...(found && found.state ? [el("span", "k " + found.state)] : []), el("span", null, term.project + " · " + words));
+    sub.dataset.state = (found && found.state) || "";
+  }
   term.agent = !!found && !!found.state;
   drawMode();
   drawAccount();
@@ -219,7 +228,7 @@ function setupTerminal() {
   window.addEventListener("popstate", (event) => {
     // The iPhone's own edge swipe already moved the screen: no second animation (Safari 18).
     state.instant = !!event.hasUAVisualTransition;
-    if (state.view === "viewer") closeViewer(); else if (term.id) closeTerminal();
+    if (state.view === "viewer") closeViewer(); else if (reader.agent) leaveSubagent(); else if (term.id) closeTerminal();
     state.instant = false;
   });
   // Where the terminal sits with the keyboard open or closed: placeTerminal in keys.js.

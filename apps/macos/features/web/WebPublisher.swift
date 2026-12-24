@@ -16,6 +16,8 @@ public final class WebPublisher {
 
     /// The screen as the Mac shows it now (set by the app).
     public var home: (() -> WebHome)?
+    /// The Mac's theme (and Vidro's blurred wallpaper), as the app has it now (WebTheme.swift).
+    public var theme: (() -> WebTheme?)?
     /// Runs an allowed command for a project's folder; the answer goes back to the page.
     public var run: ((_ command: String, _ project: String) -> [String: Any])?
     /// Switches a terminal (by key) to an account (by id), both checked against the home first
@@ -41,6 +43,7 @@ public final class WebPublisher {
     var phones: () -> Int = { WebServer.shared.count }
 
     var last: WebHome?
+    private var lastTheme: WebTheme?
     /// The home the phones have now: a request is answered only if they were shown it.
     var lastHome: WebHome? { last }
     private var timer: Timer?
@@ -69,6 +72,10 @@ public final class WebPublisher {
         let now = home?() ?? WebHome()
         last = now
         connection.send(now.message())
+        if let look = theme?() {
+            lastTheme = look
+            connection.send(look.message())
+        }
         guard timer == nil else { return }
         onPhones?(true)
         timer = Timer.scheduledTimer(withTimeInterval: Self.every, repeats: true) { [weak self] _ in
@@ -82,10 +89,15 @@ public final class WebPublisher {
         timer?.invalidate()
         timer = nil
         last = nil
+        lastTheme = nil
     }
 
-    /// Sends the screen if it changed since the last one sent.
+    /// Sends the screen and the theme, each only if it changed since the last one sent.
     func tick() {
+        if let look = theme?(), look != lastTheme {
+            lastTheme = look
+            broadcast(look.message())
+        }
         guard let now = home?(), now != last else { return }
         last = now
         broadcast(now.message())

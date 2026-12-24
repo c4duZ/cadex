@@ -49,6 +49,7 @@ func fakeHome() -> String {
 }
 
 let folderExit = await Checks.run(folderChecks)
+let webExit = await Checks.run(webChecks)
 let exitCode = await Checks.run([
     ("accounts: ~/.claude and each ~/.claude-* with a login, named by organization or folder", {
         let home = fakeHome()
@@ -434,7 +435,7 @@ let attentionExit = await Checks.run(attentionChecks)
 let resumeExit = await Checks.run(resumeChecks)
 let remoteExit = await Checks.run(remoteChecks)
 let switchExit = await Checks.run(switchChecks)
-exit([folderExit, usageExit, accountExit, historyExit, attentionExit, resumeExit, remoteExit, switchExit, exitCode].first { $0 != 0 } ?? 0)
+exit([folderExit, webExit, usageExit, accountExit, historyExit, attentionExit, resumeExit, remoteExit, switchExit, exitCode].first { $0 != 0 } ?? 0)
 
 /// A launch command without the kit's `--settings <file>`: the kit always writes one since it sets
 /// CLAUDE_CODE_DISABLE_ALTERNATE_SCREEN (3.0.1), so the tests compare the rest.

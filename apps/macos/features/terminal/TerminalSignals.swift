@@ -11,6 +11,8 @@ struct SignalState {
     /// nobody looked at this terminal (TerminalAgent.swift).
     var agent: TerminalAgentStatus?
     var agentUnseen = false
+    /// A failure the owner opened (plan 44: it waits in the phone's Terminou until then).
+    var failedSeen = false
     /// What Claude Code's own session file says, for one that never reported here, and whether
     /// `agent` came from it (noteAgentRecord).
     var agentRecord: TerminalAgentStatus?
@@ -45,7 +47,7 @@ extension TerminalView {
         let accepted = super.becomeFirstResponder()
         if accepted {
             focusChanged()
-            agentSeen()
+            if !Self.ownerAway() { agentSeen() }
             onFocus?()
         }
         return accepted
@@ -53,7 +55,10 @@ extension TerminalView {
 
     public override func resignFirstResponder() -> Bool {
         let accepted = super.resignFirstResponder()
-        if accepted { session?.focus(false) }
+        if accepted {
+            session?.focus(false)
+            leftByOwner()
+        }
         return accepted
     }
 
@@ -76,6 +81,8 @@ extension TerminalView {
     @objc private func windowKeyChanged() {
         guard window?.firstResponder === self else { return }
         focusChanged()
+        // The window gave the keyboard away with the terminal on it: the owner looked and left.
+        if window?.isKeyWindow == false, !Self.ownerAway() { agentSeen() }
     }
 
     private func focusChanged() {

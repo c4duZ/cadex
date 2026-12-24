@@ -11,10 +11,15 @@ extension AppDelegate {
         let reading = WebReading.shared
         reading.path = { [weak self] key in self?.webConversationLog(key) }
         reading.source = { [weak self] key in
-            guard let path = self?.webConversationLog(key) else { return nil }
-            let reader = AgentTranscriptReader(path: path)
-            return WebReading.Source(path: path) { reader.readNew().map(Self.webEntry) }
+            guard let path = self?.webConversationLog(key), let watch = self?.webSubagents(path) else { return nil }
+            return Self.webSource(path, watch: watch)
         }
+        reading.agentSource = { [weak self] key, agent in
+            guard let path = self?.webConversationLog(key), let watch = self?.webSubagents(path),
+                  let log = watch.log(of: agent) else { return nil }
+            return Self.webSource(log, watch: watch)
+        }
+        reading.left = { [weak self] key in self?.webTerminal(key)?.phoneLeft() }
         WebPublisher.shared.prompt = { [weak self] key, text in
             guard let terminal = self?.webTerminal(key) else { return false }
             terminal.phonePrompt(text)
@@ -24,22 +29,32 @@ extension AppDelegate {
 
     /// The log of the conversation of the Claude in the terminal with this key, if it has one.
     func webConversationLog(_ key: String) -> String? {
-        guard let found = locate({ Self.key($0) == key }) else { return nil }
+        guard let found = webTerminalsByKey()[key] else { return nil }
         return found.window.conversationFile(found.terminal)?.2
     }
 
-    /// An entry of the log as the page draws it. Long diffs and results are cut: the page shows the
-    /// start, the Mac has the rest.
-    nonisolated static func webEntry(_ entry: AgentTranscriptEntry) -> [String: Any] {
-        switch entry {
-        case .prompt(let text): return ["k": "me", "text": text]
-        case .reply(let text): return ["k": "say", "text": text]
-        case .tool(let name, let subject, let diff, let note):
-            let lines = diff.prefix(60).map { [$0.added ? 1 : 0, $0.text] as [Any] }
-            return ["k": "tool", "name": name, "subject": subject, "note": note, "diff": lines,
-                    "added": diff.filter(\.added).count, "removed": diff.filter { !$0.added }.count]
-        case .result(let lines, let more, let failed):
-            return ["k": "result", "lines": Array(lines.prefix(20)), "more": more + max(0, lines.count - 20), "failed": failed]
+    /// One watch per conversation, so its subagents' logs are read once.
+    private func webSubagents(_ log: String) -> AgentSubagentWatch {
+        if let watch = WebSubagentWatches.all[log] { return watch }
+        if WebSubagentWatches.all.count >= 8 { WebSubagentWatches.all.removeAll() }
+        let watch = AgentSubagentWatch(log: log)
+        WebSubagentWatches.all[log] = watch
+        return watch
+    }
+
+    /// A log as the page draws it (the reader keeps more than the Mac's tab), with the subagents.
+    nonisolated static func webSource(_ path: String, watch: AgentSubagentWatch) -> WebReading.Source {
+        let reader = AgentTranscriptReader(path: path, limits: .web)
+        return WebReading.Source(path: path, subagents: { watch.list() }) {
+            reader.readDetailed().compactMap { detail in
+                if let use = detail.ended { watch.ended(use, at: detail.at) }
+                return detail.json
+            }
         }
     }
+}
+
+@MainActor
+enum WebSubagentWatches {
+    static var all: [String: AgentSubagentWatch] = [:]
 }

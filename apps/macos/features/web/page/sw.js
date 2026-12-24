@@ -6,7 +6,8 @@
 "use strict";
 
 const PAGE_FILES = ["/", "/tokens.css", "/app.css", "/account.css", "/home.css", "/icons.js", "/app.js", "/home.js",
-  "/cards.js", "/new.js", "/swipe.js", "/saved.js", "/term.js", "/touch.js", "/past.js", "/read.js", "/compose.js", "/read.css", "/keys.js", "/menu.js", "/account.js", "/viewer.js", "/push.js",
+  "/cards.js", "/new.js", "/swipe.js", "/saved.js", "/term.js", "/touch.js", "/past.js", "/read.js", "/compose.js", "/read.css",
+  "/flow.css", "/glass.css", "/theme.js", "/markdown.js", "/flow.js", "/subagents.js", "/keys.js", "/menu.js", "/account.js", "/viewer.js", "/push.js",
   "/manifest.webmanifest", "/icon-180.png", "/icon-192.png"];
 
 self.addEventListener("install", () => self.skipWaiting());

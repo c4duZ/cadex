@@ -43,21 +43,29 @@
   `startAnswer`: o `{type: "start", project, account, text}` da folha Novo, só num projeto e numa conta
   que a última `home` mostrou, com palavras; o app abre o agente com o pedido (`start`); a resposta é
   `started`. Como a troca de conta, é conferido contra a `home`, não rodado como comando.
+- `WebHomeMerge.swift`: puro. Os projetos de todas as janelas e da gaveta, um por pasta, e todo
+  terminal que precisa de você sem cartão (`blocked`) em "Precisa de você" (plano 44 A).
+- `WebPicture.swift`: a foto do projeto (PNG de 64 px) e o fundo borrado do Vidro (JPEG), como data
+  URL, feitos uma vez por arquivo e mudança; nunca um caminho do disco.
+- `WebTheme.swift`: puro. A mensagem `theme` (cores do Mac e o Vidro).
 - `WebPublisher.swift`: manda a `home` a cada telefone que entra e, só com telefone conectado,
-  confere a cada 1 s e manda quando mudou. O `run` da página passa por `allowed`
+  confere a cada 1 s e manda quando mudou (a `theme` também). O `run` da página passa por `allowed`
   (project.new-terminal e project.new-claude); o resto é recusado. O `account` vai ao
   `accountAnswer` e dele ao `switchAccount` do app.
 - `WebReading.swift`: a Leitura (plano 43 E): o telefone diz que terminal lê (`read`, `unread`); o
   app dá o caminho do log da conversa e um leitor (`Source`); vão as últimas 300 entradas, depois só
-  as novas a cada 1 s, e tudo de novo quando a conversa muda (outro log). Ler nunca muda o tamanho do
+  as novas a cada 1 s, e tudo de novo quando a conversa muda (outro log). Lê também o registro de um
+  subagente (`agentSource`, só por um id da lista) e manda a lista deles quando muda (`subagents`).
+  `left`: o telefone que sai de um terminal (também no `WebMirror`) o marca como visto. Ler nunca muda o tamanho do
   terminal no Mac. A mensagem do campo (`prompt`) passa por `promptAnswer` em `WebRequests.swift`: só
-  num terminal com Claude que a última `home` mostrou, até 8 KB; a resposta é `prompted`.
+  num terminal com Claude que a última `home` mostrou, até 64 KB; a resposta é `prompted`. O contrato
+  das mensagens está em `../../../../docs/spec/web.md`, Mensagens.
 - `WebScreen.swift`: puro. A tela de um terminal em linhas de trechos e a mensagem `screen`: inteira
   na primeira vez e quando o tamanho muda, depois só as linhas que mudaram.
 - `WebMirror.swift`: o terminal que cada telefone olha. `view` dá ao terminal o tamanho do telefone (o
   menor, com dois), `leave` e a conexão que cai devolvem o dele; 10 vezes por segundo, só com
   telefone olhando, manda as linhas que mudaram, com os links delas (`links`, só das linhas
-  mudadas); `text` (até 4 KB), `key`, `ctrl` e `scroll` vão ao terminal; `history` responde só a quem
+  mudadas); `text` (até 64 KB; além disso responde `dropped`), `key`, `ctrl` e `scroll` vão ao terminal; `history` responde só a quem
   pediu uma tela do histórico a partir de uma linha, sem mexer na vista do Mac (plano 43 F); `open` abre o link tocado e
   responde `opened` a esse telefone.
 - `WebForward.swift`: um servidor deste Mac (`localhost:3000`) visto do telefone: o app escuta numa
@@ -78,23 +86,35 @@
   imagem do CoreImage era refeito a cada desenho, 6 ms e de 6 a 215 MB num teste).
 - `WebCommands.swift`: web.toggle e web.show-address (só com o Cadex Web ligado); o app diz se está
   ligado e faz o trabalho.
-- `page/`: `page/index.html`, `page/app.css`, `page/app.js` (a conexão; caída, a última tela fica
-  esmaecida sob "Reconectando ao Mac…" e o que o dono manda sem ela é avisado, nunca guardado), `page/home.js` (a tela Início:
-  Trabalhando, Terminou e os projetos, atualizados no lugar por `syncList`; nome sempre como texto,
-  nunca HTML), `page/cards.js` (os cartões de Precisa de você, que se respondem ali), `page/new.js` (o botão Novo e
+- `page/`: o desenho aprovado é `../../../../docs/design/web-v2/index.html` (plano 44 C). `page/index.html`, `page/app.css` (a base, os nós
+  `.k` e o cabeçalho), `page/app.js` (a conexão: "atualizando" enquanto conecta, "Sem o Mac há N s" só depois de uma
+  falha de verdade, a tela nunca esmaecida; o que o dono manda sem ela é avisado, nunca guardado), `page/theme.js` (o tema
+  do Mac: Cadex Night é o `page/tokens.css`; outro tema, todas as cores pelas receitas de `DesignTokens` a partir do
+  fundo e do texto; o Vidro, o fundo já borrado numa camada fixa e as superfícies com os alfas do Mac, sem
+  `backdrop-filter`), `page/glass.css` (as superfícies do Vidro), `page/home.js` (a tela Início: linhas no fio com
+  o nó do estado, a coluna do projeto com a foto, o emoji ou as iniciais, Trabalhando, Terminou e os projetos,
+  atualizados no lugar por `syncList`; nome sempre como texto, nunca HTML; "Conferindo os pedidos no Mac…" até a
+  primeira `home`), `page/cards.js` (Precisa de você: cada pedido uma linha com o que o responde embaixo, e o terminal
+  sem cartão com Abrir), `page/new.js` (o botão Novo e
   a folha de baixo: pedido, projeto e conta, Começar ou Só abrir um terminal), `page/swipe.js` (deslizar
   de lado para o terminal vizinho, na ordem do Início), `page/saved.js`
-  (os nomes e estados da última tela de início guardados no telefone, nada mais, e os arquivos guardados
-  trocados quando o `hello` diz que mudaram), `page/home.css`
-  (o desenho de `../../../../docs/design/web/index.html`), `page/icons.js` (os ícones Phosphor da
+  (os nomes, estados e fotos da última tela de início e o último tema guardados no telefone, nada mais, e os
+  arquivos guardados trocados quando o `hello` diz que mudaram), `page/home.css` (o Início, as folhas Novo e
+  dos subagentes), `page/icons.js` (os ícones Phosphor da
   página, gerados por `../../../../tools/icons/build_web_icons.py`, não editar), `page/term.js` (a tela do terminal: mede quantas
   colunas e linhas cabem a 13 px e manda ao Mac; o teclado aberto cobre as
   linhas de cima sem mudar o tamanho, atrás do visualizador não mede, e a página no fundo manda
-  `leave` em `page/app.js`: cada tamanho novo faz o Claude reimprimir a conversa, 2026-12-15), `page/read.js` (a aba Leitura: o trabalho do agente como texto, cada ferramenta numa linha que abre
-  no diff ou na saída, leituras seguidas numa linha só, "passou" ou "falhou" no comando; agente abre nela, shell no terminal, e a escolha do dono por terminal vale),
-  `page/compose.js` (o campo de mensagem e as sugestões acima dele com o agente parado: cresce até 6 linhas, o retorno pula linha, o botão envia ou
-  é Parar, sem conexão a mensagem espera "Aguardando o Mac" e vai uma vez quando o Mac volta),
-  `page/read.css`, `page/past.js` (o histórico guardado no telefone, acima das linhas vivas: uma tela por pedido
+  `leave` em `page/app.js`: cada tamanho novo faz o Claude reimprimir a conversa, 2026-12-15), `page/read.js` (a aba Leitura: os turnos, cada um com a linha da hora e da duração, a resposta final em
+  destaque e o ✻ "Trabalhou por …"; agente abre nela, shell no terminal, e a escolha do dono por terminal vale),
+  `page/flow.js` e `page/flow.css` (as linhas da Leitura na coluna de bolinhas: o que o agente diz, cada ferramenta
+  com o nó verde, vermelho ou o anel, grupo só do que veio na mesma resposta, cada comando abrindo a própria saída
+  pelo `use`, e o cartão do subagente com o estado dentro), `page/markdown.js` (o Markdown do agente: títulos,
+  listas, citações, código, links e tabelas que rolam de lado com a primeira coluna parada, só por textContent),
+  `page/subagents.js` (a lista dos subagentes, "N subagentes rodando" que abre a folha, e a Leitura de um subagente:
+  só seta, sem campo, o pedido do Claude numa caixa),
+  `page/compose.js` (o campo de mensagem: cresce até 6 linhas, o retorno pula linha, o botão envia ou
+  é Parar, a recusada volta ao campo, sem conexão a mensagem espera "Aguardando o Mac" e vai uma vez quando o Mac volta),
+  `page/read.css` (Leitura | Terminal como o Trabalho | Arquivos do Mac, a rolagem e o campo), `page/past.js` (o histórico guardado no telefone, acima das linhas vivas: uma tela por pedido
   `history`, pelo número da primeira linha, perto do topo pede mais, o buraco que a saída empurra é
   preenchido, até 3000 linhas; a pílula das linhas novas), `page/touch.js` (o toque: rolar e selecionar
   são do iPhone; um toque curto abre o link ou o teclado), `page/keys.js` (digitar
@@ -122,7 +142,8 @@
   o endereço com o QR code. `../../app/WebHomeWiring.swift` monta a `WebHome` do que a barra
   lateral mostra e roda os comandos pelo mesmo caminho do `cadex attach`;
   `../../app/WebTerminalWiring.swift` acha o terminal pela chave; `../../app/WebReadWiring.swift` lê o
-  log da conversa do Claude do terminal e digita a mensagem da Leitura; `../../app/WebStartWiring.swift`
+  log da conversa do Claude do terminal e os dos subagentes e digita a mensagem da Leitura;
+  `../../app/WebThemeWiring.swift` diz o tema e o fundo do Vidro; `../../app/WebStartWiring.swift`
   abre o agente com o pedido da folha Novo pelo caminho da tela de início do Mac; `../../app/WebAccountWiring.swift`
   troca a conta do terminal que o telefone olha pelo caminho do cartão de contas, sem trazê-lo para
   a frente no Mac, ou continua o Claude dele num terminal novo do projeto; `../../app/WebOpenWiring.swift`
@@ -131,7 +152,8 @@
   (pede permissão, pergunta, terminou, falhou) com web.https ligado, dizendo se é pedido e quantos
   esperam (o número no ícone), e não avisa o terminal que um telefone já olha.
 - Status: fases A a G (2026-12-09); trocar de conta e continuar noutra conta (2026-12-10); a caixa de
-  entrada do plano 43, fases A a H (2026-12-15); falta o dia de uso no iPhone.
+  entrada do plano 43, fases A a H (2026-12-15); a página do plano 44 C no desenho aprovado (2026-12-24);
+  falta o dia de uso no iPhone.
 
 ## Como validar
 - `make macos-test` (`tests/main.swift`): a chave do RFC, os tamanhos dos quadros, máscara,

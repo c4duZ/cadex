@@ -1,19 +1,13 @@
-// Leitura (plan 43 E, docs/adr/0049-cadex-web-inbox.md): the work of the agent in a terminal as text,
-// beside the terminal itself. The Mac reads the session's log and sends its entries (WebReading);
-// this draws them: the owner's words as bubbles, the agent's as paragraphs, each tool a line that
-// opens to its diff or its output. While reading, the terminal keeps its size on the Mac (no "view"
-// is sent), so Claude never reprints the conversation for the phone. Text only, never HTML.
+// Leitura (plan 43 E and 44 C, docs/adr/0049-cadex-web-inbox.md; the approved design
+// docs/design/web-v2/index.html): the agent's work as text, beside the terminal. The Mac reads the
+// session's log and sends its entries (WebReading); this lays them out in turns, from the owner's
+// message to the work's end, each opened by a thin line with the time and how long it took; the
+// lines themselves are flow.js's. While reading, the terminal keeps its size on the Mac (no "view" is
+// sent), so Claude never reprints the conversation for the phone.
 "use strict";
 
-const reader = { pane: "term", choice: new Map(), lastTool: null, since: { edited: false, ranAfter: false, any: false } };
-
-// Tools of a kind that follow one another become one line, "Leu 6 arquivos" or "Rodou 4 comandos",
-// as in the approved design: a long session was a wall of single reads and of `sed -i …`
-// (a real 25 MB log in the preview, 2026-12-15).
-const BUNCHES = { Read: "look", Grep: "look", Glob: "look", Bash: "run" };
-// Tools whose line says it all: the subject would repeat it.
-const WHOLE = new Set(["TodoWrite", "AskUserQuestion", "ExitPlanMode"]);
-const EDITING = new Set(["Edit", "Write", "MultiEdit", "NotebookEdit"]);
+const reader = { pane: "term", choice: new Map(), agent: null, calls: new Map(), lastTool: null, turn: null, mainTop: null,
+  since: { edited: false, ranAfter: false, any: false } };
 
 // An agent opens in Leitura, a shell in the terminal; the owner's last choice per terminal wins.
 function paneFor(id) {
@@ -29,44 +23,70 @@ function enterPane(pane) {
   reader.pane = pane;
   const seg = $("seg");
   seg.hidden = !(findTerminal(term.id) || {}).claude;
-  seg.dataset.on = pane;
   seg.querySelectorAll("button").forEach((button) => button.classList.toggle("on", button.dataset.pane === pane));
   $("term").classList.toggle("reading", pane === "read");
+  document.body.classList.toggle("reading", pane === "read");
   if (pane === "read") {
     if (before === "term") { hideKeyboard(); send({ type: "leave" }); }
     $("outbox").replaceChildren(...outbox.items.filter((item) => item.terminal === term.id).map((item) => item.node));
-    send({ type: "read", terminal: term.id });
+    askReading();
     drawReadState();
   } else {
     if (before === "read") send({ type: "unread" });
     measure();
     sendView(true);
   }
+  drawSubsChip();
+}
+
+function askReading() {
+  const message = { type: "read", terminal: term.id };
+  if (reader.agent) message.agent = reader.agent;
+  send(message);
 }
 
 // Coming back (a reconnect, the page in front again): ask again for what the pane shows.
 function resumePane() {
   if (!term.id) return;
-  if (reader.pane === "read") send({ type: "read", terminal: term.id }); else sendView(true);
+  if (reader.pane === "read") askReading(); else sendView(true);
 }
 
 function leaveReading() {
   if (reader.pane === "read") send({ type: "unread" });
   reader.pane = "term";
-  $("term").classList.remove("reading");
+  reader.agent = null;
+  $("term").classList.remove("reading", "sub");
+  document.body.classList.remove("reading");
+}
+
+function clearReading() {
+  $("read-list").replaceChildren();
+  reader.calls.clear();
+  reader.lastTool = null;
+  reader.turn = null;
 }
 
 function drawTranscript(message) {
-  if (message.terminal !== term.id) return;
+  // The page reads one log at a time: the conversation's, or the open subagent's.
+  if (message.terminal !== term.id || (message.agent || null) !== reader.agent) return;
   const list = $("read-list");
   const pinned = atReadEnd();
-  if (message.full) { list.replaceChildren(); reader.lastTool = null; reader.since = { edited: false, ranAfter: false, any: false }; }
+  if (message.full) clearReading();
   $("read-none").hidden = !message.none;
   const fresh = !message.full;
   for (const entry of message.entries) drawEntry(list, entry, fresh);
-  dropDelivered(message.entries);
-  drawSuggestions(findTerminal(term.id) || {});
-  if (pinned || message.full) toReadEnd();
+  if (!working()) closeTurn(false);
+  else drawTurnLine(reader.turn);
+  if (!reader.agent) dropDelivered(message.entries);
+  // Back from a subagent, the conversation where it was left.
+  if (message.full && reader.mainTop !== null && !reader.agent) { $("read").scrollTop = reader.mainTop; reader.mainTop = null; }
+  else if (pinned || message.full) toReadEnd();
+}
+
+function working() {
+  if (reader.agent) { const one = subagentById(reader.agent); return !!(one && one.running); }
+  const found = findTerminal(term.id);
+  return !!found && (found.state === "working" || found.state === "needs");
 }
 
 function atReadEnd() {
@@ -77,149 +97,119 @@ function atReadEnd() {
 function toReadEnd() { const box = $("read"); box.scrollTop = box.scrollHeight; }
 
 function drawEntry(list, entry, fresh) {
-  noteSince(entry);
-  const kind = entry.k === "tool" && BUNCHES[entry.name];
-  if (kind) {
-    const last = list.lastElementChild;
-    if (last && last.bunch && last.bunchKind === kind) return addToBunch(last, entry);
-  }
+  if (entry.k === "result") return resultFor(entry);
+  if (entry.k === "turn") return endTurn(entry);
+  if (entry.k === "me") return startTurn(list, entry, fresh);
+  const turn = reader.turn || startTurn(list, null, fresh);
+  if (entry.t) turn.end = entry.t;
   let node = null;
-  if (entry.k === "me") node = el("div", "me", entry.text);
-  else if (entry.k === "say") node = sayNode(entry.text);
-  else if (entry.k === "tool") node = toolNode(entry);
-  else if (entry.k === "result") return attachResult(entry);
+  if (entry.k === "say") { node = sayNode(entry.text || ""); turn.lastSay = node; }
+  else if (entry.k === "tool" && SUBAGENT_TOOLS.has(entry.name)) { node = subCard(entry); drawSubCard(node); }
+  else if (entry.k === "tool") {
+    const last = list.lastElementChild;
+    const kind = BUNCHES[entry.name];
+    const host = last && (last.group || (last.tool && last.tool.kind ? last.tool : null));
+    // Only what came in the same reply joins: the same `msg`, never a guess by kind alone.
+    if (kind && entry.msg && host && host.kind === kind && host.msg === entry.msg) {
+      const item = joinGroup(last, entry);
+      turn.last = list.lastElementChild;
+      return noteTool(item, entry, turn);
+    }
+    node = toolNode(entry);
+  }
   if (!node) return;
-  reader.lastTool = entry.k === "tool" ? node : null;
-  if (kind) { node.bunch = [entry]; node.bunchKind = kind; }
+  // The agent went on after it stopped: the words before are no longer its final answer.
+  if (turn.lastSay && turn.lastSay !== node && turn.lastSay.classList.contains("fin")) {
+    turn.lastSay.classList.remove("fin");
+    turn.lastSay.querySelector(".say").classList.remove("final");
+  }
   if (fresh && !matchMedia("(prefers-reduced-motion: reduce)").matches) node.classList.add("arrive");
   list.append(node);
+  turn.last = node;
+  if (node.tool) noteTool(node, entry, turn);
+  else if (node.subagent) { if (entry.use) reader.calls.set(entry.use, node); reader.lastTool = node; }
+  else reader.lastTool = null;
 }
 
-// The agent's words: paragraphs, lists and code blocks, `code` and **bold** inline, all as text.
-function sayNode(text) {
-  const box = el("div", "say");
-  const lines = text.split("\n");
-  let i = 0;
-  while (i < lines.length) {
-    const line = lines[i];
-    if (line.startsWith("```")) {
-      const code = [];
-      for (i++; i < lines.length && !lines[i].startsWith("```"); i++) code.push(lines[i]);
-      box.append(el("pre", "code", code.join("\n")));
-      i++;
-    } else if (/^\s*([-*]|\d+\.)\s/.test(line)) {
-      const list = el("ul");
-      for (; i < lines.length && /^\s*([-*]|\d+\.)\s/.test(lines[i]); i++) {
-        const item = el("li");
-        inline(item, lines[i].replace(/^\s*([-*]|\d+\.)\s/, ""));
-        list.append(item);
-      }
-      box.append(list);
-    } else if (line.trim()) {
-      const para = [];
-      for (; i < lines.length && lines[i].trim() && !lines[i].startsWith("```") && !/^\s*([-*]|\d+\.)\s/.test(lines[i]); i++) para.push(lines[i]);
-      const p = el("p");
-      inline(p, para.join(" ").replace(/^#+\s*/, ""));
-      box.append(p);
-    } else i++;
-  }
-  return box;
+function noteTool(node, entry, turn) {
+  if (entry.use) reader.calls.set(entry.use, node);
+  reader.lastTool = node;
+  turn.pending.add(node);
 }
 
-function inline(node, text) {
-  for (const part of text.split(/(`[^`]+`|\*\*[^*]+\*\*)/)) {
-    if (!part) continue;
-    if (part.startsWith("`") && part.endsWith("`") && part.length > 2) node.append(el("code", null, part.slice(1, -1)));
-    else if (part.startsWith("**") && part.endsWith("**") && part.length > 4) node.append(el("strong", null, part.slice(2, -2)));
-    else node.append(document.createTextNode(part));
-  }
-}
-
-const TOOL_LOOK = {
-  Bash: ["terminal-window", ""], Read: ["file-text", "Leu "], Edit: ["pencil-simple", ""], Write: ["pencil-simple", "Escreveu "],
-  MultiEdit: ["pencil-simple", ""], NotebookEdit: ["pencil-simple", ""], Grep: ["magnifying-glass", "Buscou "],
-  Glob: ["magnifying-glass", "Procurou "], WebFetch: ["globe", "Abriu "], WebSearch: ["globe", "Pesquisou "],
-  TodoWrite: ["list-checks", "Atualizou a lista de tarefas"], AskUserQuestion: ["list-checks", "Perguntou a você"], ExitPlanMode: ["list-checks", "Mostrou o plano"], Task: ["sparkle", "Subagente: "], Agent: ["sparkle", "Subagente: "],
-};
-
-// One line per tool, closed: what it did; open: the diff, or what it gave back.
-function toolNode(entry) {
-  const [iconName, words] = TOOL_LOOK[entry.name] || ["sparkle", entry.name + " "];
-  const box = el("div", "tool");
-  box.dataset.name = entry.name;
-  box.dataset.subject = entry.subject || "";
-  const head = el("button", "tool-head");
-  head.type = "button";
-  // A command with its description reads as words; the command itself shows when it opens.
-  const described = entry.name === "Bash" && entry.note;
-  const label = el("span", entry.name === "Bash" && !described ? "tool-label mono" : "tool-label",
-                   described ? entry.note : WHOLE.has(entry.name) ? words : words + (entry.subject || ""));
-  head.append(icon(iconName), label);
-  if (entry.added || entry.removed) head.append(el("span", "added", "+" + entry.added), el("span", "removed", "−" + entry.removed));
-  head.append(icon("caret-right", "chevron"));
-  const body = el("div", "tool-body");
-  const inner = el("div", "tool-inner");
-  if (described) inner.append(el("p", "cmd", "$ " + entry.subject));
-  for (const [added, text] of entry.diff || []) inner.append(el("p", added ? "plus" : "minus", (added ? "+ " : "- ") + text));
-  body.append(inner);
-  head.addEventListener("click", () => box.classList.toggle("open"));
-  box.append(head, body);
-  return box;
-}
-
-// The next tool of the same kind joins the line before: it says how many, and opens to the list.
-function addToBunch(box, entry) {
-  box.bunch.push(entry);
-  box.dataset.subject = entry.subject || "";
-  reader.lastTool = box;
-  const all = box.bunch;
-  let words;
-  if (box.bunchKind === "run") words = "Rodou " + all.length + " comandos";
-  else {
-    const reads = all.filter((one) => one.name === "Read").length;
-    const searches = all.length - reads;
-    words = [reads ? "Leu " + reads + (reads > 1 ? " arquivos" : " arquivo") : "",
-             searches ? (reads ? "buscou " : "Buscou ") + searches + (searches > 1 ? " vezes" : " vez") : ""].filter(Boolean).join(" e ");
-  }
-  const label = box.querySelector(".tool-label");
-  label.textContent = words;
-  label.classList.remove("mono");
-  box.querySelector(".tool-head > .icon").replaceWith(icon(box.bunchKind === "run" ? "terminal-window" : "magnifying-glass"));
-  box.classList.remove("empty");
-  box.querySelector(".tool-inner").replaceChildren(...all.map((one) => el("p", one.note ? "item" : "out", one.note || one.subject || one.name)));
-}
-
-// What the agent did since the owner last wrote, for the suggestions (compose.js).
-function noteSince(entry) {
-  const since = reader.since;
-  if (entry.k === "me") { reader.since = { edited: false, ranAfter: false, any: false }; return; }
-  since.any = true;
-  if (entry.k !== "tool") return;
-  if (EDITING.has(entry.name)) { since.edited = true; since.ranAfter = false; }
-  else if (entry.name === "Bash" && since.edited) since.ranAfter = true;
-}
-
-// A tool's output goes under its line: the diff stays if it had one; a failure marks the line. A
-// command says how it ended, "passou" or "falhou", without opening (the approved design).
-function attachResult(entry) {
-  const tool = reader.lastTool;
+// By its call: with calls in parallel, the line before is another one's (plan 44 B).
+function resultFor(entry) {
+  const node = (entry.use && reader.calls.get(entry.use)) || reader.lastTool;
   reader.lastTool = null;
-  if (!tool) return;
-  if (entry.failed) tool.classList.add("failed");
-  const checks = tool.dataset.name === "Bash" && /\b(test|tests|check|lint|build|pytest|vitest|jest)\b/.test(tool.dataset.subject || "");
-  // One word per line: a failure anywhere in a bunch wins over a check that passed before it.
-  const had = tool.querySelector(".status");
-  if (entry.failed || (checks && !had)) {
-    if (had) had.remove();
-    const status = el("span", entry.failed ? "status bad" : "status good", entry.failed ? "falhou" : "passou");
-    tool.querySelector(".tool-head .chevron").before(status);
+  if (!node) return;
+  attachResult(node, entry);
+  if (reader.turn) reader.turn.pending.delete(node);
+}
+
+// The owner's words open a turn: the line with the time, then the bubble. In a subagent's log the
+// first words are the Claude's request: a box, not a bubble (the owner did not write them).
+function startTurn(list, entry, fresh) {
+  closeTurn(true);
+  const at = entry && entry.t ? entry.t : null;
+  const turn = { line: null, start: at, end: at, seconds: null, lastSay: null, last: null, pending: new Set(), closed: false };
+  if (entry && reader.agent) {
+    const brief = el("div", "brief");
+    brief.append(el("small", null, "O pedido do Claude"), document.createTextNode(entry.text || ""));
+    list.append(brief);
+  } else if (entry) {
+    turn.line = el("div", "turn");
+    list.append(turn.line);
+    const bubble = el("div", "me", entry.text || "");
+    if (fresh && !matchMedia("(prefers-reduced-motion: reduce)").matches) bubble.classList.add("arrive");
+    list.append(bubble);
   }
-  if (tool.bunch && tool.bunch.length > 1) return;
-  const inner = tool.querySelector(".tool-inner");
-  if (inner.querySelector(":scope > :not(.cmd)")) return;
-  for (const line of entry.lines || []) inner.append(el("p", "out", line));
-  if (entry.more) inner.append(el("p", "more", "+ " + entry.more + " linhas no Mac"));
-  if (!inner.children.length) tool.classList.add("empty");
+  reader.turn = turn;
+  drawTurnLine(turn);
+  return turn;
+}
+
+// Claude Code's own duration at the turn's end: the ✻ line goes before the final answer, which
+// stands apart from the work above it (the approved design).
+function endTurn(entry) {
+  const turn = reader.turn;
+  if (!turn || turn.closed) return;
+  turn.seconds = entry.seconds;
+  if (entry.t) turn.end = entry.t;
+  placeStar(turn, entry.seconds);
+  closeTurn(false);
+}
+
+function placeStar(turn, seconds) {
+  if (turn.star || !(seconds >= 1)) return;
+  turn.star = starNode(seconds);
+  if (turn.lastSay && turn.lastSay === turn.last) turn.lastSay.before(turn.star);
+  else (turn.last || $("read-list").lastElementChild || $("read-list")).after(turn.star);
+}
+
+// A turn ends: its last words, when they are its last line, are the final answer; a tool that never
+// answered settles. Ended by the next message without Claude Code's duration (interrupted), the ✻
+// line counts it from the entries' times. Not `next`: the agent stopped, and may go on.
+function closeTurn(next) {
+  const turn = reader.turn;
+  if (!turn || turn.closed) return;
+  if (turn.lastSay && turn.lastSay === turn.last) { turn.lastSay.classList.add("fin"); turn.lastSay.querySelector(".say").classList.add("final"); }
+  for (const node of turn.pending) settleTool(node);
+  turn.pending.clear();
+  if (next || turn.seconds !== null) {
+    turn.closed = true;
+    if (turn.seconds === null && turn.start && turn.end > turn.start) placeStar(turn, turn.end - turn.start);
+  }
+  drawTurnLine(turn);
+}
+
+// "13:58 · 11 min", or "14:09 · agora" while the turn goes on.
+function drawTurnLine(turn) {
+  if (!turn || !turn.line) return;
+  const clock = turn.start ? new Date(turn.start * 1000).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }) : "";
+  const live = !turn.closed && working();
+  const seconds = turn.seconds !== null ? turn.seconds : turn.start && turn.end ? turn.end - turn.start : 0;
+  const length = live ? "agora" : seconds >= 1 ? duration(seconds) : "";
+  turn.line.textContent = [clock, length].filter(Boolean).join(" · ");
 }
 
 // What the agent does now, at the end of the text, from the home; and its field (compose.js).
@@ -227,8 +217,13 @@ function drawReadState() {
   if (!term.id) return;
   const found = findTerminal(term.id) || {};
   const live = $("read-live");
+  if (reader.agent) {
+    live.hidden = !working();
+    $("read-live-words").textContent = "Trabalhando…";
+    return;
+  }
   live.hidden = found.state !== "working";
-  $("read-live-words").textContent = found.doing || "Trabalhando…";
+  $("read-live-words").textContent = (found.doing || "Trabalhando") + "…";
   drawComposer(found);
 }
 
@@ -238,8 +233,14 @@ function setupReading() {
     reader.choice.set(term.id, button.dataset.pane);
     enterPane(button.dataset.pane);
   }));
-  const ring = el("span", "ring small");
-  ring.dataset.state = "working";
-  $("read-live").prepend(ring);
+  $("read-live").prepend(knot("run"));
+  // A line opens to its output; a group to its commands, each opening its own.
+  $("read-list").addEventListener("click", (event) => {
+    const line = event.target.closest(".tl");
+    if (!line) return;
+    const holder = line.parentElement;
+    if (!holder.classList.contains("empty")) holder.classList.toggle("open");
+  });
+  setupSubagents();
   setupComposer();
 }
