@@ -20,7 +20,7 @@ for (name, side) in [("icon-180.png", 180), ("icon-192.png", 192), ("icon-512.pn
     guard let context = CGContext(data: nil, width: side, height: side, bitsPerComponent: 8, bytesPerRow: 0, space: space,
                                   bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue) else { fatalError("context") }
     // The tile's edge color, under its transparent rounded corners.
-    context.setFillColor(CGColor(srgbRed: 0x12 / 255, green: 0x1B / 255, blue: 0x26 / 255, alpha: 1))
+    context.setFillColor(CGColor(srgbRed: 0x17 / 255, green: 0x19 / 255, blue: 0x1C / 255, alpha: 1))
     context.fill(CGRect(x: 0, y: 0, width: side, height: side))
     context.interpolationQuality = .high
     context.draw(cropped, in: CGRect(x: 0, y: 0, width: side, height: side))

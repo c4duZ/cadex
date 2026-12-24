@@ -1,6 +1,6 @@
 #!/bin/bash
 # docs/cadex-icon.png (3200 px) and the README's image, from docs/cadex-icon.svg (the owner's drawing,
-# 2026-12-24). The tile takes 2730 px, as in the icon before it, so the app keeps its size in the Dock;
+# 2026-12-24, its tile in Cadex Night's grays). The tile takes 2730 px, as in the icon before it, so the app keeps its size in the Dock;
 # web_icons.swift crops that same square. Run it, then `swift tools/design/web_icons.swift`.
 # Needs rsvg-convert (brew install librsvg).
 set -euo pipefail
