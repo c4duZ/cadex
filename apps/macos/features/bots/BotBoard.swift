@@ -7,6 +7,10 @@ public struct BotBoard: Sendable {
     public private(set) var commands: [Entry<BotCommand>] = []
     public private(set) var calls: [Entry<BotCall>] = []
     private var seen: Set<String> = []
+    /// The lines each session already has, by the lines' own ids, or by the words of one too long to come.
+    private var known: [String: Set<String>] = [:]
+    /// The sessions being sent again from their first line, until a line not known yet.
+    private var again: Set<String> = []
     private var limits: [String: Int] = [:]
     /// The repository each company's events name: the events from before the robot sent it take it.
     private var repositories: [String: String] = [:]
@@ -47,7 +51,22 @@ public struct BotBoard: Sendable {
         list.insert(entry, at: index)
     }
 
+    /// The robot sends a session it took up again from its first line, dated now: what is known is
+    /// not a new step (AoVivo of the robot, b95dc04).
+    private mutating func isTold(_ event: BotEvent) -> Bool {
+        guard event.isPassage else { return false }
+        if let line = event.lineID {
+            let new = known[event.session, default: []].insert(line).inserted
+            if new { again.remove(event.session) }
+            return !new
+        }
+        guard case .step(let words) = event.kind else { return false }
+        let new = known[event.session, default: []].insert("step " + words).inserted
+        return !new && again.contains(event.session)
+    }
+
     private mutating func addToSession(_ event: BotEvent) {
+        guard !isTold(event) else { return }
         let new = sessions[event.session] == nil
         var session = sessions[event.session] ?? BotSession(
             id: event.session, bot: event.bot, company: event.company, repository: event.repository, account: event.account, phase: event.phase,
@@ -68,6 +87,11 @@ public struct BotBoard: Sendable {
             // The same session again (the robot resumes a /loop-akt that fell): it runs once more.
             // An old start that comes late does not reopen one that ended.
             if let ended = session.ended, event.at >= ended {
+                var before = session
+                (before.lines, before.earlier) = ([], [])
+                session.earlier.append(before)
+                session.late = []
+                again.insert(event.session)
                 (session.state, session.ended, session.ending, session.lastStep) = (.running, nil, nil, "")
                 session.started = event.at
             } else {
@@ -118,10 +142,11 @@ public struct BotBoard: Sendable {
     /// The report that covers a session: the one that names it; from a robot that does not say, the
     /// first of its bot after it ended, `exact` false.
     public func delivery(of session: BotSession) -> (entry: Entry<BotCommand>, exact: Bool)? {
-        let reports = commands.filter { $0.value.isDelivery && $0.bot == session.bot }
-        if let named = reports.last(where: { $0.value.sessions?.contains(session.id) == true }) { return (named, true) }
+        // Before its end no report covers it: an older one that names it told of the time before.
         guard let ended = session.ended else { return nil }
-        return reports.first { $0.value.sessions == nil && $0.at >= ended }.map { ($0, false) }
+        let reports = commands.filter { $0.value.isDelivery && $0.bot == session.bot && $0.at >= ended }
+        if let named = reports.first(where: { $0.value.sessions?.contains(session.id) == true }) { return (named, true) }
+        return reports.first { $0.value.sessions == nil }.map { ($0, false) }
     }
 
     public func limit(of bot: String) -> Int? { limits[bot] }

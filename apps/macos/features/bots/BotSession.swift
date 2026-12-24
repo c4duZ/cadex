@@ -37,10 +37,18 @@ public struct BotSession: Equatable, Sendable, Identifiable {
     public internal(set) var delay = BotDelay()
     public internal(set) var startDelay = BotDelay()
     public internal(set) var endDelay = BotDelay()
+    /// The robot takes up a session that fell under the same id: the times it ran before this one,
+    /// without their conversation (it is one, whole, in the last).
+    public internal(set) var earlier: [BotSession] = []
     /// The conversation, in the order it happened: where each part is in the receiver's file.
     public internal(set) var lines: [BotLine] = []
     /// The steps that waited to be sent.
     public internal(set) var late: [BotLate] = []
+
+    /// Every time it ran, the oldest first.
+    var runs: [BotSession] { earlier + [self] }
+    /// One of its times, apart from the others.
+    var run: String { id + " " + String(started.timeIntervalSince1970) }
 
     /// After its end a line stays in the sidebar this long.
     public static let lingers: TimeInterval = 5 * 60

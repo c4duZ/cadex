@@ -36,7 +36,13 @@ public struct BotEvent: Equatable, Sendable {
         public var result = ""
     }
 
+    /// The places drawn for a bot at most, whatever the event says: it is another machine's number.
+    static let mostPlaces = 16
+
     public let key: String
+    /// The conversation line's own id in Claude Code: a resumed session is sent again whole, with new
+    /// events, and only this says it is the same line.
+    public let lineID: String?
     public let bot: String
     public let company: String
     public let repository: String
@@ -62,7 +68,7 @@ public struct BotEvent: Equatable, Sendable {
         let state = text("estado"), session = text("sessao")
         switch (text("tipo"), state) {
         case ("sessao", _) where session.isEmpty: return nil
-        case ("sessao", "começou"): kind = .started(reason: text("motivo"), limit: (object["paralelo_max"] as? NSNumber)?.intValue)
+        case ("sessao", "começou"): kind = .started(reason: text("motivo"), limit: (object["paralelo_max"] as? NSNumber).map { min(max($0.intValue, 1), Self.mostPlaces) })
         case ("sessao", "passo"): kind = .step(text("passo"))
         case ("sessao", "resultado"): kind = .toolResult
         case ("sessao", "terminou"), ("sessao", "falhou"):
@@ -79,9 +85,10 @@ public struct BotEvent: Equatable, Sendable {
         default: return nil
         }
         let line = object["linha"] as? String
+        lineID = line.flatMap(Self.uuid)
         // A repeat (the robot sends again when this Mac was slow to answer) has the same id. Before
         // the ids (b95dc04 of the robot) the content itself tells them apart.
-        key = object["id"] as? String ?? [text("quando"), session, state, text("passo"), text("comando"), text("evento"), line.map(Self.uuid) ?? ""]
+        key = object["id"] as? String ?? [text("quando"), session, state, text("passo"), text("comando"), text("evento"), lineID ?? line.map { String($0.hashValue) } ?? ""]
             .joined(separator: "|")
         (bot, company, account) = (text("bot"), text("empresa"), text("conta"))
         repository = text("repositorio").lowercased()
@@ -105,8 +112,9 @@ public struct BotEvent: Equatable, Sendable {
     }
 
     /// The line's own id, found without parsing it again.
-    private static func uuid(_ line: String) -> String {
-        guard let start = line.range(of: #""uuid":""#) else { return String(line.hashValue) }
+    /// The last one: a tool's input may have a uuid of its own, before it. The robot writes a tool's result again with a space after the colon.
+    private static func uuid(_ line: String) -> String? {
+        guard let start = line.range(of: #""uuid":""#, options: .backwards) ?? line.range(of: #""uuid": ""#, options: .backwards) else { return nil }
         return String(line[start.upperBound...].prefix { $0 != "\"" })
     }
 
@@ -141,7 +149,22 @@ public struct BotCommand: Equatable, Sendable {
     /// The sessions a report covers, exact; nil when the robot did not say.
     public let sessions: [String]?
 
-    public var verb: String { line.split(separator: " ").first.map(String.init) ?? "" }
+    private var words: [String] { line.split(whereSeparator: \.isWhitespace).map(String.init) }
+    public var verb: String { words.first ?? "" }
+    /// `vez acme --seguir`: the Grok came back to go on waiting.
+    var comesBack: Bool { verb == "vez" && words.contains("--seguir") }
+    /// It holds the wait for the round: the robot is at work until it answers.
+    var waits: Bool { verb == "vez" || (isRequest && word == "DE NOVO") }
+    /// What the owner asked for a task; a refused one starts nothing.
+    var isRequest: Bool { ["pedido", "rodar", "responder"].contains(verb) }
+    var isRefused: Bool { isRequest && (word == "MANDE" || text.isEmpty) }
+    /// The robot says which session it will run: "vou rodar /qa-pr 35: …", "vai para /triage APP-7".
+    func launches(_ session: BotSession) -> Bool {
+        guard isRequest, !isRefused else { return false }
+        let said = text.split(whereSeparator: \.isWhitespace).map { $0.trimmingCharacters(in: CharacterSet(charactersIn: ":")) }
+        guard let index = said.firstIndex(of: "/" + session.phase) else { return false }
+        return session.target.isEmpty || (index + 1 < said.count && said[index + 1].lowercased() == session.target.lowercased())
+    }
     /// The round's report, handed to the bot to send on.
     public var isDelivery: Bool { verb == "vez" && word == "MANDE" }
 }

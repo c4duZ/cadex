@@ -52,8 +52,8 @@ public enum BotWords {
     }
 
     /// A row of the table; `long`: it has a text to show under it.
-    static func row(_ kind: BotRow.Kind, bot: String) -> (title: String, text: String) {
-        switch kind {
+    static func row(_ row: BotRow, bot: String) -> (title: String, text: String) {
+        switch row.kind {
         case .called(let call):
             return (T("From the Grok to the robot: ", "Do Grok para o robô: ") + origin(call.origin)
                     + (call.waits ? "" : T(" (another routine already waits)", " (outra rotina já espera)")), "")
@@ -64,11 +64,18 @@ public enum BotWords {
         case .command(let command):
             if command.isDelivery { return (T("Handed to \(bot) to send", "Entregue ao \(bot) para mandar"), command.text) }
             let word = command.word.isEmpty ? "" : " · " + command.word
-            return (command.line + word, command.text)
+            let back = row.back.flatMap { $0 >= BotLate.from ? T(" · the Grok came back after ", " · o Grok voltou depois de ") + long($0) : nil } ?? ""
+            return (command.line + word + back, command.text)
         case .late(let steps, let sessions):
             return (steps == 1 ? T("1 step", "1 passo") : T("\(steps) steps of \(sessions == 1 ? "1 session" : "\(sessions) sessions")",
                                                            "\(steps) passos de \(sessions == 1 ? "1 sessão" : "\(sessions) sessões")"), "")
         }
+    }
+
+    /// Whose the time until the report was: the Grok's, until it came back, or the robot's (the CI…).
+    private static func blame(_ round: BotRound) -> String {
+        guard let whole = round.untilDelivery, let grok = round.grokDelay, whole >= BotLate.from else { return "" }
+        return T(" (the Grok \(long(grok)), the robot \(long(whole - grok)))", " (o Grok \(long(grok)), o robô \(long(whole - grok)))")
     }
 
     /// "Report handed over at 11:08 · 1 min from the notice to the first session · …".
@@ -76,6 +83,6 @@ public enum BotWords {
         let how = round.delivered.map { T("Report handed over at ", "Relatório entregue às ") + time($0, now: now) }
             ?? (round.closed ? T("Nothing to send", "Nada para mandar") : round.sessions.contains { $0.isRunning(now) } ? T("In progress", "Em andamento") : T("No report yet", "Sem relatório ainda"))
         return [how, round.untilFirst.map { long($0) + T(" from the notice to the first session", " do aviso até a primeira sessão") },
-                round.untilDelivery.map { long($0) + T(" from the last end to the report", " do último fim até o relatório") }].compactMap { $0 }.joined(separator: " · ")
+                round.untilDelivery.map { long($0) + T(" from the last end to the report", " do último fim até o relatório") + blame(round) }].compactMap { $0 }.joined(separator: " · ")
     }
 }

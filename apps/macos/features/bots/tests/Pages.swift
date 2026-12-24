@@ -6,11 +6,11 @@ import UILooks
 
 // The bots' timeline and the pages (docs/spec/bots.md): rounds, places, delays, what each one says.
 
-@MainActor private func call(_ minutes: Double, _ routine: String = "espera as sessões") -> String {
+@MainActor func call(_ minutes: Double, _ routine: String = "espera as sessões") -> String {
     line(minutes, ["tipo": "robo", "evento": "a rotina do bot chamou o robô", "origem": "aviso", "rotina": routine])
 }
 
-@MainActor private func received(_ minutes: Double, _ answered: Double, _ words: String, _ word: String, _ text: String = "", sessions: [String]? = nil) -> String {
+@MainActor func received(_ minutes: Double, _ answered: Double, _ words: String, _ word: String, _ text: String = "", sessions: [String]? = nil) -> String {
     var fields = command(words, word, text, sessions: sessions)
     fields["recebido_em"] = stamp(at(minutes))
     return line(answered, fields)
@@ -60,7 +60,7 @@ import UILooks
         expect(all.ask(of: all.sessions["a"]!) == BotAsk(at: at(0), line: "vez acme", origin: "aviso"), "\(String(describing: all.ask(of: all.sessions["a"]!)))")
         let early = board([call(0), line(1, session("a", "começou", start))])
         expect(early.ask(of: early.sessions["a"]!) == BotAsk(at: at(0), line: "", origin: "aviso"))
-        let asked = board([received(3, 3.1, "pedido acme APP-18 \"usa o foco\"", "FIM"), line(4, session("a", "começou", start))])
+        let asked = board([received(3, 3.1, "pedido acme APP-18 \"usa o foco\"", "FIM", "vou rodar /loop-akt APP-18: pronta"), line(4, session("a", "começou", ["motivo": "pedido no chat"]))])
         expect(asked.ask(of: asked.sessions["a"]!)?.line == "pedido acme APP-18 \"usa o foco\"")
     }),
 ]

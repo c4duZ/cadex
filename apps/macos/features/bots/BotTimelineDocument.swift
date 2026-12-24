@@ -19,14 +19,19 @@ public final class BotTimelineDocument: TabDocument {
     private let head = BotHead()
     private let page = NSView()
     private let column = NSStackView()
+    private lazy var note = words("", LineLook.soft)
     private var token: UUID?
     private var clock: Timer?
-    private var shown: [BotRound]?
-    /// Drawn before the first read ended: "Reading…" goes even when nothing came.
-    private var drawnRead = false
+    /// What each round on the page was drawn from: a round is drawn again only when its own changes, so
+    /// a report being selected stays and a step costs nothing (30 full rounds took 850 ms, 2026-12-24).
+    private var sections: [String: (drawn: Drawn, view: BotRoundSection)] = [:]
+    private var waiting = false
+    /// Drawn in one go at most; the rest right after, so opening a long one never holds the app.
+    static let atOnce = 3
     /// The rows whose text the owner opened or closed; a report starts open.
     private var turned: Set<String> = []
     private var sleeps: [DateInterval] = []
+    private var askingSleep = false
     /// The newest late thing the system's log was asked about.
     private var askedSleep: Date?
 
@@ -78,42 +83,98 @@ public final class BotTimelineDocument: TabDocument {
         head.show(state: nil, name: bot, tag: T("read only · kept for 7 days", "só leitura · guarda 7 dias"),
                   lines: [[any.map { BotHead.Fact(text: $0.repository) }, account.isEmpty ? nil : .init(text: T("account ", "conta ") + accountName(account), tone: .strong),
                            .init(text: count, tone: .strong)].compactMap { $0 }.filter { !$0.text.isEmpty }])
-        askSleep(rounds)
-        // Drawn again only with something new, or while a bar grows.
-        guard rounds != shown || !running.isEmpty || drawnRead != controller.isRead else { return }
-        (shown, drawnRead) = (rounds, controller.isRead)
-        draw(rounds, limit: board.limit(of: bot), now: now)
+        let kept = Array(rounds.prefix(Self.most))
+        askSleep(kept)
+        draw(kept, of: rounds.count, limit: board.limit(of: bot), now: now)
     }
 
-    private func draw(_ rounds: [BotRound], limit: Int?, now: Date) {
-        column.arrangedSubviews.forEach { $0.removeFromSuperview() }
-        func add(_ view: NSView, after gap: CGFloat) {
-            column.addArrangedSubview(view)
-            view.widthAnchor.constraint(equalTo: column.widthAnchor).isActive = true
-            column.setCustomSpacing(UILooks.pt(gap), after: view)
-        }
-        if rounds.isEmpty {
-            return add(words(controller.isRead ? T("No event from the robot has arrived yet.", "Nenhum evento do robô chegou ainda.") : T("Reading…", "Lendo…"), LineLook.soft), after: 0)
-        }
-        for round in rounds.prefix(Self.most) {
-            let only = round.sessions.isEmpty && round.called == nil
-            add(words((only ? T("Asked at ", "Pedido das ") : T("Round of ", "Rodada das ")) + BotWords.time(round.start, now: now), DesignTokens.Color.textPrimary, strong: true),
-                after: DesignTokens.Project.Row.textGap)
-            if !only { add(words(BotWords.summary(round, now: now), LineLook.soft), after: DesignTokens.Project.Row.gap) }
-            if !round.sessions.isEmpty {
-                add(BotLanesView(round, limit: limit, sleeps: sleeps, now: now, open: openSession), after: DesignTokens.Radius.tag)
+    /// All a round is drawn from.
+    private struct Drawn: Equatable {
+        let round: BotRound
+        let limit: Int?
+        let sleeps: [DateInterval]
+        let turned: Set<String>
+        let day: Date
+        let summary: String
+        let glyphs: [String]
+    }
+
+    private func drawn(_ round: BotRound, limit: Int?, now: Date) -> Drawn {
+        var still = round
+        still.sessions = round.sessions.map { $0.still(now) }
+        still.rows = round.rows.map { row in
+            switch row.kind {
+            case .started(let session): BotRow(id: row.id, at: row.at, kind: .started(session.still(now)), delay: row.delay, back: row.back)
+            case .ended(let session): BotRow(id: row.id, at: row.at, kind: .ended(session.still(now)), delay: row.delay, back: row.back)
+            default: row
             }
-            add(BotRowView(time: T("Time", "Hora"), title: T("What happened", "O que houve"), text: "", open: nil, strong: false, wait: T("Wait until sent", "Espera até enviar"),
-                           network: T("Network", "Rede"), late: false, head: true), after: 0)
-            for row in round.rows { add(line(row, now: now), after: row == round.rows.last ? DesignTokens.Project.gap : 0) }
         }
-        if rounds.count > Self.most {
-            add(words(T("The newest \(Self.most) of \(rounds.count) rounds.", "As \(Self.most) rodadas mais novas de \(rounds.count)."), LineLook.soft), after: 0)
+        return Drawn(round: still, limit: limit, sleeps: sleeps.filter { $0.end > round.start && $0.start < round.delivered ?? now }, turned: turned.intersection(round.rows.map(\.id)),
+                     day: Calendar.current.startOfDay(for: now), summary: BotWords.summary(round, now: now), glyphs: round.sessions.map { "\(BotWords.glyph($0, now: now))" })
+    }
+
+    private func draw(_ rounds: [BotRound], of count: Int, limit: Int?, now: Date) {
+        var left = Self.atOnce, more = false, views: [NSView] = []
+        for round in rounds {
+            let new = drawn(round, limit: limit, now: now)
+            if let have = sections[round.id], have.drawn == new {
+                have.view.lanes?.grow(now)
+                views.append(have.view)
+            } else if left > 0 {
+                left -= 1
+                let view = section(round, limit: limit, now: now)
+                sections[round.id] = (new, view)
+                views.append(view)
+            } else {
+                more = true
+                if let old = sections[round.id] { views.append(old.view) }
+            }
         }
+        let ids = Set(rounds.map(\.id))
+        sections = sections.filter { ids.contains($0.key) }
+        let words = rounds.isEmpty ? (controller.isRead ? T("No event from the robot has arrived yet.", "Nenhum evento do robô chegou ainda.") : T("Reading…", "Lendo…"))
+            : count > rounds.count ? T("The newest \(rounds.count) of \(count) rounds.", "As \(rounds.count) rodadas mais novas de \(count).") : ""
+        if note.stringValue != words { note.stringValue = words }
+        if !words.isEmpty { views.append(note) }
+        place(views)
+        guard more, !waiting else { return }
+        waiting = true
+        DispatchQueue.main.async { [weak self] in
+            MainActor.assumeIsolated {
+                self?.waiting = false
+                if self?.token != nil { self?.refresh() }
+            }
+        }
+    }
+
+    /// Only what changed place comes out or goes in.
+    private func place(_ views: [NSView]) {
+        for old in column.arrangedSubviews where !views.contains(where: { $0 === old }) { old.removeFromSuperview() }
+        for (index, view) in views.enumerated() where index >= column.arrangedSubviews.count || column.arrangedSubviews[index] !== view {
+            column.insertArrangedSubview(view, at: index)
+            view.widthAnchor.constraint(equalTo: column.widthAnchor).isActive = true
+        }
+    }
+
+    private func section(_ round: BotRound, limit: Int?, now: Date) -> BotRoundSection {
+        let section = BotRoundSection()
+        let only = round.sessions.isEmpty && round.called == nil
+        section.add(words((only ? T("Asked at ", "Pedido das ") : T("Round of ", "Rodada das ")) + BotWords.time(round.start, now: now), DesignTokens.Color.textPrimary, strong: true),
+                    after: DesignTokens.Project.Row.textGap)
+        if !only { section.add(words(BotWords.summary(round, now: now), LineLook.soft), after: DesignTokens.Project.Row.gap) }
+        if !round.sessions.isEmpty {
+            let lanes = BotLanesView(round, limit: limit, sleeps: sleeps, now: now, open: openSession)
+            section.lanes = lanes
+            section.add(lanes, after: DesignTokens.Radius.tag)
+        }
+        section.add(BotRowView(time: T("Time", "Hora"), title: T("What happened", "O que houve"), text: "", open: nil, strong: false, wait: T("Wait until sent", "Espera até enviar"),
+                               network: T("Network", "Rede"), late: false, head: true), after: 0)
+        for row in round.rows { section.add(line(row, now: now), after: 0) }
+        return section
     }
 
     private func line(_ row: BotRow, now: Date) -> NSView {
-        let said = BotWords.row(row.kind, bot: bot)
+        let said = BotWords.row(row, bot: bot)
         var delivery = false, press: (() -> Void)?
         if case .command(let command) = row.kind { delivery = command.isDelivery }
         let open = said.text.isEmpty ? nil : delivery != turned.contains(row.id)
@@ -128,22 +189,20 @@ public final class BotTimelineDocument: TabDocument {
 
     private func turn(_ id: String) {
         turned.formSymmetricDifference([id])
-        shown = nil
         refresh()
     }
 
     /// The system's log, once per new late thing.
     private func askSleep(_ rounds: [BotRound]) {
-        guard let newest = rounds.flatMap(\.rows).filter({ $0.delay.wait >= BotLate.from }).map(\.at).max(), askedSleep.map({ $0 < newest }) ?? true else { return }
-        askedSleep = newest
+        guard !askingSleep, let newest = rounds.flatMap(\.rows).filter({ $0.delay.wait >= BotLate.from }).map(\.at).max(), askedSleep.map({ $0 < newest }) ?? true else { return }
+        (askedSleep, askingSleep) = (newest, true)
         let read = sleepLog
         DispatchQueue.global(qos: .utility).async { [weak self] in
             let found = read()
             DispatchQueue.main.async {
                 MainActor.assumeIsolated {
                     guard let self, self.token != nil else { return }
-                    self.sleeps = found
-                    self.shown = nil
+                    (self.sleeps, self.askingSleep) = (found, false)
                     self.refresh()
                 }
             }
@@ -164,7 +223,7 @@ public final class BotTimelineDocument: TabDocument {
         page.layer?.backgroundColor = DesignTokens.Color.bgWindow.cgColor
         column.orientation = .vertical
         column.alignment = .leading
-        column.spacing = 0
+        column.spacing = UILooks.pt(DesignTokens.Project.gap)
         let scroll = NSScrollView(), document = BotFlipped()
         scroll.documentView = document
         scroll.drawsBackground = false
@@ -186,6 +245,28 @@ public final class BotTimelineDocument: TabDocument {
             column.topAnchor.constraint(equalTo: document.topAnchor, constant: side), column.bottomAnchor.constraint(equalTo: document.bottomAnchor, constant: -side),
             column.leadingAnchor.constraint(equalTo: document.leadingAnchor, constant: side), column.trailingAnchor.constraint(equalTo: document.trailingAnchor, constant: -side),
         ])
+    }
+}
+
+/// One round on the page: its words, its places and its table.
+@MainActor
+final class BotRoundSection: NSStackView {
+    var lanes: BotLanesView?
+
+    init() {
+        super.init(frame: .zero)
+        orientation = .vertical
+        alignment = .leading
+        spacing = 0
+    }
+
+    @available(*, unavailable)
+    required init?(coder: NSCoder) { fatalError("BotRoundSection is created in code") }
+
+    func add(_ view: NSView, after gap: CGFloat) {
+        addArrangedSubview(view)
+        view.widthAnchor.constraint(equalTo: widthAnchor).isActive = true
+        setCustomSpacing(UILooks.pt(gap), after: view)
     }
 }
 

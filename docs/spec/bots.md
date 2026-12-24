@@ -21,16 +21,20 @@ bot, para achar onde um relatório atrasou (`../adr/0051-robot-sessions-audit.md
 - **O clique numa sessão** abre a conversa dela numa aba, ao vivo, no desenho da conversa de um
   subagente (`agents.md`). No alto: o estado, o bot, a conta do Claude, quando começou, a duração, o
   custo no fim, a espera até enviar e a rede. Cada ferramenta vem com o
-  resultado, cortado em 4 kB pelo robô (20 linhas na tela e quantas faltam). Antes da conversa, o que o bot pediu ao robô e o comando da
-  sessão; depois, o resultado e o que foi entregue ao bot.
+  resultado, cortado em 4 kB pelo robô (20 linhas na tela e quantas faltam). Antes da conversa, o que o bot pediu ao robô (num
+  pedido do chat, só o que lançou esta sessão), por que o robô começou e o comando da sessão; depois, o resultado e o que foi entregue ao bot.
 - **O clique no nome do bot** abre a linha do tempo, a rodada mais nova primeiro: as vagas lado a lado,
   com uma barra por sessão, e a tabela de eventos com hora, espera até enviar e rede. O alto de cada
-  rodada diz quanto passou do aviso até a primeira sessão e do último fim até o relatório.
+  rodada diz quanto passou do aviso até a primeira sessão e do último fim até o relatório,
+  separando o tempo em que o robô esperou o Grok voltar do tempo do próprio robô (a CI, por exemplo). Se os eventos não contam esse tempo, só o total: a página
+  não culpa ninguém no palpite. Um Grok que nunca voltou conta até a rotina seguinte.
   - A rodada começa quando a rotina do bot chama o robô, ou com a primeira coisa depois da anterior, e
-    acaba na entrega ou num FIM com nada rodando.
+    acaba na entrega ou no FIM de quem espera, com nada rodando. O FIM de uma rotina que só avisou e
+    saiu não acaba nada. Uma pergunta (`explicar`) ou um pedido recusado não começa a rodada seguinte.
+  - A volta do Grok (`--seguir`) diz quanto ele levou, quando passou de um minuto.
   - Mostra as 30 mais novas e diz quando há mais.
 - **A entrega** é o comando do bot que terminou em MANDE: "Entregue ao Alfa para mandar", com a
-  hora e o texto inteiro, e, na sessão, "Ainda não entregue" até lá. Os outros comandos do bot aparecem com o que ele pediu e o que recebeu.
+  hora e o texto inteiro, e, na sessão, "O aviso da entrega ao Alfa não chegou aqui" até lá: o que se sabe é o que chegou. Os outros comandos do bot aparecem com o que ele pediu e o que recebeu.
 - **O atraso:** a espera é do acontecido até o robô conseguir enviar; a rede, do envio à chegada. Uma
   espera que caiu com o Mac dormindo diz isso.
 - **Guarda:** 7 dias.
@@ -46,7 +50,10 @@ bot, para achar onde um relatório atrasou (`../adr/0051-robot-sessions-audit.md
 - Evento repetido (o robô reenvia quando o Mac demora) -> aparece uma vez.
 - Eventos atrasados que chegam juntos -> entram na ordem em que aconteceram; um fim com mais de 5
   minutos não aparece na barra.
-- Sessão retomada com o mesmo id -> volta a rodar na mesma linha.
+- Sessão retomada com o mesmo id -> volta a rodar na mesma linha da barra; a conversa que o robô manda
+  de novo não se repete; na linha do tempo são duas barras, e o resultado de cada vez fica na página dela.
+- Rotina que o Grok cortou -> o relatório da seguinte, se nomeia as sessões, fecha a mesma rodada.
+- Número ou data absurdos num evento -> a página tem o tamanho de sempre (no máximo 16 vagas).
 - Fim que nunca chegou -> a linha some 3 horas depois do começo, o teto do robô.
 - Linha nula (acima de 60 kB) -> a conversa mostra o resumo do passo.
 - Linha quebrada ou evento desconhecido -> pulado.
@@ -61,5 +68,6 @@ bot, para achar onde um relatório atrasou (`../adr/0051-robot-sessions-audit.md
 - [x] Um evento repetido aparece uma vez; eventos atrasados entram na ordem.
 - [x] A espera com o Mac dormindo é dita como do Mac.
 - [x] O receptor recusa um aparelho que não é o do Grok e apaga o que tem mais de 7 dias.
-- [x] Nada é lido com a barra fechada e nenhuma aba de bot aberta.
+- [x] Nada é lido com a barra fechada ou a janela minimizada ou coberta, e nenhuma aba de bot aberta.
+- [x] Um passo novo não redesenha rodada nenhuma: 2,5 ms com 7 dias de eventos (290 MB; 2026-12-24).
 - [ ] Um evento real do robô aparece na barra.

@@ -231,14 +231,14 @@ summary{cursor:default}summary:hover{text-decoration:underline}
   <section id="say"></section>
   <section>
     <h2>Decidido</h2>
-    <p>O desenho foi aprovado pelo Cadu em 24/12/2026, com o resultado das ferramentas, cada um cortado em 4 kB.</p>
+    <p>O desenho foi aprovado pelo dono em 24/12/2026, com o resultado das ferramentas, cada um cortado em 4 kB.</p>
     <p class="fine">Como é uma auditoria por um tempo, o receptor em Python fica: ele grava mesmo com o Cadex fechado, e o Cadex só lê o arquivo. O receptor passa a aceitar só o aparelho do Grok e a apagar o que tem mais de 7 dias. No Cadex, tudo mora numa pasta própria, fácil de tirar depois.</p>
   </section>
   <section>
     <h2>Como fica cada coisa</h2>
     <table>
-      <tr><th>Na barra</th><td>Embaixo dos terminais do projeto, no mesmo fio: o bot, quantas sessões rodam e o limite, e uma linha por sessão. Alfa no Portfolio, Beta no bkdg.</td></tr>
-      <tr><th>Qual projeto</th><td>Sempre o do repositório em que a sessão roda (Cadu, 24/12/2026). O código da tarefa não conta: a APP-18 fica no Portfolio, porque roda em <code>acme/portfolio</code>. Sem projeto na barra para o repositório, o bot aparece no fim da lista, com o nome dele. O robô passa a mandar o repositório e a tarefa do PR.</td></tr>
+      <tr><th>Na barra</th><td>Embaixo dos terminais do projeto, no mesmo fio: o bot, quantas sessões rodam e o limite, e uma linha por sessão. Alfa no Portfolio, Beta no web.</td></tr>
+      <tr><th>Qual projeto</th><td>Sempre o do repositório em que a sessão roda (o dono, 24/12/2026). O código da tarefa não conta: a APP-18 fica no Portfolio, porque roda em <code>acme/portfolio</code>. Sem projeto na barra para o repositório, o bot aparece no fim da lista, com o nome dele. O robô passa a mandar o repositório e a tarefa do PR.</td></tr>
       <tr><th>Quando acaba</th><td>Fica 5 minutos com o resultado e some. Continua na linha do tempo por 7 dias; depois é apagado.</td></tr>
       <tr><th>Precisa de você</th><td>Nó âmbar na linha, com a frase do agente. Não entra na pílula de cima nem avisa no telefone: aqueles levam a um terminal onde você responde, e esta sessão é só leitura.</td></tr>
       <tr><th>Conta</th><td>No alto da conversa, na linha do tempo e na dica do mouse.</td></tr>
@@ -250,7 +250,7 @@ summary{cursor:default}summary:hover{text-decoration:underline}
   </section>
 </div>
 <script>
-const IMG={bkdg:"",portfolio:""};
+const IMG={web:"",portfolio:""};
 "use strict";
 const IC={caretDown:0xE136,caretRight:0xE13A,plus:0xE3D4,kanban:0xEB54,squaresFour:0xE464,sidebar:0xEAB6,search:0xE30C,robot:0xE762};
 const ic=(n,c="")=>`<i class="ph ${c}" aria-hidden="true">&#${IC[n]};</i>`;
@@ -275,7 +275,7 @@ const TALK={
 };
 const S0=(id,alvo,fase,say,x={})=>({id,alvo,fase,say,state:"working",from:"10:42",dur:"26 min",talk:id[0],wait:"menos de 1 s",net:"menos de 1 s",...x});
 function scene(k){
-  const R={id:"alfa",name:"Alfa",proj:"Portfolio",conta:"Acme",list:[]},P={id:"beta",name:"Beta",proj:"bkdg",conta:"BKDG",list:[]};
+  const R={id:"alfa",name:"Alfa",proj:"Portfolio",conta:"Acme",list:[]},P={id:"beta",name:"Beta",proj:"web",conta:"Web",list:[]};
   const a=S0("a","APP-18","loop-akt","Bash: make check-pr"),b=S0("b","APP-21 · PR #34","qa-pr","Agent: oracle: revisar o PR",{from:"10:51",dur:"17 min"}),
         c=S0("c","WEB-212","iss-audit","Read: src/captura/fila.ts",{from:"11:01",dur:"7 min"});
   if(k==="run"){R.list=[a,b];P.list=[c]}
@@ -288,7 +288,7 @@ function scene(k){
   return {R,P};
 }
 const S={scene:"run",res:"full",bg:"glass",theme:"night"};
-let D=scene("run"),at="a",open={Portfolio:true,bkdg:true};
+let D=scene("run"),at="a",open={Portfolio:true,web:true};
 const bots=()=>[D.R,D.P],sess=id=>bots().flatMap(b=>b.list.map(s=>({s,b}))).find(x=>x.s.id===id);
 
 const running=b=>b.list.filter(s=>s.state==="working"||s.state==="idle").length;
@@ -299,19 +299,19 @@ function side(){
       +b.list.map(s=>tm("go:"+s.id,`${s.alvo} · ${s.fase}`,s.state,s.say,s.state==="needs",`${s.alvo} · ${s.fase} · conta ${b.conta}`)).join(""):"");
     const beads=(terms?`<span class="g done"></span>`:"")+(b?b.list.map(s=>g(s.state)).join(""):"");
     return `<div role="button" tabindex="0" data-act="fold:${name}" class="row p2${kids?"":" rest"}">${av}<span class="nm">${name}</span><span class="right">${kids?`<span class="act fold">${ic(o?"caretDown":"caretRight")}</span>${o?"":`<span class="beads">${beads}</span>`}`:""}</span></div>${kids&&o?`<div class="kids">${kids}</div>`:""}`};
-  const pic=k=>`<span class="av ink" style="background-color:${k==="bkdg"?"#EDC778":"#99B8F5"}">${k==="bkdg"?"WE":"PO"}</span>`;
+  const pic=k=>`<span class="av ink" style="background-color:${k==="web"?"#EDC778":"#99B8F5"}">${k==="web"?"WE":"PO"}</span>`;
   return `<div class="side"><div class="sw"><button type="button" aria-pressed="true">Trabalho</button><button type="button" aria-pressed="false">Arquivos</button></div>
   <div class="head2">Projetos<span class="lk">${ic("kanban")}Quadro</span></div><div class="listbox"><div class="list">
   ${proj("Cadex",'<span class="av ink" style="background-color:#6FCF97">CA</span>',"",null)}
   ${proj("App",'<span class="av pale" style="background-color:#2D2D30">AP</span>',"",null)}
-  ${proj("bkdg",pic("bkdg"),"",D.P)}
+  ${proj("web",pic("web"),"",D.P)}
   ${proj("Portfolio",pic("portfolio"),tm("go:term","Galeria no celular","done","Terminou há 9m"),D.R)}
   <div class="row p2 new">${ic("plus","slot")}<span class="nm">Novo projeto…</span></div></div></div></div>`;
 }
 const REPORT={alfa:"APP-18: correção no PR #35, checagem passou.\nPR #35 (APP-18): os critérios da ficha passam.\nPrecisa de você: no celular, o foco vale também para vídeo?",beta:"WEB-212: a análise falhou (código 1)."};
 const more=(t,x,o="")=>`<details ${o}><summary>${t}</summary><pre>${esc(x)}</pre></details>`;
 function talk({s,b}){
-  const bh=b.id==="alfa",ask=`<div class="grok">${more(`Do Grok para o robô · ${bh?"10:41":"11:00"} · chegou um aviso`,`vez ${bh?"acme":"bkdg"}`)}</div><div class="cmd">&gt; /${s.fase} ${s.alvo.split("#")[1]||s.alvo}</div>`;
+  const bh=b.id==="alfa",ask=`<div class="grok">${more(`Do Grok para o robô · ${bh?"10:41":"11:00"} · chegou um aviso`,`vez ${bh?"acme":"web"}`)}</div><div class="cmd">&gt; /${s.fase} ${s.alvo.split("#")[1]||s.alvo}</div>`;
   const sent=S.scene!=="end"?"":`<div class="grok">${more(`Entregue ao ${b.name} para mandar · 11:08`,REPORT[b.id],"open")}<p>Compare com o que chegou para você.</p></div>`;
   const full=S.res==="full",rows=TALK[s.talk].filter(r=>full||r[0]!=="r");
   const html=rows.map((r,i)=>{const nx=rows[i+1];
@@ -332,7 +332,7 @@ function line(b){
     const a=ms(s.from),z=s.cost?a+parseInt(s.dur):28;
     return `<div class="lane">${btn("go:"+s.id,"bx",g(s.state)+`<span class="nm">${s.alvo} · ${s.fase}</span>`,`style="left:${X(a)};width:${X(z-a)}"`)}</div>`}).join("");
   const w0="menos de 1 s",row=(t,what,w=w0,n=w0)=>`<tr><td>${t}</td><td>${what}</td><td class="${w!==w0?"warn":""}">${w}</td><td>${n}</td></tr>`;
-  const ev=[row(bh?"10:41":"11:00",more("Do Grok para o robô: chegou um aviso",`vez ${bh?"acme":"bkdg"}`)),
+  const ev=[row(bh?"10:41":"11:00",more("Do Grok para o robô: chegou um aviso",`vez ${bh?"acme":"web"}`)),
     ...run.map(s=>row(s.from,`${s.alvo} · ${s.fase} começou`,late&&s.id==="b"?w0:w0)),
     late?row("10:52","9 passos das duas sessões","7 min · Mac dormindo"):"",
     ...(ended?run.map(s=>{const m=40+ms(s.from)+parseInt(s.dur);return row(`${m>=60?11:10}:${String(m%60).padStart(2,"0")}`,`${s.alvo} · ${s.fase} ${s.state==="failed"?"falhou":"terminou"} · ${s.cost}`)}):[]),

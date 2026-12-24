@@ -181,11 +181,28 @@ public final class WorkSidebarView: NSView {
 
     override public func viewDidMoveToWindow() {
         super.viewDidMoveToWindow()
+        let center = NotificationCenter.default
+        // The occlusion alone may come while the window still says it is minimized.
+        let turns = [NSWindow.didChangeOcclusionStateNotification, NSWindow.didMiniaturizeNotification, NSWindow.didDeminiaturizeNotification]
+        let app = [NSApplication.didHideNotification, NSApplication.didUnhideNotification]
+        for name in turns + app { center.removeObserver(self, name: name, object: nil) }
+        if let window {
+            for name in turns { center.addObserver(self, selector: #selector(windowCovered), name: name, object: window) }
+            for name in app { center.addObserver(self, selector: #selector(windowCovered), name: name, object: nil) }
+        }
         tellSeen()
     }
 
+    @objc private func windowCovered() { tellSeen() }
+
+    /// The app is hidden, or the window minimized or all under others: nobody sees the list.
+    private var isCovered: Bool {
+        guard let window else { return true }
+        return NSApplication.shared.isHidden || window.isMiniaturized || (window.isVisible && !window.occlusionState.contains(.visible))
+    }
+
     private func tellSeen(again: Bool = false) {
-        let now = window != nil && !scroll.isHidden && !isHiddenOrHasHiddenAncestor
+        let now = !isCovered && !scroll.isHidden && !isHiddenOrHasHiddenAncestor
         guard now != seen || again else { return }
         seen = now
         onSeen?(now)

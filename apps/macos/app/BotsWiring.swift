@@ -15,6 +15,8 @@ extension WindowSession {
     func watchBots(_ seen: Bool) {
         if let botsWatch { BotsController.shared.stop(botsWatch) }
         botsWatch = seen ? BotsController.shared.watch { [weak self] in self?.refreshTree() } : nil
+        // What was read before is back at once: the watch only tells of something new.
+        if seen, BotsController.shared.isRead { DispatchQueue.main.async { [weak self] in self?.refreshTree() } }
     }
 
     /// Each group with the project it goes under; nil: none of the window's has its repository. By the
@@ -81,11 +83,14 @@ extension WindowSession {
 
     func openBotSession(_ id: String) {
         goToBotProject { $0.sessions.contains { $0.id == id } }
+        // Never a second page of the same one: a page reads the file from its birth to its close.
+        if tabs?.reveal(identity: BotSessionDocument.identity(for: id)) == true { return }
         tabs?.open(BotSessionDocument(session: id, conversation: BotTranscript(colors: Self.agentColors()), accountName: Self.botAccount))
     }
 
     func openBotTimeline(_ bot: String) {
         goToBotProject { $0.bot == bot }
+        if tabs?.reveal(identity: BotTimelineDocument.identity(for: bot)) == true { return }
         tabs?.open(BotTimelineDocument(bot: bot, accountName: Self.botAccount) { [weak self] id in
             _ = self?.commands.run("bots.show-session", request: CommandRequest(arguments: ["session": id], folder: ""))
         })

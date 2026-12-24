@@ -88,8 +88,9 @@ public final class BotSessionDocument: TabDocument {
         head.show(state: BotWords.glyph(session, now: now), name: session.name, tag: T("read only", "só leitura"), lines: [facts, delay])
         // First: starting over clears what stands around the conversation too.
         load(session.lines)
-        conversation.frame(before: BotTexts.before(session, ask: board.ask(of: session), now: now),
-                           after: BotTexts.after(session, delivery: board.delivery(of: session), now: now))
+        let ask = board.ask(of: session, now: now)
+        conversation.frame(before: BotTexts.before(session, ask: ask, why: board.why(session, ask: ask), now: now),
+                           after: BotTexts.after(session, board: board, now: now))
     }
 
     /// Only the new lines when they come at the end; else all of them again.

@@ -69,7 +69,7 @@ let headChecks: [(name: String, body: Checks.Body)] = [
         guard let dir = ProcessInfo.processInfo.environment["CADEX_SNAPSHOT_DIR"] else { return }
         defer { DesignTokens.applyTheme(chrome: nil, text: nil) }
         let project = WorkProject(id: "/p", name: "Portfolio", tint: [0.6, 0.72, 0.96], terminals: 1, expanded: true, places: bots())
-        let other = WorkProject(id: "/q", name: "bkdg", tint: [0.93, 0.78, 0.47], expanded: true, places: [WorkPlace(id: "bot:P", name: "Beta", icon: .robot, note: "1 of 4"),
+        let other = WorkProject(id: "/q", name: "Web", tint: [0.93, 0.78, 0.47], expanded: true, places: [WorkPlace(id: "bot:P", name: "Beta", icon: .robot, note: "1 of 4"),
                                                                                                     WorkPlace(id: "s9", name: "WEB-212 · iss-audit", state: .working, says: "Read: src/captura/fila.ts")])
         picture("sidebar-bots", dir, height: 420) { $0.show([project, other], place: "s1") }
         DesignTokens.applyTheme(chrome: NSColor(srgbRed: 0.94, green: 0.945, blue: 0.955, alpha: 1), text: NSColor(srgbRed: 0.11, green: 0.12, blue: 0.14, alpha: 1))

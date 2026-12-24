@@ -9,11 +9,12 @@ import UILooks
 final class BotLanesView: NSView {
     static let laneHeight = DesignTokens.Board.Filters.Pill.height, ticksHeight = DesignTokens.Board.Filters.Pill.height
     private let start: Date
-    private let end: Date
+    private var end: Date
     private let lanes: Int
     private let sleeps: [DateInterval]
-    private let now: Date
-    private var bars: [(bar: BotBar, lane: Int, from: Date, to: Date)] = []
+    private var now: Date
+    /// `to` nil: it still runs, and its bar grows.
+    private var bars: [(bar: BotBar, lane: Int, from: Date, to: Date?)] = []
 
     override var isFlipped: Bool { true }
 
@@ -29,7 +30,7 @@ final class BotLanesView: NSView {
             for session in lane {
                 let bar = BotBar(session, now: now) { open(session.id) }
                 addSubview(bar)
-                bars.append((bar, index, session.started, session.ended ?? (session.isRunning(now) ? now : session.lastStepAt)))
+                bars.append((bar, index, session.started, session.ended ?? (session.isRunning(now) ? nil : session.lastStepAt)))
             }
         }
         translatesAutoresizingMaskIntoConstraints = false
@@ -38,6 +39,17 @@ final class BotLanesView: NSView {
 
     @available(*, unavailable)
     required init?(coder: NSCoder) { fatalError("BotLanesView is created in code") }
+
+    /// A bar that runs is drawn longer this often, not at each step.
+    static let growsEvery: TimeInterval = 30
+    /// The bars that run reach `now`, with nothing made again.
+    func grow(_ now: Date) {
+        guard now.timeIntervalSince(self.now) >= Self.growsEvery, bars.contains(where: { $0.to == nil }) else { return }
+        self.now = now
+        end = max(end, now)
+        needsLayout = true
+        needsDisplay = true
+    }
 
     private func x(_ date: Date) -> CGFloat {
         min(max(date.timeIntervalSince(start) / end.timeIntervalSince(start), 0), 1) * bounds.width
@@ -50,14 +62,15 @@ final class BotLanesView: NSView {
         let gap = UILooks.pt(DesignTokens.Radius.line), height = UILooks.pt(Self.laneHeight) - gap * 2
         for (bar, lane, from, to) in bars {
             // A short session keeps room for its sign, and stays inside.
-            let width = max(x(to) - x(from), height)
+            let width = max(x(to ?? now) - x(from), height)
             bar.frame = NSRect(x: min(x(from), max(0, bounds.width - width)), y: laneTop(lane) + gap, width: width, height: height)
         }
     }
 
-    /// Minutes between the marks: at most six of them.
+    /// The time between the marks: at most six of them, however long the round (an event's date is
+    /// another machine's: one from the year 1 would draw millions).
     static func step(_ seconds: TimeInterval) -> TimeInterval {
-        [1, 2, 5, 10, 15, 30, 60].map { $0 * 60 }.first { seconds / $0 <= 6 } ?? 7200
+        [1, 2, 5, 10, 15, 30, 60].map { $0 * 60 }.first { seconds / $0 <= 6 } ?? (seconds / 6 / 3600).rounded(.up) * 3600
     }
 
     override func draw(_ dirtyRect: NSRect) {

@@ -54,7 +54,19 @@ final class BotHead: NSView {
     @available(*, unavailable)
     required init?(coder: NSCoder) { fatalError("BotHead is created in code") }
 
+    private struct Shown: Equatable {
+        let state: GlyphState?
+        let name: String, tag: String
+        let lines: [[Fact]]
+    }
+    private var shown: Shown?
+
     func show(state: GlyphState?, name: String, tag words: String, lines: [[Fact]]) {
+        // Each step of a session calls here: labels made again made the whole page lay out again
+        // (280 ms with 30 full rounds, 2026-12-24).
+        let new = Shown(state: state, name: name, tag: words, lines: lines)
+        guard new != shown else { return }
+        shown = new
         glyph.isHidden = state == nil
         icon.isHidden = state != nil
         if let state { glyph.state = state }

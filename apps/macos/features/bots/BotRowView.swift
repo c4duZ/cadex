@@ -10,6 +10,10 @@ final class BotRowView: NSView {
     /// The delay's columns.
     static let wait = DesignTokens.Project.Stat.minWidth, side = DesignTokens.Project.Stat.minWidth / 2
     private let press: (() -> Void)?
+    private var cells: (when: NSTextField, what: NSTextField, wait: NSTextField, network: NSTextField, line: NSView)?
+    private var lineHeight: CGFloat { ceil(cells?.when.intrinsicContentSize.height ?? 0) }
+
+    override var isFlipped: Bool { true }
 
     /// `open`: its text shows; nil: it has none. `asleep`: the wait was this Mac's.
     init(time: String, title: String, text: String, open: Bool?, strong: Bool, wait: String, network: String, late: Bool, head: Bool = false,
@@ -21,32 +25,20 @@ final class BotRowView: NSView {
             let label = LineLook.label(UILooks.monospacedDigits(size, weight: weight))
             label.stringValue = words
             label.textColor = color
-            label.translatesAutoresizingMaskIntoConstraints = false
             addSubview(label)
             return label
         }
         let mark = open.map { $0 ? "▾ " : "▸ " } ?? ""
         let when = label(time, LineLook.soft), what = label(mark + LineLook.oneLine(title), head ? LineLook.soft : DesignTokens.Color.textPrimary, strong ? DesignTokens.FontWeight.semibold : .regular)
         let waited = label(wait, late ? DesignTokens.Color.accentAmberText : LineLook.soft), net = label(network, LineLook.soft)
-        what.setContentCompressionResistancePriority(.init(1), for: .horizontal)
         what.toolTip = title
         [waited, net].forEach { $0.alignment = .right }
         let line = NSView()
         line.wantsLayer = true
         line.layer?.backgroundColor = DesignTokens.Color.lineSubtle.cgColor
-        line.translatesAutoresizingMaskIntoConstraints = false
         addSubview(line)
-        let gap = UILooks.pt(R.gap), pad = UILooks.pt(DesignTokens.Radius.tag)
-        var rules = [
-            when.topAnchor.constraint(equalTo: topAnchor, constant: pad), when.leadingAnchor.constraint(equalTo: leadingAnchor),
-            when.widthAnchor.constraint(equalToConstant: UILooks.pt(Self.side)),
-            what.leadingAnchor.constraint(equalTo: when.trailingAnchor, constant: gap), what.trailingAnchor.constraint(equalTo: waited.leadingAnchor, constant: -gap),
-            waited.widthAnchor.constraint(equalToConstant: UILooks.pt(Self.wait)), waited.trailingAnchor.constraint(equalTo: net.leadingAnchor, constant: -gap),
-            net.widthAnchor.constraint(equalToConstant: UILooks.pt(Self.side)), net.trailingAnchor.constraint(equalTo: trailingAnchor),
-            line.leadingAnchor.constraint(equalTo: leadingAnchor), line.trailingAnchor.constraint(equalTo: trailingAnchor),
-            line.bottomAnchor.constraint(equalTo: bottomAnchor), line.heightAnchor.constraint(equalToConstant: DesignTokens.Stroke.hairline),
-        ]
-        rules += [what, waited, net].map { $0.firstBaselineAnchor.constraint(equalTo: when.firstBaselineAnchor) }
+        cells = (when, what, waited, net, line)
+        let pad = UILooks.pt(DesignTokens.Radius.tag)
         if open == true {
             let body = NSTextField(wrappingLabelWithString: text)
             body.font = .monospacedSystemFont(ofSize: UILooks.pt(DesignTokens.FontSize.meta), weight: .regular)
@@ -55,12 +47,14 @@ final class BotRowView: NSView {
             body.setContentCompressionResistancePriority(.init(1), for: .horizontal)
             body.translatesAutoresizingMaskIntoConstraints = false
             addSubview(body)
-            rules += [body.topAnchor.constraint(equalTo: when.bottomAnchor, constant: pad), body.leadingAnchor.constraint(equalTo: what.leadingAnchor),
-                      body.trailingAnchor.constraint(equalTo: trailingAnchor), body.bottomAnchor.constraint(equalTo: bottomAnchor, constant: -gap)]
+            NSLayoutConstraint.activate([
+                body.topAnchor.constraint(equalTo: topAnchor, constant: pad * 2 + lineHeight), body.trailingAnchor.constraint(equalTo: trailingAnchor),
+                body.leadingAnchor.constraint(equalTo: leadingAnchor, constant: UILooks.pt(Self.side) + UILooks.pt(R.gap)),
+                body.bottomAnchor.constraint(equalTo: bottomAnchor, constant: -UILooks.pt(R.gap)),
+            ])
         } else {
-            rules.append(when.bottomAnchor.constraint(equalTo: bottomAnchor, constant: -pad))
+            heightAnchor.constraint(equalToConstant: pad * 2 + lineHeight).isActive = true
         }
-        NSLayoutConstraint.activate(rules)
         guard press != nil else { return }
         setAccessibilityElement(true)
         setAccessibilityRole(.button)
@@ -69,6 +63,20 @@ final class BotRowView: NSView {
 
     @available(*, unavailable)
     required init?(coder: NSCoder) { fatalError("BotRowView is created in code") }
+
+    /// By hand: a page has hundreds of these lines, and 15 constraints in each made every layout of it
+    /// slow (2026-12-24).
+    override func layout() {
+        super.layout()
+        guard let cells else { return }
+        let gap = UILooks.pt(R.gap), pad = UILooks.pt(DesignTokens.Radius.tag), side = UILooks.pt(Self.side), wait = UILooks.pt(Self.wait), height = lineHeight
+        let network = bounds.width - side, waited = network - gap - wait
+        cells.when.frame = NSRect(x: 0, y: pad, width: side, height: height)
+        cells.what.frame = NSRect(x: side + gap, y: pad, width: max(0, waited - gap - side - gap), height: height)
+        cells.wait.frame = NSRect(x: waited, y: pad, width: wait, height: height)
+        cells.network.frame = NSRect(x: network, y: pad, width: side, height: height)
+        cells.line.frame = NSRect(x: 0, y: bounds.height - DesignTokens.Stroke.hairline, width: bounds.width, height: DesignTokens.Stroke.hairline)
+    }
 
     override func mouseDown(with event: NSEvent) { if press == nil { super.mouseDown(with: event) } }
     override func mouseUp(with event: NSEvent) { press?() }

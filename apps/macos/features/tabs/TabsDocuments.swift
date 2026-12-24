@@ -141,7 +141,7 @@ extension TabsController {
     }
 
     /// Selects the tab and focuses the pane showing `identity`, if any.
-    func reveal(identity: String) -> Bool {
+    public func reveal(identity: String) -> Bool {
         for id in list.order {
             guard let tab = tabs[id], let pane = tab.pane(identity: identity) else { continue }
             tab.noteFocus(pane)
