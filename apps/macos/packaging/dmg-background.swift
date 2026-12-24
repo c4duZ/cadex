@@ -11,7 +11,8 @@ let size = NSSize(width: 660, height: 400)
 let chrome = NSColor(srgbRed: 0x1E / 255, green: 0x1E / 255, blue: 0x1E / 255, alpha: 1)
 let text = NSColor(srgbRed: 0xC8 / 255, green: 0xC8 / 255, blue: 0xC8 / 255, alpha: 1)
 let quiet = NSColor(srgbRed: 0x80 / 255, green: 0x80 / 255, blue: 0x80 / 255, alpha: 1)
-let accent = NSColor(srgbRed: 0xC0 / 255, green: 0x6A / 255, blue: 0x2B / 255, alpha: 1)
+// The light blue of the logo's ribbons (docs/cadex-icon.svg).
+let accent = NSColor(srgbRed: 0x47 / 255, green: 0xAB / 255, blue: 0xFC / 255, alpha: 1)
 
 func render(scale: CGFloat) -> NSBitmapImageRep {
     let rep = NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: Int(size.width * scale), pixelsHigh: Int(size.height * scale),
