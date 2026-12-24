@@ -44,8 +44,11 @@ let webChecks: [(name: String, body: Checks.Body)] = [
     }),
     ("a result too long to parse still says its call and time", {
         let rows = (1...100).map { "line \($0) " + String(repeating: "x", count: 900) }.joined(separator: "\n")
-        let long = logLine(["type": "user", "message": ["content": [["tool_use_id": "toolu_2", "type": "tool_result", "content": rows]]]])
-        let full = String(long.dropLast()) + ",\"timestamp\":\"\(stamp)\"}"
+        // By hand, in the order Claude Code writes it: the call before the text (266 of 266 real long
+        // results, 2026-12-24). A dictionary's order is drawn at each run, and half of them failed.
+        let content = String(decoding: try! JSONEncoder().encode(rows), as: UTF8.self)
+        let full = #"{"type":"user","message":{"role":"user","content":[{"tool_use_id":"toolu_2","type":"tool_result","content":"# + content
+            + #"}]},"timestamp":""# + stamp + #""}"#
         let path = NSTemporaryDirectory() + "web-\(UUID().uuidString).jsonl"
         defer { try? FileManager.default.removeItem(atPath: path) }
         write([full], to: path)
