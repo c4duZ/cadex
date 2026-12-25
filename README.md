@@ -20,96 +20,20 @@
 
 ---
 
-## O que é
+O terminal fica no centro. Em volta dele, os arquivos, o código, o git e as páginas que o agente está
+fazendo. Tudo o que o app faz está no **⌘K**.
 
-O Cadex junta num app nativo o que um dia de trabalho com agentes de código pede: o terminal onde
-eles rodam e, em volta dele, os arquivos, o código, o git e os previews. Toda ação é um comando que
-o **⌘K** acha e roda.
+## O que ele faz
 
-### O terminal e a janela
-- **Terminal:** modelo da [libghostty](https://github.com/ghostty-org/ghostty), desenho em Metal,
-  abas, divisões, busca, links e colagem de imagens.
-- **Projetos:** a pasta de um repositório com as abas abertas nela, que voltam como estavam ao
-  reabrir; a página do projeto mostra as tarefas, o gasto da semana, a memória e as conversas.
-- **Barra lateral**: **Trabalho**, os projetos com os terminais e o estado do agente de cada
-  um, e **Arquivos**, a árvore e as mudanças do git.
-- **Painéis:** código, Markdown, mídia, diffs e previews abrem ao lado do terminal, na mesma aba;
-  arrastar o cabeçalho de um painel rearruma a aba.
-- **Mosaico**: `⌘D` refaz a aba com um painel principal e os outros empilhados, ajustável em
-  `layout.json` ([ADR 0042](docs/adr/0042-panes-mosaic.md)).
-- **Navegação**: `⌘J` pula para qualquer tarefa ou terminal; a gaveta guarda terminais
-  rápidos fora de projeto; sem projeto aberto, a tela de início recebe o seu pedido.
-
-### Código e git
-- **Editor** com destaque de sintaxe (tree-sitter), números de linha e dobras.
-- **Markdown** renderizado, com links entre notas, links quebrados e quem aponta pra cá.
-- **Busca** de arquivos por nome e por conteúdo, respeitando o `.gitignore`.
-- **Git:** mudanças, stage, commit, push e pull, diff lado a lado e o grafo do histórico.
-- **Previews:** servidores locais e páginas web, com os logins guardados entre sessões
-  ([ADR 0047](docs/adr/0047-preview-keeps-site-data.md)), imagem, vídeo, áudio e PDF.
-- **Revisão**: uma aba por tarefa com o que o agente mudou, stage por linha, conflito em três
-  vias e comentários mandados ao agente num texto só ([ADR 0027](docs/adr/0027-local-authorship.md)).
-
-### Agentes
-O Cadex não roda modelo: ele observa os agentes que rodam nos terminais e, quando você escreve um
-pedido, abre o agente com o seu texto ([ADR 0019](docs/adr/0019-agents-observe-only.md),
-[ADR 0033](docs/adr/0033-cadex-launches-agents.md)).
-- **Estado à vista:** cada terminal mostra se o agente trabalha, espera você ou terminou, contado
-  pelo próprio Claude Code, com uma notificação quando ele pede permissão, pergunta ou termina.
-- **Uma tarefa, uma worktree:** `⌘N` cria o branch e a worktree, copia o `.env` e afins
-  (`.worktreeinclude`), roda os hooks de preparo e abre o agente nela.
-- **O Claude volta ao reabrir:** fechar o Cadex ou reiniciar o Mac traz cada aba com o Claude que
-  rodava nela, na mesma conversa, conta e pasta.
-- **Contas e uso:** várias contas do Claude Code e do Codex, com o uso da sessão e da semana de cada
-  uma, sem ler login nem token; trocar de conta leva a mesma conversa
-  ([ADR 0021](docs/adr/0021-cadex-managed-accounts.md)).
-- **O agente usa o Cadex:** o comando `cadex` e um servidor MCP para abrir arquivos e diffs ao lado,
-  avisar você e marcar a tarefa ([ADR 0024](docs/adr/0024-agent-tools.md)).
-- **O preview como navegador do agente:** cada agente numa página própria, mesmo com você noutra aba;
-  `⇧⌘C` manda um elemento ao agente com o arquivo e a linha
-  ([ADR 0025](docs/adr/0025-agent-drives-preview.md), [ADR 0041](docs/adr/0041-preview-pages-per-agent.md)).
-- **O DevTools do agente:** console, elementos, rede, fontes, performance e storage da página, com os
-  segredos mascarados, e a tela que a página vê, de celular a monitor
-  ([ADR 0046](docs/adr/0046-agent-devtools.md)).
-- **Outros apps do Mac** (desligado por padrão): o agente opera outros apps pela acessibilidade, com a
-  sua permissão app por app ([ADR 0026](docs/adr/0026-computer-use.md)).
-
-### A memória do projeto
-O que cada sessão fez, as decisões e as armadilhas passam para a próxima, de uma conta para outra e
-do Claude para o Codex. O engine é o do [ai-memory](https://github.com/akitaonrails/ai-memory), num
-processo que só existe enquanto há sessão de agente; quem escreve as páginas é o Claude da própria
-sessão, sem chave nem custo extra. A página Memória mostra as páginas, a busca e o grafo
-([ADR 0028](docs/adr/0028-project-memory.md)).
-
-### Vários agentes de uma vez (desligado por padrão)
-- **Corrida:** a mesma tarefa em 2 a 6 agentes, cada um na sua worktree; você compara e escolhe.
-- **Execução:** tarefas encadeadas, com dependências e portões, despachadas a agentes.
-- **Automação:** um prompt num horário, mesmo com o Cadex fechado
-  ([ADR 0034](docs/adr/0034-scheduled-automations.md)).
-
-Tudo tem teto de gasto, de duração e de agentes, e o Cadex mostra antes o que vai rodar e onde.
-
-### Outras máquinas
-- **Cadex Web** (desligado por padrão): o trabalho dos agentes no celular, numa página pela sua
-  tailnet que vira app na Tela de Início: responder pedidos ali, ler o que o agente fez e mandar
-  mensagem, começar trabalho novo, o terminal inteiro ao lado e avisos; sem SSH nem app de terminal
-  ([guia do celular](docs/guides/phone.md), [ADR 0049](docs/adr/0049-cadex-web-inbox.md)).
-- **SSH:** os hosts do `~/.ssh/config`, se respondem, conectar numa aba, e adicionar ou editar um host
-  por um formulário.
-- **Tailscale** (opcional): as máquinas da sua tailnet, rodar uma tarefa ou o Docker de outra máquina
-  ([ADR 0030](docs/adr/0030-installed-tailscale.md), [ADR 0031](docs/adr/0031-run-on-remote.md)).
-- **Sessões do robô:** as sessões que um robô seu roda em outra máquina, na barra lateral, só para
-  ler ([spec](docs/spec/bots.md)).
-- **Terminais que sobrevivem ao app** (desligado por padrão): seguem rodando com o Cadex fechado
-  ([ADR 0022](docs/adr/0022-terminal-daemon.md)).
-
-### Do seu jeito
-- **Temas:** centenas, com busca e importação, claro e escuro, alto contraste, imagem de fundo e
-  janela de vidro.
-- **Barra de status:** o projeto, os agentes, a conta, este Mac, as máquinas e o telefone, cada um com o cartão e o que fazer ali; escolha e arraste os itens ([spec](docs/spec/status-bar.md)).
-- **Tudo é arquivo de texto:** configurações, atalhos, automações e temas, relidos na hora; um agente
-  configura o Cadex editando-os ([guia](docs/guides/settings.md)).
-- **Atualiza sozinho**: avisa da versão nova e troca o app com um clique, conferindo a assinatura.
+- **Terminal rápido:** desenhado em Metal, com abas e painéis que voltam como estavam ao reabrir.
+- **Agentes à vista:** cada terminal mostra se o Claude Code trabalha, espera você ou terminou, e o Mac avisa.
+- **Uma tarefa, uma cópia do código:** `⌘N` cria a branch numa pasta separada e abre o agente nela.
+- **Várias contas:** o uso de cada conta do Claude Code e do Codex, e trocar sem perder a conversa.
+- **Código e git:** ler e editar arquivos, buscar, revisar o que o agente mudou, commit e push.
+- **Preview:** a página que você está fazendo ao lado do terminal; o agente também a vê e a usa.
+- **Memória do projeto:** o que uma sessão aprendeu passa para a próxima, sem chave nem custo extra.
+- **No celular:** responda aos agentes e use os terminais do Mac pelo telefone ([guia](docs/guides/phone.md)).
+- **Do seu jeito:** temas, vidro, atalhos e barra de status, tudo em arquivo de texto ([guia](docs/guides/settings.md)).
 
 ## Instalar no Mac
 
@@ -147,116 +71,22 @@ curl -fsSL https://github.com/c4duZ/cadex/releases/latest/download/install.sh | 
 
 ## Atalhos
 
-Os principais. Todos os comandos, com o atalho de cada um, estão em
-[`docs/guides/commands.md`](docs/guides/commands.md), e qualquer atalho pode ser trocado.
-
 | Ação | Atalho |
 |---|---|
-| Paleta de comandos | `⌘K` |
-| Nova tarefa / pular para tarefa ou terminal | `⌘N` / `⌘J` |
-| Nova aba / fechar painel / nova janela | `⌘T` / `⌘W` / `⇧⌘N` |
-| Painel novo no mosaico / dividir para baixo / maximizar | `⌘D` / `⇧⌘D` / `⇧⌘↩` |
-| Painel vizinho / trocar de lugar com ele | `⌘` + seta / `⌥⌘` + seta |
-| Próxima / anterior aba | `⇧⌘]` / `⇧⌘[` |
-| Barra lateral / Trabalho / Arquivos / alternar | `⌘B` / `⇧⌘1` / `⇧⌘2` / `⌘E` |
-| Trocar de projeto / abrir projeto / próximo e anterior | `⇧⌘S` / `⌃⌘N` / `⌃⌘→` `⌃⌘←` |
-| Arquivo por nome / buscar no conteúdo / abrir pasta | `⌘P` / `⇧⌘F` / `⌘O` |
-| Git / histórico do git | `⇧⌘G` / `⇧⌘L` |
-| A gaveta / levar o terminal ao projeto | `` ⌥⌘` `` / `⌘↩` |
-| Abrir o agente de uma conta / uso das contas | `⇧⌘A` / `⇧⌘U` |
-| Preview web / escolher elemento | `⇧⌘P` / `⇧⌘C` |
-| Buscar no terminal / limpar | `⌘F` / `⌘L` |
-| Tela cheia | `⌃⌘F` |
+| Achar e rodar qualquer coisa | `⌘K` |
+| Nova tarefa / nova aba | `⌘N` / `⌘T` |
+| Pular para uma tarefa ou terminal | `⌘J` |
+| Dividir ao lado / para baixo | `⌘D` / `⇧⌘D` |
+| Arquivo por nome / buscar no conteúdo | `⌘P` / `⇧⌘F` |
+| Git | `⇧⌘G` |
 | Configurações | `⌘,` |
 
-## Configurar
+Os outros estão na [lista de comandos](docs/guides/commands.md), e todos podem ser trocados.
 
-As escolhas ficam em arquivos de texto, que o Cadex relê sozinho: as preferências e os atalhos em
-`~/Library/Application Support/Cadex/settings.json`, as automações e os temas em pastas ao lado, e o
-ambiente de um repositório em `.cadex/environment.toml`. A janela de configurações (`⌘,`) edita o
-mesmo arquivo. Para pedir a um agente que mude algo, ele lê a referência completa com
-`cadex skills get settings`; o resumo em português está em [`docs/guides/settings.md`](docs/guides/settings.md).
+## Para desenvolver
 
-## Tamanho e memória
-
-Métrica do projeto, conferida a cada release ([ADR 0007](docs/adr/0007-one-step-install.md)), num Mac
-com M4. Entre parênteses, a versão ou o plano em que foi medido:
-
-| | Cadex |
-|---|---|
-| download no Mac (DMG ou ZIP, 3.2.0) | 33 MB |
-| app instalado no Mac (universal, com o engine da memória, 3.2.0) | 94 MB |
-| memória com um terminal aberto (0.1.0) | 66 MB |
-| cada aba de terminal a mais, escondida (2.2.0) | 1 MB |
-| o app parado com o Cadex Web ligado, sem celular (plano 41) | 72–75 MB |
-| o processo da memória com sessão de agente, sem o modelo de busca (plano 22) | 13 MB |
-| uma corrida de 3 e uma execução de 5 tarefas abertas (plano 24) | 141–160 MB |
-
-O app leva as duas arquiteturas, as gramáticas do tree-sitter e o engine da memória dentro; sem
-sessão de agente, o processo da memória nem existe. O `make perf` mede as situações que já deixaram
-o app pesado e falha acima do limite.
-
-## Arquitetura
-
-```
-                    ┌──────────────────────────────────────┐
-                    │          Núcleo (Zig, API C)         │
-                    │  terminal ── libghostty-vt           │
-                    │  explorer · search · source-control  │
-                    │  git-history · editor · markdown     │
-                    │  workspace · agent-tools (`cadex`)   │
-                    │  memory ── `cadex-memory` (Rust)     │
-                    └──────────────────▲───────────────────┘
-                                       │ API C
-                          ┌────────────┴────────────┐
-                          │   App macOS (Swift)     │
-                          │   AppKit · Metal        │
-                          │   PDFKit · AVKit        │
-                          └─────────────────────────┘
-```
-
-- **Núcleo:** a lógica que não depende de sistema, escrita uma vez em Zig. Gera também o `cadex`, o
-  programa que as sessões de agente rodam (status line, hooks, comandos, skills e MCP), e o
-  `cadex-terminald`, que guarda os terminais quando essa opção está ligada. A memória é a exceção: o
-  engine do ai-memory, em Rust, num executável à parte.
-- **App:** uma interface nativa e fina, que desenha, recebe entrada e chama o núcleo.
-
-O porquê de cada escolha está nos [ADRs](docs/adr/): [app nativo, macOS primeiro](docs/adr/0001-macos-first-native-app.md) ·
-[núcleo em Zig](docs/adr/0002-zig-core-with-c-api.md) · [libghostty-vt](docs/adr/0003-libghostty-vt-terminal-model.md) ·
-[reescrita do zero](docs/adr/0004-clean-rewrite.md) · [só Mac](docs/adr/0050-windows-app-retired.md).
-
-## Desenvolvimento
-
-```
-core/            núcleo em Zig: shared/ e features/<feature>/
-apps/macos/      app Swift: shared/ e features/<feature>/, mesmos nomes do núcleo
-docs/            vocabulário, decisões (adr/), comportamento (spec/), planos e guias
-tools/           verificações do repositório
-```
-
-Cada feature tem um `CLAUDE.md` curto com o que ela faz, as regras e como testar; a regra geral está
-no [`CLAUDE.md`](CLAUDE.md) da raiz.
-
-Requisitos: macOS 13+, as Command Line Tools (Swift 6, sem o Xcode completo), Zig 0.16 e, para o
-engine da memória, o Rust do [rustup](https://rustup.rs).
-
-```bash
-make check            # manifestos, testes do núcleo, da memória e do app
-make run              # compila e abre o app
-make package          # dist/Cadex.app universal, assinado ad hoc
-make perf             # o orçamento de peso
-```
-
-### Publicar uma versão
-
-1. Suba `CFBundleShortVersionString` e `CFBundleVersion` em `apps/macos/packaging/Info.plist`.
-2. Rode `apps/macos/packaging/release.sh --publish "O que mudou"`. Precisa do `create-dmg` (brew), do
-   `gh` logado na conta dona do repositório e da chave de atualização (Keychain `cadex-update-signing`
-   ou `CADEX_UPDATE_KEY` no `.env`) ([ADR 0016](docs/adr/0016-in-app-updates.md)).
-
-O script gera o DMG, o ZIP com o checksum, o `install.sh` e o `latest.json` assinado, e cria a release
-com nomes sem a versão, para os links de download sempre pegarem a última.
-`CADEX_DMG_PLAIN=1` faz o DMG sem a arrumação do Finder, para quando o terminal não pode controlá-lo.
+O núcleo é em Zig e o app em Swift, sem Electron. Como compilar, a arquitetura, as medidas de peso e
+como publicar uma versão estão no [guia de desenvolvimento](docs/guides/development.md).
 
 ## Licença
 
