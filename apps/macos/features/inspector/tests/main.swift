@@ -51,6 +51,10 @@ let exitCode = await Checks.run([
         expect(view.scopeText == "orchestration-e · against main", view.scopeText)
         view.setScope(InspectorScope("cadex"), for: "files")
         expect(view.scopeText == "orchestration-e · against main", "another tab's words wait for it")
+        // The same page again (a change on disk): its buttons are the ones that were there.
+        let before = view.scopeButtonViews
+        view.setScope(InspectorScope("another branch"), for: "changes")
+        expect(view.scopeButtonViews.elementsEqual(before, by: ===), "the same page's buttons stay")
         view.show("files")
         expect(view.scopeText == "cadex" && view.scopeCommands.isEmpty, "\(view.scopeCommands)")
         view.show("history")

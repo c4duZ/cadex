@@ -116,9 +116,15 @@ public final class RailView: NSView {
     public func show(_ projects: [RailProject], chosen: String?) {
         if let shown, shown.projects == projects, shown.chosen == chosen { return }
         shown = (projects, chosen)
-        tiles.forEach { $0.removeFromSuperview() }
+        // A tile that says the same stays: an agent starting or stopping changes one, and AppKit
+        // (macOS 27) keeps some objects for good for each new view put in a living stack (2026-12-25).
+        let kept = Dictionary(tiles.map { ($0.project.id, $0) }, uniquingKeysWith: { first, _ in first }).filter { id, tile in
+            tile.chosen == (id == chosen) && projects.contains(tile.project)
+        }
+        for tile in tiles where kept[tile.project.id] !== tile { tile.removeFromSuperview() }
         groupLine.removeFromSuperview()
         tiles = projects.map { project in
+            if let tile = kept[project.id] { return tile }
             let tile = RailTile(project: project, chosen: project.id == chosen)
             tile.onPress = { [weak self] in self?.onPick?(project.id) }
             tile.onMenu = { [weak self, weak tile] event in

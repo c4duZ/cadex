@@ -8,6 +8,18 @@ import StateGlyph
 
 @MainActor
 let railChecks: [(name: String, body: Checks.Body)] = [
+    ("a project that says the same keeps its tile, and the order follows the list", {
+        let rail = RailView { _ in }
+        let a = RailProject(id: "/a", name: "Alfa"), b = RailProject(id: "/b", name: "Acme", state: .working)
+        rail.show([a, b], chosen: "/a")
+        let before = rail.tiles
+        rail.show([RailProject(id: "/b", name: "Acme", state: .done), a], chosen: "/a")
+        expect(rail.tileIDs == ["/b", "/a"], "\(rail.tileIDs)")
+        expect(rail.tiles[1] === before[0] && rail.tiles[0] !== before[1], "only the changed one is new")
+        expect(rail.top.arrangedSubviews.compactMap { $0 as? RailTile }.elementsEqual(rail.tiles, by: ===), "on screen in the same order")
+        rail.show([RailProject(id: "/b", name: "Acme", state: .done), a], chosen: "/b")
+        expect(rail.chosenID == "/b" && rail.tiles.filter(\.chosen).count == 1)
+    }),
     ("the rail: a tile per project, the chosen ringed, the badge and the open dot, the click picks", {
         var ran: [String] = []
         var picked: [String] = []

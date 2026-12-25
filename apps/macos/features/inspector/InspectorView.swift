@@ -32,6 +32,8 @@ public final class InspectorView: NSView {
     private let scopeRow = NSStackView()
     private let scopeLabel = NSTextField(labelWithString: "")
     private var scopeButtons: [InspectorIconButton] = []
+    /// The tab whose buttons `scopeButtons` are.
+    private var buttonsOf: String?
     private let progress = NSProgressIndicator()
     private let content = NSView()
     private var scopes: [String: InspectorScope] = [:]
@@ -229,6 +231,12 @@ public final class InspectorView: NSView {
         typealias Scope = I.Scope
         scopeLabel.font = scope.strong ? UILooks.font(Scope.fontSize + 1, weight: .semibold) : UILooks.font(Scope.fontSize)
         scopeLabel.textColor = scope.strong ? DesignTokens.Color.textPrimary : Scope.color
+        updateBusy()
+        // The same page's buttons stay: this runs at every change on disk, and AppKit (macOS 27) keeps
+        // some objects for good for each new view put in a living stack (98 KB of them here in a day,
+        // measured in the owner's app, 2026-12-25).
+        guard buttonsOf != shown.id else { return }
+        buttonsOf = shown.id
         scopeButtons.forEach { $0.removeFromSuperview() }
         let first = shown.actions.prefix(Self.maxShown)
         overflow = Array(shown.actions.dropFirst(Self.maxShown)) + shown.more
@@ -244,7 +252,6 @@ public final class InspectorView: NSView {
         }
         scopeButtons = buttons
         for button in buttons { scopeRow.addArrangedSubview(button) }
-        updateBusy()
     }
 
     private func updateBusy() {
@@ -283,5 +290,6 @@ public final class InspectorView: NSView {
     /// What the row shows, for tests.
     var tabTitles: [String] { tabButtons.map(\.title) }
     var scopeText: String { scopeLabel.stringValue }
+    var scopeButtonViews: [NSView] { scopeButtons }
     var scopeCommands: [String] { scopeButtons.map(\.command) }
 }
