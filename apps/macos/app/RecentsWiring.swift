@@ -8,8 +8,8 @@ import Themes
 /// Project… and Open Folder…; the home screen is in the center; the bottom bar keeps only what
 /// counts without a project.
 extension WindowSession {
-    /// The drawer, the account, the coffee and the environment (the reference's "Nada aberto").
-    static let nothingOpenItems: Set<String> = ["drawer", "usage", "keepAwake", "environment"]
+    /// All but the project and the agents.
+    static let nothingOpenItems: Set<String> = ["usage", "mac", "machines", "phone", "keepAwake", "update"]
 
     func drawNothingOpen(_ sidebar: WorkSidebarView) {
         let recents = (projects?.recent ?? []).filter { FileManager.default.fileExists(atPath: $0.folder) }.map { recent in

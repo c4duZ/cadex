@@ -38,6 +38,9 @@ public final class CommandPaletteController {
         commands.runNow = run
     }
 
+    /// Things ⌘K finds by their own name among the commands (a bot's page).
+    public func addNamed(_ source: PaletteSource) { commands.named.append(source) }
+
     /// The commands ⌘K shows first, under "Abrir".
     public var pins: [PalettePin] {
         get { commands.pins }

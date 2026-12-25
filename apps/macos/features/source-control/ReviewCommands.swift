@@ -37,7 +37,7 @@ public enum ReviewCommands {
                                 pickRef(palette, root, T("Compare \(a) with", "Comparar \(a) com")) { b in compare(root, a, b) }
                             } }
                         }
-                    }, unavailableReason: { repo() == nil ? T("No git repository open", "Nenhum repositório git aberto") : nil }),
+                    }, unavailableReason: canOpen),
             onReview("git.review-set-base", T("Set Review Base", "Trocar a base da revisão"), ["base", "commit", "branch"]) { review in
                 pickRef(palette, review.request.repo, T("Base: a branch, or type a commit", "Base: uma branch, ou digite um commit")) { review.setBase($0) }
             },

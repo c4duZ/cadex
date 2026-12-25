@@ -62,6 +62,9 @@ final class CommandPalettePanel: NSPanel, NSTextFieldDelegate, NSTableViewDataSo
         backgroundColor = .clear
         isOpaque = false
         hasShadow = true
+        // The arrows move the choice, not Tab: AppKit worked the Tab order out again for every row
+        // of every letter, half of the list's drawing time (2026-12-25).
+        autorecalculatesKeyViewLoop = false
         buildContent()
         applyStyle()
     }
@@ -149,9 +152,10 @@ final class CommandPalettePanel: NSPanel, NSTextFieldDelegate, NSTableViewDataSo
 
     func show(items newItems: [PaletteItem], status: String?, hints: [PaletteHint]) {
         statusLabel.stringValue = status ?? ""
+        let heights = rows.map(height(of:))
         items = newItems
         rows = PaletteRows.rows(for: newItems)
-        table.reloadData()
+        updateRows(from: heights)
         emptyLabel.isHidden = !items.isEmpty
         if hints != shownHints {
             footer.show(hints, style: style)
@@ -162,6 +166,30 @@ final class CommandPalettePanel: NSPanel, NSTextFieldDelegate, NSTableViewDataSo
         }
         table.scrollRowToVisible(0)
         resizeToFit()
+    }
+
+    /// The new list written over the rows on screen. A reload took every row down and built it again
+    /// at each letter, with its Tab order: 20 ms of a stopped app (2026-12-25).
+    private func updateRows(from heights: [CGFloat]) {
+        guard !heights.isEmpty, !rows.isEmpty else { return table.reloadData() }
+        table.noteNumberOfRowsChanged()
+        let changed = IndexSet(rows.indices.prefix(heights.count).filter { heights[$0] != height(of: rows[$0]) })
+        if !changed.isEmpty {
+            NSAnimationContext.runAnimationGroup { context in
+                context.duration = 0
+                table.noteHeightOfRows(withIndexesChanged: changed)
+            }
+        }
+        var other = IndexSet()
+        table.enumerateAvailableRowViews { rowView, row in
+            guard row >= 0, row < self.rows.count else { return }
+            switch (self.rows[row], rowView.view(atColumn: 0)) {
+            case (.item(let index), let view as PaletteRowView): view.show(self.items[index], style: self.style, selected: self.table.selectedRow == row)
+            case (.header(let title), let view as PaletteHeaderView): view.show(title, style: self.style)
+            default: other.insert(row)
+            }
+        }
+        if !other.isEmpty { table.reloadData(forRowIndexes: other, columnIndexes: [0]) }
     }
 
     // MARK: Layout
@@ -367,7 +395,9 @@ final class CommandPalettePanel: NSPanel, NSTextFieldDelegate, NSTableViewDataSo
     }
 
     func tableView(_ tableView: NSTableView, rowViewForRow row: Int) -> NSTableRowView? {
-        let view = PaletteRowBackground()
+        // The rows are the ones of the last letter, not new ones each time (2026-12-25).
+        let view = tableView.makeView(withIdentifier: PaletteRowBackground.identifier, owner: nil) as? PaletteRowBackground ?? PaletteRowBackground()
+        view.identifier = PaletteRowBackground.identifier
         view.fill = style.selection
         return view
     }
@@ -375,7 +405,8 @@ final class CommandPalettePanel: NSPanel, NSTextFieldDelegate, NSTableViewDataSo
     func tableView(_ tableView: NSTableView, viewFor tableColumn: NSTableColumn?, row: Int) -> NSView? {
         switch rows[row] {
         case .header(let title):
-            let view = PaletteHeaderView()
+            let view = tableView.makeView(withIdentifier: PaletteHeaderView.identifier, owner: nil) as? PaletteHeaderView ?? PaletteHeaderView()
+            view.identifier = PaletteHeaderView.identifier
             view.show(title, style: style)
             return view
         case .item(let index):

@@ -62,6 +62,8 @@ public final class SourceControlController {
         public let name: String
         public let ahead: Int
         public let behind: Int
+        /// It has a branch on the server to compare with and to send to.
+        public var tracked = true
     }
     /// A file of the lists was clicked: show its diff.
     /// The diff to open; the Bool says beside (true) or in a new tab
@@ -179,7 +181,7 @@ public final class SourceControlController {
     private func publishMarks() {
         // Before the first status the name is empty: nothing to show yet.
         let name = status.detached ? String(status.oid.prefix(7)) : status.branch
-        let branch = repo == nil || name.isEmpty ? nil : Branch(name: name, ahead: status.ahead, behind: status.behind)
+        let branch = repo == nil || name.isEmpty ? nil : Branch(name: name, ahead: status.ahead, behind: status.behind, tracked: !status.upstream.isEmpty)
         if let root = repo?.root, let branch { knownBranches[root] = branch }
         onBranch?(branch)
         guard let root = repo?.root else { return onMarks?([:]) ?? () }
@@ -194,8 +196,8 @@ public final class SourceControlController {
 
     /// Runs an action on the queue, then shows its message (if any) and
     /// refreshes.
-    func perform(_ work: @escaping @Sendable (GitRepository) -> String?) {
-        guard let repo else { return }
+    func perform(_ work: @escaping @Sendable (GitRepository) -> String?, then: (@MainActor (String?) -> Void)? = nil) {
+        guard let repo else { return then?(T("No repository here", "Nenhum repositório aqui")) ?? () }
         onBusy?(true)
         repo.queue.async { [weak self] in
             let message = work(repo)
@@ -204,9 +206,21 @@ public final class SourceControlController {
                     self?.onBusy?(false)
                     self?.panel.show(error: message)
                     self?.refresh()
+                    then?(message)
                 }
             }
         }
+    }
+
+    /// Push and pull for the status bar's Project card, which says how it went in its own place: what
+    /// git answered when it refused, nil when done (2026-12-25). A branch the server does not have goes
+    /// through `push()`, which asks first.
+    public func pushNow() async -> String? {
+        await withCheckedContinuation { done in perform({ $0.push(publish: nil) }) { done.resume(returning: $0) } }
+    }
+
+    public func pullNow() async -> String? {
+        await withCheckedContinuation { done in perform({ $0.pull() }) { done.resume(returning: $0) } }
     }
 
     func stage(_ entries: [GitRepository.Entry]) {

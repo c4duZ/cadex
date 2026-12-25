@@ -20,18 +20,14 @@ celular. A rede é o Tailscale que o dono já tem (`docs/adr/0030-installed-tail
   Tailscale). Se esse fluxo falhar, o Cadex relê a lista a cada 30 s, só enquanto o cartão ou a
   paleta mostram máquinas.
 
-### No item Tailscale
-- O item Tailscale da barra de status ("Tailnet 2/3", desligado por padrão; até 2026-11-18 era um
-  grupo no cartão do SSH, o dono pediu um item próprio) abre o cartão com as máquinas: a bolinha (verde online e direto, amarela
-  online pelo relay, vermelha offline), o nome, o sistema e "direct 12 ms", "relay (sao) 80 ms" ou
-  "offline, seen 3h ago".
-- A latência vem do ping do Tailscale (pela API local, sem abrir processo; só com a CLI, um
-  `tailscale ping`), uma vez por máquina online, ao abrir o cartão e no "Test Again"; nunca por
-  relógio.
-- O item diz "Tailnet 2/3" (online das outras máquinas); o "SSH 3/3" conta só os hosts do
-  `~/.ssh/config`. O cartão também tem "Share a port…" e "Ping again".
-- Uma máquina que também é um host do `~/.ssh/config` (mesmo nome ou mesmo endereço) aparece nos
-  dois grupos.
+### No cartão Máquinas
+- O item Máquinas da barra de status (`status-bar.md`) abre o cartão com dois grupos: Tailscale, os
+  aparelhos do dono, e SSH, os servidores do `~/.ssh/config`. Uma máquina nos dois aparece uma vez, em
+  SSH. Telefone e tablet não entram: não rodam tarefa.
+- Cada linha diz "livre", "disco 62%", "no ar" ou "desligada há 3 h". A carga e o disco vêm da leitura
+  por ssh (`ssh.md`), só de uma máquina com o usuário já conhecido. Os milissegundos e o caminho (direto
+  ou relay) ficam no ⌘K (machines.ping), porque no cartão não diziam o que fazer.
+- "Nova tarefa em <máquina livre>…" abre a folha com ela escolhida; "Testar de novo" mede sem fechar.
 
 ### Conectar
 - Clicar numa máquina (ou machines.connect, que lista as máquinas online no ⌘K) abre uma aba com
@@ -51,16 +47,13 @@ celular. A rede é o Tailscale que o dono já tem (`docs/adr/0030-installed-tail
   `<máquina>` apontando para `ssh://<usuário>@<máquina>` e o escolhe **na aba com foco**: a aba
   ganha `DOCKER_CONTEXT=<máquina>` e o `docker` dela fala com o daemon de lá. Os outros terminais
   continuam no contexto de antes; o Cadex nunca roda `docker context use`.
-- A barra de status mostra o contexto da aba com foco ("docker: pc"), quando há um.
 - A aba ganha o contexto pelo shell dela: o Cadex digita `export DOCKER_CONTEXT='pc'` quando o
   shell está no prompt; com um programa rodando, abre uma aba nova para isso. "This Mac" digita
-  `unset DOCKER_CONTEXT`. Um `unset` digitado à mão não é visto pelo Cadex: o item da barra de status
-  continua mostrando o último que ele pôs.
+  `unset DOCKER_CONTEXT`. Um `unset` digitado à mão não é visto pelo Cadex.
 - machines.docker-ps lista no ⌘K as máquinas e, escolhida uma, os contêineres dela (nome, imagem,
   estado): escolher um abre o shell dele numa aba (`docker exec -it <contêiner> bash`, `sh` se não
   houver bash), e cada porta publicada de um que roda tem a linha que a abre no preview
-  (`http://<máquina>:<porta>`). (No ⌘K e não no cartão: o cartão do ssh é para conectar; o plano
-  pedia o cartão da máquina, que não existe.)
+  (`http://<máquina>:<porta>`).
 - Um contêiner com o sidecar do Tailscale (`docs/adr/0032-workspace-recipes.md`) entra na tailnet
   com nome próprio e aparece como mais uma máquina, em até 30 s depois de subir.
 - O PC Windows do dono, pelo Ubuntu do WSL (o Windows não entra; **ainda não testado no PC**):
@@ -117,11 +110,9 @@ celular. A rede é o Tailscale que o dono já tem (`docs/adr/0030-installed-tail
   comandos machines.* dizem "Tailscale is not running" na paleta. Nenhum erro, nenhum aviso.
 - **Tailscale pedindo login**: o grupo diz "Tailscale needs you to log in" (o Cadex não abre o
   login).
-- **Lendo**: o grupo mostra as máquinas da última leitura, com a bolinha cinza até a primeira
-  resposta.
-- **Só este Mac na tailnet**: o grupo diz "No other machines on your tailnet".
-- **Leitura parcial** (uma versão do Tailscale sem algum campo): mostra o que leu e, no rodapé do
-  cartão, "Some details could not be read from this Tailscale version".
+- **Lendo**: o grupo mostra as máquinas da última leitura.
+- **Só este Mac na tailnet**: sem o grupo Tailscale.
+- **Leitura parcial** (uma versão do Tailscale sem algum campo): mostra o que leu.
 - **machines.tailscale desligado**: como sem Tailscale.
 
 ## Casos de borda
@@ -132,14 +123,14 @@ celular. A rede é o Tailscale que o dono já tem (`docs/adr/0030-installed-tail
   dono; nunca é aceita pelo machines.acceptRemote (WhoIs de outro usuário).
 - Docker ausente nesta máquina: os comandos de Docker dizem "Docker is not installed" e param.
 - Docker ausente na máquina remota, ou usuário fora do grupo `docker`: o erro do `docker` aparece
-  como veio, no cartão.
+  como veio.
 - `tailscale serve` já ligado pelo dono na mesma porta: o Cadex mostra o endereço e não o desliga
   no "Stop Sharing".
 - O Cadex fecha com um `serve` ligado por ele: continua ligado (o Tailscale guarda) e o Cadex
   lembra que foi ele, para o "Stop Sharing" de depois.
 
 ## Critérios de aceite
-- [ ] Com o Tailscale do dono, as máquinas aparecem no cartão do ssh em até 2 s, com online e
+- [ ] Com o Tailscale do dono, as máquinas aparecem no cartão Máquinas em até 2 s, com online e
       caminho iguais ao `tailscale status`; desligar o PC o marca offline.
 - [ ] Sem Tailscale (daemon parado), o grupo some sem erro.
 - [ ] As três variantes do Mac e a CLI lidas por testes com respostas gravadas (versão velha, campo

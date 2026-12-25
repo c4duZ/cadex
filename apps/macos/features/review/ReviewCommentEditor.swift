@@ -54,6 +54,8 @@ public final class ReviewCommentEditor: NSObject, NSPopoverDelegate {
         stack.edgeInsets = NSEdgeInsets(top: 10, left: 10, bottom: 8, right: 10)
         scroll.translatesAutoresizingMaskIntoConstraints = false
         NSLayoutConstraint.activate([scroll.widthAnchor.constraint(equalToConstant: 380), scroll.heightAnchor.constraint(equalToConstant: 110)])
+        // The window's glass here too, over the popover's own gray (the owner, 2026-12-25).
+        Glass.dress(stack, DesignTokens.solid(DesignTokens.Sheet.bg))
         let controller = NSViewController()
         controller.view = stack
         popover.contentViewController = controller

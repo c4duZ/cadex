@@ -331,8 +331,8 @@ def history_scenario(open_page):
         shutil.rmtree(home, ignore_errors=True)
 
 
-ALL_ON = {"statusBar": {"left": ["folder", "branch", "terminals", "agents", "usage"],
-                        "right": ["ports", "ssh", "ram", "cpu", "cadexMemory", "environment"]}}
+ALL_ON = {"statusBar": {"left": ["project", "agents", "usage"],
+                        "right": ["mac", "machines", "phone", "keepAwake", "update"]}}
 
 
 def all_on_scenario():

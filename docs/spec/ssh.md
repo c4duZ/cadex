@@ -7,32 +7,28 @@ num deles com um clique.
 ## Comportamento
 - remote.show, "Conectar a uma máquina…" no ⌘K (até 2026-12-23 também Máquinas, no pé da barra lateral):
   os hosts daqui e as máquinas da tailnet (`machines.md`) numa lista só (remote.show, também no ⌘K);
-  escolher abre uma aba conectada. O item SSH da barra de status vem desligado por padrão e quase
-  ninguém o via (ADR 0038).
+  escolher abre uma aba conectada.
 - Os hosts vêm do `~/.ssh/config` (e dos arquivos que ele inclui com `Include`): cada bloco `Host`
   com nome fixo vira um item. `Host` com `*` ou `?` é regra, não servidor, e fica de fora. Um `Host`
   com vários nomes (`Host vps-fba bkdg-vps`) é uma máquina só: o primeiro nome é o dela e os outros
   aparecem como apelidos ("também bkdg-vps"); antes, cada nome virava um item, e o apelido parecia
   outra máquina (o dono, 2026-12-07).
-- Ao abrir o app, e de novo a cada 10 minutos enquanto o item SSH aparece na barra de status, o
+- Com o cartão Máquinas da barra de status aberto (`status-bar.md`), e de novo a cada 10 minutos, o
   Cadex testa cada host com uma conexão TCP na porta dele (a 22, ou a do `Port`), com 3 s de limite.
-  Não autentica, não manda comando e não lê chave.
-- O item da barra de status mostra "SSH 3/3" (no ar/total) com uma bolinha: verde com todos abaixo
-  de 100 ms, amarela com algum mais lento, vermelha com algum fora do ar, cinza antes do primeiro
-  teste. Ela pulsa devagar quando amarela, vermelha ou testando; verde fica parada.
-- Passar o ponteiro (ou clicar) abre um cartão com cada host: a bolinha dele, o nome, o endereço e a
-  resposta ("up 20 ms", "down", "via bastion"). Subir o ponteiro para o cartão o mantém aberto; ele
-  fecha quando o ponteiro sai dos dois. Clicar num host abre uma aba com `ssh <host>` (ssh.connect,
-  também no ⌘K); "Test Again" testa na hora.
+- No cartão, os servidores ficam no grupo SSH, cada um com "livre", "disco 62%", "no ar" ou "fora do ar
+  há 6 min" (sem milissegundos). Clicar num host abre uma aba com `ssh <host>` (ssh.connect, também no
+  ⌘K); "Testar de novo" mede na hora, sem fechar.
+- **A leitura** (o dono, 2026-12-25; `../adr/0052-status-bar-answers.md`): ao abrir o cartão, no máximo
+  uma vez por minuto, o Cadex pergunta a carga, os núcleos e o disco por `ssh -o BatchMode=yes`, com o
+  ssh do dono. Não grava nada lá, não pede senha e não aceita chave de host nova. Quem recusa não é
+  perguntado de novo naquela abertura do app, só no "Testar de novo". Livre é menos de 30% de carga por
+  núcleo e disco abaixo de 85%; de 85% em diante, o disco fica âmbar.
 - Mudar o `~/.ssh/config` atualiza a lista sem reabrir o app.
-- As máquinas da tailnet ficavam num grupo "Tailnet" abaixo dos hosts; desde 2026-11-18 são o item
-  Tailscale, com o cartão dele (`docs/spec/machines.md`, `docs/spec/status-bar.md`). O cartão do SSH
-  mostra só os hosts do `~/.ssh/config`.
+- Uma máquina que também está na tailnet aparece uma vez, no grupo SSH (`machines.md`).
 
 ### Editar os hosts (o dono, 2026-12-07)
-- No cartão do SSH, cada host tem um lápis à direita, que abre o formulário dele (o clique no
-  resto da linha continua conectando; menu no cartão não, o dono, 2026-10-21); o pé do cartão tem
-  "Adicionar host…". O formulário de um host tem "Remover este host…" e "Abrir o arquivo". No ⌘K:
+- No cartão Máquinas, cada host tem um lápis à direita, que abre o formulário dele (o clique no
+  resto da linha continua conectando); sem máquina nenhuma, o pé tem "Novo host…". O formulário de um host tem "Remover este host…" e "Abrir o arquivo". No ⌘K:
   ssh.add-host, ssh.edit-host, ssh.remove-host (os dois escolhem o host numa lista) e
   ssh.open-config, que abre o `~/.ssh/config` no Cadex.
 - O formulário tem Nome, Apelidos (separados por espaço), Endereço (`HostName`), Usuário (`User`),
@@ -52,14 +48,13 @@ num deles com um clique.
   formulário, que só escreve no `~/.ssh/config`.
 
 ## Estados
-- **Sem `~/.ssh/config` ou sem hosts**: o item mostra "SSH" apagado; o cartão diz "No hosts in
-  ~/.ssh/config".
-- **Testando**: o ponto pisca devagar até o primeiro resultado.
-- **ssh.ping desligado**: a lista e o "Connect" continuam; nenhum teste de rede.
+- **Sem `~/.ssh/config` ou sem hosts**: sem o grupo SSH no cartão.
+- **Testando**: a linha diz "medindo…" até a primeira resposta.
+- **ssh.ping desligado**: a lista e o clique continuam; nenhum teste de rede, nenhuma leitura.
 
 ## Casos de borda
 - Host que só resolve por `ProxyJump` ou `ProxyCommand`: não é testado direto (daria um falso
-  "down"); aparece como "via <proxy>" e conta como desconhecido.
+  "down"); aparece sem dizer se está no ar, e a carga não é lida.
 - `HostName` com variável (`%h`): usa o nome do `Host`.
 - Arquivo com erro de sintaxe: o que deu para ler vale; o resto é ignorado em silêncio.
 
@@ -67,9 +62,9 @@ num deles com um clique.
 - [ ] Editar o nome de um host troca só a linha `Host`; comentários e outras chaves ficam (testado).
 - [ ] Adicionar, editar e remover pelo cartão e pelo ⌘K; a lista se atualiza sozinha.
 - [ ] `Host a b` aparece como um item "a", com "b" como apelido.
-- [ ] Os hosts do `~/.ssh/config` aparecem no menu, sem os curingas.
-- [ ] Desligar a rede faz o item ficar âmbar no próximo teste; "Test Again" volta para verde.
+- [ ] Os hosts do `~/.ssh/config` aparecem no cartão, sem os curingas.
+- [ ] Desligar um servidor o mostra "fora do ar há…" no próximo teste, sem mudar a barra.
+- [ ] Uma máquina que pede senha não recebe leitura, e não é perguntada de novo sem clique.
 - [ ] Escolher um host abre uma aba nova rodando `ssh <host>`.
 - [ ] Com ssh.ping desligado, nenhuma conexão sai do Cadex (conferido com `nettop`).
-- [ ] Com o Tailscale rodando, o grupo "Tailnet" aparece abaixo dos hosts; sem ele, o cartão fica
-      como antes.
+- [ ] Com o Tailscale rodando, os aparelhos ficam no grupo próprio; sem ele, só o grupo SSH.

@@ -18,7 +18,7 @@
   configuração, ⌥↩ ao lado e ⌘↩ em nova aba (o `open` recebe a escolha).
   `ContentSearch.swift`: cada tecla cancela a busca do núcleo e começa outra; os lotes chegam por
   funções C soltas (fora da main actor) e uma caixa que a nova busca desliga, então lote velho não
-  aparece. A linha de status mostra as opções ("Aa .*") e a contagem.
+  aparece; viram linhas uma vez só e são mostrados no máximo a cada 100 ms (2026-12-25). A linha de status mostra as opções ("Aa .*") e a contagem.
 - Abrir o escolhido é do app: até os visualizadores (plano 5) vai para o app padrão do sistema, sem a
   linha.
 - Spec: `docs/spec/search.md`. Status: plano 4, fase E pronta.

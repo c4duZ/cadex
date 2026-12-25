@@ -29,6 +29,11 @@ final class UpdatePanel: NSObject {
         let window = self.window ?? makeWindow()
         self.window = window
         render()
+        // The app's glass and colors here too (Glass.dress), whatever they are now.
+        window.isOpaque = false
+        window.backgroundColor = .clear
+        window.appearance = NSApp.effectiveAppearance
+        if let content = window.contentView { Glass.dress(content, DesignTokens.solid(DesignTokens.Sheet.bg)) }
         if !window.isVisible { window.center() }
         // A test instance must not take the keyboard (CADEX_BACKGROUND,
         // the same rule as its window).
@@ -122,12 +127,17 @@ final class UpdatePanel: NSObject {
 
     private func makeWindow() -> NSPanel {
         let panel = NSPanel(contentRect: NSRect(x: 0, y: 0, width: 440, height: 160),
-                            styleMask: [.titled, .closable], backing: .buffered, defer: true)
+                            styleMask: [.titled, .closable, .fullSizeContentView], backing: .buffered, defer: true)
         panel.isReleasedWhenClosed = false
         panel.hidesOnDeactivate = false
+        panel.titlebarAppearsTransparent = true
         titleLabel.font = UILooks.font(14, weight: .bold)
         detailLabel.font = UILooks.font(12)
-        detailLabel.textColor = .secondaryLabelColor
+        titleLabel.textColor = DesignTokens.Color.textPrimary
+        detailLabel.textColor = DesignTokens.Color.textSecondary
+        notes.drawsBackground = false
+        notes.textColor = DesignTokens.Color.textPrimary
+        notesScroll.drawsBackground = false
         detailLabel.preferredMaxLayoutWidth = 400
         notes.isEditable = false
         notes.font = UILooks.font(12)
@@ -155,7 +165,7 @@ final class UpdatePanel: NSObject {
         stack.orientation = .vertical
         stack.alignment = .leading
         stack.spacing = 10
-        stack.edgeInsets = NSEdgeInsets(top: 20, left: 20, bottom: 16, right: 20)
+        stack.edgeInsets = NSEdgeInsets(top: 44, left: 20, bottom: 16, right: 20)
         stack.translatesAutoresizingMaskIntoConstraints = false
         let content = NSView()
         content.addSubview(stack)

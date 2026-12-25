@@ -13,6 +13,8 @@
 - Escrever no .claude.json: a confiança da pasta é o próprio Claude Code que pergunta.
 
 ## Como eu quero
+- `WorktreesCore.checkout(around:)`: a raiz do repositório lida do disco, sem processo do git, para dizer se
+  um comando pode rodar (⌘K e menus).
 - `WorktreesCore.swift`: a camada fina sobre `cadex_worktrees_*` (e a raiz do repositório, o branch
   atual e a autorização da pasta).
 - `WorktreesStore.swift`: as notas em `…/Cadex/worktrees.json` (CADEX_WORKTREES_FILE numa instância

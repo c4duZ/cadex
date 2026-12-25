@@ -230,21 +230,9 @@ public enum SettingsFile {
     /// SettingsStore saves right after, so it happens once.
     static func migrate(_ settings: inout Settings, from version: Int, root: [String: Any] = [:]) {
         if version < 2, settings.appearance.theme == "caffeine" { settings.appearance.theme = "cadex-night" }
-        if version < 3 {
-            // A side the old file did not write had the old default, not the new one (review of
-            // 2026-11-17: a file with only `left` got the new frame's whole right side).
-            let bar = root["statusBar"] as? [String: Any]
-            if bar?["left"] == nil { settings.statusBar.left = ["folder"] }
-            if bar?["right"] == nil { settings.statusBar.right = ["environment"] }
-            migrateStatusBar(&settings.statusBar)
-        }
         // The terminal's line height of the work frame's mockups (1.6), for a file still on the old
         // default (1): one chosen by the owner stays (plan 29's review against the mockups).
         if version < 5, settings.terminal.lineHeight == 1 { settings.terminal.lineHeight = 1.6 }
-        // The drawer's "Terminal ⌃`" came with plan 30: first on the right of a saved bar, once.
-        if version < 6, !settings.statusBar.left.contains("drawer"), !settings.statusBar.right.contains("drawer") {
-            settings.statusBar.right.insert("drawer", at: 0)
-        }
         // The memory and its agent on, and proposals in without waiting, once (ADR 0037; the owner,
         // 2026-11-18: "sempre tem que estar ligada automaticamente"): every file wrote the old
         // defaults, so a never-touched one cannot be told from a choice.
@@ -259,31 +247,19 @@ public enum SettingsFile {
         if version < 8, ((root["appearance"] as? [String: Any])?["glass"] as? String) == "strong" {
             settings.appearance.windowOpacity = 0.1
         }
-        // The phone's link in the bar (the owner, 2026-12-14: "sinto falta de ser mostrado em algum
-        // lugar"; it was only in ⌘K): on a saved bar too, before the coffee, once.
-        if version < 9, !(settings.statusBar.left + settings.statusBar.right).contains("phone") {
-            let at = settings.statusBar.right.firstIndex(of: "keepAwake") ?? settings.statusBar.right.endIndex
-            settings.statusBar.right.insert("phone", at: at)
+        // The status bar made again (the owner, 2026-12-25): RAM, CPU and Cadex's memory are one
+        // item, SSH, the tailnet and the environment another, and what answered no question left.
+        // Every bar becomes the new one, once; only the coffee, out of it by factory, stays for who
+        // had it.
+        if version < 10 {
+            let coffee = (settings.statusBar.left + settings.statusBar.right).contains("keepAwake")
+            settings.statusBar = Settings.StatusBar()
+            if coffee {
+                let at = settings.statusBar.right.firstIndex(of: "update") ?? settings.statusBar.right.endIndex
+                settings.statusBar.right.insert("keepAwake", at: at)
+            }
         }
         settings.version = max(version, Settings.currentVersion)
-    }
-
-    /// The new frame's status bar (plan 26 phase B): the old default becomes the new one; a bar
-    /// someone arranged stays theirs, with Folder and Git branch shown together becoming Project,
-    /// and keep-awake and the update joining on the right, since they leave the title bar where
-    /// they were always in sight (docs/spec/status-bar.md).
-    static func migrateStatusBar(_ bar: inout Settings.StatusBar) {
-        let defaults = Settings.StatusBar()
-        if bar.left == ["folder"] && bar.right == ["environment"] {
-            bar = defaults
-            return
-        }
-        let shown = bar.left + bar.right
-        if shown.contains("folder") && shown.contains("branch") {
-            bar.left = bar.left.map { $0 == "folder" ? "project" : $0 }.filter { $0 != "branch" }
-            bar.right = bar.right.map { $0 == "folder" ? "project" : $0 }.filter { $0 != "branch" }
-        }
-        for id in ["keepAwake", "update"] where !(bar.left + bar.right).contains(id) { bar.right.append(id) }
     }
 
     /// The version a file says it has: 1 for a file from before versions.

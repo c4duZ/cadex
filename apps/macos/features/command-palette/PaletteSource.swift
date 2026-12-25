@@ -57,6 +57,14 @@ final class CommandSource: PaletteSource {
     var now: @MainActor () -> [PaletteItem] = { [] }
     var runNow: @MainActor (String) -> Void = { _ in }
 
+    /// Things found among the commands by their own name (a bot's page): they come first, and only
+    /// with something typed.
+    var named: [PaletteSource] = []
+
+    /// What can run, asked once per opening: at every letter, each command was asked twice, and four
+    /// of them started a git process for it: 100 ms a letter with the app stopped (2026-12-25).
+    private var standing: [PaletteModel.Standing]?
+
     init(registry: CommandRegistry, shortcut: @escaping (String) -> String?) {
         self.registry = registry
         self.shortcut = shortcut
@@ -69,14 +77,33 @@ final class CommandSource: PaletteSource {
     var hints: [PaletteHint] { [PaletteHint("↩", T("run", "executar"))] }
 
     func search(_ query: String, show: @escaping @MainActor ([PaletteItem], String?) -> Void) {
-        let listed = PaletteModel.items(for: query, registry: registry, pins: pins, shortcut: shortcut)
+        let standing = self.standing ?? PaletteModel.standing(registry)
+        self.standing = standing
+        let listed = PaletteModel.items(for: query, registry: registry, standing: standing, pins: pins, shortcut: shortcut)
+        guard query.isEmpty || named.isEmpty else {
+            var found = Array(repeating: [PaletteItem](), count: named.count)
+            for (index, source) in named.enumerated() {
+                source.search(query) { items, _ in
+                    found[index] = items.map { PaletteItem(id: "named:\(index):" + $0.id, title: $0.title, detail: $0.detail, icon: $0.icon ?? source.icon) }
+                    show(found.flatMap { $0 } + listed, nil)
+                }
+            }
+            return
+        }
         show(query.isEmpty ? now().map { var item = $0; item.section = T("Now", "Agora"); return item } + listed : listed, nil)
     }
 
     func choose(_ item: PaletteItem) {
         if item.id.hasPrefix("now:") { return runNow(item.id) }
+        let parts = item.id.split(separator: ":", maxSplits: 2).map(String.init)
+        if parts.count == 3, parts[0] == "named", let index = Int(parts[1]), named.indices.contains(index) {
+            return named[index].choose(PaletteItem(id: parts[2], title: item.title))
+        }
         registry.run(item.id)
     }
 
-    func stop() {}
+    func stop() {
+        standing = nil
+        named.forEach { $0.stop() }
+    }
 }

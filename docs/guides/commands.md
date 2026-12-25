@@ -49,8 +49,11 @@ tema, por conta, por item da barra de status) e não estão aqui: o ⌘K os most
 | `app.install-update` | Install Update and Reopen |  |
 | `app.quit` | Quit Cadex | `cmd+q` |
 | `app.skip-update` | Don't Remind Me About This Update |  |
+| `app.update-agents` | Update Claude Code and Codex |  |
+| `bots.show-reply` | Show What the Robot Handed Over… |  |
 | `bots.show-session` | Show a Robot's Session… |  |
 | `bots.show-timeline` | Show a Bot's Timeline… |  |
+| `bots.switch-view` | Switch a Bot's Page Between List and Timeline |  |
 | `computer-use.agent` | Computer Use Settings |  |
 | `computer-use.open-permissions` | Open Computer Use Permissions |  |
 | `computer-use.revoke-apps` | Forget Apps Allowed to Agents |  |
@@ -326,5 +329,6 @@ tema, por conta, por item da barra de status) e não estão aqui: o ⌘K os most
 | `worktrees.open` | Open Task… |  |
 | `worktrees.open-remote-shell` | Open a Remote Task's Shell… |  |
 | `worktrees.remove` | Remove Task… |  |
+| `worktrees.remove-merged` | Delete the Tasks Already in Main… |  |
 | `worktrees.set-comment` | Comment on a Task… |  |
 | `worktrees.set-status` | Set Task Status… |  |

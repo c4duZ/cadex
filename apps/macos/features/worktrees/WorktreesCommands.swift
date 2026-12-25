@@ -15,6 +15,8 @@ public struct WorktreesActions {
     public var editSetupHooks: @MainActor () -> Void
     /// The window's repository, or nil.
     public var repository: @MainActor () -> String?
+    /// The same read from the disk, for whether a command can run (WorktreesCore.checkout).
+    public var checkout: @MainActor () -> String? = { nil }
     /// "Run on" (plan 23): the machines a task can go to, New Task already
     /// on one, a remote task's shell and its removal. Set after init.
     public var targets: @MainActor () -> [RunTarget] = { [] }
@@ -92,7 +94,7 @@ public enum WorktreesCommands {
                                                 remote: { actions.repository().map(controller.remoteTasks) ?? [] }, chooseRemote: actions.openRemote))
                     },
                     unavailableReason: {
-                        (actions.repository().map(controller.remoteTasks) ?? []).isEmpty ? T("No task of this repository runs on another machine", "Nenhuma tarefa deste repositório roda em outra máquina") : nil
+                        (actions.checkout().map(controller.remoteTasks) ?? []).isEmpty ? T("No task of this repository runs on another machine", "Nenhuma tarefa deste repositório roda em outra máquina") : nil
                     }),
             Command(id: "worktrees.set-status", title: T("Set Task Status…", "Mudar o status da tarefa…"),
                     keywords: ["task", "status", "review", "done", "tarefa", "status", "pronto"], category: .terminal,
@@ -159,7 +161,7 @@ extension WorktreesCommands {
                        },
                        unavailableReason: {
                            guard action == .up else { return nil }
-                           guard let repo = actions.repository() else { return T("Open a repository first", "Abra um repositório antes") }
+                           guard let repo = actions.checkout() else { return T("Open a repository first", "Abra um repositório antes") }
                            return EnvironmentRecipe.load(repo: repo) == nil ? T("This repository has no .cadex/environment.toml", "Este repositório não tem .cadex/environment.toml") : nil
                        })
     }

@@ -1,7 +1,7 @@
 # 0051 — As sessões do robô na barra lateral: auditoria só de leitura, por um tempo
 
 Data: 2026-12-24 · Status: aceita (o dono, 2026-12-24) · Spec `docs/spec/bots.md` · Plano
-`docs/plans/45-robot-sessions.md` · Desenho `docs/design/bots/index.html`
+`docs/plans/45-robot-sessions.md` · Desenho `docs/design/bots/linha-do-tempo.html`
 
 ## Contexto
 O robô da esteira roda sessões do Claude na máquina do Grok Bot e entrega o relatório a um bot

@@ -7,12 +7,11 @@ import Strings
 /// settings.json; an item in neither is hidden. Pure, so the rules are
 /// tested without a window.
 public enum StatusBarLayout {
-    /// The bar from before it had items: the folder and the environment.
-    /// The new frame's bar (docs/design/work-frame/screens.md, StatusBar): the project and the
-    /// agents on the left; the memory, the usage, keep-awake, the update and where it runs on the
-    /// right (the drawer's Terminal item joins in plan 30).
-    public static let defaultLeft = ["project", "agents"]
-    public static let defaultRight = ["drawer", "memory", "usage", "phone", "keepAwake", "update", "environment"]
+    /// The bar of factory (the owner, 2026-12-25): each item answers a question. What is yours on
+    /// the left (the project, the agents, the account); the machine and the rest on the right.
+    /// Only the coffee (keepAwake) stays out until asked for.
+    public static let defaultLeft = ["project", "agents", "usage"]
+    public static let defaultRight = ["mac", "machines", "phone", "update"]
 
     /// The saved sides against the ids the app knows: unknown ids, and an
     /// id listed again (on the same side or the other), are dropped and noted.

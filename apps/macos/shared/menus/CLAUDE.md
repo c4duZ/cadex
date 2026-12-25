@@ -33,10 +33,7 @@
   `show(_:below:)` e `above:` alinham pela direita do botão quando o menu passaria da janela (ia para
   a borda da tela), escondem a dica do botão e o deixam aceso enquanto o menu está aberto
   (HoverHighlight.hold). Com a janela translúcida, a lista vai numa
-  caixa com o vidro (Glass, de `../looks/`), como o popover do `AnchoredPanel.swift`. O cartão
-  (`HoverCard.swift`) desenha o próprio fundo com a seta: sob o vidro, o fosco recortado no formato
-  dele e a cor na opacidade de Glass.panelTint; com o desfoque forte também o fosco recortado, porque o desfoque da janela seria um quadrado em volta
-  da seta e dos cantos (Glass.blursWindow).
+  caixa com o vidro (Glass, de `../looks/`), como o popover do `AnchoredPanel.swift`. O cartão (`HoverCard.swift`) é a mesma caixa.
 - `PopupMenuAccessibility.swift`: cada linha da lista desenhada para o VoiceOver (o título, "escolhido"
   na do ✓, apertar roda a linha); antes o menu não dizia nada a ele (2026-12-23).
 - `HoverTip.swift`: o nome de um botão de ícone, embaixo dele 0,2 s depois de o ponteiro chegar (o
@@ -47,19 +44,18 @@
   (`yieldToCard`) só o cartão aparece, a dica vira só o texto de acessibilidade (eram dois popovers
   no item da memória da barra de status, o dono, 2026-11-20);
   o toolTip fica só para textos longos de linhas (caminhos, datas).
-- `HoverCard.swift` (`onOpenChange` avisa quando abre e fecha, para quem só lê com o cartão aberto, as máquinas da tailnet): o cartão sobre um item da barra de status (uso das contas, hosts SSH, portas),
-  como popover (seta embaixo apontando o meio do item, a ponta encostada nele). Entra suave 0,18 s
-  depois de o ponteiro parar no item (sobe 4 pt aparecendo, 0,15 s), ou na hora no clique; fica
-  enquanto o ponteiro está no item, no cartão ou na faixa entre eles, e sai no instante em que não
-  está em nenhum (some em 0,1 s). Aberto, olha o ponteiro 30 vezes por segundo; fechado, não custa
-  nada. A primeira versão esperava avisos de saída com atrasos encadeados: piscava ao entrar e ficava
-  quase 1 s ao sair (o dono, 2026-10-21). `refresh` troca o conteúdo no lugar, sem reabrir. Nas cores
-  dos menus, nunca pega o teclado. `HoverRow`, a linha clicável dele, com fundo ao passar.
-- `StatusCard.swift`: o conteúdo de todo cartão da barra de status (cabeçalho, número grande,
-  barra em partes, legenda, seções de linhas clicáveis, nota, ações no pé que quebram a linha quando
-  não cabem, e `.meter`, uma linha com a barra e uma nota num bloco só que acende inteiro), nos tokens da moldura;
-  cada item só dá os blocos (`../../../../docs/spec/status-bar.md`, Os cartões). O `HoverCard` abre
-  também embaixo do item (`below`, a seta em cima), para a conta da barra de título.
+- `HoverCard.swift`: o cartão sobre um item da barra de status, ou embaixo da conta da barra de cima
+  (`below`): a caixa do menu, sem seta. Entra 0,18 s depois de o ponteiro parar, fica enquanto ele está no
+  item, no cartão ou na faixa entre os dois, e sai com ele; aberto, olha o ponteiro 30 vezes por segundo,
+  fechado, não custa nada. `click` o prende (`openPinned`) até um clique fora, o Esc ou outro clique;
+  `openPinned(over:)` o abre em cima de outra view (o "…"). `refresh` troca o conteúdo no lugar, e espera
+  o botão do mouse soltar, para a linha não sumir debaixo do clique. `onOpenChange` avisa quem só lê com
+  ele aberto. Nunca pega o teclado.
+- `StatusCard.swift`: o conteúdo de todo cartão: cada item só dá os blocos (cabeçalho, a frase, seções,
+  linhas, colunas, medidores, nota, ações; `../../../../docs/spec/status-bar.md`, Os cartões).
+  `CardParts.swift` desenha os blocos e `CardRowView.swift` as linhas, com os botões delas e os
+  medidores. `CardWork.swift`: o que se resolve dentro do cartão, com o andamento, o feito (some em
+  1,8 s) e o erro no próprio botão.
 - `MenuTableView.swift`: tabela cujo clique direito abre o PopupMenu; `menuRow` é a linha clicada
   enquanto o menu está aberto e a ação roda (source control e histórico do git).
 - Fontes e medidas de MenuLayout e da dica vêm de UILooks (`../looks/CLAUDE.md`).

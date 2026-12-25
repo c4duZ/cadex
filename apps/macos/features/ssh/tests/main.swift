@@ -91,48 +91,27 @@ let configChecks: [(name: String, body: Checks.Body)] = [
         let reach = await SSHController.connect(SSHHost(alias: "x", hostName: "127.0.0.1", port: 1, proxy: nil))
         expect(reach == .down, "\(reach)")
     }),
-    ("the dot: green under 100 ms, yellow above, red when one is down; it breathes only then", {
-        expect(SSHStrip.level(of: [.up(20), .up(40)]) == .good)
-        expect(SSHStrip.level(of: [.up(20), .up(180)]) == .slow)
-        expect(SSHStrip.level(of: [.up(20), .down, .up(180)]) == .down)
-        expect(SSHStrip.level(of: [.proxied, .unknown]) == .unknown)
-        let dot = StatusDot()
-        dot.set(color: .systemGreen, breathing: false)
-        expect(!dot.isBreathing)
-        dot.set(color: .systemRed, breathing: true)
-        expect(dot.isBreathing)
-        dot.set(color: .systemGreen, breathing: false)
-        expect(!dot.isBreathing, "all well again: still")
+    ("a machine's load and disk: free, busy, filling up, and nothing for what is not an answer", {
+        let free = SSHLoad.parse("load 0.42\ncores 8\ndisk 62\n")
+        expect(free?.disk == 62 && free?.isFree == true && free?.isFull == false, "\(String(describing: free))")
+        expect(SSHLoad.parse("load 7.5\ncores 8\ndisk 20")?.isFree == false)
+        let full = SSHLoad.parse("load 0.1\ncores 8\ndisk 91")
+        expect(full?.isFull == true && full?.isFree == false)
+        expect(SSHLoad.parse("disk 40")?.isFree == false, "no load read: never said to be free")
+        expect(SSHLoad.parse("Welcome to the server") == nil)
     }),
-    ("a picture of the card, with CADEX_SNAPSHOT_DIR", {
-        guard let dir = ProcessInfo.processInfo.environment["CADEX_SNAPSHOT_DIR"] else { return }
-        let home = NSTemporaryDirectory() + "cadex-ssh-pic-\(UUID().uuidString)"
-        defer { try? fm.removeItem(atPath: home) }
-        write(home + "/.ssh/config", "Host vps-bhband\n HostName 72.60.0.1\nHost bkdg-vps\n HostName 31.97.0.1\nHost vps-bkdg\n HostName 76.13.0.1\n Port 2222\nHost inner\n ProxyJump bastion\n")
-        let controller = SSHController.shared
-        controller.home = home
-        controller.probe = { host in host.alias == "vps-bhband" ? .up(203) : host.alias == "vps-bkdg" ? .down : .up(20) }
-        let token = controller.watch {}
-        _ = await eventually { controller.counts.tested == 3 }
-        let strip = SSHStrip()
-        strip.text = .white
-        strip.secondary = NSColor(white: 0.62, alpha: 1)
-        let card = strip.cardContent()
-        let view = NSView()
-        view.wantsLayer = true
-        view.layer?.backgroundColor = NSColor(white: 0.12, alpha: 1).cgColor
-        card.translatesAutoresizingMaskIntoConstraints = false
-        view.addSubview(card)
-        NSLayoutConstraint.activate([card.topAnchor.constraint(equalTo: view.topAnchor, constant: 14), card.leadingAnchor.constraint(equalTo: view.leadingAnchor, constant: 14),
-                                     card.trailingAnchor.constraint(equalTo: view.trailingAnchor, constant: -14), card.bottomAnchor.constraint(equalTo: view.bottomAnchor, constant: -14)])
-        view.layoutSubtreeIfNeeded()
-        view.frame = NSRect(origin: .zero, size: view.fittingSize)
-        view.layoutSubtreeIfNeeded()
-        if let bitmap = view.bitmapImageRepForCachingDisplay(in: view.bounds) {
-            view.cacheDisplay(in: view.bounds, to: bitmap)
-            try? bitmap.representation(using: .png, properties: [:])?.write(to: URL(fileURLWithPath: dir + "/ssh-card.png"))
-        }
-        controller.stop(token)
+    ("the load is asked once a minute, and never again in this run to a machine that refused, but on Test again", {
+        final class Asked: @unchecked Sendable { let lock = NSLock(); var list: [String] = []; func add(_ s: String) { lock.lock(); list.append(s); lock.unlock() } }
+        let asked = Asked()
+        let loads = SSHLoads()
+        loads.run = { asked.add($0); return $0 == "box" ? "load 0.1\ncores 4\ndisk 10" : nil }
+        loads.read(["box", "locked", "-oProxyCommand=x"])
+        expect(await eventually { loads.reading.isEmpty && loads.loads["box"] != nil })
+        loads.read(["box", "locked"])
+        expect(asked.list.sorted() == ["box", "locked"], "\(asked.list)")
+        loads.read(["box", "locked"], force: true)
+        expect(await eventually { loads.reading.isEmpty })
+        expect(asked.list.count == 4, "\(asked.list)")
     }),
 ]
 let exitCode = await Checks.run(editChecks + configChecks)

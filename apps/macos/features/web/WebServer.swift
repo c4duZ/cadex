@@ -65,6 +65,28 @@ public final class WebServer: @unchecked Sendable {
         return connections.count
     }
 
+    /// The phone used last, and when: the bar's Phone card says it (2026-12-25). Kept between runs.
+    public struct LastPhone: Equatable, Sendable {
+        /// "iPhone", "iPad", "Android", or empty when the browser does not say.
+        public var device: String
+        public var at: Date
+    }
+
+    public var lastPhone: LastPhone? {
+        let kept = UserDefaults.standard
+        guard let at = kept.object(forKey: "web.lastPhoneAt") as? Date else { return nil }
+        return LastPhone(device: kept.string(forKey: "web.lastPhone") ?? "", at: at)
+    }
+
+    static func device(userAgent: String) -> String {
+        ["iPhone", "iPad", "Android"].first { userAgent.contains($0) } ?? ""
+    }
+
+    private func notePhone(_ device: String) {
+        UserDefaults.standard.set(device, forKey: "web.lastPhone")
+        UserDefaults.standard.set(Date(), forKey: "web.lastPhoneAt")
+    }
+
     /// A connection the listener let in; this owns `fd` from here. `viaServe`: it came through
     /// the loopback port of `tailscale serve`, so the request must carry the owner's login.
     public func accept(_ fd: Int32, viaServe: Bool = false) {
@@ -177,11 +199,14 @@ public final class WebServer: @unchecked Sendable {
         var hello: [String: Any] = ["type": "hello", "mac": macName, "version": Self.version, "page": pageStamp]
         if let key = pushKey?(), !key.isEmpty { hello["push"] = key }
         connection.send(hello)
+        let device = Self.device(userAgent: request.header("user-agent") ?? "")
+        notePhone(device)
         onConnect?(connection)
         connection.run(pending: pending) { data in self.received(data, from: connection) }
         lock.lock()
         connections[connection.id] = nil
         lock.unlock()
+        notePhone(device)
         onDisconnect?(connection)
         Darwin.close(fd)
     }

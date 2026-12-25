@@ -57,6 +57,19 @@ let exitCode = await Checks.run([
         expect(PaletteRows.next(from: 1, by: -1, in: rows) == nil)
         expect(KeycapsView.keys(of: "⇧⌘D") == ["⇧", "⌘", "D"] && KeycapsView.keys(of: "esc") == ["esc"])
     }),
+    ("a source by name comes first in ⌘K, only with something typed, and gets its own choice back", {
+        let source = NamedSource()
+        let palette = CommandPaletteController(registry: sampleRegistry()) { _ in nil }
+        palette.addNamed(source)
+        var shown: [PaletteItem] = []
+        palette.commands.search("") { items, _ in shown = items }
+        expect(!shown.contains { $0.title == "Alfa" } && source.asked.isEmpty)
+        palette.commands.search("na") { items, _ in shown = items }
+        expect(shown.first?.title == "Alfa" && shown.count > 1 && source.asked == ["na"], "\(shown.map(\.title))")
+        palette.commands.choose(shown[0])
+        palette.commands.stop()
+        expect(source.chosen == ["bot:1"] && source.stops == 1, "\(source.chosen)")
+    }),
     ("a prefix in ⌘K lists another source with the rest of the text", {
         final class Files: PaletteSource {
             var placeholder: String { "" }
@@ -131,6 +144,19 @@ let exitCode = await Checks.run([
         expect(registry.unavailableReason("test.blocked") == "Sem editor ativo")
         expect(registry.unavailableReason("test.missing") == "Unknown command")
     }),
+    ("typing asks each command once whether it can run, and the next opening asks again", {
+        let registry = CommandRegistry()
+        var asked = 0
+        registry.register(Command(id: "test.asked", title: "Perguntado", category: .app, action: .run {},
+                                  unavailableReason: { asked += 1; return asked > 1 ? "Agora não" : nil }))
+        let source = CommandSource(registry: registry) { _ in nil }
+        var reasons: [String?] = []
+        for text in ["", "p", "pe", "per"] { source.search(text) { items, _ in reasons.append(items.first?.unavailableReason) } }
+        expect(asked == 1 && reasons == [nil, nil, nil, nil], "\(asked) \(reasons)")
+        source.stop()
+        source.search("per") { items, _ in reasons.append(items.first?.unavailableReason) }
+        expect(asked == 2 && reasons.last == "Agora não", "\(asked) \(reasons)")
+    }),
     ("every standard command has a title and a unique id", {
         let registry = CommandRegistry()
         registry.register(StandardCommands.all)
@@ -146,4 +172,16 @@ let exitCode = await Checks.run([
         expect(copy?.title == "Copy")
     }),
 ])
+@MainActor
+private final class NamedSource: PaletteSource {
+    var asked: [String] = [], chosen: [String] = [], stops = 0
+    let placeholder = "", emptyText = ""
+    func search(_ query: String, show: @escaping @MainActor ([PaletteItem], String?) -> Void) {
+        asked.append(query)
+        show([PaletteItem(id: "bot:1", title: "Alfa")], nil)
+    }
+    func choose(_ item: PaletteItem) { chosen.append(item.id) }
+    func stop() { stops += 1 }
+}
+
 exit(exitCode)

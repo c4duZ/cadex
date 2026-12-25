@@ -18,9 +18,9 @@ app à parte como o Amphetamine e sem o comando `caffeinate`. Pedido do dono em 
   acesa (padrão não: a tela pode apagar, o computador segue rodando). No settings.json:
   power.mode ("always" ou "running"), power.onAtLaunch e power.keepDisplayOn. No ⌘K (no Windows,
   Ctrl+Shift+K) os dois modos aparecem, para escolher qualquer um na hora.
-- O café fica na barra de status, à direita (`status-bar.md`; antes ficava na barra de título, que
+- O café é um item da barra de status, desligado de fábrica desde 2026-12-25 (`status-bar.md`; antes ficava na barra de título, que
   na moldura nova só tem busca, abas, quadro, sino e o painel da direita, `../adr/0035-work-frame.md`;
-  no Windows continua na barra de título até o plano dele), sempre à vista: cheio ligado, só o contorno desligado.
+  no Windows continua na barra de título até o plano dele): cheio ligado, só o contorno desligado.
   Clicar liga no modo padrão das configurações, ou desliga se estiver ligado: é o comando "Ligar ou
   desligar o manter acordado", também no ⌘K (o ⇧⌘A passou ao cartão Agent da tela de início no plano 29; no Windows,
   Ctrl+Shift+Alt+A continua). Passar o ponteiro diz o estado e o que o clique faz.

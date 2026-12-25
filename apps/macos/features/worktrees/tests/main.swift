@@ -43,6 +43,20 @@ func fakeRepo() -> (home: String, repo: String) {
 }
 
 let localTests: [(name: String, body: Checks.Body)] = [
+    ("the repository read from the disk is git's own answer: in it, in a folder of it, in a worktree, outside", {
+        let (home, repo) = fakeRepo()
+        defer { try? fm.removeItem(atPath: home) }
+        try? fm.createDirectory(atPath: repo + "/src/deep", withIntermediateDirectories: true)
+        git(repo, "worktree", "add", "--quiet", repo + "/wt", "-b", "tarefa")
+        for folder in [repo, repo + "/src/deep", repo + "/wt"] {
+            let found = WorktreesCore.checkout(around: folder)
+            expect(found != nil && found == WorktreesCore.repository(of: folder), "\(folder): \(found ?? "nil")")
+        }
+        // An empty .git is not a repository: git goes on up, and so does this.
+        try? fm.createDirectory(atPath: repo + "/src/.git", withIntermediateDirectories: true)
+        expect(WorktreesCore.checkout(around: repo + "/src/deep") == repo)
+        expect(WorktreesCore.checkout(around: home) == nil && WorktreesCore.checkout(around: home + "/gone") == nil)
+    }),
     ("the plan: a branch from the name, the folder beside the repository, what needs a yes first", {
         let (home, repo) = fakeRepo()
         defer { try? fm.removeItem(atPath: home) }

@@ -106,7 +106,7 @@ Tudo tem teto de gasto, de duração e de agentes, e o Cadex mostra antes o que 
 ### Do seu jeito
 - **Temas:** centenas, com busca e importação, claro e escuro, alto contraste, imagem de fundo e
   janela de vidro.
-- **Barra de status:** escolha e arraste os itens; o que fica desligado não pesa nada.
+- **Barra de status:** o projeto, os agentes, a conta, este Mac, as máquinas e o telefone, cada um com o cartão e o que fazer ali; escolha e arraste os itens ([spec](docs/spec/status-bar.md)).
 - **Tudo é arquivo de texto:** configurações, atalhos, automações e temas, relidos na hora; um agente
   configura o Cadex editando-os ([guia](docs/guides/settings.md)).
 - **Atualiza sozinho**: avisa da versão nova e troca o app com um clique, conferindo a assinatura.

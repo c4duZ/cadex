@@ -44,6 +44,11 @@
   (o dono, 2026-11-18, "duro"): `PaletteTable.swift` escolhe a linha sob o ponteiro quando o mouse
   se move (o painel entrega cada movimento: a área de rastreamento da lista nunca os recebia); o painel abre já no tamanho da lista, aparecendo em 0,12 s; a altura segue a lista numa
   transição de 0,1 s; o rodapé só é refeito quando as teclas mudam.
+- A letra digitada não pode parar o app (o dono, 2026-12-25): a fonte de comandos pergunta uma vez por
+  abertura o que pode rodar (`standing`, esquecido no `stop`), e o `unavailableReason` de um comando nunca
+  abre processo nem lê muito disco; o painel escreve por cima das linhas da tela (`updateRows`), sem `reloadData`.
+- `addNamed`: uma fonte achada pelo nome entre os comandos do ⌘K, antes deles e só com algo digitado (a
+  página de um bot).
 - Outras features entram na paleta implementando `PaletteSource` (a busca: ⌘P e ⌘⇧F; as abas e os
   projetos no `@`).
 - Spec em `../../../../docs/spec/command-palette.md`. Status: registro, menu e paleta prontos.

@@ -9,6 +9,9 @@ public final class AgentTranscriptLines {
     public enum Part: Sendable {
         case line(Data)
         case step(String)
+        /// What was asked and what was answered, when it is no line of the log.
+        case prompt(String)
+        case reply(String)
     }
 
     public var view: NSView { transcript }
@@ -23,7 +26,8 @@ public final class AgentTranscriptLines {
         transcript = AgentTranscriptView(title: "", detail: "", colors: colors)
     }
 
-    public func frame(before: NSAttributedString, after: NSAttributedString) { transcript.frame(before: before, after: after) }
+    /// A few words of the holder's, drawn as the rest: read here, not off the main thread.
+    public func frame(before: [Part], after: [Part]) { transcript.frame(before: before.flatMap(Self.entries), after: after.flatMap(Self.entries)) }
 
     public func append(_ parts: [Part]) {
         let round = self.round
@@ -46,7 +50,9 @@ public final class AgentTranscriptLines {
     /// "Bash: make check" is the tool and what it ran on.
     nonisolated static func entries(_ part: Part) -> [AgentTranscriptEntry] {
         switch part {
-        case .line(let data): return AgentTranscriptReader.details(data, limits: .web).compactMap(\.entry)
+        case .line(let data): return AgentTranscriptReader.details(data, limits: .robot).compactMap(\.entry)
+        case .prompt(let text): return [.prompt(text)]
+        case .reply(let text): return [.reply(text)]
         case .step(let words):
             let sides = words.components(separatedBy: ": ")
             guard sides.count > 1, sides[0].allSatisfy({ $0.isLetter || $0 == "_" }) else { return [.reply(words)] }

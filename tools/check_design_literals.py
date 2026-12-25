@@ -18,10 +18,14 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 # Written for the new frame, relative to the repository (plan that added it).
 FRAME_FILES = [
     "apps/macos/features/bots/BotHead.swift",  # plano 45
-    "apps/macos/features/bots/BotLanesView.swift",  # plano 45
-    "apps/macos/features/bots/BotRowView.swift",  # plano 45
+    "apps/macos/features/bots/BotDaysView.swift",  # plano 45
+    "apps/macos/features/bots/BotListView.swift",  # plano 45
+    "apps/macos/features/bots/BotPage.swift",  # plano 45
+    "apps/macos/features/bots/BotReplyDocument.swift",  # plano 45
     "apps/macos/features/bots/BotSessionDocument.swift",  # plano 45
-    "apps/macos/features/bots/BotTexts.swift",  # plano 45
+    "apps/macos/features/bots/BotStripPage.swift",  # plano 45
+    "apps/macos/features/bots/BotStripView.swift",  # plano 45
+    "apps/macos/features/bots/BotSwitch.swift",  # plano 45
     "apps/macos/features/bots/BotTimelineDocument.swift",  # plano 45
     "apps/macos/features/orchestration/BoardCardView.swift",  # 2026-12-23
     "apps/macos/features/orchestration/BoardCardParts.swift",  # 2026-12-23
@@ -94,7 +98,13 @@ FRAME_FILES = [
     "apps/macos/app/TitleBarSearch.swift",  # plano 26
     "apps/macos/features/tabs/TabBarView.swift",  # plano 26
     "apps/macos/features/tabs/TabBarDrag.swift",  # plano 26
-    "apps/macos/app/StatusBarItems.swift",  # plano 26
+    "apps/macos/app/StatusBarProjectItem.swift",  # a barra que responde (ADR 0052)
+    "apps/macos/app/StatusBarAgentsItem.swift",  # a barra que responde (ADR 0052)
+    "apps/macos/app/StatusBarMacItem.swift",  # a barra que responde (ADR 0052)
+    "apps/macos/app/StatusBarMachinesItem.swift",  # a barra que responde (ADR 0052)
+    "apps/macos/app/StatusBarPhoneItem.swift",  # a barra que responde (ADR 0052)
+    "apps/macos/app/StatusBarAwakeItem.swift",  # a barra que responde (ADR 0052)
+    "apps/macos/app/StatusBarUpdateItem.swift",  # a barra que responde (ADR 0052)
     "apps/macos/features/status-bar/StatusBarView.swift",  # plano 26
     "apps/macos/features/status-bar/StatusItem.swift",  # plano 26
     "apps/macos/features/agents/AgentUsageStrip.swift",  # plano 26

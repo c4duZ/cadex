@@ -104,8 +104,6 @@ let exitCode = await Checks.run([
         expect(read(#"{"version": 4, "terminal": {"lineHeight": 1}}"#).terminal.lineHeight == 1.6, "the old default moves to the mockups' 1.6")
         expect(read(#"{"version": 4, "terminal": {"lineHeight": 1.2}}"#).terminal.lineHeight == 1.2, "a height the owner chose stays")
         expect(read(#"{"version": 5, "terminal": {"lineHeight": 1}}"#).terminal.lineHeight == 1, "after the move, 1 is a choice")
-        expect(read(#"{"version": 5, "statusBar": {"left": ["project"], "right": ["memory"]}}"#).statusBar.right == ["drawer", "memory", "phone"])
-        expect(read(#"{"version": 6, "statusBar": {"left": ["project"], "right": ["memory"]}}"#).statusBar.right == ["memory", "phone"], "after, the drawer's absence is a choice (the phone joins in version 9)")
         expect(read(#"{"appearance": {"theme": "dracula"}}"#).appearance.theme == "dracula")
         expect(read(#"{"version": 2, "appearance": {"theme": "caffeine"}}"#).appearance.theme == "caffeine")
         expect(Settings().appearance.theme == "cadex-night")
@@ -187,14 +185,6 @@ let exitCode = await Checks.run([
         expect(read.agents.activeAccount == "~/.claude-work" && read.agents.projectAccounts == ["~/code/app": "~/.claude-bkdg"])
         let (bad, problems) = SettingsFile.read(Data(#"{"agents": {"projectAccounts": ["x"]}}"#.utf8))
         expect(bad.agents.projectAccounts.isEmpty && problems.count == 1, "\(problems)")
-    }),
-    ("the phone's item joins a saved bar once, before the coffee; a bar that has it or a newer file keeps its own", {
-        let saved = #"{"version": 8, "statusBar": {"left": ["project"], "right": ["ram", "keepAwake", "update"]}}"#
-        let (read, problems) = SettingsFile.read(Data(saved.utf8))
-        expect(problems.isEmpty && read.statusBar.right == ["ram", "phone", "keepAwake", "update"], "\(read.statusBar.right)")
-        let newer = #"{"version": 9, "statusBar": {"left": ["project"], "right": ["ram"]}}"#
-        expect(SettingsFile.read(Data(newer.utf8)).0.statusBar.right == ["ram"], "taken out by the owner, it stays out")
-        expect(Settings().statusBar.right.contains("phone"), "a new bar has it")
     }),
     ("the browser size's screen: any <width>x<height> in range is kept, anything else is a problem", {
         expect(Settings.screenSize("2560x1440")! == (2560, 1440) && Settings.screenSize("1440 × 900")! == (1440, 900))
@@ -339,19 +329,15 @@ let exitCode = await Checks.run([
         expect(store.settings.terminal.fontSize == 18)
         expect(seen == [13, 16, 18], "\(seen)")
     }),
-    ("the status bar of before moves to the new frame's; an arranged one keeps its items (plan 26 B)", {
+    ("a bar from before the redesign becomes the new one, once; the coffee stays for who had it (2026-12-25)", {
         func read(_ json: String) -> Settings.StatusBar { SettingsFile.read(Data(json.utf8)).0.statusBar }
-        let old = read(#"{"version": 2, "statusBar": {"left": ["folder"], "right": ["environment"]}}"#)
+        let old = read(#"{"version": 9, "statusBar": {"left": ["project", "usage"], "right": ["phone", "ram", "cpu", "ssh", "drawer", "update"]}}"#)
         expect(old == Settings.StatusBar(), "\(old)")
-        let mine = read(#"{"version": 2, "statusBar": {"left": ["folder", "ram"], "right": ["branch", "environment"]}}"#)
-        // Every file before version 6 also gets the drawer's item first on the right, once (plan 30),
-        // and before version 9 the phone's before the coffee (2026-12-14).
-        expect(mine.left == ["project", "ram"] && mine.right == ["drawer", "environment", "phone", "keepAwake", "update"], "\(mine)")
-        let oneSide = read(#"{"version": 2, "statusBar": {"left": ["folder", "ram"]}}"#)
-        expect(oneSide.left == ["project", "ram"] || oneSide.left == ["folder", "ram"], "\(oneSide)")
-        expect(oneSide.right == ["drawer", "environment", "phone", "keepAwake", "update"], "the side not written was the old default: \(oneSide)")
-        let now = read(#"{"version": 3, "statusBar": {"left": ["folder"], "right": []}}"#)
-        expect(now.left == ["folder"] && now.right == ["drawer", "phone"], "a version 3 file keeps its sides, with the drawer's and the phone's items: \(now)")
+        expect(old.left == ["project", "agents", "usage"] && old.right == ["mac", "machines", "phone", "update"], "\(old)")
+        let coffee = read(#"{"version": 8, "statusBar": {"left": ["project"], "right": ["ram", "keepAwake"]}}"#)
+        expect(coffee.right == ["mac", "machines", "phone", "keepAwake", "update"], "\(coffee)")
+        let now = read(#"{"version": 10, "statusBar": {"left": ["usage"], "right": []}}"#)
+        expect(now.left == ["usage"] && now.right.isEmpty, "arranged after the redesign, it is the owner's: \(now)")
     }),
     ("an old file is moved once and written back, so a later hand edit to Caffeine stays", {
         let file = FileManager.default.temporaryDirectory.appendingPathComponent("cadex-settings-\(UUID())/settings.json")

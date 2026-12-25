@@ -27,12 +27,12 @@ final class CompletionPopup: NSObject, NSTableViewDataSource, NSTableViewDelegat
         panel.isFloatingPanel = true
         panel.hasShadow = true
         panel.backgroundColor = .clear
-        let background = NSVisualEffectView()
-        background.material = .menu
-        background.state = .active
+        let background = NSView()
         background.wantsLayer = true
-        background.layer?.cornerRadius = 6
+        background.layer?.cornerRadius = UILooks.pt(DesignTokens.Popover.radius)
         background.layer?.masksToBounds = true
+        background.layer?.borderWidth = DesignTokens.Stroke.hairline
+        panel.isOpaque = false
         let scroll = NSScrollView()
         scroll.drawsBackground = false
         scroll.hasVerticalScroller = true
@@ -58,6 +58,10 @@ final class CompletionPopup: NSObject, NSTableViewDataSource, NSTableViewDelegat
     func show(_ list: [Item], below caret: NSRect, in window: NSWindow) {
         items = list
         guard !list.isEmpty else { return hide() }
+        if let box = panel.contentView {
+            box.layer?.borderColor = DesignTokens.Popover.border.cgColor
+            Glass.dress(box, DesignTokens.Popover.bg)
+        }
         table.reloadData()
         table.selectRowIndexes([0], byExtendingSelection: false)
         let height = CGFloat(min(list.count, 8)) * Self.rowHeight + 6
@@ -91,10 +95,12 @@ final class CompletionPopup: NSObject, NSTableViewDataSource, NSTableViewDelegat
     func tableView(_ tableView: NSTableView, viewFor tableColumn: NSTableColumn?, row: Int) -> NSView? {
         let label = NSTextField(labelWithString: "")
         let item = items[row]
-        let text = NSMutableAttributedString(string: item.title, attributes: [.font: UILooks.font(13)])
+        let text = NSMutableAttributedString(string: item.title, attributes: [
+            .font: UILooks.font(13), .foregroundColor: DesignTokens.Color.textPrimary,
+        ])
         if !item.detail.isEmpty {
             text.append(NSAttributedString(string: "  " + item.detail, attributes: [
-                .font: UILooks.font(11), .foregroundColor: NSColor.secondaryLabelColor,
+                .font: UILooks.font(11), .foregroundColor: DesignTokens.Color.textMuted,
             ]))
         }
         label.attributedStringValue = text

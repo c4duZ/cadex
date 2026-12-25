@@ -31,6 +31,9 @@ public final class SSHController {
     /// The connection test (tests put a fake one).
     var probe: (SSHHost) async -> Reach = SSHController.connect
 
+    /// When each host last answered in this run: "down for 6 min".
+    public private(set) var lastUp: [String: Date] = [:]
+
     static let every: TimeInterval = 600
     nonisolated static let timeout: TimeInterval = 3
 
@@ -108,6 +111,7 @@ public final class SSHController {
         Task {
             let result = await probe(host)
             reach[host.alias] = result
+            if case .up = result { lastUp[host.alias] = Date() }
             publish()
         }
     }

@@ -20,8 +20,9 @@ public final class FrameSheet: NSView {
 
     /// Shows the sheet over the window's content; `done` gets true for the main button.
     @discardableResult
-    /// `cancel`: the Cancel button's words, in the app's language (this module has no strings).
-    public static func show(in window: NSWindow, title: String, text: String?, body: NSView, primary: String, cancel: String, first: NSView? = nil, lit: (() -> NSRect?)? = nil,
+    /// `cancel`: the Cancel button's words, in the app's language (this module has no strings); nil: only
+    /// the main button (a sheet that just says something).
+    public static func show(in window: NSWindow, title: String, text: String?, body: NSView, primary: String, cancel: String?, first: NSView? = nil, lit: (() -> NSRect?)? = nil,
                             done: @escaping @MainActor (Bool) -> Void) -> FrameSheet? {
         guard let host = window.contentView else { return nil }
         let sheet = FrameSheet(title: title, text: text, body: body, primary: primary, cancel: cancel, done: done)
@@ -36,7 +37,7 @@ public final class FrameSheet: NSView {
         return sheet
     }
 
-    private init(title: String, text: String?, body: NSView, primary: String, cancel: String, done: @escaping @MainActor (Bool) -> Void) {
+    private init(title: String, text: String?, body: NSView, primary: String, cancel: String?, done: @escaping @MainActor (Bool) -> Void) {
         self.done = done
         super.init(frame: .zero)
         wantsLayer = true
@@ -97,8 +98,9 @@ public final class FrameSheet: NSView {
         done(accepted)
     }
 
-    private func build(title: String, text: String?, body: NSView, primary: String, cancel: String) {
+    private func build(title: String, text: String?, body: NSView, primary: String, cancel: String?) {
         panel.box(bg: DesignTokens.Sheet.bg, border: DesignTokens.Sheet.border, radius: DesignTokens.Sheet.radius)
+        Glass.dress(panel, DesignTokens.Sheet.bg, within: true)
         if let shadow = DesignTokens.Sheet.shadow.first {
             panel.layer?.masksToBounds = false
             panel.layer?.shadowColor = shadow.color.cgColor
@@ -150,13 +152,13 @@ public final class FrameSheet: NSView {
     }
 
     /// Cancel and the main button on the right, the line on top (New Task's footer).
-    private func footer(primary: String, cancel title: String) -> NSView {
+    private func footer(primary: String, cancel title: String?) -> NSView {
         typealias Ft = NT.Footer
-        let cancel = DesignButton.make(title, .secondary, height: Ft.buttonHeight) { [weak self] in self?.finish(false) }
+        let cancel = title.map { DesignButton.make($0, .secondary, height: Ft.buttonHeight) { [weak self] in self?.finish(false) } }
         let main = DesignButton.make(primary, .primary, height: Ft.buttonHeight) { [weak self] in self?.finish(true) }
         let spacer = NSView()
         spacer.setContentHuggingPriority(.init(1), for: .horizontal)
-        let row = NSStackView(views: [spacer, cancel, main])
+        let row = NSStackView(views: [spacer, cancel, main].compactMap { $0 })
         row.spacing = UILooks.pt(Ft.gap)
         let pad = Ft.padding
         row.edgeInsets = NSEdgeInsets(top: UILooks.pt(pad.top), left: UILooks.pt(pad.left), bottom: UILooks.pt(pad.bottom), right: UILooks.pt(pad.right))

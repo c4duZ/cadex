@@ -1,41 +1,7 @@
 import AppKit
-import Icons
-import Menus
-import SSH
-import StatusBar
-import Strings
-import Themes
-import UILooks
 
-/// The status bar's SSH and Ports items in this window (docs/spec/ssh.md,
-/// docs/spec/status-bar.md). SSH: "SSH 3/3" from ~/.ssh/config, a click
-/// lists the hosts to connect to. Ports: what the programs in Cadex's
-/// terminals listen on, a click opens one in the preview. Each reads only
-/// while it shows.
+/// ssh.connect in this window (docs/spec/ssh.md); the bar's item is StatusBarMachinesItem.swift.
 extension WindowSession {
-    func makeSSHItem() -> StatusItem {
-        let strip = SSHStrip()
-        let item = StatusItem(id: "ssh", title: "SSH", subtitle: T("Hosts of ~/.ssh/config that answer, tested on open and every 10 min",
-                                                                  "Hosts do ~/.ssh/config que respondem, testados ao abrir e a cada 10 min"),
-                              icon: .hardDrives, side: .right, view: strip)
-        strip.onConnect = { [weak self] alias in self?.connectSSH(alias) }
-        strip.onEdit = { [weak self] alias in self?.editSSHHost(alias) }
-        ThemeStore.shared.observe { [weak strip] theme in
-            strip?.text = theme.interface.text.nsColor
-            strip?.secondary = theme.interface.secondaryText.nsColor
-        }
-        var token: UUID?
-        item.onVisible = { [weak strip] visible in
-            if visible {
-                token = SSHController.shared.watch { strip?.render() }
-            } else if let id = token {
-                SSHController.shared.stop(id)
-                token = nil
-            }
-        }
-        return item
-    }
-
     /// ssh.connect: a new terminal tab typing `ssh <alias>` and Enter; the
     /// shell reads it once it is up.
     func connectSSH(_ alias: String) {
@@ -43,42 +9,5 @@ extension WindowSession {
         tabs.newTab()
         let quoted = "'" + alias.replacingOccurrences(of: "'", with: "'\\''") + "'"
         tabs.activeTerminal?.typeWhenReady("ssh \(quoted)\n")
-    }
-
-    func makePortsItem() -> StatusItem {
-        let label = StatusLabel(icon: .plug, tip: T("Ports the programs in your terminals listen on", "Portas que os programas dos seus terminais ouvem"))
-        let item = StatusItem(id: "ports", title: T("Ports", "Portas"),
-                              subtitle: T("What your terminals' programs listen on, every 10 s while one runs",
-                                          "O que os programas dos terminais ouvem, a cada 10 s com um rodando"),
-                              icon: .plug, side: .right, view: label)
-        // The card on hover: each port opens in the preview; a click on the item does nothing.
-        let card = attachCard(to: label) { [weak self] close in self?.portsCard(close: close) ?? NSView() }
-        portsCard = card
-        var timer: Timer?
-        item.onVisible = { [weak self, weak label] visible in
-            timer?.invalidate()
-            timer = nil
-            guard visible, let label else { return }
-            self?.readPorts(into: label)
-            let tick = Timer(timeInterval: 10, repeats: true) { [weak self] _ in
-                MainActor.assumeIsolated { if let self, let label = self.portsLabel { self.readPorts(into: label) } }
-            }
-            tick.tolerance = 2
-            RunLoop.main.add(tick, forMode: .common)
-            timer = tick
-        }
-        portsLabel = label
-        return item
-    }
-
-    /// Only terminals running a program are asked: a shell at its prompt
-    /// listens on nothing, and with none running nothing is read.
-    func readPorts(into label: StatusLabel) {
-        let groups = (projects?.projects ?? []).flatMap { $0.tabs.allTerminals }.map(\.foregroundGroup).filter { $0 > 0 }
-        listeners = groups.isEmpty ? [] : ListeningPorts.listeners(inGroups: groups)
-        ports = listeners.map(\.port)
-        label.text = "\(ports.count)"
-        portsCard?.refresh()
-        label.setTip(ports.isEmpty ? T("No program is listening", "Nenhum programa ouvindo") : ports.map { ":\($0)" }.joined(separator: " "))
     }
 }

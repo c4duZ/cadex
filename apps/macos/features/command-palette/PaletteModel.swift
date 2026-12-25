@@ -11,9 +11,15 @@ import Strings
 enum PaletteModel {
     static let openSection = T("Open", "Abrir")
 
-    static func items(for query: String, registry: CommandRegistry, pins: [PalettePin] = [],
+    /// A command and why it cannot run now, asked once per opening (CommandSource).
+    typealias Standing = (command: Command, reason: String?)
+
+    static func standing(_ registry: CommandRegistry) -> [Standing] { registry.commands.map { ($0, $0.unavailableReason()) } }
+
+    static func items(for query: String, registry: CommandRegistry, standing: [Standing]? = nil, pins: [PalettePin] = [],
                       shortcut: (String) -> String?) -> [PaletteItem] {
-        let commands = registry.commands.filter { $0.unavailableReason() == nil }
+        let standing = standing ?? Self.standing(registry)
+        let commands = standing.filter { $0.reason == nil }.map(\.command)
         func item(_ command: Command, bold: [Range<String.Index>] = [], section: String? = nil) -> PaletteItem {
             PaletteItem(id: command.id, title: command.title, bold: bold, shortcut: shortcut(command.id),
                         section: section, icon: CommandSections.section(of: command.id).icon)
@@ -50,7 +56,7 @@ enum PaletteModel {
         }
         // What matches but cannot run now comes last, dimmed, with why (ADR 0005): hidden, "commit"
         // in the wrong place read as "Cadex has no commit" (UX audit, 2026-11-18).
-        let off = registry.commands.compactMap { command in command.unavailableReason().map { (command, $0) } }
+        let off = standing.compactMap { entry in entry.reason.map { (entry.command, $0) } }
         let offTexts = off.map { ([$0.0.title, Strings.counterpart(of: $0.0.title)].compactMap { $0 } + $0.0.keywords).joined(separator: " ") }
         for match in FuzzyRank.rank(query, offTexts) {
             let (command, reason) = off[match.index]

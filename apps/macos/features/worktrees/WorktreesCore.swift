@@ -40,7 +40,7 @@ public enum WorktreesCore {
     }
 
     /// What taking it away would lose, one per line; nil when git failed.
-    static func whatWouldBeLost(path: String, branch: String) -> [String]? {
+    public static func whatWouldBeLost(path: String, branch: String) -> [String]? {
         text { cadex_worktrees_what_would_be_lost(path, branch, &$0, &$1) }.map { $0.split(separator: "\n").map(String.init) }
     }
 
@@ -58,6 +58,22 @@ public enum WorktreesCore {
 
     public static func repository(of folder: String) -> String? {
         text { cadex_git_root(folder, &$0, &$1) }
+    }
+
+    /// The same folder read from the disk, with no git process: for what is asked often and on the
+    /// main thread, as whether a command can run (⌘K and the menus, 2026-12-25).
+    public static func checkout(around folder: String) -> String? {
+        guard let real = realpath(folder, nil) else { return nil }
+        defer { free(real) }
+        var path = String(cString: real)
+        while true {
+            let git = (path as NSString).appendingPathComponent(".git")
+            var isFolder: ObjCBool = false
+            if FileManager.default.fileExists(atPath: git, isDirectory: &isFolder),
+               !isFolder.boolValue || FileManager.default.fileExists(atPath: git + "/HEAD") { return path }
+            guard path != "/" else { return nil }
+            path = (path as NSString).deletingLastPathComponent
+        }
     }
 
     /// The branch checked out in `repo` (empty when detached).

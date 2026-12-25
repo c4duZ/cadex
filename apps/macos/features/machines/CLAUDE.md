@@ -1,8 +1,8 @@
 # machines (app macOS)
 
 ## O que eu quero
-- As máquinas da tailnet do dono à vista e a um clique: no item Tailscale da barra de status e no
-  cartão dele (até 2026-11-18, um grupo no cartão do ssh), com online, caminho (direto ou relay) e latência, e `ssh <usuário>@<máquina>`
+- As máquinas da tailnet do dono à vista e a um clique: no cartão Máquinas da barra de status
+  (`../../app/StatusBarMachinesItem.swift`) e no ⌘K, com online, caminho e latência, e `ssh <usuário>@<máquina>`
   numa aba (plano `../../../../docs/plans/23-machines.md`, fase B; `../../../../docs/spec/machines.md`;
   `../../../../docs/adr/0030-installed-tailscale.md`).
 
@@ -11,7 +11,7 @@
 - Ler ou vigiar com ninguém olhando, ou com machines.tailscale desligado (nem arquivo, nem socket,
   nem processo do Tailscale).
 - Mudar a configuração do Tailscale; ler chave ssh, senha ou tráfego.
-- O ssh importando esta feature: o app põe o grupo no cartão dele.
+- O ssh importando esta feature: o app junta as duas no cartão.
 
 ## Como eu quero
 - `Tailnet.swift`: puro e testado. Os tipos (`Machine`, `MachinePath`, `TailnetStatus`,
@@ -33,9 +33,7 @@
   processo), segue o `watch-ipn-bus` relendo o status a cada mudança e, se o fluxo não começar ou
   cair, relê a cada 30 s; `refresh` (a paleta lê uma vez); `ping`; `isEnabled` (machines.tailscale)
   desligado para e esquece tudo. Leitura, ping e fluxo são campos, para os testes.
-- `MachinesSection.swift`: o grupo "Tailnet 2/3" que o app põe no cartão do item Tailscale
-  (`titleText` é também o texto do item): a bolinha (verde direto, amarela relay, vermelha offline, cinza antes do ping), nome,
-  sistema, endereço e a resposta; estados sem login, sozinho na tailnet e leitura parcial.
+- `MachineWords.swift`: uma máquina e o estado do Tailscale em palavras.
 - `MachinesCommands.swift`: machines.connect (⌥↩ pergunta o usuário de novo), machines.ping (a
   paleta reabre com a resposta), machines.refresh, machines.copy-address (⌥↩ copia o IP).
 - Docker pela tailnet (fase D, `../../../../docs/adr/0032-workspace-recipes.md`): `Docker.swift` (o
@@ -72,8 +70,7 @@
   vídeo do Safari pede, e `download`) e `MachinesFileShare.swift` (`shareFile`: o endereço deste Mac,
   lido na hora se ninguém leu, e o servidor ligado ali; `sharedFiles`). Com machines.tailscale
   desligado, nada.
-- O app (`../../app/MachinesWiring.swift`) liga o grupo ao cartão do ssh, lê só com o cartão aberto
-  (`onCardOpen`, pelo `onOpenChange` do `HoverCard`) e abre a aba com `ssh '<usuário>@<máquina>'`;
+- O app (`../../app/MachinesWiring.swift`) abre a aba com `ssh '<usuário>@<máquina>'`;
   o usuário é pedido uma vez por máquina e guardado em machines.users.
 - TailscaleDaemon com CADEX_PERF_TAILSCALE_SOCKET (só o `make perf`, `../../../../tools/perf/plan23.py`): o
   socket de um daemon falso e nenhuma outra forma de achar, para o app de teste nunca chegar ao do dono.
@@ -87,5 +84,5 @@
   (`tests/FileShareTests.swift`: o link, a hora, nada fora da pasta, a página por tipo, o servidor
   com Range e download, o aparelho de outro dono fechado); o Docker (`tests/DockerTests.swift`); um nome ser máquina; a ordem da detecção; a prova e o cabeçalho no pedido, 401;
   nada lido sem ninguém olhando, o fluxo parando ao fechar, os 30 s quando o fluxo falha, desligado.
-- Na mão, com o Tailscale do dono: o cartão do ssh mostra o grupo em até 2 s, igual ao
+- Na mão, com o Tailscale do dono: o cartão Máquinas mostra os aparelhos em até 2 s, igual ao
   `tailscale status`; com o PC na tailnet, desligá-lo o marca offline.

@@ -20,9 +20,10 @@ importante", e "o de continuar em outra conta também").
   (`http://<este-mac>:47102/`, ou o `https://<este-mac>.<tailnet>.ts.net/` com o HTTPS ligado),
   Copiar link e um QR code para a câmera do telefone, o link embaixo do código. Desligado, oferece
   ligar; sem a tailnet, a folha diz por quê, e o Cadex tenta de novo a cada 30 s.
-- O item Celular da barra de baixo (`status-bar.md`; o dono, 2026-12-14): o ponteiro em cima mostra
-  o QR code pequeno com o link num cartão; o clique abre a folha acima. O código e o link são feitos
-  só quando o cartão ou a folha abrem, e o último código de cada tamanho fica guardado.
+- O item Celular da barra de baixo (`status-bar.md`; refeito em 2026-12-25) abre o cartão que diz se um
+  telefone usa o Cadex: "Seu iPhone está ligado ao Cadex. Usado há 4 min." (o aparelho vem do navegador
+  dele, e só o último é guardado). Dali se liga e desliga o Cadex Web, e "Ligar outro aparelho…" abre a
+  folha acima, a única com o código.
 - O link é sempre o mesmo para as mesmas configurações e o mesmo Mac: a página na Tela de Início fica
   presa ao endereço exato (protocolo, nome, porta), e os avisos também. Com o HTTPS ligado e o Mac com
   nome na tailnet, é o https mesmo antes de o Serve responder (se o Serve não subir, o cartão e a

@@ -107,7 +107,7 @@ extension WindowSession {
             WorkspaceFolder.allow((path as NSString).deletingLastPathComponent)
             self?.opener?.open(path, beside: beside)
         }
-        if let bar = workspace?.statusBar { connectStatusBar(bar, to: tabs) }
+        followFocus(of: tabs)
         return tabs
     }
 

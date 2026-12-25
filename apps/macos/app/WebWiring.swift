@@ -2,6 +2,7 @@ import AppKit
 import CommandPalette
 import Machines
 import Strings
+import UILooks
 import Web
 
 /// The Cadex Web (docs/spec/web.md, plan 41): the listener on this Mac's
@@ -169,52 +170,30 @@ extension WindowSession {
     }
 
     private func askToTurnWebOn() {
-        let alert = NSAlert()
-        alert.messageText = T("The Cadex Web is off", "O Cadex Web está desligado")
-        alert.informativeText = T("Turn it on to open Cadex on your phone, through your tailnet: only your own devices.",
-                                  "Ligue para abrir o Cadex no celular, pela sua tailnet: só os seus aparelhos.")
-        alert.addButton(withTitle: T("Turn On", "Ligar"))
-        alert.addButton(withTitle: T("Cancel", "Cancelar"))
-        alert.beginSheetModal(for: window) { [weak self] response in
-            guard let self, response == .alertFirstButtonReturn else { return }
+        showSheet(T("The Cadex Web is off", "O Cadex Web está desligado"),
+                  T("Turn it on to open Cadex on your phone, through your tailnet: only your own devices.",
+                    "Ligue para abrir o Cadex no celular, pela sua tailnet: só os seus aparelhos."),
+                  primary: T("Turn on", "Ligar"), cancel: T("Cancel", "Cancelar")) { [weak self] ok in
+            guard let self, ok else { return }
             _ = self.commands.run("web.toggle")
             // The listener starts with the setting; the address comes once it answers.
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { [weak self] in self?.showWebAddress() }
         }
     }
 
+    /// The code with its link under it, selectable; or, without one, only the words.
     private func webAlert(_ title: String, _ words: String, url: String?) {
-        let alert = NSAlert()
-        alert.messageText = title
-        alert.informativeText = words
-        // The code big, the link under it (the owner, 2026-12-14: the link came above the code).
-        if let url, let image = WebAddress.qrImage(url, side: 280) {
-            alert.accessoryView = Self.codeAndLink(image, url)
-            alert.addButton(withTitle: T("Copy Link", "Copiar link"))
-        }
-        alert.addButton(withTitle: T("Done", "Pronto"))
-        perfAnswer(alert, accept: false)
-        alert.beginSheetModal(for: window) { response in
-            guard let url, response == .alertFirstButtonReturn else { return }
+        guard let url, let image = WebAddress.qrImage(url, side: 220) else { return showSheet(title, words, primary: "OK") }
+        let picture = NSImageView(image: image)
+        let link = FrameField.text(url)
+        link.isSelectable = true
+        let column = NSStackView(views: [picture, link])
+        column.orientation = .vertical
+        column.spacing = UILooks.pt(10)
+        showSheet(title, words, body: column, primary: T("Copy link", "Copiar link"), cancel: T("Close", "Fechar")) { ok in
+            guard ok else { return }
             NSPasteboard.general.clearContents()
             NSPasteboard.general.setString(url, forType: .string)
         }
-    }
-
-    /// The QR code with its link under it, selectable, as the alert's accessory (sized by hand: an
-    /// alert lays its accessory out by its frame).
-    private static func codeAndLink(_ image: NSImage, _ url: String) -> NSView {
-        let width = max(image.size.width, 300)
-        let picture = NSImageView(frame: NSRect(x: (width - image.size.width) / 2, y: 28, width: image.size.width, height: image.size.height))
-        picture.image = image
-        let link = NSTextField(labelWithString: url)
-        link.isSelectable = true
-        link.alignment = .center
-        link.lineBreakMode = .byTruncatingMiddle
-        link.frame = NSRect(x: 0, y: 0, width: width, height: 20)
-        let box = NSView(frame: NSRect(x: 0, y: 0, width: width, height: image.size.height + 28))
-        box.addSubview(picture)
-        box.addSubview(link)
-        return box
     }
 }

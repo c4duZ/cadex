@@ -5,7 +5,7 @@ import Strings
 
 /// The status bar's commands (ADR 0005): the Customize window, showing or
 /// hiding any item from ⌘K (the list marks each one), and Activity
-/// Monitor, which the RAM, CPU and Cadex memory items open.
+/// Monitor, which the This Mac card opens.
 @MainActor
 public enum StatusBarCommands {
     public static func all(_ bar: @escaping @MainActor () -> StatusBarView?, palette: CommandPaletteController,

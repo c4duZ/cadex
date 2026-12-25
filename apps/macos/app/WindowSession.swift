@@ -56,14 +56,20 @@ final class WindowSession: NSObject, NSWindowDelegate {
     /// it (FolderFollow.swift).
     var lastTerminalFolder: String?
     var followTerminal = true
-    /// The status bar's Terminals item (StatusBarWiring.swift).
-    var terminalsLabel: StatusLabel?
-    /// The status bar's Project, keep-awake and update items (StatusBarItems.swift).
+    /// The status bar's items that change by themselves, their cards, and what each card has at work
+    /// (StatusBar…Item.swift).
     var projectLabel: StatusLabel?
+    var projectItem: StatusItem?
+    var projectCard: HoverCard?
+    var projectWork = ProjectWork()
+    var projectWorkTimer: Timer?
+    let projectWorker = CardWork(), machinesWorker = CardWork(), phoneWorker = CardWork(), updateWorker = CardWork()
+    let mergedTasks = MergedTasks()
+    var keepAwakeCard: HoverCard?
+    var updateCard: HoverCard?
     var lastBranch: SourceControlController.Branch?
     var keepAwakeLabel: StatusLabel?
     var updateLabel: StatusLabel?
-    var terminalsItem: StatusItem?
     /// The work's tree: the tasks of each project, listed by git off the main thread, and the
     /// worktrees' watch (TreeWiring.swift).
     var treeTasks: [String: [TaskWorktree]] = [:]
@@ -106,14 +112,8 @@ final class WindowSession: NSObject, NSWindowDelegate {
     var projectMemory: [String: [MemoryPage]] = [:]
     /// The terminal drawer, made on its first show (DrawerWiring.swift).
     var drawer: DrawerView?
-    /// The status bar items' cards (StatusBarCards.swift), kept while the window is.
+    /// The status bar items' cards (StatusBarWiring.swift), kept while the window is.
     var statusCards: [HoverCard] = []
-    /// The listening ports with their process (the Ports card), read with `ports`.
-    var listeners: [(port: UInt16, pid: Int32)] = []
-    /// The folder card's sizes, measured when it opens (StatusBarMoreCards.swift).
-    var folderSizes: (folder: String, total: UInt64, largest: [(name: String, bytes: UInt64)])?
-    var measuringFolder: String?
-    var folderCard: HoverCard?
     /// The New Task sheet while it shows (NewTaskWiring.swift).
     var newTaskSheet: NewTaskSheet?
     /// The home screen while shown, and its choices (HomeWiring.swift).
@@ -125,15 +125,9 @@ final class WindowSession: NSObject, NSWindowDelegate {
     let bellPanel = AnchoredPanel()
     /// The bell's popover content (AgentsAttention.swift), for its sub-tab.
     weak var bellContent: AgentAttentionView?
-    /// The Ports item's label and what it last read (SSHWiring.swift).
-    weak var portsLabel: StatusLabel?
-    var ports: [UInt16] = []
     /// The Docker context each terminal was told to use (plan 23,
-    /// machines.docker-context), by terminal; the status bar shows the focused one's.
+    /// machines.docker-context), by terminal.
     var dockerContexts: [ObjectIdentifier: String] = [:]
-    weak var dockerLabel: StatusLabel?
-    weak var dockerItem: StatusItem?
-    var portsCard: HoverCard?
     /// The Memory page (MemoryPageWiring.swift) and its History watch,
     /// held only while the page shows.
     weak var memoryPage: MemoryView?
@@ -233,14 +227,13 @@ final class WindowSession: NSObject, NSWindowDelegate {
         // A window opened later shows what already needs you, not only the next change.
         workspace.onSidebarShown = { [weak self] _ in self?.drawQueue() }
         drawQueue()
-        workspace.statusBar.onNavigate = { [weak self] folder in self?.tabs?.activeTerminal?.changeDirectory(to: folder) }
         setUpStatusBar(workspace.statusBar, git: git)
         // The account up top opens the accounts card on hover, as the status bar's usage does.
         // The accounts card of the approved proposal (2026-11-18), the status bar's own; the old block
         // card came back with the account on 2026-11-20 and the owner asked for this one.
         var accountCard: HoverCard?
         accountCard = HoverCard(over: workspace.titleBar.accountView, below: true) { [weak self] in
-            AgentAccountsCard.make(chosen: self?.shownAccountDir(), inSession: self?.focusedRunsAgent() ?? false, launch: { self?.chooseFromCard($0); accountCard?.close() }, run: { _ = self?.commands.run($0) }, close: { accountCard?.close() })
+            AgentAccountsCard.make(chosen: self?.shownAccountDir(), inSession: self?.focusedRunsAgent() ?? false, launch: { self?.chooseFromCard($0); accountCard?.refresh() }, run: { _ = self?.commands.run($0) }, close: { accountCard?.close() })
         }
         if let accountCard { statusCards.append(accountCard) }
         titleUsageWatch = AgentUsageController.shared.watch { [weak self] in self?.refreshTitleAccount() }

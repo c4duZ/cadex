@@ -5,38 +5,21 @@ import Strings
 import UILooks
 
 /// The bar at the bottom of the window, made of items the user picks and
-/// drags between left and right (docs/spec/status-bar.md). With nothing
-/// set, the bar from before: the folder trail on the left, the environment
-/// on the right. Each item is told when it can be seen (shown, and the
+/// drags between left and right (docs/spec/status-bar.md). The items are
+/// the app's; the bar has none of its own. Each item is told when it can be seen (shown, and the
 /// window on screen), so a hidden one costs nothing.
 @MainActor
 public final class StatusBarView: NSView {
     typealias Look = DesignTokens.StatusBar
     public static var height: CGFloat { UILooks.rowHeight(Look.height) }
 
-    /// The folder shown; nil while unknown.
-    public var path: String? {
-        get { folder.path }
-        set { folder.path = newValue }
-    }
-    /// Whether picking a folder may move the terminal (the shell is idle).
-    public var canNavigate: Bool {
-        get { folder.canNavigate }
-        set { folder.canNavigate = newValue }
-    }
-    /// A folder picked in a piece's menu.
-    public var onNavigate: ((String) -> Void)? {
-        get { folder.onNavigate }
-        set { folder.onNavigate = newValue }
-    }
     /// The sides changed here (right click, Customize); the app saves them.
     public var onLayoutChange: (([String], [String]) -> Void)?
     /// Runs a command by id (statusBar.customize from the right-click menu).
     public var run: ((String) -> Void)?
     public private(set) var left: [String] = []
     public private(set) var right: [String] = []
-    /// Only these show, when set: nothing open, only what counts without a project (the drawer, the
-    /// account, the coffee, the environment; plan 38 G). The saved sides stay as they are.
+    /// Only these show, when set: nothing open, only what counts without a project (plan 38 G). The saved sides stay as they are.
     public var only: Set<String>? { didSet { if only != oldValue { setLayout(left: left, right: right) } } }
     /// A narrow window (plan 38 G): the left keeps its first item and the right its first two; the
     /// rest go to the "…" at the end, a menu with each one.
@@ -49,8 +32,6 @@ public final class StatusBarView: NSView {
         return more
     }()
     private(set) var catalog: [StatusItem] = []
-    private let folder = FolderTrail()
-    private let environment = StatusLabel(icon: nil)
     /// The space each item keeps around its content, where its hover fill shows.
     public static var itemInset: CGFloat { UILooks.pt(Look.itemInset) }
     /// The line over the bar.
@@ -60,13 +41,6 @@ public final class StatusBarView: NSView {
 
     public override init(frame: NSRect) {
         super.init(frame: frame)
-        environment.text = "Local"
-        catalog = [
-            StatusItem(id: "folder", title: T("Folder", "Pasta"), subtitle: T("The focused terminal's folder", "A pasta do terminal com foco"),
-                       icon: .folder, side: .left, view: folder),
-            StatusItem(id: "environment", title: T("Environment", "Ambiente"), subtitle: T("Where programs run", "Onde os programas rodam"),
-                       icon: .terminalWindow, side: .right, view: environment),
-        ]
         for stack in [leftStack, rightStack] {
             stack.orientation = .horizontal
             // The mockup's gap between texts: each item pads its own inset so its hover fill
@@ -99,7 +73,7 @@ public final class StatusBarView: NSView {
     @available(*, unavailable)
     required init?(coder: NSCoder) { fatalError("StatusBarView is created in code") }
 
-    /// The items the app adds after the bar's own (Git branch, terminals, RAM...).
+    /// The app's items.
     public func add(_ items: [StatusItem]) {
         catalog += items.filter { item in !catalog.contains { $0.id == item.id } }
         restyle()
@@ -107,7 +81,7 @@ public final class StatusBarView: NSView {
     }
 
     public var known: [String] { catalog.map(\.id) }
-    /// An item's view, for the app to put its card on (the folder's, the environment's).
+    /// An item's view, whose card the captures open (CADEX_PERF_CARDS).
     public func itemView(_ id: String) -> NSView? { catalog.first { $0.id == id }?.view }
     var catalogItems: [StatusItem] { catalog }
 
@@ -157,12 +131,10 @@ public final class StatusBarView: NSView {
         views.forEach(stack.addArrangedSubview)
     }
 
-    /// The new frame's bar (components.statusBar): its fill, the line over it and the quiet text,
-    /// the folder's last piece in the primary text.
+    /// The new frame's bar (components.statusBar): its fill, the line over it and the quiet text.
     private func restyle() {
         layer?.backgroundColor = Look.bg.cgColor
         hairline.layer?.backgroundColor = Look.borderTop.cgColor
-        folder.colors = (DesignTokens.Color.textPrimary, Look.color)
         for item in catalog { (item.view as? StatusLabel)?.color = Look.color }
     }
 
@@ -193,12 +165,13 @@ public final class StatusBarView: NSView {
         for item in catalog { item.setVisible(onScreen && shown.contains(ObjectIdentifier(item.view))) }
     }
 
-    /// The "…": each folded item with what it says; picking one does what its click does.
+    /// The "…": each folded item with what it says; picking one opens its card over the "…".
     private func showFolded() {
         let entries = folded.compactMap { id in catalog.first { $0.id == id } }.map { item in
             let said = (item.view as? StatusLabel)?.text ?? ""
-            return MenuEntry(said.isEmpty ? item.title : item.title + " · " + said, icon: item.icon) { [weak item] in
-                _ = item?.view.accessibilityPerformPress()
+            return MenuEntry(said.isEmpty ? item.title : item.title + " · " + said, icon: item.icon) { [weak self, weak item] in
+                guard let self, let item else { return }
+                if let card = HoverCard.over(item.view) { card.openPinned(over: self.more) } else { _ = item.view.accessibilityPerformPress() }
             }
         }
         PopupMenu.show(entries, above: more)

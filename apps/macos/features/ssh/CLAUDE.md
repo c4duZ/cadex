@@ -5,7 +5,8 @@
   aba (plano 17, fase E; `../../../../docs/spec/ssh.md`).
 
 ## O que eu não quero
-- Autenticar, mandar comando ou ler chave: o teste é só uma conexão TCP na porta.
+- Pedir senha, aceitar chave de host nova, ler chave ou gravar algo no servidor: o teste é uma conexão
+  TCP, e a leitura é uma linha só de leitura (`../../../../docs/adr/0052-status-bar-answers.md`).
 - Testar ou vigiar com ninguém olhando, ou com ssh.ping desligado (a lista continua).
 - Dizer "fora do ar" de um host que só se alcança por proxy: esse não é testado.
 
@@ -27,17 +28,11 @@
   incluído: abre o arquivo, sem formulário.
 - Um bloco `Host a b` é um host só (SSHHost.otherNames e file): cada nome virava um item, e o
   apelido parecia outra máquina (2026-12-07).
-- `SSHStrip.swift`: o item SSH da barra de status: bolinha verde (todos abaixo de 100 ms), amarela
-  (algum mais lento), vermelha (algum fora do ar), cinza antes do teste; pulsa só quando não está
-  verde ou testando. Passar o ponteiro (ou clicar) abre o cartão (`HoverCard` de
-  `../../shared/menus`) com cada host, a cor, o endereço e a resposta; clicar num host conecta,
-  "Test Again" testa. Sem menu: o cartão é o caminho (o dono, 2026-10-21); o lápis de cada linha e
-  "Adicionar host…" no pé abrem o formulário (`onEdit`). O app pode pôr mais
-  conteúdo embaixo (`extraContent`; as máquinas da tailnet do plano 23 ficaram ali até 2026-11-18 e
-  hoje são o item Tailscale, então o app não usa) e saber quando o cartão abre
-  e fecha (`onCardOpen`) e quando "Test Again" é clicado (`onTestAgain`), sem o ssh saber o que é; `closeCard` fecha depois do clique numa linha dele.
-- O app (`../../app/SSHWiring.swift`) põe o item na barra e faz o ssh.connect (aba nova com `ssh
-  '<host>'`).
+- `SSHLoads.swift`: a carga, os núcleos e o disco de cada máquina, pelo ssh do dono com BatchMode, com o
+  cartão Máquinas aberto e no máximo uma vez por minuto; quem recusa só é perguntado de novo no
+  "Testar de novo". O `lastUp` do SSHController diz quando cada host respondeu pela última vez.
+- O app faz o item Máquinas (`../../app/StatusBarMachinesItem.swift`) e o ssh.connect
+  (`../../app/SSHWiring.swift`: aba nova com `ssh '<host>'`).
 - Status: fase E no código.
 
 ## Como validar

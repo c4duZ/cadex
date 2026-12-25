@@ -122,7 +122,7 @@ let accountChecks: [(name: String, body: Checks.Body)] = [
         // The account of the focused Claude or of the next claude is "chosen", as in ⌘K (2026-11-30).
         let chosen = AgentAccountsCard.blocks([account], chosen: account.dir, launch: { _ in }, run: { _ in })
             .compactMap { if case .meter(let row, _, _, _, _, _, _) = $0 { return row } else { return nil } }
-        expect(chosen.first?.detail == "Max · next claude", "\(String(describing: chosen.first?.detail))")
+        expect(chosen.first?.detail == "Max · next agent", "\(String(describing: chosen.first?.detail))")
         let inSession = AgentAccountsCard.blocks([account], chosen: account.dir, inSession: true, launch: { _ in }, run: { _ in })
             .compactMap { if case .meter(let row, _, _, _, _, _, _) = $0 { return row } else { return nil } }
         expect(inSession.first?.detail == "Max · in this terminal", "\(String(describing: inSession.first?.detail))")
@@ -130,36 +130,35 @@ let accountChecks: [(name: String, body: Checks.Body)] = [
         rowsOf().first?.action?()
         expect(launched == account.dir, "the card's row hands the account to the app")
     }),
-    ("the accounts card (the approved proposal): Accounts · N Claude, each account's percent and bar, the foot's three commands", {
+    ("the accounts card: does the week last, each account's week with its 5 hours under it, and the one with room to use", {
         let usage = AgentUsageController.shared
-        let a = AgentAccount(dir: "/z/.claude", name: "bkdg", isDefault: true)
-        let b = AgentAccount(dir: "/z/.claude-fba", name: "fba", isDefault: false)
+        let a = AgentAccount(dir: "/z/.claude", name: "Alfa", isDefault: true)
+        let b = AgentAccount(dir: "/z/.claude-acme", name: "Acme", isDefault: false)
         usage.accounts = { [a, b] }
         usage.plans = [a.dir: "max", b.dir: "team"]
         usage.activeAccount = nil
-        usage.states = [a.dir: .ready(AgentUsage(session: .init(percent: 84, resets: nil), week: .init(percent: 61, resets: nil), sonnetWeek: nil), Date()),
-                        b.dir: .noUsage]
+        usage.states = [a.dir: .ready(AgentUsage(session: .init(percent: 95, resets: nil), week: .init(percent: 61, resets: nil), sonnetWeek: nil), Date()),
+                        b.dir: .ready(AgentUsage(session: .init(percent: 5, resets: nil), week: .init(percent: 12, resets: nil), sonnetWeek: nil), Date())]
         var launched: [String] = [], ran: [String] = []
         let blocks = AgentAccountsCard.blocks(usage.visibleAccounts(), launch: { launched.append($0.dir) }, run: { ran.append($0) })
-        guard case .header(let title, let detail, _) = blocks.first else { return expect(false) }
-        expect(title == "Accounts" && detail == "2 Claude", "\(title) \(String(describing: detail))")
-        let meters = blocks.compactMap { block -> (StatusCard.Row, Double?, String?, Double?)? in
-            if case .meter(let row, let bar, _, let caption, _, let second, _) = block { return (row, bar, caption, second?.0) } else { return nil }
+        guard case .header(let title, _) = blocks[0], case .say(let words, let warn) = blocks[1] else { return expect(false) }
+        expect(title == "Accounts" && warn && words.contains("almost used up") && words.hasSuffix("Acme has room."), words)
+        let meters = blocks.compactMap { block -> (StatusCard.Row, Double?, Double?)? in
+            if case .meter(let row, let bar, _, _, _, let second, _) = block { return (row, bar, second?.0) } else { return nil }
         }
         let rows = meters.map(\.0)
-        // The session's number labeled, its bar and a thinner one for the week (2026-12-15).
-        expect(rows.map(\.title) == ["bkdg", "fba"] && rows[0].value == "5h 84%" && rows[0].warn && rows[0].detail == "Max" && rows[1].value == nil,
+        // The week is the main bar and the number; the session is the thinner one (2026-12-25).
+        expect(rows.map(\.title) == ["Alfa", "Acme"] && rows[0].value == "week 61%" && !rows[0].warn && rows[0].detail == "Max",
                "\(rows.map { [$0.title, $0.value ?? "", $0.detail ?? ""] })")
-        expect(meters[0].1 == 0.84 && meters[0].2 == "wk 61%" && meters[0].3 == 0.61 && meters[1].1 == nil,
-               "\(meters.map { [String(describing: $0.1), $0.2 ?? "", String(describing: $0.3)] })")
+        expect(meters[0].1 == 0.61 && meters[0].2 == 0.95, "\(meters.map { [String(describing: $0.1), String(describing: $0.2)] })")
         // The chosen one first, then the most room first.
         let order = AgentAccountsCard.ordered([a, b], chosen: nil).map(\.dir)
-        expect(order == [a.dir, b.dir], "nothing read goes last: \(order)")
+        expect(order == [b.dir, a.dir], "the most room first: \(order)")
         expect(AgentAccountsCard.ordered([a, b], chosen: b.dir).map(\.dir) == [b.dir, a.dir], "the chosen first")
         rows[1].action?()
         guard case .actions(let actions) = blocks.last else { return expect(false) }
         actions.forEach { $0.run() }
-        expect(launched == [b.dir] && ran == ["agents.open-account", "agents.add-account", "settings.open-agents"], "\(launched) \(ran)")
+        expect(launched == [b.dir, b.dir] && ran == ["agents.add-account"], "\(launched) \(ran)")
         if let dir = ProcessInfo.processInfo.environment["CADEX_SNAPSHOT_DIR"] {
             let card = AgentAccountsCard.make(launch: { _ in }, run: { _ in }, close: {})
             let view = NSView()
@@ -177,6 +176,23 @@ let accountChecks: [(name: String, body: Checks.Body)] = [
                 try? bitmap.representation(using: .png, properties: [:])?.write(to: URL(fileURLWithPath: dir + "/accounts-card.png"))
             }
         }
+    }),
+    ("the forecast: the pace since the week began says when it ends, and too early it says nothing", {
+        let now = Date(), day: TimeInterval = 86_400
+        func use(_ week: Double, resetsIn: TimeInterval, session: Double = 10) -> AgentUsage {
+            AgentUsage(session: .init(percent: session, resets: now.addingTimeInterval(3600)), week: .init(percent: week, resets: now.addingTimeInterval(resetsIn)), sonnetWeek: nil)
+        }
+        // 80% in 4 of 7 days: it ends on the fifth, two days before the reset.
+        let short = AgentForecast.of(use(80, resetsIn: 3 * day), now: now)
+        guard case .runsOut(let at, _) = short else { return expect(false, "\(short)") }
+        expect(abs(at.timeIntervalSince(now) - day) < 60, "\(at.timeIntervalSince(now) / day)")
+        expect(AgentForecast.sentence("work", short, other: "home", now: now).hasSuffix("2 days before it resets. home has room."),
+               AgentForecast.sentence("work", short, other: "home", now: now))
+        expect(!AgentForecast.isShort(AgentForecast.of(use(40, resetsIn: 3 * day), now: now)), "40% in 4 days lasts")
+        expect(!AgentForecast.isShort(AgentForecast.of(use(20, resetsIn: 6.8 * day), now: now)), "a few hours are no pace")
+        expect(AgentForecast.of(nil, now: now) == .unused && AgentForecast.of(use(0, resetsIn: day, session: 0), now: now) == .unused)
+        guard case .over(week: false, _) = AgentForecast.of(use(20, resetsIn: day, session: 92), now: now) else { return expect(false, "the session at its end") }
+        expect(AgentForecast.hasRoom(use(30, resetsIn: day), now: now) && !AgentForecast.hasRoom(nil, now: now))
     }),
     ("the usage item's right click: New Sessions Use, the active account checked, a choice sets it", {
         let usage = AgentUsageController.shared

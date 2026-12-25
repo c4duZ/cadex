@@ -74,10 +74,9 @@ let machineTests: [(name: String, body: Checks.Body)] = [
         expect(Tailnet.status(data(statusBroken)) == nil)
         expect(Tailnet.status(data("")) == nil)
         let login = Tailnet.status(data(statusNeedsLogin))!
-        expect(!login.isRunning && login.others.isEmpty && MachinesSection.stateText(login.state).contains("log in"))
+        expect(!login.isRunning && login.others.isEmpty && MachineWords.stateText(login.state).contains("log in"))
         let alone = Tailnet.status(data(statusAlone))!
-        expect(alone.isRunning && alone.others.isEmpty && MachinesSection.titleText(alone) == "Tailnet")
-        expect(MachinesSection.titleText(Tailnet.status(data(statusRunning))!) == "Tailnet 2/3")
+        expect(alone.isRunning && alone.others.isEmpty)
     }),
     ("pings: direct, through a relay, failed; and the CLI's pong lines", {
         expect(Tailnet.ping(data(pingDirect)) == MachinePing(ms: 12, path: .direct("192.168.0.9:41641"), error: nil))
@@ -205,7 +204,6 @@ let machineTests: [(name: String, body: Checks.Body)] = [
         let id = controller.watch {}
         expect(controller.status == nil && !controller.isRunning)
         controller.stop(id)
-        expect(MachinesSection.make(width: 272, text: .white, secondary: .gray) { _ in } == nil, "nothing read: no group")
     }),
     ("a host is a machine by its short name, MagicDNS name or 100.x address; read once if needed; never when off", {
         let fake = Fake(statusRunning)
@@ -223,40 +221,10 @@ let machineTests: [(name: String, body: Checks.Body)] = [
     ("the answers in the card: direct, relay, offline seen hours ago", {
         let status = Tailnet.status(data(statusRunning))!
         let pc = status.others.first { $0.name == "pc" }!, box = status.others.first { $0.name == "box" }!, old = status.others.first { $0.name == "old-laptop" }!
-        expect(MachinesSection.describe(pc, ping: Tailnet.ping(data(pingDirect))) == "direct 12 ms")
-        expect(MachinesSection.describe(box, ping: Tailnet.ping(data(pingRelay))) == "relay (fra) 80 ms")
-        expect(MachinesSection.describe(box, ping: nil, pinging: true) == "pinging…")
-        expect(MachinesSection.describe(old, ping: nil, now: old.lastSeen!.addingTimeInterval(3 * 3600)) == "offline, seen 3h ago")
-        expect(MachinesSection.color(pc, ping: nil) == .systemGreen && MachinesSection.color(box, ping: nil) == .systemYellow
-               && MachinesSection.color(old, ping: nil) == .systemRed)
-    }),
-    ("a picture of the Tailnet group, with CADEX_SNAPSHOT_DIR", {
-        guard let out = ProcessInfo.processInfo.environment["CADEX_SNAPSHOT_DIR"] else { return }
-        let dir = tempDir()
-        defer { try? fm.removeItem(atPath: dir) }
-        let controller = MachinesController.shared
-        controller.daemon = standaloneOnly(dir)
-        controller.read = { _ in Tailnet.status(data(statusRunning)) }
-        controller.pinger = { _, ip in Tailnet.ping(data(ip == "100.64.0.2" ? pingDirect : pingRelay)) }
-        controller.streamer = { _, handle, _ in while !handle.isStopped { usleep(20_000) }; return true }
-        let id = controller.watch {}
-        expect(await eventually { controller.pings.values.filter { $0 != nil }.count == 2 })
-        let section = MachinesSection.make(width: 272, text: .white, secondary: NSColor(white: 0.62, alpha: 1)) { _ in }!
-        controller.stop(id)
-        let view = NSView()
-        view.wantsLayer = true
-        view.layer?.backgroundColor = NSColor(white: 0.12, alpha: 1).cgColor
-        section.translatesAutoresizingMaskIntoConstraints = false
-        view.addSubview(section)
-        NSLayoutConstraint.activate([section.topAnchor.constraint(equalTo: view.topAnchor, constant: 14), section.leadingAnchor.constraint(equalTo: view.leadingAnchor, constant: 14),
-                                     section.trailingAnchor.constraint(equalTo: view.trailingAnchor, constant: -14), section.bottomAnchor.constraint(equalTo: view.bottomAnchor, constant: -14)])
-        view.layoutSubtreeIfNeeded()
-        view.frame = NSRect(origin: .zero, size: view.fittingSize)
-        view.layoutSubtreeIfNeeded()
-        if let bitmap = view.bitmapImageRepForCachingDisplay(in: view.bounds) {
-            view.cacheDisplay(in: view.bounds, to: bitmap)
-            try? bitmap.representation(using: .png, properties: [:])?.write(to: URL(fileURLWithPath: out + "/machines-card.png"))
-        }
+        expect(MachineWords.describe(pc, ping: Tailnet.ping(data(pingDirect))) == "direct 12 ms")
+        expect(MachineWords.describe(box, ping: Tailnet.ping(data(pingRelay))) == "relay (fra) 80 ms")
+        expect(MachineWords.describe(box, ping: nil, pinging: true) == "pinging…")
+        expect(MachineWords.describe(old, ping: nil, now: old.lastSeen!.addingTimeInterval(3 * 3600)) == "offline, seen 3h ago")
     }),
     ("the real Tailscale of this Mac, only with CADEX_MACHINES_REAL=1 (never in make check)", {
         guard ProcessInfo.processInfo.environment["CADEX_MACHINES_REAL"] == "1" else { return }

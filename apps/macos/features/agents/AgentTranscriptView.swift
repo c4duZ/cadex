@@ -14,8 +14,10 @@ final class AgentTranscriptView: NSView {
     private let detail: String
     private var entries: [AgentTranscriptEntry] = []
     /// What stands around the entries (`frame`); empty in a subagent's.
-    private var before = NSAttributedString()
-    private var after = NSAttributedString()
+    private var before: [AgentTranscriptEntry] = []
+    private var after: [AgentTranscriptEntry] = []
+    /// How long `after` is as drawn.
+    private var tail = 0
     /// No heading and no "Reading…": whoever holds it says those (AgentTranscriptLines).
     private var bare: Bool { heading.isEmpty && detail.isEmpty }
     private let scroll = NSScrollView()
@@ -63,19 +65,20 @@ final class AgentTranscriptView: NSView {
         let atBottom = isAtBottom
         let first = entries.isEmpty
         entries += new
-        if first { redraw() } else if let storage = text.textStorage { storage.insert(drawn(new), at: storage.length - after.length) }
+        if first { redraw() } else if let storage = text.textStorage { storage.insert(drawn(new), at: storage.length - tail) }
         if atBottom || first { follow() }
     }
 
-    /// Text before the conversation and after it; only what changed is written, so a selection stays.
-    func frame(before: NSAttributedString, after: NSAttributedString) {
+    /// What stands before the conversation and after it; only what changed is written, so a selection stays.
+    func frame(before: [AgentTranscriptEntry], after: [AgentTranscriptEntry]) {
         let atBottom = isAtBottom
-        if !before.isEqual(to: self.before) {
+        if before != self.before {
             (self.before, self.after) = (before, after)
             redraw()
-        } else if !after.isEqual(to: self.after), let storage = text.textStorage {
-            storage.replaceCharacters(in: NSRange(location: storage.length - self.after.length, length: self.after.length), with: after)
-            self.after = after
+        } else if after != self.after, let storage = text.textStorage {
+            let new = drawn(after)
+            storage.replaceCharacters(in: NSRange(location: storage.length - tail, length: tail), with: new)
+            (self.after, tail) = (after, new.length)
         } else { return }
         if atBottom { follow() }
     }
@@ -94,7 +97,7 @@ final class AgentTranscriptView: NSView {
     }
 
     func clear() {
-        (before, after) = (NSAttributedString(), NSAttributedString())
+        (before, after, tail) = ([], [], 0)
         entries = []
         text.textStorage?.setAttributedString(NSAttributedString())
     }
@@ -105,12 +108,14 @@ final class AgentTranscriptView: NSView {
 
     private func redraw() {
         let style = AgentTranscriptStyle(colors: colors)
-        let all = NSMutableAttributedString(attributedString: bare ? before : style.heading(heading, detail))
+        let all = NSMutableAttributedString(attributedString: bare ? drawn(before) : style.heading(heading, detail))
         if entries.isEmpty, !bare {
             all.append(NSAttributedString(string: T("Reading…", "Lendo…"), attributes: [.font: style.font, .foregroundColor: colors.secondary]))
         }
         all.append(drawn(entries))
-        all.append(after)
+        let end = drawn(after)
+        tail = end.length
+        all.append(end)
         text.textStorage?.setAttributedString(all)
     }
 

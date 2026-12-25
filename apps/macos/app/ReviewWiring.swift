@@ -18,7 +18,7 @@ extension WindowSession {
             active: { [weak self] in self?.tabs?.activeDocument as? ReviewDocument },
             palette: palette,
             open: { [weak self] in self?.openReview() },
-            canOpen: { [weak self] in self?.reviewFolder() == nil ? T("No git repository here", "Nenhum repositório git aqui") : nil },
+            canOpen: { [weak self] in self?.canReview == false ? T("No git repository here", "Nenhum repositório git aqui") : nil },
             compare: { [weak self] repo, a, b in self?.openReview(ReviewDocument.Request(repo: repo, base: a, to: b)) },
             repo: { [weak self] in self?.reviewFolder() }))
         commands.register(ConflictCommands.all(
@@ -26,6 +26,12 @@ extension WindowSession {
             review: { [weak self] in self?.tabs?.activeDocument as? ReviewDocument }))
         registerReviewComments(palette: palette)
         registerAuthorship()
+    }
+
+    /// Whether there is one, asked by ⌘K and the menus: from the disk, no git process.
+    var canReview: Bool {
+        let folder = tabs?.activeTerminal?.currentDirectory ?? self.folder.root
+        return (WorktreesCore.checkout(around: folder) ?? WorktreesCore.checkout(around: self.folder.root)) != nil
     }
 
     /// The repository to review: the focused terminal's, else the workspace's.

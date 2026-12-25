@@ -37,7 +37,9 @@
   opacidade (Glass.set), o vidro forte (`strong`, ligado com a janela translúcida desde 2026-11-27, um vidro só; `tint` sai
   da opacidade: 10% é o vidro forte como era, 62%, e dali até 1; antes ficava em 62% em qualquer
   posição e o slider não mudava nada) e a cor da borda com brilho
-  (`glow`); o que flutua fica 10 pontos acima (`panelTint`). `WindowBlur.swift`: o desfoque de fundo
+  (`glow`); uma janela à parte (configurações) fica 10 pontos acima (`panelTint`), e o que flutua sobre a janela
+  leva uma cor leve (`overTint`), porque atrás dele já está a cor dela, sobre o `ClearFrost`, o fosco sem o cinza do sistema:
+  um passo mais fechado que o Cadex, e só (o dono, 2026-12-25). `WindowBlur.swift`: o desfoque de fundo
   de janela do macOS (CGSSetWindowBackgroundBlurRadius, procurado na hora; sem ele, nada), que o vidro
   forte usa no lugar do fosco do sistema, na janela e nos painéis à parte; só numa janela com barra de
   título (`blursWindow`: o macOS desfoca o retângulo inteiro e só corta os cantos dela; nos painéis

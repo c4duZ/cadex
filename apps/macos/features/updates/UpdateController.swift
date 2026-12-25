@@ -32,6 +32,9 @@ public final class UpdateController {
     /// Quits as usual (asking over running programs) and opens Cadex again.
     public var relaunch: (() -> Void)?
 
+    /// The agents' command lines installed here, with their new versions (ToolUpdates).
+    public let tools = ToolUpdates()
+
     public let currentVersion: String
     /// Nil outside an .app bundle (`make run`): there is nothing to replace.
     let installer: UpdateInstaller?
@@ -82,6 +85,7 @@ public final class UpdateController {
     /// opening is not slower for it (owner, 2026-10-20); then every 6 hours.
     public func start() {
         guard installer != nil else { return }
+        tools.onChange = { [weak self] in self?.onChange?() }
         timer = Timer.scheduledTimer(withTimeInterval: 5, repeats: false) { [weak self] _ in
             Task { @MainActor in self?.checkAutomatically() }
         }
@@ -89,8 +93,12 @@ public final class UpdateController {
 
     private func checkAutomatically() {
         Task { await check(manual: false) }
+        tools.check()
         timer = Timer.scheduledTimer(withTimeInterval: Self.interval, repeats: true) { [weak self] _ in
-            Task { @MainActor in await self?.check(manual: false) }
+            Task { @MainActor in
+                self?.tools.check()
+                await self?.check(manual: false)
+            }
         }
     }
 
@@ -145,20 +153,34 @@ public final class UpdateController {
         if case .installed = state { return relaunch?() ?? () }
         guard case .available(let release) = state, let installer else { return }
         showPanel()
-        state = .downloading(0, nil)
         Task {
-            do {
-                try await installer.install(release) { done, total in
-                    Task { @MainActor [weak self] in
-                        guard let self, case .downloading = self.state else { return }
-                        self.state = .downloading(done, total)
-                    }
+            if let problem = await download(release, installer) { state = .failed(problem) } else { relaunch?() }
+        }
+    }
+
+    /// "Update Cadex" in the status bar's card: downloaded, checked and put in place, with the
+    /// progress in the button; reopening is the owner's next click (2026-12-25). What went wrong, or
+    /// nil; the version stays waiting for another try.
+    public func installInPlace() async -> String? {
+        guard case .available(let release) = state, let installer else { return nil }
+        let problem = await download(release, installer)
+        if problem != nil { state = .available(release) }
+        return problem
+    }
+
+    private func download(_ release: UpdateRelease, _ installer: UpdateInstaller) async -> String? {
+        state = .downloading(0, nil)
+        do {
+            try await installer.install(release) { done, total in
+                Task { @MainActor [weak self] in
+                    guard let self, case .downloading = self.state else { return }
+                    self.state = .downloading(done, total)
                 }
-                state = .installed(release.version)
-                relaunch?()
-            } catch {
-                state = .failed(Self.describe(error))
             }
+            state = .installed(release.version)
+            return nil
+        } catch {
+            return Self.describe(error)
         }
     }
 
@@ -168,10 +190,11 @@ public final class UpdateController {
         guard case .available(let release) = state else { return }
         defaults.set(release.version, forKey: Self.skippedKey)
         panel?.hide()
+        onChange?()
     }
 
     /// Whether the version waiting is the one skipped.
-    var isSkipped: Bool {
+    public var isSkipped: Bool {
         if case .available(let release) = state { return release.version == skippedVersion }
         return false
     }
@@ -185,10 +208,12 @@ public final class UpdateController {
         }
     }
 
-    /// Whether the status bar shows the update item (plan 26 phase B; the title bar before).
-    public var showsButton: Bool {
+    /// Whether a new Cadex waits in the status bar; one skipped leaves it (2026-12-25: "Skip this
+    /// version" left the item there).
+    public var showsCadex: Bool {
         switch state {
-        case .available, .downloading, .installed: true
+        case .available: !isSkipped
+        case .downloading, .installed: true
         default: false
         }
     }

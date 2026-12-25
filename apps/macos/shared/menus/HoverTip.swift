@@ -146,6 +146,7 @@ final class HoverTipPanel: NSPanel {
         box.layer?.cornerRadius = 6
         box.layer?.cornerCurve = .continuous
         box.layer?.borderWidth = 1
+        box.layer?.masksToBounds = true
         label.font = UILooks.font(11)
         label.preferredMaxLayoutWidth = Self.maxWidth
         label.translatesAutoresizingMaskIntoConstraints = false
@@ -165,7 +166,7 @@ final class HoverTipPanel: NSPanel {
         let style = MenuStyle.current
         label.stringValue = text
         label.textColor = style.text
-        contentView?.layer?.backgroundColor = style.background.cgColor
+        if let box = contentView { Glass.dress(box, style.background) }
         contentView?.layer?.borderColor = style.border.cgColor
         // One line as before (22 high); more lines grow down, 4 points of
         // room above and below.

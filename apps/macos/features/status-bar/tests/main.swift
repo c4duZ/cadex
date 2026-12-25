@@ -46,33 +46,6 @@ let exitCode = await Checks.run([
         stack.layoutSubtreeIfNeeded()
         expect(first.frame.width < 90, "a long text is capped: \(first.frame.width)")
     }),
-    ("a folder under home starts at Home", {
-        let titles = Breadcrumb.segments(of: "/Users/cadu/Trabalho/cadex", home: "/Users/cadu").map(\.title)
-        expect(titles == ["Home", "Trabalho", "cadex"], "\(titles)")
-        let paths = Breadcrumb.segments(of: "/Users/cadu/Trabalho", home: "/Users/cadu").map(\.path)
-        expect(paths == ["/Users/cadu", "/Users/cadu/Trabalho"], "\(paths)")
-    }),
-    ("a folder elsewhere starts at /", {
-        let segments = Breadcrumb.segments(of: "/private/tmp", home: "/Users/cadu")
-        expect(segments.map(\.title) == ["/", "private", "tmp"])
-        expect(segments.last?.path == "/private/tmp")
-        expect(Breadcrumb.segments(of: "/Users/cadu", home: "/Users/cadu").map(\.title) == ["Home"])
-    }),
-    ("long paths keep the root and the current folder", {
-        let segments = Breadcrumb.segments(of: "/a/b/c/d/e/f/g/h", home: "/Users/cadu", maxSegments: 5)
-        expect(segments.map(\.title) == ["/", "…", "f", "g", "h"], "\(segments.map(\.title))")
-        expect(segments[1].path == nil)
-    }),
-    ("subfolders are listed by name, hidden ones left out", {
-        let root = FileManager.default.temporaryDirectory.appendingPathComponent("cadex-bc-\(UUID())")
-        defer { try? FileManager.default.removeItem(at: root) }
-        for name in ["b", "a", ".oculta"] {
-            try FileManager.default.createDirectory(at: root.appendingPathComponent(name), withIntermediateDirectories: true)
-        }
-        try Data().write(to: root.appendingPathComponent("arquivo.txt"))
-        expect(Breadcrumb.subfolders(of: root.path) == ["a", "b"])
-        expect(Breadcrumb.subfolders(of: "/nao/existe") == nil)
-    }),
     ("the saved sides keep their order and drop unknown and repeated ids", {
         let placed = StatusBarLayout.placed(left: ["folder", "nope"], right: ["ram", "folder", "cpu"], known: ["folder", "environment", "ram", "cpu"])
         expect(placed.left == ["folder"] && placed.right == ["ram", "cpu"] && placed.problems.count == 2, "\(placed)")
@@ -94,31 +67,53 @@ let exitCode = await Checks.run([
         bar.compact = true
         expect(bar.folded.isEmpty, "the bar alone has one item: nothing folds")
     }),
-    ("with nothing set the bar is the new frame's: project and agents left; the drawer, memory, usage, phone, keep-awake, update and environment right", {
-        expect(StatusBarLayout.defaultLeft == ["project", "agents"])
-        expect(StatusBarLayout.defaultRight == ["drawer", "memory", "usage", "phone", "keepAwake", "update", "environment"])
-        // The bar alone knows only its own items: the app adds the rest and lays it out again.
+    ("with nothing set the bar is the project, the agents and the account left; this Mac, the machines, the phone and the update right", {
+        expect(StatusBarLayout.defaultLeft == ["project", "agents", "usage"])
+        expect(StatusBarLayout.defaultRight == ["mac", "machines", "phone", "update"])
         let bar = StatusBarView()
-        expect(bar.left.isEmpty && bar.right == ["environment"], "\(bar.left) \(bar.right)")
+        expect(bar.left.isEmpty && bar.right.isEmpty, "the bar alone has no item: \(bar.left) \(bar.right)")
     }),
     ("Customize lists Left and Right with the hidden ones under their side, and gives the sides back", {
         let bar = StatusBarView()
-        bar.add(SystemItems.all {})
-        bar.setLayout(left: ["folder", "cpu"], right: ["environment"])
+        bar.add([StatusItem(id: "project", title: "Project", side: .left, view: NSView()), StatusItem(id: "keepAwake", title: "Keep awake", side: .right, view: NSView()),
+                 MacItem.make(MacCard())])
+        bar.setLayout(left: ["project"], right: ["mac"])
         let entries = StatusBarLayout.entries(left: bar.left, right: bar.right, catalog: bar.catalogItems)
         let sections = CustomizeLayout.sections(entries).map { $0.map(\.id) }
-        expect(sections == [["folder", "cpu"], ["environment", "ram", "cadexMemory"]], "\(sections)")
+        expect(sections == [["project"], ["mac", "keepAwake"]], "\(sections)")
         let back = StatusBarLayout.sides(from: entries)
-        expect(back.left == ["folder", "cpu"] && back.right == ["environment"], "\(back)")
+        expect(back.left == ["project"] && back.right == ["mac"], "\(back)")
     }),
-    ("nothing hidden weighs: no stats timer for hidden items or a bar off screen", {
+    ("nothing hidden weighs: no stats timer for a hidden item or a bar off screen", {
         let bar = StatusBarView()
-        bar.add(SystemItems.all {})
-        expect(!SystemStats.shared.isRunning, "hidden RAM, CPU and memory read nothing")
-        bar.setLayout(left: ["folder"], right: ["ram", "cpu"])
+        bar.add([MacItem.make(MacCard())])
+        bar.setLayout(left: [], right: [])
+        expect(!SystemStats.shared.isRunning, "a hidden This Mac reads nothing")
+        bar.setLayout(left: [], right: ["mac"])
         expect(!SystemStats.shared.isRunning, "shown, but in no window on screen: still nothing")
-        let item = bar.catalogItems.first { $0.id == "ram" }
-        expect(item?.isVisible == false)
+        expect(bar.catalogItems.first { $0.id == "mac" }?.isVisible == false)
+    }),
+    ("memory is tight only when it is almost gone, not on the system's first warning", {
+        let gb: UInt64 = 1_073_741_824
+        var reading = SystemStats.Reading(ramUsed: 12 * gb, ramTotal: 16 * gb, cpu: 10, own: 0)
+        reading.pressure = 2
+        expect(!reading.isTight, "12 of 16 GB")
+        reading.ramUsed = 15 * gb
+        expect(reading.isTight)
+        reading.ramUsed = 12 * gb
+        reading.pressure = 4
+        expect(reading.isTight, "critical is critical")
+        let chrome = AppUsage(name: "Browser", memory: 6 * gb, cpu: 1)
+        expect(MacCard.sentence(tight: true, heaviest: chrome, agents: 0).contains("Browser alone uses 6.0 GB"))
+        expect(MacCard.sentence(tight: false, heaviest: chrome, agents: 3).contains("3 more agents"))
+        expect(MacCard.roomForAgents(free: 3 * gb, each: 0) == 5 && MacCard.roomForAgents(free: 3 * gb, each: gb) == 2)
+    }),
+    ("a forgotten server: its terminal gone, and more than a day running", {
+        let now = Date(), old = now.addingTimeInterval(-2 * 86_400)
+        expect(ForgottenServer.isForgotten(pid: 20, session: 10, leaderAlive: false, since: old, now: now))
+        expect(!ForgottenServer.isForgotten(pid: 20, session: 10, leaderAlive: true, since: old, now: now), "its terminal is open")
+        expect(!ForgottenServer.isForgotten(pid: 20, session: 10, leaderAlive: false, since: now.addingTimeInterval(-3600), now: now), "from today")
+        expect(!ForgottenServer.isForgotten(pid: 20, session: 20, leaderAlive: false, since: old, now: now), "a service of the system")
     }),
     ("the ports a process group listens on, read from the kernel", {
         let fd = socket(AF_INET, SOCK_STREAM, 0)
@@ -171,7 +166,6 @@ let exitCode = await Checks.run([
         }
         bar.add([label("branch", .gitBranch, "main ↑2"), label("terminals", .terminalWindow, "4"),
                  label("ram", .memory, "12.4 / 16 GB"), label("cpu", .cpu, "18%"), label("cadexMemory", .appWindow, "61 MB", tint: nil)])
-        bar.path = NSHomeDirectory() + "/Cadu/Trabalho/cadu/cadex"
         bar.setLayout(left: ["folder", "branch"], right: ["terminals", "ram", "cpu", "cadexMemory", "environment"])
         let window = NSWindow(contentRect: bar.frame, styleMask: [.borderless], backing: .buffered, defer: false)
         window.appearance = NSAppearance(named: .darkAqua)
@@ -186,39 +180,17 @@ let exitCode = await Checks.run([
             try? bitmap.representation(using: .png, properties: [:])?.write(to: URL(fileURLWithPath: dir + "/status-bar.png"))
         }
     }),
-    ("the CPU, RAM and Cadex cards read this user's processes, and draw (a picture with CADEX_SNAPSHOT_DIR)", {
+    ("the This Mac card reads this user's processes and draws", {
         let first = ProcessTable.shared.sample()
         expect(first.contains { $0.pid == getpid() }, "this test's own process is readable")
         expect(ProcessTable.displayName(path: "/Users/x/.local/share/claude/versions/2.1.327") == "claude")
         expect(ProcessTable.displayName(path: "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome") == "Google Chrome")
-        SystemCards.cardOpened(true)
-        defer { SystemCards.cardOpened(false) }
-        var reading = SystemStats.Reading(ramUsed: 15 * 1_073_741_824, ramTotal: 16 * 1_073_741_824, cpu: 32, own: 61 * 1_048_576)
-        reading.ramApp = 10 * 1_073_741_824; reading.ramWired = 2_700_000_000; reading.ramCompressed = 2_800_000_000
-        reading.cpuUser = 13.5; reading.cpuSystem = 18.5; reading.pressure = 2
-        let cards = [("cpu", SystemCards.cpu(reading) {}), ("ram", SystemCards.ram(reading) {}), ("cadex", SystemCards.cadex(reading) {})]
-        guard let dir = ProcessInfo.processInfo.environment["CADEX_SNAPSHOT_DIR"] else { return }
-        for (name, content) in cards {
-            let box = NSView()
-            box.wantsLayer = true
-            box.layer?.backgroundColor = NSColor(srgbRed: 0x17 / 255, green: 0x19 / 255, blue: 0x1C / 255, alpha: 1).cgColor
-            content.translatesAutoresizingMaskIntoConstraints = false
-            box.addSubview(content)
-            NSLayoutConstraint.activate([content.topAnchor.constraint(equalTo: box.topAnchor, constant: 14),
-                                         content.bottomAnchor.constraint(equalTo: box.bottomAnchor, constant: -14),
-                                         content.leadingAnchor.constraint(equalTo: box.leadingAnchor, constant: 14),
-                                         content.trailingAnchor.constraint(equalTo: box.trailingAnchor, constant: -14)])
-            let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 330, height: 400), styleMask: [.borderless], backing: .buffered, defer: false)
-            window.appearance = NSAppearance(named: .darkAqua)
-            window.contentView = box
-            box.layoutSubtreeIfNeeded()
-            window.setContentSize(box.fittingSize)
-            box.layoutSubtreeIfNeeded()
-            if let bitmap = box.bitmapImageRepForCachingDisplay(in: box.bounds) {
-                box.cacheDisplay(in: box.bounds, to: bitmap)
-                try? bitmap.representation(using: .png, properties: [:])?.write(to: URL(fileURLWithPath: dir + "/card-\(name).png"))
-            }
-        }
+        let card = MacCard()
+        card.opened(true)
+        defer { card.opened(false) }
+        let view = card.build(SystemStats.Reading(ramUsed: 12 * 1_073_741_824, ramTotal: 16 * 1_073_741_824, cpu: 32, own: 61 * 1_048_576)) {}
+        view.layoutSubtreeIfNeeded()
+        expect(view.fittingSize.height > 100, "\(view.fittingSize)")
     }),
 ])
 exit(exitCode)

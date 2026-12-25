@@ -19,6 +19,10 @@ public final class ContentSearch: PaletteSource {
     nonisolated(unsafe) private var running: OpaquePointer?
     private var box: Box?
     private var hits: [Hit] = []
+    /// The rows of `hits`, made as they arrive.
+    private var items: [PaletteItem] = []
+    /// The next drawing of what arrived since the last one.
+    private var waiting: Task<Void, Never>?
     private var show: (@MainActor ([PaletteItem], String?) -> Void)?
     let open: (String, Int?, Bool?) -> Void
 
@@ -55,6 +59,7 @@ public final class ContentSearch: PaletteSource {
     public func search(_ query: String, show: @escaping @MainActor ([PaletteItem], String?) -> Void) {
         stop()
         hits = []
+        items = []
         self.show = show
         guard !query.isEmpty else { return show([], labeled(nil)) }
         var options = cadex_search_content_options(case_sensitive: caseSensitive, regex: regex, show_hidden: showHidden, max_results: 0)
@@ -87,6 +92,8 @@ public final class ContentSearch: PaletteSource {
     /// Cancels the core's search: no batch of it is delivered afterwards,
     /// and batches already queued to the main thread find a dead box.
     public func stop() {
+        waiting?.cancel()
+        waiting = nil
         cadex_search_content_cancel(running)
         running = nil
         box?.owner = nil
@@ -99,13 +106,31 @@ public final class ContentSearch: PaletteSource {
 
     /// A batch from the core, on the main thread.
     fileprivate func received(_ batch: [Hit]) {
+        items += batch.enumerated().map { item($1, at: hits.count + $0) }
         hits += batch
-        show?(items(), labeled(T("\(hits.count) results", "\(hits.count) resultados")))
+        // The first results at once; the rest a few times a second. Each of the 32 batches drew the
+        // list again from its first line, and the app stopped for 140 ms a letter (2026-12-25).
+        guard waiting == nil else { return }
+        guard hits.count > batch.count else { return showFound() }
+        waiting = Task { [weak self] in
+            try? await Task.sleep(for: Self.pause)
+            guard !Task.isCancelled, let self else { return }
+            self.waiting = nil
+            self.showFound()
+        }
+    }
+
+    private static let pause = Duration.milliseconds(100)
+
+    private func showFound() {
+        show?(items, labeled(T("\(hits.count) results", "\(hits.count) resultados")))
     }
 
     fileprivate func finished(truncated: Bool, files: Int) {
+        waiting?.cancel()
+        waiting = nil
         let summary = truncated ? T("Too many results, refine the search", "Resultados demais, refine a busca") : T("\(hits.count) results in \(files) files", "\(hits.count) resultados em \(files) arquivos")
-        show?(items(), labeled(summary))
+        show?(items, labeled(summary))
     }
 
     /// The status with the options in effect in front: "Aa .* · 12 resultados".
@@ -115,14 +140,12 @@ public final class ContentSearch: PaletteSource {
         return parts.isEmpty ? nil : parts.joined(separator: " · ")
     }
 
-    func items() -> [PaletteItem] {
-        hits.enumerated().map { i, hit in
-            let offsets = Array(hit.matchStart..<(hit.matchStart + hit.matchLength))
-            return PaletteItem(id: String(i), title: hit.text,
-                               bold: PaletteItem.boldRanges(in: hit.text, byteOffsets: offsets),
-                               detail: "\(hit.path):\(hit.line)",
-                               image: FileIcons.image(forFileNamed: (hit.path as NSString).lastPathComponent))
-        }
+    private func item(_ hit: Hit, at index: Int) -> PaletteItem {
+        let offsets = Array(hit.matchStart..<(hit.matchStart + hit.matchLength))
+        return PaletteItem(id: String(index), title: hit.text,
+                           bold: PaletteItem.boldRanges(in: hit.text, byteOffsets: offsets),
+                           detail: "\(hit.path):\(hit.line)",
+                           image: FileIcons.image(forFileNamed: (hit.path as NSString).lastPathComponent))
     }
 
     /// Carries the batches from the core's thread; `owner` is cleared when

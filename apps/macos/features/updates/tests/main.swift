@@ -113,12 +113,16 @@ let exitCode = await Checks.run([
         let newer = UpdateController(currentVersion: "1.2.0", feed: feed, installer: nil)
         newer.prompt = {}
         await newer.check(manual: false)
-        expect(newer.pendingVersion == "1.3.0" && newer.showsButton)
+        expect(newer.pendingVersion == "1.3.0" && newer.showsCadex)
         let same = UpdateController(currentVersion: "1.3.0", feed: feed, installer: nil)
         await same.check(manual: true)
-        expect(same.state == .upToDate && !same.showsButton)
+        expect(same.state == .upToDate && !same.showsCadex)
     }),
-    ("a found version opens the panel once per run; skipped, only the button stays", {
+    ("the version in what a tool prints", {
+        expect(ToolUpdates.versionWord("2.4.1 (Claude Code)") == "2.4.1" && ToolUpdates.versionWord("codex-cli 0.61.0\n") == "0.61.0")
+        expect(ToolUpdates.versionWord("command not found") == nil)
+    }),
+    ("a found version opens the panel once per run; skipped, it leaves the bar", {
         let folder = try temporaryFolder()
         defer { try? FileManager.default.removeItem(at: folder) }
         let feed = folder.appendingPathComponent("latest.json")
@@ -139,14 +143,14 @@ let exitCode = await Checks.run([
         updates.prompt = { prompts += 1 }
         await updates.check(manual: false)
         await updates.check(manual: false)
-        expect(prompts == 1 && updates.showsButton, "\(prompts) prompts")
+        expect(prompts == 1 && updates.showsCadex, "\(prompts) prompts")
         updates.skip()
-        expect(updates.showsButton && updates.isSkipped && updates.skippedVersion == "1.3.0")
-        // The next launch: no panel for 1.3.0, the button still there.
+        expect(!updates.showsCadex && updates.isSkipped && updates.skippedVersion == "1.3.0")
+        // The next launch: no panel for 1.3.0, and nothing in the bar.
         let next = UpdateController(currentVersion: "1.2.0", feed: feed, installer: nil, defaults: defaults)
         next.prompt = { prompts += 1 }
         await next.check(manual: false)
-        expect(prompts == 1 && next.showsButton)
+        expect(prompts == 1 && !next.showsCadex)
         await next.check(manual: true)
         expect(next.pendingVersion == "1.3.0" && prompts == 1)
         // A newer version than the skipped one speaks up again.

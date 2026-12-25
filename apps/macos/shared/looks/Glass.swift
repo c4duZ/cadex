@@ -36,10 +36,18 @@ public enum Glass {
         let along = min(max((opacity - 0.1) / 0.9, 0), 1)
         return floorTint + (1 - floorTint) * along
     }
-    /// The tint of what floats over the window (⌘K, ⌘P, the menus, the popovers, the cards,
-    /// settings): ten points above the window's, so it reads over the frame it covers (the owner,
-    /// 2026-11-24).
+    /// The tint of a window of its own (settings, updates), over the desktop as the main one: ten
+    /// points above the main window's (the owner, 2026-11-24).
     public static var panelTint: CGFloat? { tint.map { min($0 + 0.1, 1) } }
+
+    /// The tint of what floats over the window (⌘K, the menus, the cards, the tips, the sheets): a
+    /// step more solid than Cadex itself and no more (the owner, 2026-12-25). Behind it is the
+    /// window, which already has its tint: at 10% this much over it makes the window's 62% some 72%.
+    /// The window's own tint again, over the frost's gray, read nearly black.
+    static let floorOverTint: CGFloat = 0.26
+    public static var overTint: CGFloat? {
+        opacity.map { floorOverTint + (1 - floorOverTint) * min(max(($0 - 0.1) / 0.9, 0), 1) }
+    }
 
     /// The strong glass's window server blur, only in a window with a title bar: the window server
     /// blurs the window's whole rectangle, and it cuts the corners of a titled window only. A
@@ -75,8 +83,13 @@ public enum Glass {
 
     /// Paints `box` in `color`: solid, or frost with the color at the glass's opacity. The box
     /// must draw nothing of its own but its layer (its subviews go over the frost), and clip to
-    /// its corners for the frost to follow them.
-    public static func dress(_ box: NSView, _ color: NSColor) {
+    /// its corners for the frost to follow them. `within`: the box is over the window's own content
+    /// (a sheet) and not in a window of its own, so the frost blurs what the window shows behind it.
+    ///
+    /// Every surface that floats goes through here (the menus, the cards, the tips, the sheets, ⌘K,
+    /// the update window): the sheets, the tips and the link list were solid while the menus were
+    /// glass (the owner, 2026-12-25: "a opacidade não se aplica a eles").
+    public static func dress(_ box: NSView, _ color: NSColor, within: Bool = false) {
         box.wantsLayer = true
         let pane = box.subviews.first { $0 is GlassPane } as? GlassPane
         guard let opacity else {
@@ -86,13 +99,15 @@ public enum Glass {
         }
         let glass = pane ?? GlassPane(in: box)
         glass.isHidden = false
+        glass.within = within
         glass.frost.material = material
         glass.frost.appearance = frostAppearance
         // The strong glass: the window server's blur of the desktop, as the main window's, in a titled
         // window; elsewhere the frost, cut to the box's corners (blursWindow).
         glass.frost.maskImage = roundedMask(box.layer?.cornerRadius ?? 0)
+        glass.tint.layer?.cornerRadius = box.layer?.cornerRadius ?? 0
         glass.blurWindow()
-        glass.tint.layer?.backgroundColor = color.withAlphaComponent(color.alphaComponent * (panelTint ?? opacity)).cgColor
+        glass.tint.layer?.backgroundColor = color.withAlphaComponent(color.alphaComponent * ((blursWindow(box.window) ? panelTint : overTint) ?? opacity)).cgColor
         box.layer?.backgroundColor = NSColor.clear.cgColor
     }
 }
@@ -101,7 +116,9 @@ public enum Glass {
 @MainActor
 final class GlassPane: NSView {
     let tint = NSView()
-    let frost = NSVisualEffectView()
+    let frost = ClearFrost()
+    /// Over the window's own content (Glass.dress).
+    var within = false { didSet { frost.blendingMode = within ? .withinWindow : .behindWindow } }
 
     init(in box: NSView) {
         super.init(frame: box.bounds)
@@ -128,7 +145,7 @@ final class GlassPane: NSView {
     /// screenshot, 2026-11-27). Shown, it has one at once, so the next turns of the loop try again,
     /// for a second at most (the occlusion notice did not come for a window's first showing).
     func blurWindow(tries: Int = 20) {
-        guard let window else { return }
+        guard let window, !within else { return }
         frost.isHidden = Glass.blursWindow(window)
         guard window.windowNumber <= 0 else { return WindowBlur.set(window, radius: Glass.blursWindow(window) && !isHidden ? WindowBlur.strong : 0) }
         guard tries > 0 else { return }
@@ -142,4 +159,28 @@ final class GlassPane: NSView {
 
     // The box's controls under the pointer, not this.
     override func hitTest(_ point: NSPoint) -> NSView? { nil }
+}
+
+/// The system's frost with its blur alone. The material lays a dark gray over the blur, whatever the
+/// slider says, and under it the menus and the cards hid the window's glass (the owner, 2026-12-25).
+/// The blur is the system's; only the gray layers it puts beside it are hidden, looked for by their
+/// kind: on a macOS that builds the material another way, the frost stays as it comes.
+@MainActor
+final class ClearFrost: NSVisualEffectView {
+    override func updateLayer() {
+        super.updateLayer()
+        clear()
+    }
+
+    override func layout() {
+        super.layout()
+        clear()
+    }
+
+    private func clear() {
+        guard Glass.strong, let material = layer?.sublayers?.first(where: { $0.sublayers?.contains(where: Self.isBlur) == true }) else { return }
+        for part in material.sublayers ?? [] where !Self.isBlur(part) { part.isHidden = true }
+    }
+
+    private static func isBlur(_ layer: CALayer) -> Bool { NSStringFromClass(type(of: layer)).contains("Backdrop") }
 }

@@ -57,6 +57,28 @@ let exitCode = await Checks.run([
         Glass.set(opacity: 0.3, strong: false)
         expect(!Glass.blursWindow(titled), "no window blur without the strong glass")
     }),
+    ("what floats over the window follows the slider: only the blur of the system's frost, and a tint lighter than the window's", {
+        // The owner's screenshots, 2026-12-25: at 10% the menus and the cards were nearly black.
+        Glass.set(opacity: 0.1, strong: true)
+        defer { Glass.set(opacity: nil) }
+        expect(abs((Glass.overTint ?? 0) - Glass.floorOverTint) < 0.001 && Glass.overTint! < Glass.tint!, "\(String(describing: Glass.overTint))")
+        let panel = NSPanel(contentRect: NSRect(x: -4000, y: -4000, width: 200, height: 100), styleMask: [.borderless], backing: .buffered, defer: false)
+        panel.isReleasedWhenClosed = false
+        let box = NSView(frame: NSRect(x: 0, y: 0, width: 200, height: 100))
+        panel.contentView = box
+        Glass.dress(box, .black)
+        box.layoutSubtreeIfNeeded()
+        // The system builds the material only in a window that shows: far off the screen, without focus.
+        panel.orderFrontRegardless()
+        defer { panel.orderOut(nil) }
+        try await Task.sleep(for: .milliseconds(300))
+        guard let pane = box.subviews.first(where: { $0 is GlassPane }) as? GlassPane else { return expect(false, "no glass") }
+        let material = pane.frost.layer?.sublayers?.first { ($0.sublayers ?? []).count > 1 }
+        let shown = (material?.sublayers ?? []).filter { !$0.isHidden }.map { NSStringFromClass(type(of: $0)) }
+        expect(shown.count == 1 && shown[0].contains("Backdrop"), "\(shown)")
+        Glass.set(opacity: 0.999, strong: true)
+        expect(Glass.overTint! > 0.99, "the top nearly solid")
+    }),
     ("a popup framed after its target and action were set still sends its action", {
         // The cell holds them; the frame's cell dropped them and every popup in Settings and the
         // project's memory place did nothing (the owner, 2026-11-27).

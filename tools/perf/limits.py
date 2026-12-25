@@ -86,7 +86,9 @@ LIMITS = {
     "memory_whole_hook_ms": 10.0,  # 4.0-4.9 ms the whole `cadex memory-hook PostToolUse`, process start included
     "memory_whole_start_ms": 30.0, # 6-18 ms the whole SessionStart with its briefing
     # Plan 23 (tools/perf/plan23.py): a fake daemon with 20 machines. Measured 2026-11-16.
-    "machines_first_open_mb": 15,        # +9-14 MB once: the first card content's text system and the dots'
+    # 15 until 2026-12-25: the scenario drew only the tailnet's section; it now draws the whole Machines
+    # card (its head, the SSH hosts, the buttons): +15-17 MB against 13-14 in 3.2.7, the second opening 0.
+    "machines_first_open_mb": 18,        # +9-14 MB once: the first card content's text system and the dots'
                                          # layers (the SSH card's hosts pay it on a first hover too; the test
                                          # app never hovers); a second opening adds 0 (2026-11-16)
     "machines_open_over_idle_pct": 3,    # the plan's limit: the second opening over the first, against idle (1.4 % measured, 2026-11-17)

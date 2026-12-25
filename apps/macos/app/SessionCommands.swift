@@ -127,8 +127,7 @@ extension WindowSession {
         commands.register(muteMachineCommand(palette: palette))
         commands.register(ShareCommands.all(palette: palette, actions: shareActions()))
         commands.register(webCommands())
-        commands.register(BotCommands.all(palette: palette, openSession: { [weak self] id in self?.openBotSession(id) },
-                                          openTimeline: { [weak self] bot in self?.openBotTimeline(bot) }))
+        commands.register(botCommands(palette: palette))
         commands.register(StatusBarCommands.all({ [weak self] in self?.workspace?.statusBar }, palette: palette,
                                                 customize: { [weak self] in self?.openCustomize("statusBar") }))
         makeProjects(palette: palette)
@@ -331,29 +330,20 @@ extension WindowSession {
         refreshTitleAccount()
     }
 
-    /// The status bar follows the focused terminal's folder, and its folder
-    /// menu takes that terminal there (docs/spec/status-bar.md).
-    func connectStatusBar(_ bar: StatusBarView, to tabs: TabsController) {
-        tabs.onActiveChange = { [weak self, weak tabs, weak bar] in
+    /// What follows the focused terminal: the account, the folder, the sidebar.
+    func followFocus(of tabs: TabsController) {
+        tabs.onActiveChange = { [weak self, weak tabs] in
             let terminal = tabs?.activeTerminal
             // The title bar's account follows the focused agent (the owner, 2026-11-18), and the
             // next terminal's account too (2026-12-15).
             self?.followFocusedAccount()
             self?.refreshTitleAccount()
-            // A read that fails for a moment keeps the last folder: the
-            // trail emptied and came back, moving the whole bar (2026-10-22).
-            if let folder = terminal?.currentDirectory { bar?.path = folder }
-            bar?.canNavigate = terminal?.hasForegroundProcess == false
             self?.terminalFolderMoved(terminal?.currentDirectory)
             if let self { self.showLocation(self.folder.root) }
             self?.drawRail()
             self?.refreshWorkColor()
-            self?.countTerminals()
             self?.showFocusedAccount()
             self?.forgetFocusedAgentNotification()
-            self?.showDockerContext()
-            // Ports are read again on a tab or pane switch, only while the item shows.
-            if let self, let label = self.portsLabel, label.window != nil { self.readPorts(into: label) }
         }
     }
 }

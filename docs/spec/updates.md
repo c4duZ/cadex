@@ -13,12 +13,13 @@ em 2026-10-20. Decisão em
   notas e três botões: **Instalar e reabrir**, **Depois** e **Não lembrar de novo** (o dono,
   2026-10-20).
   - **Depois** fecha a janela; ela volta na próxima vez que o Cadex abrir.
-  - **Não lembrar de novo**: a janela não abre mais sozinha para essa versão, mas o item da barra
-    de status fica (o dono, 2026-10-20). Uma versão mais nova volta a abrir a janela.
-- Com versão nova, pulada ou não, aparece também o item Update na barra de status, à direita
-  (`status-bar.md`; antes era um botão na barra de título, `../adr/0035-work-frame.md`): uma seta
-  para cima num círculo e "Update to 1.3.0", na cor de destaque. Sem versão nova, o item não existe.
-- Clicar no botão, ou rodar "Procurar atualizações" no ⌘K (também no menu Cadex), abre uma janela
+  - **Não lembrar de novo**: a janela não abre mais sozinha para essa versão, e o item sai
+    da barra de status (2026-12-25; antes ficava). Uma versão mais nova volta com os dois.
+- Com versão nova não pulada, aparece o item Atualização na barra de status, à direita
+  (`status-bar.md`): uma seta para cima num círculo, azul, e "Atualizar para 1.3.0". O cartão dele diz a
+  versão e as primeiras novidades. "Atualizar o Cadex" baixa e instala ali mesmo e vira "Reabrir agora":
+  reabrir é sempre outro clique.
+- Rodar "Procurar atualizações" no ⌘K (também no menu Cadex), abre uma janela
   pequena que procura na hora e mostra:
   - procurando: "Procurando atualizações…";
   - em dia: "O Cadex está em dia" com a versão instalada, e o botão Fechar;
@@ -31,6 +32,15 @@ em 2026-10-20. Decisão em
 - Cancelada a saída, a atualização já está instalada: o botão da barra fica, dizendo "Reabrir para
   terminar a atualização", e clicar reabre.
 - A versão nova abre sem o aviso "Abrir mesmo assim" e mantém as permissões já dadas ao Cadex.
+
+### Os agentes (o dono, 2026-12-25)
+- O cartão também mostra o Claude Code e o Codex com versão nova, "2.4.1 → 2.4.3", cada um com o seu
+  botão: "atualizando…", depois "em dia, 2.4.3", ou por que não deu. O item aparece mesmo sem Cadex novo
+  ("Atualizações").
+- A versão daqui vem de `<programa> --version`, e a nova da página pública do pacote no npm, conferidas
+  junto com a do Cadex; nada do Mac é mandado. O Claude Code no canal estável é comparado com ele.
+- Atualizar roda `claude update` ou `codex update`, só no clique. Se o programa diz que já está em dia
+  noutra versão, aquela não é oferecida de novo.
 
 ## Estados
 - **Em dia:** nada na barra de status.
@@ -55,7 +65,7 @@ em 2026-10-20. Decisão em
 - [ ] Com uma release mais nova publicada, a janela de atualização abre sozinha e o botão aparece
   na barra em até alguns segundos depois de abrir.
 - [ ] "Não lembrar de novo" faz a janela não abrir mais sozinha para essa versão, nem depois de
-  reabrir o Cadex, e o botão da barra continua; uma versão mais nova abre a janela de novo.
+  reabrir o Cadex, e tira o item da barra; uma versão mais nova traz os dois de volta.
 - [ ] "Instalar e reabrir" troca o app em /Applications e o Cadex reabre na versão nova, com as
   mesmas abas, sem "Abrir mesmo assim".
 - [ ] Um `latest.json` com assinatura errada é recusado e o app instalado não muda.

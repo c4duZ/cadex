@@ -1,5 +1,6 @@
 import Darwin
 import Foundation
+import Strings
 
 /// The machine's memory and processor and Cadex's own memory, read every
 /// 2 s, once for the whole app, and only while an item that shows them can
@@ -26,6 +27,10 @@ public final class SystemStats {
         public var cpuSystem: Double?
         /// The system's memory pressure: 1 normal, 2 warning, 4 critical (as Activity Monitor).
         public var pressure: Int = 1
+        /// Memory almost gone. The system's own warning is not enough: it said "warning" with 12 of
+        /// 16 GB in use and half of it to spare (the owner's Mac, 2026-12-25), and the bar would be
+        /// amber all day.
+        public var isTight: Bool { pressure >= 4 || (pressure >= 2 && Double(ramUsed) >= Double(ramTotal) * 0.9) }
     }
 
     public static let shared = SystemStats()
@@ -132,9 +137,10 @@ public final class SystemStats {
         return String(format: "%.1f / %.0f GB", Double(used) / gb, Double(total) / gb)
     }
 
-    /// "61 MB", "1.2 GB"
+    /// "61 MB", "1.2 GB" ("1,2 GB" in Portuguese).
     public static func sizeText(_ bytes: UInt64) -> String {
         let mb = Double(bytes) / 1_048_576
-        return mb < 1024 ? String(format: "%.0f MB", mb) : String(format: "%.1f GB", mb / 1024)
+        guard mb >= 1024 else { return String(format: "%.0f MB", mb) }
+        return String(format: "%.1f GB", mb / 1024).replacingOccurrences(of: ".", with: T(".", ","))
     }
 }

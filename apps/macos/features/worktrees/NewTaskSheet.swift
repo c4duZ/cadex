@@ -88,6 +88,7 @@ public final class NewTaskSheet: NSView, NSTextViewDelegate, NSTextFieldDelegate
 
     private func build() {
         panel.box(bg: DesignTokens.Sheet.bg, border: DesignTokens.Sheet.border, radius: DesignTokens.Sheet.radius)
+        Glass.dress(panel, DesignTokens.Sheet.bg, within: true)
         if let shadow = DesignTokens.Sheet.shadow.first {
             panel.layer?.masksToBounds = false
             panel.layer?.shadowColor = shadow.color.cgColor

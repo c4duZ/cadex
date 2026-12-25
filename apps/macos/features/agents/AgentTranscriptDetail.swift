@@ -11,6 +11,8 @@ public struct AgentTranscriptLimits: Sendable {
     let line: Int
 
     public static let tab = AgentTranscriptLimits(text: 4000, prompt: 4000, preview: 3, diff: 8, line: 160)
+    /// A robot's session: its words whole, its tools as short as the tab's (the owner, 2026-12-25).
+    public static let robot = AgentTranscriptLimits(text: 20_000, prompt: 65_536, preview: 3, diff: 8, line: 160)
     /// About 20 KB of a reply; a message of the owner whole (64 KB, the page's limit).
     public static let web = AgentTranscriptLimits(text: 20_000, prompt: 65_536, preview: 20, diff: 30, line: 400)
 }

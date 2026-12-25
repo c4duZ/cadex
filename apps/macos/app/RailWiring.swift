@@ -164,7 +164,7 @@ extension WindowSession {
     func isExpanded(_ folder: String) -> Bool {
         if let choice = projects?.projects.first(where: { $0.folder == folder })?.expanded { return choice }
         // A robot's session running in it opens it too, or its line would show nowhere (plan 45).
-        return folder == projects?.activeFolder || botGroups().contains { $0.project == folder }
+        return folder == projects?.activeFolder || botGroups().contains { $0.project == folder && !$0.group.sessions.isEmpty }
     }
 
     func toggleProject(_ folder: String) {

@@ -93,6 +93,8 @@ public enum Icon: UInt32, CaseIterable, Sendable {
     // Added in plans 28 and 29 (the preview's bar, the home screen).
     case caretLeft = 0xE138
     case deviceMobile = 0xE1E0
+    /// The phone in the status bar: the code that links it (the owner, 2026-12-25, hated the outline of a phone).
+    case qrCode = 0xE3E6
     case monitor = 0xE32E
     // The preview's screens menu (the right-click on its sizes, 2026-12-15).
     case laptop = 0xE586

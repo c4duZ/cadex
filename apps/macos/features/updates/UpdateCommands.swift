@@ -32,6 +32,12 @@ public enum UpdateCommands {
                         }
                         return updates.isSkipped ? T("Already not reminding", "Já não vai lembrar") : nil
                     }),
+            Command(id: "app.update-agents", title: T("Update Claude Code and Codex", "Atualizar o Claude Code e o Codex"),
+                    keywords: ["update", "upgrade", "claude", "codex", "agent", "atualizar", "agente", "versão"], category: .app,
+                    action: .run { [weak updates] in updates?.tools.pending.forEach { updates?.tools.update($0.id) } },
+                    unavailableReason: { [weak updates] in
+                        updates?.tools.pending.isEmpty == true ? T("Up to date", "Em dia") : nil
+                    }),
         ]
     }
 }

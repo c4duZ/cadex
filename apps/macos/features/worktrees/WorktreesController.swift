@@ -130,6 +130,24 @@ public final class WorktreesController {
         return refused
     }
 
+    /// Several tasks taken away with their merged branches, off the main thread (a task with its
+    /// packages takes seconds): git's first refusal, or nil. Each is looked at again first: work done
+    /// since the list was read stays.
+    public func removeMerged(_ tasks: [(task: TaskWorktree, repo: String)]) async -> String? {
+        var refused: String?
+        for (task, repo) in tasks {
+            let message = await Task.detached { () -> String? in
+                guard WorktreesCore.whatWouldBeLost(path: task.path, branch: task.branch)?.isEmpty == true else {
+                    return T("\(task.branch) changed meanwhile", "\(task.branch) mudou nesse meio-tempo")
+                }
+                return WorktreesCore.remove(repo: repo, path: task.path, branch: task.branch.isEmpty ? nil : task.branch)
+            }.value
+            if message == nil { store.forget(task.path) } else { refused = refused ?? message }
+        }
+        publish()
+        return refused
+    }
+
     /// A race's discarded worktree (plan 24): the folder is deleted, not sent
     /// to the Trash (the owner, 2026-11-16: the Trash only leaves him one more
     /// thing to empty), git forgets it, and the branch stays with its commits

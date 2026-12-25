@@ -13,7 +13,9 @@ import UILooks
 /// (owner, 2026-10-21). In the menus' colors, never taking the keyboard.
 @MainActor
 public final class HoverCard: NSObject {
+    /// The item, or for one opening the "…" that holds the item (a narrow window).
     private weak var view: NSView?
+    private weak var item: NSView?
     private let content: () -> NSView
     private(set) var panel: HoverCardPanel?
     private var pending: DispatchWorkItem?
@@ -25,60 +27,105 @@ public final class HoverCard: NSObject {
 
     public init(over view: NSView, below: Bool = false, content: @escaping () -> NSView) {
         self.view = view
+        item = view
         self.below = below
         self.content = content
         super.init()
+        Self.cards.setObject(self, forKey: view)
         view.addTrackingArea(NSTrackingArea(rect: .zero, options: [.mouseEnteredAndExited, .activeAlways, .inVisibleRect], owner: self))
         HoverTip.yieldToCard(on: view)
         view.toolTip = nil
     }
 
     var isOpen: Bool { watch != nil }
+
+    /// The card over a view, and the open one's picture: the captures of every card (CADEX_PERF_CARDS).
+    private static let cards = NSMapTable<NSView, HoverCard>.weakToWeakObjects()
+    public static func over(_ view: NSView) -> HoverCard? { cards.object(forKey: view) }
+    public func picture() -> NSBitmapImageRep? {
+        guard isOpen, let content = panel?.contentView, let shot = content.bitmapImageRepForCachingDisplay(in: content.bounds) else { return nil }
+        content.cacheDisplay(in: content.bounds, to: shot)
+        return shot
+    }
+
     /// Told when the card opens (true) and closes (false): what it shows
     /// may be read only while it is open (the tailnet's machines, plan 23).
     public var onOpenChange: ((Bool) -> Void)?
 
-    /// The card's content changed while it shows (a new reading): the new
-    /// content in place, no animation, no new window.
+    /// The card's content changed while it shows (a new reading): the new content in place, no
+    /// animation, no new window. Not under a pressed button: the row went away between the press
+    /// and the release, and the click with it.
     public func refresh() {
         guard isOpen, let panel else { return }
+        guard NSEvent.pressedMouseButtons == 0 else { return stale = true }
+        stale = false
         panel.place(content(), at: view, below: below)
     }
+    private var stale = false
 
-    /// A click on the item: open now, no wait.
+    /// Now, no wait, still by the pointer's rule.
     public func openNow() {
         pending?.cancel()
         open()
     }
 
-    /// From the keyboard or ⌘K (agents.show-accounts): the pointer is elsewhere, so the card
-    /// stays until the pointer comes into it (then the usual rule), a click elsewhere or Esc. Opened
-    /// as a hover card it closed in 33 ms (review of 2026-11-17).
+    /// Open until a click elsewhere or Esc: a click on the item (the owner, 2026-12-25), the
+    /// keyboard or ⌘K (agents.show-accounts), with the pointer elsewhere.
     public func openPinned() {
         pending?.cancel()
         open()
-        guard isOpen else { return }
+        guard isOpen, !pinned else { return }
         pinned = true
         pinMonitor = NSEvent.addLocalMonitorForEvents(matching: [.leftMouseDown, .rightMouseDown, .keyDown]) { [weak self] event in
             guard let self else { return event }
-            if event.type == .keyDown, event.keyCode != 53 { return event }
-            if event.type != .keyDown, event.window === self.panel { return event }
+            if event.type == .keyDown {
+                guard event.keyCode == 53 else { return event }
+                self.close()
+                return nil
+            }
+            if event.window === self.panel || self.holds(event) { return event }
             self.close()
-            return event.type == .keyDown ? nil : event
+            return event
+        }
+        away = NotificationCenter.default.addObserver(forName: NSApplication.didResignActiveNotification, object: nil, queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated { self?.close() }
         }
     }
-    private var pinned = false
+
+    /// The click on the item: pins the card, or closes it when already pinned.
+    public func click() { pinned ? close() : openPinned() }
+
+    /// Pinned over another view: the "…" of a narrow bar, whose items are in no window.
+    public func openPinned(over other: NSView) {
+        close()
+        view = other
+        openPinned()
+        if !isOpen { view = item }
+    }
+
+    /// The press is on the item itself: its click decides (`click`), not the outside's rule.
+    private func holds(_ event: NSEvent) -> Bool {
+        guard let view, event.window === view.window else { return false }
+        return view.bounds.contains(view.convert(event.locationInWindow, from: nil))
+    }
+
+    private(set) var pinned = false
     private var pinMonitor: Any?
+    private var away: NSObjectProtocol?
 
     public func close() {
         pinned = false
+        stale = false
         if let pinMonitor { NSEvent.removeMonitor(pinMonitor) }
         pinMonitor = nil
+        if let away { NotificationCenter.default.removeObserver(away) }
+        away = nil
         pending?.cancel()
         let wasOpen = isOpen
         watch?.invalidate()
         watch = nil
         panel?.dismiss()
+        view = item
         if wasOpen { onOpenChange?(false) }
     }
 
@@ -114,26 +161,27 @@ public final class HoverCard: NSObject {
     /// The pointer on the item, the card or the strip between: stay.
     private func look() {
         guard let view, let window = view.window, window.isVisible, let panel else { return close() }
+        if stale { refresh() }
+        guard !pinned else { return }
         let pointer = NSEvent.mouseLocation
         let item = window.convertToScreen(view.convert(view.bounds, to: nil)).insetBy(dx: -2, dy: -2)
         let card = panel.frame.insetBy(dx: -2, dy: -2)
         let low = below ? card.maxY - 2 : item.maxY - 2
         let bridge = NSRect(x: min(item.minX, card.minX), y: low, width: max(item.maxX, card.maxX) - min(item.minX, card.minX),
                             height: max(below ? item.minY - card.maxY : card.minY - item.maxY, 0) + 4)
-        let inside = item.contains(pointer) || card.contains(pointer) || bridge.contains(pointer)
-        // Pinned: the pointer has not come yet; once it does, the hover rule takes over.
-        if pinned {
-            if inside { pinned = false }
-            return
-        }
-        if !inside { close() }
+        if !(item.contains(pointer) || card.contains(pointer) || bridge.contains(pointer)) { close() }
     }
 }
 
-/// The card's window: rounded, the menus' ground and border.
+/// The card's window: the app's menu with other content (the same corner, inset, border and glass;
+/// the owner, 2026-12-25: "os popups não tão padronizados com o resto do sistema"). No arrow: no
+/// menu of the app has one.
 @MainActor
 final class HoverCardPanel: NSPanel {
-    private let box = CardBox()
+    private let box = NSView()
+    private let holder = NSView()
+    /// From the item to the card: the pointer crosses it with the card open (HoverCard.look).
+    private static var gap: CGFloat { UILooks.pt(8) }
 
     init() {
         super.init(contentRect: .zero, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: true)
@@ -143,43 +191,52 @@ final class HoverCardPanel: NSPanel {
         level = .popUpMenu
         isReleasedWhenClosed = false
         collectionBehavior = [.fullScreenAuxiliary, .moveToActiveSpace, .transient]
+        box.wantsLayer = true
+        box.layer?.cornerRadius = MenuLayout.radius
+        box.layer?.cornerCurve = .continuous
+        box.layer?.masksToBounds = true
+        box.layer?.borderWidth = 1
+        holder.translatesAutoresizingMaskIntoConstraints = false
+        box.addSubview(holder)
+        let pad = MenuLayout.padding
+        NSLayoutConstraint.activate([
+            holder.topAnchor.constraint(equalTo: box.topAnchor, constant: pad),
+            holder.bottomAnchor.constraint(equalTo: box.bottomAnchor, constant: -pad),
+            holder.leadingAnchor.constraint(equalTo: box.leadingAnchor, constant: pad),
+            holder.trailingAnchor.constraint(equalTo: box.trailingAnchor, constant: -pad),
+        ])
         contentView = box
     }
 
     override var canBecomeKey: Bool { false }
 
-    /// The content, sized, above `view` like a popover: the arrow on its
-    /// bottom edge points at the item's middle, its tip on the item's top,
-    /// so the pointer goes straight in. Kept on screen.
+    /// The content, sized, over `view` and centered on it (under it with `below`), kept on screen.
     func place(_ content: NSView, at view: NSView?, below: Bool) {
         guard let view, let window = view.window else { return }
         let style = MenuStyle.current
-        box.fill = style.background
-        box.stroke = style.border
-        box.subviews.forEach { $0.removeFromSuperview() }
+        box.layer?.borderColor = style.border.cgColor
+        Glass.dress(box, style.background)
+        holder.subviews.forEach { $0.removeFromSuperview() }
         content.translatesAutoresizingMaskIntoConstraints = false
-        box.addSubview(content)
+        holder.addSubview(content)
         NSLayoutConstraint.activate([
-            content.topAnchor.constraint(equalTo: box.topAnchor, constant: 14 + (below ? CardBox.arrow : 0)),
-            content.bottomAnchor.constraint(equalTo: box.bottomAnchor, constant: -(14 + (below ? 0 : CardBox.arrow))),
-            content.leadingAnchor.constraint(equalTo: box.leadingAnchor, constant: 14),
-            content.trailingAnchor.constraint(equalTo: box.trailingAnchor, constant: -14),
+            content.topAnchor.constraint(equalTo: holder.topAnchor), content.bottomAnchor.constraint(equalTo: holder.bottomAnchor),
+            content.leadingAnchor.constraint(equalTo: holder.leadingAnchor), content.trailingAnchor.constraint(equalTo: holder.trailingAnchor),
         ])
         box.layoutSubtreeIfNeeded()
         let size = box.fittingSize
         let rect = window.convertToScreen(view.convert(view.bounds, to: nil))
-        var origin = NSPoint(x: rect.midX - size.width / 2, y: below ? rect.minY - size.height + 2 : rect.maxY - 2)
+        var origin = NSPoint(x: rect.midX - size.width / 2, y: below ? rect.minY - Self.gap - size.height : rect.maxY + Self.gap)
         if let screen = window.screen?.visibleFrame {
             origin.x = min(max(origin.x, screen.minX + 6), screen.maxX - size.width - 6)
             origin.y = min(max(origin.y, screen.minY + 6), screen.maxY - size.height - 6)
         }
-        box.pointsUp = below
         target = NSRect(origin: origin, size: size)
-        if isVisible { setFrame(target, display: true) }
-        box.arrowX = min(max(rect.midX - origin.x, 18), size.width - 18)
-        box.needsDisplay = true
-        // The frost's cut follows the arrow's place and side (CardBox.layout).
-        box.needsLayout = true
+        if isVisible {
+            setFrame(target, display: true)
+            // A row came or went: the shadow follows the new shape.
+            invalidateShadow()
+        }
     }
 
     private var target = NSRect.zero
@@ -210,153 +267,5 @@ final class HoverCardPanel: NSPanel {
                 self.orderOut(nil)
             }
         })
-    }
-}
-
-/// The card's ground, drawn as a popover: a rounded box with an arrow on
-/// its bottom edge pointing at the item.
-private final class CardBox: NSView {
-    static let arrow: CGFloat = 7
-    var fill: NSColor = .windowBackgroundColor
-    var stroke: NSColor = .separatorColor
-    var arrowX: CGFloat = 40
-    /// Under its item: the same shape upside down, the arrow on top.
-    var pointsUp = false { didSet { needsDisplay = true } }
-
-    /// Under the translucent window's glass: the system's frost cut to the card's shape, under
-    /// its content (the accounts and memory cards stayed solid while ⌘K and the menus were glass,
-    /// the owner, 2026-11-24).
-    private var frost: NSVisualEffectView?
-
-    override func layout() {
-        super.layout()
-        guard Glass.opacity != nil else {
-            frost?.removeFromSuperview()
-            return
-        }
-        let glass = frost ?? NSVisualEffectView()
-        frost = glass
-        glass.blendingMode = .behindWindow
-        glass.state = .active
-        glass.material = Glass.material
-        glass.appearance = Glass.frostAppearance
-        // The card's window has no title bar: the window server's blur would be a square around the
-        // arrow and the corners (Glass.blursWindow); the frost below is cut to the card's shape.
-        glass.isHidden = Glass.blursWindow(window)
-        WindowBlur.set(window, radius: Glass.blursWindow(window) ? WindowBlur.strong : 0)
-        glass.frame = bounds
-        if glass.superview !== self { addSubview(glass, positioned: .below, relativeTo: nil) }
-        let size = bounds.size
-        glass.maskImage = NSImage(size: size, flipped: false) { [weak self] _ in
-            guard let self else { return false }
-            NSColor.black.setFill()
-            self.flipped(self.shape()).fill()
-            return true
-        }
-    }
-
-    /// The card's outline with its arrow, in this view's coordinates.
-    private func shape() -> NSBezierPath {
-        let a = Self.arrow
-        let body = NSRect(x: 0.5, y: a + 0.5, width: bounds.width - 1, height: bounds.height - a - 1)
-        let path = NSBezierPath(roundedRect: body, xRadius: 10, yRadius: 10)
-        let tip = NSBezierPath()
-        tip.move(to: NSPoint(x: arrowX - a - 1, y: a + 0.5))
-        tip.line(to: NSPoint(x: arrowX, y: 0.5))
-        tip.line(to: NSPoint(x: arrowX + a + 1, y: a + 0.5))
-        tip.close()
-        path.append(tip)
-        return path
-    }
-
-    /// The path upside down when the card hangs under its item (the arrow on top).
-    private func flipped(_ path: NSBezierPath) -> NSBezierPath {
-        guard pointsUp else { return path }
-        let copy = path.copy() as! NSBezierPath
-        copy.transform(using: AffineTransform(scaleByX: 1, byY: -1))
-        copy.transform(using: AffineTransform(translationByX: 0, byY: bounds.height))
-        return copy
-    }
-
-    /// The card's color, at the glass's opacity under it.
-    private var ground: NSColor { Glass.panelTint.map { fill.withAlphaComponent(fill.alphaComponent * $0) } ?? fill }
-
-    override func draw(_ dirtyRect: NSRect) {
-        if pointsUp {
-            let flip = NSAffineTransform()
-            flip.translateX(by: 0, yBy: bounds.height)
-            flip.scaleX(by: 1, yBy: -1)
-            flip.concat()
-        }
-        let a = Self.arrow
-        let body = NSRect(x: 0.5, y: a + 0.5, width: bounds.width - 1, height: bounds.height - a - 1)
-        let path = shape()
-        let fill = ground
-        fill.setFill()
-        path.fill()
-        stroke.setStroke()
-        // The border around the box and the arrow's two sides, not across
-        // the arrow's root.
-        NSBezierPath(roundedRect: body, xRadius: 10, yRadius: 10).stroke()
-        fill.setFill()
-        NSRect(x: arrowX - a, y: a - 0.5, width: a * 2, height: 2).fill()
-        let sides = NSBezierPath()
-        sides.move(to: NSPoint(x: arrowX - a - 1, y: a + 0.5))
-        sides.line(to: NSPoint(x: arrowX, y: 0.5))
-        sides.line(to: NSPoint(x: arrowX + a + 1, y: a + 0.5))
-        sides.stroke()
-    }
-
-}
-
-/// A line of a card that answers the pointer: a soft fill under it, the
-/// action on a click (a host to connect to, "Test Again").
-@MainActor
-public final class HoverRow: NSView {
-    public var onClick: (() -> Void)?
-    private var hovering = false { didSet { layer?.backgroundColor = hovering ? MenuStyle.current.selection.cgColor : nil } }
-
-    public init(_ content: NSView, inset: CGFloat = 6) {
-        super.init(frame: .zero)
-        wantsLayer = true
-        layer?.cornerRadius = 6
-        content.translatesAutoresizingMaskIntoConstraints = false
-        addSubview(content)
-        NSLayoutConstraint.activate([
-            content.topAnchor.constraint(equalTo: topAnchor, constant: 5),
-            content.bottomAnchor.constraint(equalTo: bottomAnchor, constant: -5),
-            content.leadingAnchor.constraint(equalTo: leadingAnchor, constant: inset),
-            content.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -inset),
-        ])
-        setAccessibilityElement(true)
-        setAccessibilityRole(.button)
-    }
-
-    @available(*, unavailable)
-    required init?(coder: NSCoder) { fatalError("HoverRow is created in code") }
-
-    public override func updateTrackingAreas() {
-        super.updateTrackingAreas()
-        trackingAreas.forEach(removeTrackingArea)
-        addTrackingArea(NSTrackingArea(rect: bounds, options: [.mouseEnteredAndExited, .activeAlways], owner: self))
-    }
-
-    public override func mouseEntered(with event: NSEvent) {
-        hovering = true
-        NSCursor.pointingHand.set()
-    }
-
-    public override func mouseExited(with event: NSEvent) {
-        hovering = false
-        NSCursor.arrow.set()
-    }
-
-    public override func mouseUp(with event: NSEvent) {
-        if bounds.contains(convert(event.locationInWindow, from: nil)) { onClick?() }
-    }
-
-    public override func accessibilityPerformPress() -> Bool {
-        onClick?()
-        return true
     }
 }

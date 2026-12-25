@@ -85,7 +85,7 @@ final class MachineSource: PaletteSource {
             let items = machines.filter { query.isEmpty || $0.name.localizedCaseInsensitiveContains(query) || $0.address.localizedCaseInsensitiveContains(query) }
                 .map { machine in
                     PaletteItem(id: machine.id, title: machine.name,
-                                detail: [machine.os, MachinesSection.describe(machine, ping: controller.pings[machine.id] ?? nil)].filter { !$0.isEmpty }.joined(separator: " · "),
+                                detail: [machine.os, MachineWords.describe(machine, ping: controller.pings[machine.id] ?? nil)].filter { !$0.isEmpty }.joined(separator: " · "),
                                 icon: .globe)
                 }
             show(items, result)
@@ -115,7 +115,7 @@ final class MachineSource: PaletteSource {
         token = MachinesController.shared.watchPings { [weak self] in
             guard let self, let answer = MachinesController.shared.pings[machine.id] ?? nil else { return }
             if let id = token { MachinesController.shared.stopWatchingPings(id) }
-            self.result = machine.name + ": " + MachinesSection.describe(machine, ping: answer)
+            self.result = machine.name + ": " + MachineWords.describe(machine, ping: answer)
             self.palette?.open(self)
         }
     }

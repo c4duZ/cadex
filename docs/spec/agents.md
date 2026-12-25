@@ -17,7 +17,7 @@ As páginas Agents, Accounts, History e o sininho da barra lateral de ícones sa
   fora do Cadex, aparecem na página do projeto (Recent conversations, plano 30); o ⌘J mostra só as do Cadex,
   para ser a navegação rápida (o dono, 2026-11-22). Até o plano
   30, as de fora do Cadex ficam no Arquivo e histórico (plano 27).
-- **O uso das contas:** a etiqueta Agent usage da barra de status e o popover dela (`status-bar.md`),
+- **O uso das contas:** o item Conta da barra de status e o cartão dele (`status-bar.md`),
   e "Accounts used here" na página do projeto.
 - **O histórico das conversas:** "Archive & history" (agents.show-history), no ⌘K, abre no centro.
 - **O que precisa de você:** a fila "Precisa de você" no topo da barra lateral e, com a barra
@@ -79,7 +79,7 @@ de leitura (só enquanto aparece) passam a valer para o lugar novo.
 - Depois: a aba de terminal com um agente mostra o mesmo sinal de estado no título.
 
 ### Accounts
-- O popover do uso (a etiqueta Agent usage da barra de status) mostra um bloco por conta: o nome (a organização da conta; renomeável), o
+- O cartão das contas (o item Conta da barra de status) mostra um bloco por conta: o nome (a organização da conta; renomeável), o
   plano, e duas barras: a sessão de 5 horas e a semana, com a porcentagem e quando reinicia.
 - A barra fica na cor de alerta a partir de 70% e na de perigo a partir de 90%.
 - Conta é cada pasta de configuração do Claude Code na pasta pessoal (`~/.claude` e as
@@ -89,17 +89,19 @@ de leitura (só enquanto aparece) passam a valer para o lugar novo.
 - O uso do Codex vem dos logs do próprio Codex (os limites que ele grava a cada uso), sem
   requisição nem token: é o número do último uso, com "em <hora>"; janela que já reiniciou desde
   então mostra 0%.
-- O item Agent usage da barra de status e a conta da barra de cima mostram a conta do agente que roda
+- O item Conta da barra de status e a conta da barra de cima mostram a conta do agente que roda
   no terminal com foco (o Claude Code pela sessão, o Codex pelo nome do programa); sem agente, a do
-  próximo `claude` (dito na dica do ponteiro: nada ao lado das barras faz a de cima crescer; o dono, 2026-12-15). Os dois mostram a sessão de 5 h e a semana, rotuladas, cada
-  uma com a hora em que reinicia (em cima, empilhadas; o dono, 2026-12-15: o topo mostrava só o maior
+  próximo `claude` (dito na dica do ponteiro: nada ao lado das barras faz a de cima crescer; o dono, 2026-12-15). Os dois mostram a sessão de 5 h e a semana, rotuladas; a de cima com a hora
+  em que cada uma reinicia, a de baixo sem ela (está no cartão) e sem cor até 90%, quando fica âmbar (empilhadas em cima; o dono, 2026-12-15: o topo mostrava só o maior
   dos dois, sem dizer qual, e a sessão sumia embaixo da semana); a barra de cima relê quando uma
   sessão grava o uso, e número sem sessão gravando há mais de um dia fica menos opaco, sem dizer a idade.
-- O cartão de contas (ao passar o ponteiro na conta de cima ou no item de baixo, 2026-12-15): a conta
-  escolhida primeiro, marcada "neste terminal" (a do Claude em foco) ou "próximo claude", depois as
-  outras da de mais folga à de menos; cada uma com "5h 27%" à direita, a barra da sessão e, embaixo,
-  uma mais fina da semana, nas cores de 70 e 90%, e a linha "5h 23:30 · sem 77% qua 21:10"; leitura
-  velha apagada. Olhar um
+- O cartão das contas (na conta de cima ou no item de baixo; refeito em 2026-12-25) começa pela
+  resposta: no ritmo desde que a semana começou, a conta escolhida aguenta até reiniciar? "Neste ritmo, a
+  semana da pessoal acaba terça à noite, um dia antes de reiniciar. A trabalho tem folga.", em âmbar, com
+  o botão "Usar a trabalho". Nas primeiras 12 h da semana o ritmo não diz nada. Depois a conta escolhida,
+  marcada "neste terminal" (a do Claude em foco) ou "próximo agente", e as outras, da de mais folga à de
+  menos; cada uma com "semana 77%", a barra da semana e, mais fina, a da sessão, nas cores de 70 e 90%, e
+  a linha "reinicia: 5h às 23:30 · semana qua 21:10"; leitura velha apagada. Escolher não fecha o cartão. Olhar um
   terminal com Claude faz da conta dele a das abas novas e do próximo `claude` (a "última"), menos
   num projeto com conta própria.
 - Todo lugar que troca de conta age igual (o dono, 2026-12-15): o clique na conta de cima, o cartão

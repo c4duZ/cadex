@@ -3,7 +3,7 @@ import SSH
 import Strings
 import UILooks
 
-/// The host form of the SSH card and ⌘K (docs/spec/ssh.md, Editar os hosts): read the block, show
+/// The host form of the Machines card and ⌘K (docs/spec/ssh.md, Editar os hosts): read the block, show
 /// it, check it, write ~/.ssh/config (SSHConfigEdit, SSHConfigFile). A host from a file the config
 /// includes opens that file instead: the form writes only the config.
 extension WindowSession {
@@ -49,18 +49,12 @@ extension WindowSession {
     func removeSSHHost(_ alias: String) {
         let path = SSHConfigFile.path
         if let host = sshHost(alias), host.file != path { return openSSHFile(host.file) }
-        let alert = NSAlert()
-        alert.messageText = T("Remove \(alias) from ~/.ssh/config?", "Remover \(alias) do ~/.ssh/config?")
-        alert.informativeText = T("Its block and the comments right above it go. The file as it was stays in ~/.ssh/config.cadex-backup.",
-                                  "O bloco dele e os comentários logo acima saem. O arquivo como estava fica em ~/.ssh/config.cadex-backup.")
-        alert.addButton(withTitle: T("Remove", "Remover"))
-        alert.addButton(withTitle: T("Cancel", "Cancelar")).keyEquivalent = "\u{1b}"
-        alert.beginSheetModal(for: window) { [weak self] response in
-            MainActor.assumeIsolated {
-                guard response == .alertFirstButtonReturn,
-                      let new = SSHConfigEdit.removing(alias, from: SSHConfigFile.text(at: path)) else { return }
-                self?.writeSSHConfig(new)
-            }
+        showSheet(T("Remove \(alias) from ~/.ssh/config?", "Remover \(alias) do ~/.ssh/config?"),
+                  T("Its block and the comments right above it go. The file as it was stays in ~/.ssh/config.cadex-backup.",
+                    "O bloco dele e os comentários logo acima saem. O arquivo como estava fica em ~/.ssh/config.cadex-backup."),
+                  primary: T("Remove", "Remover"), cancel: T("Cancel", "Cancelar")) { [weak self] ok in
+            guard ok, let new = SSHConfigEdit.removing(alias, from: SSHConfigFile.text(at: path)) else { return }
+            self?.writeSSHConfig(new)
         }
     }
 
@@ -69,10 +63,7 @@ extension WindowSession {
             try SSHConfigFile.write(text, to: SSHConfigFile.path)
             SSHController.shared.reload()
         } catch {
-            let alert = NSAlert()
-            alert.messageText = T("Could not write ~/.ssh/config", "Não deu para gravar o ~/.ssh/config")
-            alert.informativeText = error.localizedDescription
-            alert.beginSheetModal(for: window)
+            showSheet(T("Could not write ~/.ssh/config", "Não deu para gravar o ~/.ssh/config"), error.localizedDescription, primary: "OK")
         }
     }
 

@@ -3,8 +3,8 @@ import Icons
 import Menus
 import UILooks
 
-/// One piece of the status bar (docs/spec/status-bar.md): the folder, the
-/// environment, RAM, CPU... The app fills the catalog with each item's view
+/// One piece of the status bar (docs/spec/status-bar.md): the project, the
+/// agents, this Mac... The app fills the catalog with each item's view
 /// and data; the bar places the shown ones, left or right, and tells each
 /// item when it can be seen, so a hidden one measures nothing (the owner's
 /// rule, 2026-10-21).
@@ -12,7 +12,7 @@ import UILooks
 public final class StatusItem {
     public enum Side: String, Sendable { case left, right }
 
-    /// Stable, in English: "folder", "ram". The value saved in settings.json.
+    /// Stable, in English: "project", "mac". The value saved in settings.json.
     public let id: String
     public let title: String
     /// What it shows and how often, for the Customize window.
@@ -60,6 +60,7 @@ public final class StatusLabel: NSView {
             guard text != oldValue else { return }
             if !oldValue.isEmpty { SlidingStack.fade(label) }
             label.stringValue = text
+            label.isHidden = text.isEmpty
             invalidateIntrinsicContentSize()
         }
     }
@@ -75,11 +76,10 @@ public final class StatusLabel: NSView {
     private var textCap: NSLayoutConstraint?
     /// The text in the accent or a warning color; nil for the quiet one.
     public var tint: NSColor? { didSet { restyle() } }
+    /// Only the icon in a color: agents at work, a new version (blue; the text stays quiet).
+    public var iconTint: NSColor? { didSet { restyle() } }
     var color: NSColor = DesignTokens.StatusBar.color { didSet { restyle() } }
-    /// A state's dot before the text ("● 3 working", the mockup's StatusBar); nil hides it.
-    public var dot: NSColor? { didSet { restyle() } }
     private let icon: NSImageView?
-    private let dotView = NSView()
     private let label = NSTextField(labelWithString: "")
 
     public init(icon: Icon?, tip: String? = nil) {
@@ -88,10 +88,9 @@ public final class StatusLabel: NSView {
         super.init(frame: .zero)
         label.font = UILooks.monospacedDigits(Look.fontSize)
         label.lineBreakMode = .byTruncatingTail
-        dotView.wantsLayer = true
-        dotView.layer?.cornerRadius = UILooks.pt(Look.dot) / 2
-        dotView.isHidden = true
-        let views = [self.icon, dotView, label].compactMap { $0 }
+        // An item without words (the coffee) takes no room for them.
+        label.isHidden = true
+        let views = [self.icon, label].compactMap { $0 }
         let stack = NSStackView(views: views)
         stack.spacing = UILooks.pt(Look.iconGap)
         stack.translatesAutoresizingMaskIntoConstraints = false
@@ -101,8 +100,6 @@ public final class StatusLabel: NSView {
             stack.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -StatusBarView.itemInset),
             stack.centerYAnchor.constraint(equalTo: centerYAnchor),
             heightAnchor.constraint(equalToConstant: UILooks.pt(Look.itemHeight)),
-            dotView.widthAnchor.constraint(equalToConstant: UILooks.pt(Look.dot)),
-            dotView.heightAnchor.constraint(equalToConstant: UILooks.pt(Look.dot)),
         ])
         HoverTip.attach(tip, to: self)
         setAccessibilityElement(true)
@@ -118,7 +115,7 @@ public final class StatusLabel: NSView {
         icon?.image = kind.image(size: UILooks.pt(DesignTokens.StatusBar.icon), filled: filled)
     }
 
-    /// The words read on hover (RAM's free part, each SSH host).
+    /// The words VoiceOver reads (and a tip, on an item without a card).
     public func setTip(_ tip: String?) {
         HoverTip.attach(tip, to: self)
         setAccessibilityLabel(tip ?? text)
@@ -135,8 +132,6 @@ public final class StatusLabel: NSView {
 
     private func restyle() {
         label.textColor = tint ?? color
-        icon?.contentTintColor = tint ?? color
-        dotView.isHidden = dot == nil
-        dotView.layer?.backgroundColor = dot?.cgColor
+        icon?.contentTintColor = tint ?? iconTint ?? color
     }
 }

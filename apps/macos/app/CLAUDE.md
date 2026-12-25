@@ -55,8 +55,7 @@
   `../../../docs/design/work-frame/screens.md`, TitleBar; components.titleBar): 44 pt, com os
   botões da janela descidos para o meio dela a cada mudança de tamanho e de foco (a barra compacta
   os centra em 38), o que ela mostra é o do plano 38 fase E (abaixo), a busca `TitleBarSearch.swift`
-  ("Search ⌘K", abre a paleta); o café e a atualização foram para a barra de status (plano 26 fase B,
-  `StatusBarItems.swift`); a conta, o quadro, o sino e as configurações saíram no plano 38. Cada
+  ("Search ⌘K", abre a paleta); o café e a atualização são da barra de status; a conta, o quadro, o sino e as configurações saíram no plano 38. Cada
   botão é um `TitleBarButton.swift` (components.titleIconButton: 30 pt, aceso quando o que abre
   está aberto), todos por comando; nada de valor digitado
   (`../../../tools/check_design_literals.py`), `WorkspaceView.swift` (painéis arredondados de `PanelView.swift`,
@@ -67,9 +66,8 @@
   de cada estado, o que espera e o menu da tarefa pelos comandos dela, `treeMenu`, hoje no clique direito do item da tarefa na barra de cima, TabsController.groupMenu) e `CustomizeWiring.swift` (`openCustomize` abre a janela Customize única
   na aba pedida, com a da barra de status e a das contas desta janela, nas cores do tema como as
   configurações e não nas da janela, e a repinta quando o tema muda) e
-  `StatusBarWiring.swift` (os itens Git branch e Terminals, e os lados salvos) e `StatusBarItems.swift`
-  (plano 26, fase B: Project com o branch, Agents em duas contagens com o ponto de estado, Memory,
-  o café e a atualização, que saíram da barra de título; `showPower`/`showUpdate` os atualizam). `AgentsLaunch.swift`:
+  `StatusBarWiring.swift` (abaixo).
+  `AgentsLaunch.swift`:
   esconder contas guardando quem está logado (os ids do oauthAccount, nunca o login), a aba Accounts do Customize e o clique numa conta: o agente dela
   já rodando num terminal do Cadex vem para a frente (o usado por último, em qualquer janela); sem
   nenhum, abre no terminal com foco (no prompt) ou numa aba nova. `AgentsAccounts.swift`: as contas
@@ -97,13 +95,14 @@
   junto com os comandos, antes de as configurações montarem os atalhos.
   As cores vêm do tema; a cor da moldura vai na janela, não numa camada da view, porque uma
   camada pintada cobria os botões da janela.
-- `StatusBarCards.swift` e `StatusBarMoreCards.swift`: os cartões dos itens da barra de status que
-  o app faz (`../../../docs/spec/status-bar.md`, Os cartões): Agents, Terminals (e a gaveta),
-  Project, Memory, Ports, Folder, Environment, Keep awake, Update e Docker, cada um montado ao abrir
-  (`attachCard`, `attachItemCards`; o git e o docker perguntados só então, a pasta medida fora da
-  thread principal), ports.stop (as portas no ⌘K, `ChoiceSource`) e a conta da barra de título com o
-  cartão das contas (`WindowSession.swift`). `cadexTerminals` dá aos cartões de sistema os terminais
-  com programa.
+- `StatusBarWiring.swift`: o catálogo da barra de status, os lados salvos, `attachCard` (o cartão no
+  ponteiro e preso no clique), `showSheet` (a pergunta numa folha) e `ago`. Um arquivo para cada item
+  (`../../../docs/spec/status-bar.md`): `StatusBarProjectItem.swift` (o git lido 0,6 s depois da última
+  mudança; enviar e baixar no cartão), `StatusBarAgentsItem.swift` (e `openTerminals`, os terminais de
+  todas as janelas), `StatusBarMacItem.swift` (os terminais e as tarefas já na main, `MergedTasks`),
+  `StatusBarMachinesItem.swift` (junta SSH e tailnet), `StatusBarPhoneItem.swift`,
+  `StatusBarAwakeItem.swift` e `StatusBarUpdateItem.swift`; o da conta está em `AgentsWiring.swift`.
+  `PortsCommand.swift`: ports.stop, que saiu da barra e ficou no ⌘K, e `ChoiceSource`.
 - Plano 38 fase B (`../../../docs/adr/0039-sidebar-with-work-and-files.md`): `RailWiring.swift` monta a
   barra lateral (`makeSidebar`, `sidebarModel`: os projetos e, embaixo de cada um, um item por terminal
   aberto, o do projeto e os das tarefas, com o nome da aba e o estado (eram o main com a contagem e as
@@ -115,8 +114,6 @@
   preview redimensionado a cada quadro ficava torto, 2026-11-20) e se fecha sozinha quando um preview
   web abre (FileOpener.onPreviewOpened), sem gravar a escolha do ⌘B; Sessions, Memory e o grafo saíram da coluna: memory.show abre a
   página do projeto (project.sessions-column saiu na fase H), git.show-history abre o histórico numa aba.
-- Plano 38 fase F: o item Agents da barra de baixo (`StatusBarItems.swift`) conta só quem trabalha e o
-  clique abre o quadro; os pedidos não são contados lá (estão na linha de cada terminal e na pílula da barra de cima).
 - Plano 38 fase E: a barra de cima (`TitleBarView.swift`) começa com o botão da barra lateral (⌘B), o
   lugar (`TitleBarPlace.swift`: o avatar e "projeto › tarefa ▾"; o clique abre o menu do lugar,
   `PlaceWiring.swift`, que dá o que está aberto ao `PlaceMenu` da sidebar; as tarefas são as worktrees
@@ -268,13 +265,9 @@
   Memory na barra lateral, com as contas e o "Open the Session" pelo índice do History (vigiado só com
   a página na tela); abrir uma página autoriza a pasta da wiki antes; o ⌘S (editor.save) num .md de
   uma wiki roda o `reindex` do projeto, e a edição vira commit.
-- `MachinesWiring.swift` (plano 23, fase B): o item Tailscale da barra de status
-  (`makeTailscaleItem`; era o grupo "Tailnet" no cartão do ssh até 2026-11-18), lido só enquanto
-  aparece, com o cartão das máquinas (o ping só com ele aberto), e o
+- `MachinesWiring.swift` (plano 23, fase B): o
   machines.connect: aba nova com `ssh '<usuário>@<máquina>'`, o usuário pedido uma vez por máquina
   (o deste Mac sugerido; ⌥↩ pergunta de novo) e guardado em machines.users.
-- `StatusBarPhoneItem.swift`: o item Celular da barra de baixo, o cartão com o QR pequeno e o link
-  ao passar o ponteiro (feito só ao abrir), o clique roda web.show-address (o dono, 2026-12-14).
 - `WebWiring.swift` (plano 41 A, `../../../docs/spec/web.md`): o Cadex Web. Um `TailnetListener`
   próprio na porta 47102, ligado no 100.x deste Mac com web.enabled e machines.tailscale (pelo
   `SettingsBridge.swift`), cada conexão entregue ao `WebServer` da feature web; sem a tailnet, tenta
@@ -294,8 +287,7 @@
   relançar o agente e abrir a tarefa retomam um ambiente suspenso; remover a tarefa pergunta se destrói o ambiente (marcado).
 - `DockerWiring.swift` (plano 23, fase D): machines.docker-context digita `export
   DOCKER_CONTEXT='<máquina>'` (ou `unset`) no shell da aba com foco, ou numa aba nova se um programa
-  roda nela (o terminal não tem ambiente por aba); o item Docker da barra de status mostra o da aba
-  com foco; o shell de um contêiner numa aba e a porta no preview. `MachinesWiring.swift` também
+  roda nela (o terminal não tem ambiente por aba); o shell de um contêiner numa aba e a porta no preview. `MachinesWiring.swift` também
   liga TerminalView.isOwnHost ao `isMachine` (a oferta do preview para `http://ubuntu-dev:3000`).
 - `RunOnWiring.swift` (plano 23, fase C): o "Rodar em" no New Task (o nome e a máquina num alerta;
   as máquinas são os hosts do ~/.ssh/config e as da tailnet online), a pasta do repositório lá
@@ -443,8 +435,7 @@
   corrida) e `raceName(of:)` para "projeto › race <nome>" e o "Compare" da barra.
 - `DrawerWiring.swift` (plano 30 C): a gaveta de terminais (`DrawerView` da feature tabs, com um
   TabsController só dela, painéis planos), drawer.toggle (⌥⌘`) e drawer.move-to-project (⌘↩,
-  indisponível sem o foco na gaveta, para a tecla seguir ao terminal), o item "Terminal ⌥⌘`" da
-  barra de status; WorkspaceView.showDrawer a põe no pé do centro.
+  indisponível sem o foco na gaveta, para a tecla seguir ao terminal); WorkspaceView.showDrawer a põe no pé do centro.
 - `BotsWiring.swift` (plano 45; `../../../docs/spec/bots.md`): as linhas do robô na barra, embaixo do
   projeto com o mesmo repositório (`treeRepositories`, lido com as tarefas) ou no fim da lista; um
   projeto sem escolha do dono abre sozinho enquanto tem sessão do robô. Abre as páginas da feature bots.
@@ -468,7 +459,7 @@
 - `PerfHooks.swift`: só para o `make perf` (`../../../tools/perf/run.py`): cada variável CADEX_PERF_
   faz a instância de teste agir sozinha em horas marcadas (CADEX_PERF_HOME_ACTION clica num cartão ou num recente da tela de início, CADEX_PERF_JUMP
   busca e escolhe no ⌘J, CADEX_PERF_REPORT grava em JSON o que a janela mostra; CADEX_PERF_COMMAND roda um comando pelo id (com `chave=valor` depois do id, com esses argumentos: cada tela da Memória numa instância de teste, plano 40 D), e CADEX_PERF_COMMAND2 um segundo mais tarde; a
-  captura salva também um painel visível, como o da paleta, num arquivo terminado em -panel.png, CADEX_PERF_TYPE digita um comando no terminal com foco, CADEX_PERF_HOME_PROMPT manda o pedido da
+  captura salva também um painel visível, como o da paleta, num arquivo terminado em -panel.png, CADEX_PERF_CARDS abre o cartão de cada item da barra de baixo e salva a foto de cada um numa pasta (`PerfCards.swift`), CADEX_PERF_PALETTE digita palavras no ⌘K letra por letra (`PerfPalette.swift`: grava em CADEX_PERF_PALETTE_OUT quanto cada uma parou o app, e as fotos da lista em CADEX_PERF_PALETTE_PICTURES), CADEX_PERF_TYPE digita um comando no terminal com foco, CADEX_PERF_HOME_PROMPT manda o pedido da
   tela de início, CADEX_PERF_DUMP_SCREEN grava a tela de cada terminal num arquivo, CADEX_PERF_SEND manda uma mensagem ao agente
   com o Return como tecla (a marca da barra),
   CADEX_PERF_SPLIT divide o painel, CADEX_PERF_SWITCH escolhe a conta como a lista da barra de cima (leva o Claude em foco, ou escolhe a do próximo `claude`) e CADEX_PERF_LIMIT_AT olha os avisos de limite (plano 33), CADEX_PERF_DRAG arrasta (pressiona, move em dez passos, solta) e anota a ordem das abas, CADEX_PERF_CLICK dá cliques à janela de teste ("r" antes do ponto: o clique direito, plano 36 B) (montados com a janela e entregues pelo sendEvent dela: postado no processo, o clique chegava sem janela), CADEX_PERF_HOVER move o ponteiro só dentro do app (`PerfPointer.swift`: o movimento postado no processo e entregue às views que rastreiam, sem mexer no mouse do dono), CADEX_PERF_MENU abre o menu "new" (o "+" das abas) ou "pane" (o "+" de um painel) para a captura, CADEX_PERF_SNAPSHOT_AT atrasa a captura; abrir a conversa de um subagente, abrir

@@ -11,81 +11,21 @@ import StatusBar
 import Terminal
 
 /// The tailnet's machines in this window (docs/spec/machines.md, plan 23):
-/// the Tailscale item of the status bar and its card, read only while they show, and
-/// machines.connect's ssh tab.
+/// machines.connect's ssh tab (the bar's item is StatusBarMachinesItem.swift).
 extension WindowSession {
-    /// The Tailscale item (its own since 2026-11-18; it was a group in the SSH card): "Tailnet
-    /// 2/3", the machines read while it shows, and its card with each one (a click connects),
-    /// pinged while the card is open.
-    func makeTailscaleItem() -> StatusItem {
-        let label = StatusLabel(icon: .globe, tip: "Tailscale")
-        let item = StatusItem(id: "tailscale", title: "Tailscale",
-                              subtitle: T("The machines of your tailnet: online, path, latency; a click connects",
-                                          "As máquinas da sua tailnet: online, caminho, latência; o clique conecta"),
-                              icon: .globe, side: .right, view: label)
-        let show = { [weak label] in
-            guard let label, let status = MachinesController.shared.status else { return }
-            label.text = MachinesSection.titleText(status)
-            label.dot = status.isRunning ? DesignTokens.Color.stateDone : DesignTokens.Color.textTertiary
-        }
-        var token: UUID?
-        item.onVisible = { visible in
-            if visible {
-                token = MachinesController.shared.watch { show() }
-                MachinesController.shared.refresh()
-            } else if let id = token {
-                MachinesController.shared.stop(id)
-                token = nil
-            }
-        }
-        let card = attachCard(to: label) { [weak self] close in
-            let section = MachinesSection.make(width: UILooks.pt(StatusCard.width), text: DesignTokens.Color.textPrimary,
-                                               secondary: DesignTokens.Color.textMuted) { machine in
-                close()
-                self?.connectMachine(machine, askUser: false)
-            } ?? NSTextField(labelWithString: T("Tailscale is not running on this Mac", "O Tailscale não está rodando neste Mac"))
-            let foot = StatusCard.build([.actions([
-                .init(T("Share a port…", "Compartilhar uma porta…")) { [weak self] in _ = self?.commands.run("machines.share-port") },
-                .init(T("Ping again", "Medir de novo")) { MachinesController.shared.pingOnline() },
-            ])], close: close)
-            let stack = NSStackView(views: [section, foot])
-            stack.orientation = .vertical
-            stack.alignment = .leading
-            stack.spacing = 6
-            return stack
-        }
-        var cardToken: UUID?
-        card.onOpenChange = { [weak card] open in
-            if open {
-                cardToken = MachinesController.shared.watch { card?.refresh() }
-                MachinesController.shared.pingOnline()
-            } else if let id = cardToken {
-                MachinesController.shared.stop(id)
-                cardToken = nil
-            }
-        }
-        return item
-    }
-
     /// machines.connect: a new tab typing `ssh '<user>@<machine>'`. The user
     /// is asked the first time on each machine (this Mac's user offered)
     /// and kept in machines.users; `askUser` (⌥↩) asks again.
     func connectMachine(_ machine: Machine, askUser: Bool) {
         let known = settings.store.settings.machines.users[machine.address]
         if let known, !askUser { return openMachineTab(machine, user: known) }
-        let alert = NSAlert()
-        alert.messageText = T("Connect to ", "Conectar a ") + machine.name
-        alert.informativeText = T("The user ssh logs in as on \(machine.address). Cadex remembers it for this machine.",
-                                  "O usuário com que o ssh entra em \(machine.address). O Cadex lembra dele para esta máquina.")
         let field = NSTextField(string: known ?? NSUserName())
-        field.frame = NSRect(x: 0, y: 0, width: 300, height: 24)
-        alert.accessoryView = field
-        alert.addButton(withTitle: T("Connect", "Conectar"))
-        alert.addButton(withTitle: T("Cancel", "Cancelar"))
-        alert.window.initialFirstResponder = field
-        alert.beginSheetModal(for: window) { [weak self] response in
+        showSheet(T("Connect to ", "Conectar a ") + machine.name,
+                  T("With which user? Cadex remembers it for this machine.", "Com que usuário entrar? O Cadex lembra dele para esta máquina."),
+                  body: FrameField.labeled(T("User", "Usuário"), FrameField.field(field)), primary: T("Connect", "Conectar"), cancel: T("Cancel", "Cancelar"),
+                  first: field) { [weak self] ok in
             let user = field.stringValue.trimmingCharacters(in: .whitespaces)
-            guard response == .alertFirstButtonReturn, !user.isEmpty, let self else { return }
+            guard ok, !user.isEmpty, let self else { return }
             self.settings.store.update { $0.machines.users[machine.address] = user }
             self.openMachineTab(machine, user: user)
         }
@@ -125,18 +65,17 @@ extension WindowSession {
                           button: T("Share Publicly", "Compartilhar em público"), then: then)
         }, shared: { [weak self] url in
             guard let self else { return }
-            let alert = NSAlert()
-            alert.messageText = T("Shared", "Compartilhado")
-            alert.informativeText = url + "\n\n" + T("\"Stop Sharing a Preview\" in ⌘K turns it off.", "\"Parar de compartilhar um preview\" no ⌘K desliga.")
-            alert.addButton(withTitle: T("Copy", "Copiar"))
-            alert.addButton(withTitle: T("Open", "Abrir"))
-            alert.addButton(withTitle: T("Done", "Pronto"))
-            alert.beginSheetModal(for: self.window) { response in
-                if response == .alertFirstButtonReturn {
-                    NSPasteboard.general.clearContents()
-                    NSPasteboard.general.setString(url, forType: .string)
-                }
-                if response == .alertSecondButtonReturn, let link = URL(string: url) { NSWorkspace.shared.open(link) }
+            let link = FrameField.text(url)
+            link.isSelectable = true
+            let open = DesignButton.make(T("Open in the browser", "Abrir no navegador"), .secondary, compact: true) {
+                if let link = URL(string: url) { NSWorkspace.shared.open(link) }
+            }
+            self.showSheet(T("Shared", "Compartilhado"),
+                           T("\"Stop Sharing a Preview\" in ⌘K turns it off.", "\"Parar de compartilhar um preview\" no ⌘K desliga."),
+                           body: FrameField.column([link, open], gap: 10), primary: T("Copy link", "Copiar link"), cancel: T("Close", "Fechar")) { ok in
+                guard ok else { return }
+                NSPasteboard.general.clearContents()
+                NSPasteboard.general.setString(url, forType: .string)
             }
         }, failed: { [weak self] message in
             self?.say(T("Not shared", "Não compartilhado"), message)

@@ -27,6 +27,7 @@ extension WindowSession {
         var actions = WorktreesActions(newTask: { [weak self] in self?.newTask() }, open: { [weak self] in self?.openTask($0) },
                                        remove: { [weak self] in self?.removeTask($0) }, comment: { [weak self] in self?.commentTask($0) },
                                        editSetupHooks: { [weak self] in self?.editSetupHooks() }, repository: { [weak self] in self?.repository })
+        actions.checkout = { [weak self] in self.flatMap { WorktreesCore.checkout(around: $0.folder.root) } }
         actions.targets = { [weak self] in self?.runTargets() ?? [] }
         actions.newTaskOn = { [weak self] in self?.showNewTask(machine: $0) }
         actions.newRace = { [weak self] in self?.showNewTask(agents: 2) }

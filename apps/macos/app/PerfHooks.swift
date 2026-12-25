@@ -24,6 +24,8 @@ extension WindowSession {
         if let file = environment["CADEX_PERF_RACE"] { startPerfRace(file) }
         if let file = environment["CADEX_PERF_RUN"] { startPerfRun(file) }
         if environment["CADEX_PERF_PRESS"] != nil { startPerfPresses() }
+        if let out = environment["CADEX_PERF_CARDS"] { startPerfCards(out) }
+        if let words = environment["CADEX_PERF_PALETTE"] { startPerfPalette(words) }
         if let tab = environment["CADEX_PERF_PANEL"] { showPerfPage(tab) }
         // Files shown down to these paths (comma-separated), the last one chosen: the tree as a
         // mockup draws it, to compare them (2026-11-17).
@@ -387,7 +389,7 @@ extension WindowSession {
         DispatchQueue.main.asyncAfter(deadline: .now() + 14 + Double(count)) { [weak self] in self?.tabs?.select(position: 1) }
     }
 
-    /// Plan 23: the SSH card's Tailnet group "open" for 20 s (its reading,
+    /// Plan 23: the Machines card (the SSH card's Tailnet group before) "open" for 20 s (its reading,
     /// pings and watch stream, and the group built at each change, as the
     /// card does), then closed; `out` gets "closed <machines>" each time.
     private func openPerfMachines(_ out: String) {
@@ -396,7 +398,7 @@ extension WindowSession {
         for (start, last) in [(12.0, false), (44.0, true)] {
             DispatchQueue.main.asyncAfter(deadline: .now() + start) {
                 let token = MachinesController.shared.watch {
-                    _ = MachinesSection.make(width: 272, text: .white, secondary: .gray) { _ in }
+                    _ = self.machinesCard {}
                 }
                 DispatchQueue.main.asyncAfter(deadline: .now() + 20) {
                     MachinesController.shared.stop(token)

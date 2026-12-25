@@ -4,19 +4,16 @@ import Strings
 import Menus
 import UILooks
 
-/// The status bar's Agent usage item (docs/spec/agents.md; the new frame's StatusBar): the
-/// account of the agent in the focused terminal, or the last one shown, as "Claude bkdg 84% ·
-/// resets 3h", the amber chip from 80% (plan 26 phase B; the logo and the session's bar of
-/// before left with the new frame's mockup).
-/// The pointer over it opens a popover with every account of every
-/// provider (the owner, 2026-10-21). The app watches the usage while the
-/// item shows and says which account the terminal's agent uses.
+/// The status bar's Account item (docs/spec/agents.md): the account of the agent in the focused
+/// terminal, or the last one shown, as "Claude personal · 5h 27% · wk 77%". Quiet until a window is
+/// almost used up (90%), then amber whole: the bar takes a color only for what stops the work (the
+/// owner, 2026-12-25). The pointer or a click opens AgentAccountsCard. The app watches the usage
+/// while the item shows and says which account the terminal's agent uses.
 @MainActor
 public final class AgentUsageStrip: NSView {
-    public var onClick: (() -> Void)?
     /// A click on an account in the card: the app chooses it, as agents.switch-account does.
     public var onLaunch: ((AgentAccount) -> Void)?
-    /// A foot action of the card (Open an agent on…, Add account, Accounts settings): its command id.
+    /// The card's foot action (Add account): its command id.
     public var onRun: ((String) -> Void)?
     /// The account the card marks "chosen": the focused Claude's, or the next `claude`'s.
     public var chosen: (() -> String?)?
@@ -41,34 +38,33 @@ public final class AgentUsageStrip: NSView {
     }
     private(set) var last: String?
     private let stack = NSStackView()
-    private let chip = NSView()
+    private let icon = NSImageView(image: Icon.gauge.image(size: UILooks.pt(DesignTokens.StatusBar.icon)))
+    private let label = AgentText.label("", size: DesignTokens.StatusBar.fontSize, color: DesignTokens.StatusBar.color)
     private var card: HoverCard?
 
     public init() {
         super.init(frame: .zero)
         HoverHighlight.attach(self)
-        // The amber fill on its own view: the hover highlight paints and clears this view's layer,
-        // which took the chip's fill away after a hover (review of 2026-11-17).
-        chip.wantsLayer = true
-        chip.layer?.cornerRadius = UILooks.pt(DesignTokens.StatusBar.UsageChip.radius)
+        label.font = UILooks.monospacedDigits(DesignTokens.StatusBar.fontSize)
+        // A long account name is cut, not pushing the bar (the owner, 2026-10-22).
+        label.lineBreakMode = .byTruncatingMiddle
+        label.widthAnchor.constraint(lessThanOrEqualToConstant: UILooks.pt(DesignTokens.Tab.maxTitle) * 2).isActive = true
+        stack.addArrangedSubview(icon)
+        stack.addArrangedSubview(label)
         stack.spacing = UILooks.pt(DesignTokens.StatusBar.iconGap)
-        for view in [chip, stack] {
-            view.translatesAutoresizingMaskIntoConstraints = false
-            addSubview(view)
-        }
+        stack.translatesAutoresizingMaskIntoConstraints = false
+        addSubview(stack)
         NSLayoutConstraint.activate([
-            chip.leadingAnchor.constraint(equalTo: leadingAnchor),
-            chip.trailingAnchor.constraint(equalTo: trailingAnchor),
-            chip.topAnchor.constraint(equalTo: topAnchor),
-            chip.bottomAnchor.constraint(equalTo: bottomAnchor),
-            stack.leadingAnchor.constraint(equalTo: leadingAnchor, constant: UILooks.pt(DesignTokens.StatusBar.UsageChip.padding.left)),
-            stack.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -UILooks.pt(DesignTokens.StatusBar.UsageChip.padding.right)),
+            stack.leadingAnchor.constraint(equalTo: leadingAnchor, constant: UILooks.pt(DesignTokens.StatusBar.itemInset)),
+            stack.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -UILooks.pt(DesignTokens.StatusBar.itemInset)),
             stack.centerYAnchor.constraint(equalTo: centerYAnchor),
             heightAnchor.constraint(equalToConstant: UILooks.pt(DesignTokens.StatusBar.itemHeight)),
         ])
+        setAccessibilityElement(true)
+        setAccessibilityRole(.button)
         render()
         card = HoverCard(over: self) { [weak self] in
-            AgentAccountsCard.make(chosen: self?.chosen?(), inSession: self?.chosenInSession?() ?? false, launch: { account in self?.onLaunch?(account); self?.card?.close() }, run: { self?.onRun?($0) }, close: { self?.card?.close() })
+            AgentAccountsCard.make(chosen: self?.chosen?(), inSession: self?.chosenInSession?() ?? false, launch: { account in self?.onLaunch?(account); self?.card?.refresh() }, run: { self?.onRun?($0) }, close: { self?.card?.close() })
         }
     }
 
@@ -85,65 +81,32 @@ public final class AgentUsageStrip: NSView {
     }
 
     public func render() {
-        if !stack.arrangedSubviews.isEmpty, window != nil { fade() }
-        stack.arrangedSubviews.forEach { $0.removeFromSuperview() }
-        let account = shown()
-        let text = AgentText.label("", size: DesignTokens.StatusBar.fontSize, color: DesignTokens.StatusBar.color)
-        text.attributedStringValue = Self.attributed(for: account)
-        // A long account name is cut, not pushing the bar (the owner, 2026-10-22).
-        text.lineBreakMode = .byTruncatingMiddle
-        text.widthAnchor.constraint(lessThanOrEqualToConstant: UILooks.pt(DesignTokens.Tab.maxTitle) * 2).isActive = true
-        stack.addArrangedSubview(text)
-        chip.layer?.backgroundColor = nil
+        let (text, warn) = Self.line(for: shown())
+        if text != label.stringValue, window != nil { fade() }
+        label.stringValue = text
+        let color = warn ? DesignTokens.Color.accentAmberText : DesignTokens.StatusBar.color
+        label.textColor = color
+        icon.contentTintColor = color
+        setAccessibilityLabel(text)
         card?.refresh()
     }
 
-    typealias Chip = DesignTokens.StatusBar.UsageChip
-
-    /// "Claude bkdg · 5h 27% 23:30 · wk 77% Wed 21:10": the account, its 5 hour session and its
-    /// week, each with when it resets (the approved mockup B, docs/design/accounts-usage/index.html;
-    /// the owner, 2026-12-15: a bare "28%" never said which); `warn` from 70 %, as the title bar's.
-    static func line(for account: AgentAccount?, usage: AgentUsageController = .shared, now: Date = Date()) -> (text: String, warn: Bool) {
-        let parts = self.parts(for: account, usage: usage, now: now)
-        return (parts.map(\.text).joined(), parts.contains { $0.level > 0 })
+    /// "Claude personal · 5h 27% · wk 77%"; `warn` when a window is almost used up. When each resets
+    /// is in the card.
+    static func line(for account: AgentAccount?, usage: AgentUsageController = .shared) -> (text: String, warn: Bool) {
+        guard let account else { return (T("Account", "Conta"), false) }
+        let who = (account.provider == .codex ? "Codex " : "Claude ") + account.name
+        let numbers = usage.states[account.dir]?.usage
+        let windows = [(T("5h", "5h"), numbers?.session), (T("wk", "sem"), numbers?.week)].compactMap { label, window in window.map { (label, $0.percent) } }
+        return (([who] + windows.map { "\($0) \(Int($1.rounded()))%" }).joined(separator: " · "), windows.contains { $1 >= 90 })
     }
 
     /// Only the windows, "5h 27% 23:30 · wk 77% Wed 21:10", for a list that already names the account.
     static func windowsText(for account: AgentAccount, usage: AgentUsageController = .shared, now: Date = Date()) -> String {
-        let parts = self.parts(for: account, usage: usage, now: now).dropFirst()
-        return parts.map(\.text).joined().replacingOccurrences(of: " · ", with: "", options: .anchored)
-    }
-
-    /// The same, the numbers colored by how much is used (amber from 70 %, red from 90 %) and the
-    /// whole less opaque when no session wrote it for a day (agentUsageOld), its age never said.
-    static func attributed(for account: AgentAccount?, usage: AgentUsageController = .shared, now: Date = Date()) -> NSAttributedString {
-        let font = UILooks.monospacedDigits(DesignTokens.StatusBar.fontSize)
-        let out = NSMutableAttributedString()
-        var at: Date?
-        if let account, case .ready(_, let read)? = usage.states[account.dir] { at = read }
-        let old = at.map { now.timeIntervalSince($0) > agentUsageOld } ?? false
-        for part in parts(for: account, usage: usage, now: now) {
-            let color: NSColor = part.level == 2 ? DesignTokens.Color.stateFailed : part.level == 1 ? DesignTokens.Color.stateNeeds
-                : part.quiet ? DesignTokens.Color.textTertiary : DesignTokens.StatusBar.color
-            out.append(NSAttributedString(string: part.text, attributes: [.font: font, .foregroundColor: old ? color.withAlphaComponent(0.5) : color]))
-        }
-        return out
-    }
-
-    /// The line in pieces: level 1 amber, 2 red; quiet, the labels and the times.
-    private static func parts(for account: AgentAccount?, usage: AgentUsageController, now: Date) -> [(text: String, level: Int, quiet: Bool)] {
-        guard let account else { return [(T("Usage", "Uso"), 0, false)] }
-        let who = (account.provider == .codex ? "Codex " : "Claude ") + account.name
-        guard let numbers = usage.states[account.dir]?.usage, numbers.session != nil || numbers.week != nil else { return [(who + " –", 0, false)] }
-        var parts: [(text: String, level: Int, quiet: Bool)] = [(who, 0, false)]
-        for (label, window) in [(T("5h", "5h"), numbers.session), (T("wk", "sem"), numbers.week)] {
-            guard let window else { continue }
-            let percent = Int(window.percent.rounded())
-            parts.append((" · " + label + " ", 0, true))
-            parts.append(("\(percent)%", percent >= 90 ? 2 : percent >= 70 ? 1 : 0, false))
-            if let resets = window.resets { parts.append((" " + AgentResetTime.short(resets, now: now), 0, true)) }
-        }
-        return parts
+        let numbers = usage.states[account.dir]?.usage
+        return [(T("5h", "5h"), numbers?.session), (T("wk", "sem"), numbers?.week)].compactMap { label, window in
+            window.map { "\(label) \(Int($0.percent.rounded()))%" + ($0.resets.map { " " + AgentResetTime.short($0, now: now) } ?? "") }
+        }.joined(separator: " · ")
     }
 
     /// The account's switch fades in, as the bar's other texts do.
@@ -173,9 +136,11 @@ public final class AgentUsageStrip: NSView {
     }
 
     public override func mouseUp(with event: NSEvent) {
-        if onClick != nil, bounds.contains(convert(event.locationInWindow, from: nil)) {
-            card?.close()
-            onClick?()
-        }
+        if bounds.contains(convert(event.locationInWindow, from: nil)) { card?.click() }
+    }
+
+    public override func accessibilityPerformPress() -> Bool {
+        card?.openPinned()
+        return true
     }
 }

@@ -5,7 +5,7 @@ import CommandPalette
 import Icons
 import Sidebar
 import StateGlyph
-import Strings
+import Tabs
 
 /// The robot's sessions in this window (docs/spec/bots.md, ADR 0051): their lines under the project of
 /// their repository, made here because the sidebar knows no robot, and the pages a click opens. The
@@ -35,7 +35,7 @@ extension WindowSession {
         guard !groups.isEmpty else { return list }
         var list = list
         for (folder, group) in groups {
-            let places = Self.botPlaces(group, account: Self.botAccount(group.sessions.first?.account ?? ""), now: now)
+            let places = Self.botPlaces(group, account: Self.botAccount(group.account), now: now)
             if let index = list.firstIndex(where: { $0.id == folder }) {
                 list[index].places += places
             } else {
@@ -50,20 +50,14 @@ extension WindowSession {
     static let botProject = "bot-project:"
 
     static func botPlaces(_ group: BotGroup, account: String, now: Date) -> [WorkPlace] {
-        let count = group.limit.map { T("\(group.running) of \($0)", "\(group.running) de \($0)") } ?? "\(group.running)"
-        let head = WorkPlace(id: BotTimelineDocument.identity(for: group.bot), name: group.bot, isMain: true, icon: .robot, note: count,
-                             tip: T("account ", "conta ") + account)
+        let tip = "conta " + account
+        // Always there, saying the last thing handed to it (the owner, 2026-12-25).
+        let head = WorkPlace(id: BotTimelineDocument.identity(for: group.bot), name: group.bot, isMain: true, says: BotWords.last(group.last, now: now), icon: .robot,
+                             note: group.running == 0 ? "" : BotWords.running(group.running, of: group.limit), tip: tip)
         return [head] + group.sessions.map { session in
             WorkPlace(id: BotSessionDocument.identity(for: session.id), name: session.name, isMain: true, state: BotWords.glyph(session, now: now),
-                      says: botSays(session, now: now), tip: T("account ", "conta ") + account)
+                      says: BotWords.sidebar(session, now: now), tip: tip)
         }
-    }
-
-    /// The second line: what it does now, how long it has been quiet, or how it ended.
-    static func botSays(_ session: BotSession, now: Date) -> String {
-        if session.isQuiet(now) { return T("Last step \(age(since: session.lastStepAt, now: now)) ago", "Último passo há \(age(since: session.lastStepAt, now: now))") }
-        let since = session.ended.flatMap { now.timeIntervalSince($0) < 60 ? nil : age(since: $0, now: now) } ?? ""
-        return WorkSays.text(BotWords.glyph(session, now: now), message: session.lastStep, ask: session.ending?.needs.first ?? "", age: since)
     }
 
     /// The account of the same folder name here: the robot's machine enters by token and knows no other
@@ -82,31 +76,52 @@ extension WindowSession {
     }
 
     func openBotSession(_ id: String) {
-        goToBotProject { $0.sessions.contains { $0.id == id } }
-        // Never a second page of the same one: a page reads the file from its birth to its close.
-        if tabs?.reveal(identity: BotSessionDocument.identity(for: id)) == true { return }
-        tabs?.open(BotSessionDocument(session: id, conversation: BotTranscript(colors: Self.agentColors()), accountName: Self.botAccount))
+        openBotPage(BotSessionDocument.identity(for: id), of: BotsController.shared.board.sessions[id]?.bot) {
+            BotSessionDocument(session: id, conversation: BotTranscript(colors: Self.agentColors()), accountName: Self.botAccount) { [weak self] in self?.runBots("bots.show-timeline", "bot", $0) }
+        }
+    }
+
+    /// A report or an answer the robot handed to the bot.
+    func openBotReply(_ id: String) {
+        openBotPage(BotReplyDocument.identity(for: id), of: BotsController.shared.board.commands.first { $0.id == id }?.bot) {
+            BotReplyDocument(reply: id, conversation: BotTranscript(colors: Self.agentColors())) { [weak self] in self?.runBots("bots.show-timeline", "bot", $0) }
+        }
     }
 
     func openBotTimeline(_ bot: String) {
-        goToBotProject { $0.bot == bot }
-        if tabs?.reveal(identity: BotTimelineDocument.identity(for: bot)) == true { return }
-        tabs?.open(BotTimelineDocument(bot: bot, accountName: Self.botAccount) { [weak self] id in
-            _ = self?.commands.run("bots.show-session", request: CommandRequest(arguments: ["session": id], folder: ""))
-        })
+        openBotPage(BotTimelineDocument.identity(for: bot), of: bot) {
+            BotTimelineDocument(bot: bot, actions: BotPageActions(openSession: { [weak self] in self?.runBots("bots.show-session", "session", $0) },
+                                                                  openReply: { [weak self] in self?.runBots("bots.show-reply", "reply", $0) },
+                                                                  switchView: { [weak self] in _ = self?.commands.run("bots.switch-view") }))
+        }
     }
 
-    /// The page opens among the tabs of the project its line is under.
-    private func goToBotProject(_ has: (BotGroup) -> Bool) {
-        guard let folder = botGroups().first(where: { has($0.group) })?.project,
-              let index = projects?.projects.firstIndex(where: { $0.folder == folder }) else { return }
-        projects?.select(index)
+    /// The bots' commands, and their pages in ⌘K by the bot's own name.
+    func botCommands(palette: CommandPaletteController) -> [Command] {
+        palette.addNamed(BotCommands.byName { [weak self] in self?.runBots("bots.show-timeline", "bot", $0) })
+        return BotCommands.all(palette: palette, actions: .init(
+            openSession: { [weak self] in self?.openBotSession($0) }, openReply: { [weak self] in self?.openBotReply($0) },
+            openBot: { [weak self] in self?.openBotTimeline($0) }, page: { [weak self] in self?.tabs?.activeDocument as? BotTimelineDocument }))
     }
 
-    /// The page in the center is a bot's: its line is the lit one.
+    private func runBots(_ command: String, _ argument: String, _ value: String) {
+        _ = commands.run(command, request: CommandRequest(arguments: [argument: value], folder: ""))
+    }
+
+    /// The page opens among the tabs of the project the bot is under, and never twice: each reads the
+    /// file from its birth to its close, and the one there is where the owner left it.
+    private func openBotPage(_ identity: String, of bot: String?, make: () -> TabDocument) {
+        if let folder = botGroups().first(where: { $0.group.bot == bot })?.project, let index = projects?.projects.firstIndex(where: { $0.folder == folder }) { projects?.select(index) }
+        if tabs?.reveal(identity: identity) != true { tabs?.open(make()) }
+    }
+
+    /// The page in the center is a bot's: the line lit is the session's while it has one, or the bot's.
     var botPlaceShown: String? {
-        guard let identity = tabs?.activeDocument?.identity else { return nil }
-        return tabs?.activeDocument is BotSessionDocument || tabs?.activeDocument is BotTimelineDocument ? identity : nil
+        let document = tabs?.activeDocument
+        if let page = document as? BotSessionDocument {
+            return botGroups().contains { $0.group.sessions.contains { $0.id == page.session } } ? page.identity : BotTimelineDocument.identity(for: page.bot)
+        }
+        return (document as? BotTimelineDocument)?.identity ?? (document as? BotReplyDocument).map { BotTimelineDocument.identity(for: $0.bot) }
     }
 }
 
@@ -118,14 +133,15 @@ final class BotTranscript: BotConversation {
     init(colors: AgentColors) { lines = AgentTranscriptLines(colors: colors) }
 
     var view: NSView { lines.view }
-    func frame(before: NSAttributedString, after: NSAttributedString) { lines.frame(before: before, after: after) }
-    func append(_ passages: [BotPassage]) {
-        lines.append(passages.map { passage in
-            switch passage {
-            case .line(let data): .line(data)
-            case .step(let words): .step(words)
-            }
-        })
+    func frame(before: [BotPassage], after: [BotPassage]) { lines.frame(before: before.map(Self.part), after: after.map(Self.part)) }
+    func append(_ passages: [BotPassage]) { lines.append(passages.map(Self.part)) }
+    private static func part(_ passage: BotPassage) -> AgentTranscriptLines.Part {
+        switch passage {
+        case .line(let data): .line(data)
+        case .step(let words): .step(words)
+        case .prompt(let text): .prompt(text)
+        case .reply(let text): .reply(text)
+        }
     }
     func clear() { lines.clear() }
     func focus() { lines.focus() }

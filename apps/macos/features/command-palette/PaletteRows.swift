@@ -66,6 +66,9 @@ enum PaletteRows {
 
 /// Keys drawn as small rounded caps: "⇧⌘D" is ⇧, ⌘ and D.
 final class KeycapsView: NSStackView {
+    private var shownKeys: [String] = []
+    private var shownLook: [NSColor] = []
+
     static func keys(of label: String) -> [String] {
         let modifiers = label.prefix { "⌃⌥⇧⌘".contains($0) }
         let rest = label.dropFirst(modifiers.count)
@@ -74,9 +77,14 @@ final class KeycapsView: NSStackView {
 
     /// `joined`: the whole shortcut in one key (⌘J's "⌘1", the mockup).
     func show(_ label: String?, style: PaletteStyle, joined: Bool = false) {
+        let keys = joined ? [label].compactMap { $0 }.filter { !$0.isEmpty } : Self.keys(of: label ?? "")
+        let look = [style.secondaryText, style.border]
+        // The same keys stay: a row reused at every letter made them again each time.
+        guard keys != shownKeys || look != shownLook else { return }
+        (shownKeys, shownLook) = (keys, look)
         arrangedSubviews.forEach { $0.removeFromSuperview() }
         spacing = 3
-        for key in joined ? [label].compactMap({ $0 }).filter { !$0.isEmpty } : Self.keys(of: label ?? "") {
+        for key in keys {
             let text = NSTextField(labelWithString: key)
             // One thin key, as the proposal's `kbd`: a line, no fill, dim letters.
             text.font = UILooks.font(11)
@@ -104,6 +112,7 @@ final class KeycapsView: NSStackView {
 
 /// The selected row: a rounded fill, not the system's blue band.
 final class PaletteRowBackground: NSTableRowView {
+    static let identifier = NSUserInterfaceItemIdentifier("palette-row-background")
     var fill: NSColor = .quaternaryLabelColor
 
     override func drawSelection(in dirtyRect: NSRect) {
@@ -117,6 +126,7 @@ final class PaletteRowBackground: NSTableRowView {
 /// A section's title over its rows: small, grey, spaced capitals, lined
 /// up with the rows' icons.
 final class PaletteHeaderView: NSView {
+    static let identifier = NSUserInterfaceItemIdentifier("palette-header")
     private let title = NSTextField(labelWithString: "")
 
     init() {

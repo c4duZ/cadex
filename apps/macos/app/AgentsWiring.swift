@@ -14,8 +14,8 @@ import Themes
 /// item and the accounts. All read through the one AgentsController, and
 /// only while they show.
 extension WindowSession {
-    /// Agent usage in the status bar: "Claude bkdg 84% · resets 3h" for the focused terminal's
-    /// account, the amber chip above 80%; reads only while the item shows.
+    /// The Account item: "Claude personal · 5h 27% · wk 77%" for the focused terminal's account; reads
+    /// only while the item shows.
     func makeUsageItem() -> StatusItem {
         let strip = AgentUsageStrip()
         strip.onSetActive = { [weak self] account in self?.setActiveAccount(account) }
@@ -23,9 +23,9 @@ extension WindowSession {
         strip.chosen = { [weak self] in self?.shownAccountDir() }
         strip.chosenInSession = { [weak self] in self?.focusedRunsAgent() ?? false }
         strip.onRun = { [weak self] id in _ = self?.commands.run(id) }
-        let item = StatusItem(id: "usage", title: T("Agent usage", "Uso dos agentes"),
+        let item = StatusItem(id: "usage", title: T("Account", "Conta"),
                               subtitle: T("Each account's 5 h session and week", "A sessão de 5 h e a semana de cada conta"),
-                              icon: .sparkle, side: .right, view: strip)
+                              icon: .gauge, side: .left, view: strip)
         var token: UUID?
         var sessions: UUID?
         item.onVisible = { [weak strip, weak self] visible in

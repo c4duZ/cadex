@@ -30,6 +30,9 @@ ação do app (ADR 0005). Quando existirem, acha também abas, projetos e arquiv
   O dono sentiu falta das seções e de ter as aberturas primeiro (2026-10-19).
 - Comando que não pode rodar agora não aparece, nem na lista nem na busca (o dono, 2026-10-19:
   "então pra que mostrar?"). O menu da aplicação continua com ele apagado.
+- O que pode rodar é conferido uma vez, ao abrir a paleta, e não a cada letra; essa resposta não abre
+  processo nenhum (o dono, 2026-12-25: a busca travava; eram uns 100 ms por letra, quatro `git` novos em
+  cada uma). A lista troca o conteúdo das linhas que já estão na tela.
 - Digitar filtra por busca aproximada (fuzzy) no título e nas palavras-chave: "na" acha "Nova aba".
   As letras que casaram aparecem em negrito.
 - Digitando, a lista é uma só, pela qualidade da busca.
