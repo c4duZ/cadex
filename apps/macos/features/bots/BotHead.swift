@@ -1,10 +1,10 @@
 import AppKit
 import Icons
-import StateGlyph
 import UILooks
 
-/// The top of a bot's page: the state or the robot, the name, what kind of page it is, and lines of
-/// facts under it (docs/design/bots/index.html).
+/// The top of a bot's page: the robot, the way back to the bot ("Alfa ›") on a page of something of
+/// its own, the name, what the page has at the right, and the facts under it
+/// (docs/design/bots/linha-do-tempo.html).
 @MainActor
 final class BotHead: NSView {
     /// A fact: quiet words, or strong ones, or amber.
@@ -14,16 +14,20 @@ final class BotHead: NSView {
         var tone: Tone = .quiet
     }
 
-    private let glyph = StateGlyphView(size: DesignTokens.StateGlyph.sizes[2])
     private let icon = NSImageView(image: Icon.robot.fittedImage(size: UILooks.pt(DesignTokens.FontSize.glyph)))
     private let title = LineLook.label(UILooks.font(DesignTokens.FontSize.sheetTitle, weight: DesignTokens.FontWeight.semibold))
-    private let kind = LineLook.label(UILooks.font(DesignTokens.FontSize.small, weight: DesignTokens.FontWeight.medium))
+    private let back: BotBack?
     private let facts = NSStackView()
     private(set) var said: [String] = []
 
-    init() {
+    /// `back`: the bot's name and what a click on it does; `trailing`: what stands at the right.
+    init(back: (name: String, press: () -> Void)? = nil, trailing: NSView? = nil) {
+        self.back = back.map { BotBack($0.name, press: $0.press) }
         super.init(frame: .zero)
-        let row = NSStackView(views: [glyph, icon, title, kind])
+        icon.contentTintColor = DesignTokens.Color.textPrimary
+        title.textColor = DesignTokens.Color.textPrimary
+        icon.setContentHuggingPriority(.required, for: .horizontal)
+        let row = NSStackView(views: [icon, self.back, title, trailing].compactMap { $0 })
         row.spacing = UILooks.pt(DesignTokens.Board.Card.gap)
         title.setContentHuggingPriority(.init(1), for: .horizontal)
         title.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
@@ -54,28 +58,15 @@ final class BotHead: NSView {
     @available(*, unavailable)
     required init?(coder: NSCoder) { fatalError("BotHead is created in code") }
 
-    private struct Shown: Equatable {
-        let state: GlyphState?
-        let name: String, tag: String
-        let lines: [[Fact]]
-    }
-    private var shown: Shown?
+    private var shown: (name: String, facts: [[Fact]])?
 
-    func show(state: GlyphState?, name: String, tag words: String, lines: [[Fact]]) {
+    func show(name: String, facts lines: [[Fact]]) {
         // Each step of a session calls here: labels made again made the whole page lay out again
         // (280 ms with 30 full rounds, 2026-12-24).
-        let new = Shown(state: state, name: name, tag: words, lines: lines)
-        guard new != shown else { return }
-        shown = new
-        glyph.isHidden = state == nil
-        icon.isHidden = state != nil
-        if let state { glyph.state = state }
-        icon.contentTintColor = DesignTokens.Color.textPrimary
+        if let shown, shown.name == name, shown.facts == lines { return }
+        shown = (name, lines)
         title.stringValue = LineLook.oneLine(name)
         title.toolTip = name
-        title.textColor = DesignTokens.Color.textPrimary
-        kind.stringValue = words
-        kind.textColor = LineLook.soft
         facts.arrangedSubviews.forEach { $0.removeFromSuperview() }
         said = lines.map { $0.map(\.text).joined(separator: " · ") }
         for line in lines {
@@ -98,4 +89,44 @@ final class BotHead: NSView {
         }
         return out
     }
+}
+
+/// "Alfa ›": back to the bot's page, where it was.
+@MainActor
+private final class BotBack: NSView {
+    private let press: () -> Void
+    private let label = LineLook.label(UILooks.font(DesignTokens.FontSize.sheetTitle, weight: DesignTokens.FontWeight.medium))
+    private var hovering = false { didSet { label.textColor = hovering ? DesignTokens.Color.textPrimary : LineLook.soft } }
+
+    init(_ name: String, press: @escaping () -> Void) {
+        self.press = press
+        super.init(frame: .zero)
+        label.stringValue = LineLook.oneLine(name) + "  ›"
+        label.textColor = LineLook.soft
+        label.translatesAutoresizingMaskIntoConstraints = false
+        addSubview(label)
+        NSLayoutConstraint.activate([label.topAnchor.constraint(equalTo: topAnchor), label.bottomAnchor.constraint(equalTo: bottomAnchor),
+                                     label.leadingAnchor.constraint(equalTo: leadingAnchor), label.trailingAnchor.constraint(equalTo: trailingAnchor)])
+        label.setContentHuggingPriority(.required, for: .horizontal)
+        label.setContentCompressionResistancePriority(.required, for: .horizontal)
+        toolTip = "Voltar para " + name
+        setAccessibilityElement(true)
+        setAccessibilityRole(.button)
+        setAccessibilityLabel("Voltar para " + name)
+    }
+
+    @available(*, unavailable)
+    required init?(coder: NSCoder) { fatalError("BotBack is created in code") }
+
+    override func hitTest(_ point: NSPoint) -> NSView? { frame.contains(point) ? self : nil }
+    override func updateTrackingAreas() {
+        super.updateTrackingAreas()
+        trackingAreas.forEach(removeTrackingArea)
+        addTrackingArea(NSTrackingArea(rect: bounds, options: [.mouseEnteredAndExited, .activeInKeyWindow], owner: self))
+    }
+    override func mouseEntered(with event: NSEvent) { hovering = true }
+    override func mouseExited(with event: NSEvent) { hovering = false }
+    override func mouseDown(with event: NSEvent) {}
+    override func mouseUp(with event: NSEvent) { if bounds.contains(convert(event.locationInWindow, from: nil)) { press() } }
+    override func accessibilityPerformPress() -> Bool { press(); return true }
 }

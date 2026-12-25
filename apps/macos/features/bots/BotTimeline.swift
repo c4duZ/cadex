@@ -1,7 +1,7 @@
 import Foundation
 
 /// One of the bot's rounds, from what woke the robot to the report it handed over: where a report
-/// that came late was held (docs/spec/bots.md, the timeline). Pure.
+/// that came late was held (docs/spec/bots.md). Pure.
 public struct BotRound: Equatable, Sendable, Identifiable {
     public let id: String
     public internal(set) var start: Date
@@ -13,26 +13,12 @@ public struct BotRound: Equatable, Sendable, Identifiable {
     public internal(set) var closed = false
     /// Every time a session ran: one taken up again is here twice.
     public internal(set) var sessions: [BotSession] = []
-    public internal(set) var rows: [BotRow] = []
+    /// What was handed to the bot in it: the report and the answers to what it asked.
+    public internal(set) var replies: [BotReply] = []
     /// Each time the robot said DE NOVO, until the Grok came back.
     public internal(set) var away: [DateInterval] = []
     /// While a command of the bot's was with the robot, which waited for the round.
     public internal(set) var held: [DateInterval] = []
-
-    /// The sessions in the robot's places: two that ran together are never in the same one.
-    public var lanes: [[BotSession]] {
-        var lanes: [[BotSession]] = []
-        for session in sessions {
-            let free = lanes.firstIndex { lane in lane.last?.ended.map { $0 <= session.started } ?? false }
-            if let free { lanes[free].append(session) } else { lanes.append([session]) }
-        }
-        return lanes
-    }
-
-    /// From the call to the first session.
-    public var untilFirst: TimeInterval? {
-        called.flatMap { called in sessions.first.map { max(0, $0.started.timeIntervalSince(called)) } }
-    }
 
     /// From the last session's end to the report, whoever was slow.
     public var untilDelivery: TimeInterval? { gap?.duration }
@@ -51,29 +37,30 @@ public struct BotRound: Equatable, Sendable, Identifiable {
         return gap.duration - told < BotLate.from ? min(grok, gap.duration) : nil
     }
 
-    private var gap: DateInterval? {
+    /// Its sessions ended and no report came: said after a while, or when a later one was handed over.
+    /// What is known is only that word of it did not reach this Mac.
+    static let waitsForReport: TimeInterval = 30 * 60
+    func lacksReport(_ now: Date, later: Bool) -> Date? {
+        guard delivered == nil, !closed, !sessions.contains(where: { $0.isRunning(now) }), let last = sessions.compactMap(\.ended).max() else { return nil }
+        return later || now.timeIntervalSince(last) >= Self.waitsForReport ? last : nil
+    }
+
+    var gap: DateInterval? {
         guard let delivered, let last = sessions.compactMap(\.ended).filter({ $0 <= delivered }).max() else { return nil }
         return DateInterval(start: last, end: delivered)
     }
 }
 
-/// A line of a round's table.
-public struct BotRow: Equatable, Sendable, Identifiable {
-    public enum Kind: Equatable, Sendable {
+/// What begins, holds or ends a round, in the order it happened.
+private struct BotMark {
+    enum Kind {
         case called(BotCall)
         case started(BotSession)
-        case ended(BotSession)
         case command(BotCommand)
-        /// Steps that came late together: how many, of how many sessions.
-        case late(steps: Int, sessions: Int)
     }
-
-    public let id: String
-    public let at: Date
-    public let kind: Kind
-    public let delay: BotDelay
-    /// A `--seguir`: how long the Grok took to come back after the DE NOVO.
-    public internal(set) var back: TimeInterval?
+    let id: String
+    let at: Date
+    let kind: Kind
 }
 
 extension BotBoard {
@@ -83,19 +70,20 @@ extension BotBoard {
         let sessions = self.sessions.values.filter { $0.bot == bot }.flatMap(\.runs).map(\.told)
         let commands = self.commands.filter { $0.bot == bot }, calls = self.calls.filter { $0.bot == bot }
         let aways = Self.aways(commands, calls: calls), left = Self.left(commands, calls: calls)
-        var rows: [BotRow] = calls.map { BotRow(id: $0.id, at: $0.at, kind: .called($0.value), delay: $0.delay) }
-        rows += commands.map { BotRow(id: $0.id, at: $0.at, kind: .command($0.value), delay: $0.delay, back: $0.value.comesBack ? aways[$0.id]?.duration : nil) }
-        rows += sessions.map { BotRow(id: $0.run + " start", at: $0.started, kind: .started($0), delay: $0.startDelay) }
-        rows.sort { ($0.at, $0.id) < ($1.at, $1.id) }
+        var marks = calls.map { BotMark(id: $0.id, at: $0.at, kind: .called($0.value)) }
+        marks += commands.map { BotMark(id: $0.id, at: $0.at, kind: .command($0.value)) }
+        marks += sessions.map { BotMark(id: $0.run + " start", at: $0.started, kind: .started($0)) }
+        marks.sort { ($0.at, $0.id) < ($1.at, $1.id) }
+        let replies = Dictionary(self.replies(of: bot).map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
 
         var rounds: [BotRound] = []
         var open = false
-        for row in rows {
+        for row in marks {
             var begins = !open
             if case .called(let call) = row.kind, call.waits { begins = true }
             if begins { rounds.append(BotRound(id: row.id, start: row.at)) }
             let last = rounds.count - 1
-            rounds[last].rows.append(row)
+            if let reply = replies[row.id] { rounds[last].replies.append(reply) }
             if let away = aways[row.id] { rounds[last].away.append(away) }
             if case .command(let command) = row.kind, command.waits, !left.contains(row.id) {
                 rounds[last].held.append(DateInterval(start: min(command.received, command.answered), end: command.answered))
@@ -117,18 +105,9 @@ extension BotBoard {
                 }
             // A question or a refused request leads to nothing: what comes later is not its round.
             case .command(let command): open = open || command.verb == "vez" || (command.isRequest && !command.isRefused)
-            case .ended, .late: break
             }
         }
-        rounds = Self.takenOver(rounds)
-        for index in rounds.indices {
-            let own = rounds[index].sessions
-            rounds[index].rows += own.compactMap { session in
-                session.ended.map { BotRow(id: session.run + " end", at: $0, kind: .ended(session), delay: session.endDelay) }
-            } + Self.late(own)
-            rounds[index].rows.sort { ($0.at, $0.id) < ($1.at, $1.id) }
-        }
-        return rounds.reversed()
+        return Self.takenOver(rounds).reversed()
     }
 
     /// The FIMs of routines that only told the robot and left, because another one waits (`cmd_vez` of
@@ -174,7 +153,7 @@ extension BotBoard {
         for round in rounds {
             whole.append(round)
             guard let delivered = round.delivered else { continue }
-            let named = Set(round.rows.flatMap { row -> [String] in if case .command(let command) = row.kind, command.isDelivery { command.sessions ?? [] } else { [] } })
+            let named = Set(round.replies.filter(\.isReport).flatMap { $0.sessions ?? [] })
             let left = whole.dropLast().reversed().prefix { $0.delivered == nil && !$0.closed }
             guard let far = left.lastIndex(where: { $0.sessions.contains { session in named.contains(session.id) && session.ended.map { $0 <= delivered } ?? false } }) else { continue }
             let from = far.base - 1
@@ -183,7 +162,7 @@ extension BotBoard {
                 first.called = first.called ?? next.called
                 first.delivered = next.delivered
                 first.sessions += next.sessions
-                first.rows += next.rows
+                first.replies += next.replies
                 first.away += next.away
                 first.held += next.held
             }
@@ -192,81 +171,26 @@ extension BotBoard {
         return whole
     }
 
-    /// The late steps in one line per time they were sent: they all come when the way is back.
-    private static func late(_ sessions: [BotSession]) -> [BotRow] {
-        let steps = sessions.flatMap { session in session.late.map { (session: session.id, step: $0) } }.sorted { $0.step.sent < $1.step.sent }
-        var groups: [[(session: String, step: BotLate)]] = []
-        for item in steps {
-            if let last = groups.last?.last, item.step.sent.timeIntervalSince(last.step.sent) < 60 { groups[groups.count - 1].append(item) } else { groups.append([item]) }
-        }
-        return groups.compactMap { group in
-            guard let first = group.min(by: { $0.step.at < $1.step.at }) else { return nil }
-            return BotRow(id: first.session + " late \(first.step.at.timeIntervalSince1970)", at: first.step.at,
-                          kind: .late(steps: group.count, sessions: Set(group.map(\.session)).count), delay: first.step.delay)
-        }
-    }
-
     /// The bots seen in the file, by name.
     public var bots: [String] { Set(sessions.values.map(\.bot) + commands.map(\.bot) + calls.map(\.bot)).sorted() }
 
-    /// What the Grok asked that led to this session, in its own round. One asked in the chat: the
-    /// request the robot answered with this very session, or nothing, never another task's. Else the
-    /// round's `vez`, or the routine's call while the command itself has not answered yet.
-    public func ask(of session: BotSession, now: Date = Date()) -> BotAsk? {
+    /// What the owner asked in the chat that led to this session: the request the robot answered with
+    /// this very one, never another task's.
+    func request(of session: BotSession) -> Entry<BotCommand>? {
+        guard session.reason == BotSession.asked else { return nil }
         let start = session.started.addingTimeInterval(1)
-        if session.reason == BotSession.asked {
-            if let own = commands.last(where: { $0.bot == session.bot && $0.value.received <= start && $0.value.launches(session) }) {
-                return BotAsk(at: own.value.received, line: own.value.line, origin: "")
-            }
-            guard BotSession.cleanup.contains(session.phase) else { return nil }
-        }
-        guard let round = rounds(of: session.bot, now: now).first(where: { $0.sessions.contains { $0.run == session.run } }) else { return nil }
-        var call: (at: Date, value: BotCall)?, command: BotCommand?
-        for row in round.rows {
-            if case .called(let value) = row.kind, row.at <= start { call = (row.at, value) }
-            if case .command(let value) = row.kind, value.verb == "vez", !value.comesBack, value.received <= start, command.map({ $0.received < value.received }) ?? true { command = value }
-        }
-        if session.reason == BotSession.asked, call?.value.origin != "faxina" { return nil }
-        if let command, call.map({ $0.at <= command.answered }) ?? true {
-            return BotAsk(at: command.received, line: command.line, origin: call.flatMap { $0.at >= command.received ? $0.value.origin : nil } ?? "")
-        }
-        return call.map { BotAsk(at: $0.at, line: "", origin: $0.value.origin) }
-    }
-
-    /// Why the robot started it. The cleanup goes by the same queue as the chat's requests, and the
-    /// robot says "pedido no chat" of both.
-    public func why(_ session: BotSession, ask: BotAsk?) -> String {
-        guard session.reason == BotSession.asked, BotSession.cleanup.contains(session.phase) else { return session.reason }
-        return ask.map { $0.line.contains("--faxina") || $0.origin == "faxina" ? "faxina" : session.reason } ?? ""
+        return commands.last { $0.bot == session.bot && $0.value.received <= start && $0.value.launches(session) }
     }
 }
 
 extension BotSession {
     /// The reason the robot gives a session the owner asked for (`rodada` of the robot).
     static let asked = "pedido no chat"
-    /// What the daily cleanup asks for (`pedir_faxina` of the robot).
-    static let cleanup: Set<String> = ["clean-board", "memory-review"]
 
-    /// Only what the timeline tells of it.
+    /// Only what the rounds tell of it.
     var told: BotSession {
         var session = self
-        (session.lines, session.earlier, session.lastStep, session.delay) = ([], [], "", BotDelay())
+        (session.lines, session.earlier, session.delay) = ([], [], BotDelay())
         return session
     }
-
-    /// The same between two steps, so the timeline is not drawn again at each one: the last step's
-    /// hour counts only in a session that went quiet or whose end never came.
-    func still(_ now: Date) -> BotSession {
-        guard ended != nil || (isRunning(now) && !isQuiet(now)) else { return self }
-        var session = self
-        session.lastStepAt = started
-        return session
-    }
-}
-
-/// What the Grok asked: when, the command as it came, and what woke its routine.
-public struct BotAsk: Equatable, Sendable {
-    public let at: Date
-    public let line: String
-    public let origin: String
 }

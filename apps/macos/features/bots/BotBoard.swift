@@ -97,7 +97,6 @@ public struct BotBoard: Sendable {
             } else {
                 session.started = min(session.started, event.at)
             }
-            if session.started == event.at { session.startDelay = event.delay }
             session.reason = reason
             session.lastStepAt = max(session.lastStepAt, event.at)
         case .step(let text):
@@ -109,19 +108,35 @@ public struct BotBoard: Sendable {
             session.state = ending.failed ? .failed : ending.needs.isEmpty ? .done : .needs
             session.ended = event.at
             session.ending = ending
-            session.endDelay = event.delay
         default: break
         }
         sessions[event.session] = session
     }
 
-    /// The sidebar's lines at `now`: a group per bot and repository, only while it has a line.
+    /// The sidebar's lines at `now`: a group per bot and repository while the file keeps anything of
+    /// it, also with nothing running (the owner, 2026-12-25), and the sessions that run or just ended.
     public func groups(_ now: Date) -> [BotGroup] {
-        let shown = sessions.values.filter { $0.shows(now) }.map(placed)
-        return Dictionary(grouping: shown) { [$0.repository, $0.bot] }.map { key, sessions in
-            BotGroup(bot: key[1], repository: key[0], running: sessions.filter { $0.isRunning(now) }.count, limit: limits[key[1]], sessions: Self.together(sessions))
+        var found: [String: [String: [BotSession]]] = [:], accounts: [String: String] = [:]
+        for entry in commands {
+            found[entry.bot, default: [:]][repositories[entry.company] ?? "", default: []] += []
+            accounts[entry.bot] = entry.account
+        }
+        for session in sessions.values.map(placed) {
+            found[session.bot, default: [:]][session.repository, default: []] += session.shows(now) ? [session] : []
+            accounts[session.bot] = accounts[session.bot] ?? session.account
+        }
+        return found.flatMap { bot, places in
+            // What no event gave a repository is of the bot's known one.
+            places.filter { !$0.key.isEmpty || places.count == 1 }.map { repository, sessions in
+                BotGroup(bot: bot, repository: repository, account: sessions.first?.account ?? accounts[bot] ?? "", running: sessions.filter { $0.isRunning(now) }.count,
+                         limit: limits[bot], sessions: Self.together(sessions), last: replies(of: bot).last)
+            }
         }.sorted { ($0.repository, $0.bot) < ($1.repository, $1.bot) }
     }
+
+    /// What was handed to the bot, the oldest first: its reports and the answers to what it asked.
+    public func replies(of bot: String) -> [BotReply] { commands.filter { $0.bot == bot }.compactMap(BotReply.init) }
+    func reply(_ id: String) -> BotReply? { commands.first { $0.id == id }.flatMap(BotReply.init) }
 
     /// A session with its repository, by its company when its events came before the robot sent it.
     private func placed(_ session: BotSession) -> BotSession {

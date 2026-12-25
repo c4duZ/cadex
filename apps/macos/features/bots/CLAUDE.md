@@ -26,26 +26,33 @@
 - `BotsController.swift`: a porta de entrada, uma para o app (`shared`); `watch` e `stop`. O arquivo é
   o do receptor, ou o de CADEX_BOTS_LOG, para testar com eventos falsos.
 - `BotTimeline.swift`: as rodadas de um bot (`BotRound`): começa com a chamada da rotina ou com a
-  primeira coisa depois da anterior, e acaba na entrega ou no FIM de quem espera; de quem foi a
-  demora (`grokDelay`); as vagas
-  (`lanes`), as linhas da tabela (`BotRow`) e o que o Grok pediu antes de uma sessão (`ask`).
-- `BotSleep.swift`: quando este Mac dormiu, do registro do sistema (`pmset`, 3 s): lido só com uma
-  linha do tempo aberta que tenha atraso, uma vez por atraso novo.
+  primeira coisa depois da anterior, e acaba na entrega ou no FIM de quem espera; de quem foi a demora
+  (`grokDelay`) e o pedido do dono que lançou uma sessão (`request`).
+- `BotReply.swift`: um texto entregue ao bot, relatório ou resposta; o resto do protocolo não é.
+- `BotStrip.swift`: a linha do tempo em números, pura: o que o bot fez (`BotActivity`), os blocos com o
+  tempo parado recolhido, as linhas das barras, onde rodou junto, os sete dias. `BotStripPage.swift` a
+  mostra (os dias em `BotDaysView.swift`, o desenho em `BotStripView.swift`, só do que está à vista).
+- `BotListItem.swift`: as linhas da lista, puras; `BotListView.swift`, a tabela.
+- `BotTimelineDocument.swift`: a página do bot, com `BotSwitch.swift` ("Lista | Linha do tempo"; a escolha
+  guardada nas preferências do app). `BotLook.swift`: as medidas que nenhum token tem, e a cor de cada barra.
 - `BotSessionDocument.swift`: a aba de uma sessão. Pede só as linhas novas e recomeça quando o arquivo
   é trocado. O desenho da conversa vem do app (`BotConversation`), porque é o da feature agents.
-  `BotTexts.swift`: o que vem antes e depois da conversa; `BotHead.swift`, o alto das duas páginas.
-- `BotTimelineDocument.swift`: a aba de um bot, com `BotLanesView.swift` (as vagas) e
-  `BotRowView.swift` (a tabela). Mostra as 30 rodadas mais novas e diz quando há mais.
-  Cada rodada é uma parte da página (`BotRoundSection`), refeita só quando ela muda, e 3 por vez.
-- `BotWords.swift`: horas, esperas e estados em palavras, e o nó de cada estado (`glyph`).
-- `BotCommands.swift`: bots.show-session e bots.show-timeline, com a lista no ⌘K.
+  `BotTexts.swift`: o que vem antes e depois da conversa. `BotReplyDocument.swift`: a aba de uma entrega.
+  `BotPage.swift` e `BotHead.swift`: o que as páginas têm em comum, com a volta ("Alfa ›").
+- `BotSleep.swift`: quando este Mac dormiu, do registro do sistema (`pmset`, 3 s): lido só com a conversa
+  de uma sessão que atrasou aberta.
+- `BotWords.swift`: horas, esperas e estados em palavras, sempre em português (o robô só fala português),
+  e o nó de cada estado (`glyph`).
+- `BotCommands.swift`: bots.show-session, bots.show-reply, bots.show-timeline e bots.switch-view, com a
+  lista no ⌘K; `byName`, a página de um bot achada pelo nome dele entre os comandos.
 - O app (`../../app/BotsWiring.swift`) põe as linhas embaixo do projeto do repositório, acha a conta de
   mesmo nome de pasta, abre as páginas e lê só com a lista da barra à vista.
-- Status: fases B a D do plano 45 feitas (2026-12-24); falta uma rodada de verdade.
+- Status: fases B a D do plano 45 feitas (2026-12-24); a página refeita em 2026-12-25.
 
 ## Como validar
 - `make macos-test` passa: os eventos, os repetidos, os atrasados, a sessão retomada, o fim que não
   chegou, a entrega, o arquivo trocado, a linha partida no meio, o repositório de uma pasta e de uma
-  worktree, nenhuma leitura com ninguém olhando; as rodadas, as vagas, o sono do Mac, as duas páginas
-  e o ⌘K; as sequências do robô que a revisão de 2026-12-24 achou erradas (`tests/Audit.swift`)
-  (`tests/Pages.swift`; com CADEX_SNAPSHOT_DIR, a imagem da linha do tempo).
+  worktree, nenhuma leitura com ninguém olhando; as rodadas, o sono do Mac, as páginas e o ⌘K
+  (`tests/Pages.swift`; com CADEX_SNAPSHOT_DIR, as imagens da linha do tempo e da lista); os blocos, as
+  linhas e os dias (`tests/Strip.swift`); as sequências do robô que a revisão de 2026-12-24 achou erradas
+  (`tests/Audit.swift`).

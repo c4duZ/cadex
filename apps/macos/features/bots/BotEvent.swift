@@ -129,6 +129,16 @@ public struct BotEvent: Equatable, Sendable {
 public enum BotPassage: Equatable, Sendable {
     case line(Data)
     case step(String)
+    /// What was asked and what was answered, when it is no line of Claude Code's.
+    case prompt(String)
+    case reply(String)
+
+    /// The last thing a line says, to know whether the conversation already ends with its result.
+    var said: String? {
+        guard case .line(let data) = self, let object = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any], object["type"] as? String == "assistant",
+              let parts = (object["message"] as? [String: Any])?["content"] as? [[String: Any]] else { return nil }
+        return parts.last { $0["type"] as? String == "text" }?["text"] as? String
+    }
 }
 
 /// The bot's routine woke the robot, by a notice ("aviso") or the cleanup ("faxina").

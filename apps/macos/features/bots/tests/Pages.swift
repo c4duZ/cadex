@@ -26,28 +26,20 @@ import UILooks
 ]
 
 @MainActor let timelineChecks: [(name: String, body: Checks.Body)] = [
-    ("a round goes from the call to the report, with the two gaps that say who was slow", {
+    ("a round goes from the call to the report, and says how long the report took", {
         let rounds = board(round).rounds(of: "Alfa", now: at(30))
         expect(rounds.count == 1, "\(rounds.count)")
-        expect(rounds[0].called == at(0) && rounds[0].delivered == at(23) && rounds[0].untilFirst == 60 && rounds[0].untilDelivery == 180)
-        expect(rounds[0].rows.map(\.at) == rounds[0].rows.map(\.at).sorted() && rounds[0].rows.count == 9, "\(rounds[0].rows.count)")
-    }),
-    ("sessions that ran together take different places; a free one is used again", {
-        let lanes = board(round).rounds(of: "Alfa", now: at(30))[0].lanes.map { $0.map(\.id) }
-        expect(lanes == [["a", "c"], ["b"]], "\(lanes)")
+        expect(rounds[0].called == at(0) && rounds[0].delivered == at(23) && rounds[0].untilDelivery == 180 && rounds[0].replies.map(\.isReport) == [true])
     }),
     ("the next round is another one, first in the list; a second routine's FIM ends nothing", {
         let all = board(round + [call(40), line(41, session("d", "começou", start)), call(42, "sai: outra rotina já espera"), received(42, 42.1, "vez acme", "FIM"),
                                  line(50, session("d", "terminou", ["precisa_de_voce": []])), received(43, 51, "vez acme --seguir", "FIM"), received(90, 90, "explicar acme APP-18", "MANDE", "Tarefa")])
         let rounds = all.rounds(of: "Alfa", now: at(95))
         expect(rounds.map(\.start) == [at(90), at(40), at(0)], "\(rounds.map(\.start))")
-        expect(rounds[1].closed && rounds[1].sessions.map(\.id) == ["d"] && rounds[1].delivered == nil && rounds[1].rows.count == 6, "\(rounds[1].rows.count)")
+        expect(rounds[1].closed && rounds[1].sessions.map(\.id) == ["d"] && rounds[1].delivered == nil)
         expect(all.rounds(of: "Beta", now: at(95)).isEmpty)
     }),
-    ("steps that came late together are one line; the wait is this Mac's only when it slept through it", {
-        let late = [line(0, session("a", "começou", start)), line(2, session("a", "passo", ["passo": "x"]), wait: 420), line(4, session("a", "passo", ["passo": "y"]), wait: 300)]
-        let row = board(late).rounds(of: "Alfa", now: at(10))[0].rows.last
-        expect(row?.kind == .late(steps: 2, sessions: 1) && row?.at == at(2) && row?.delay.wait == 420, "\(String(describing: row))")
+    ("a wait is this Mac's only when it slept through it", {
         let log = "2026-12-24 11:02:30 -0300 Sleep               \tEntering Sleep state due to 'Clamshell Sleep' 137 secs\n"
             + "2026-12-24 11:05:00 -0300 DarkWake            \tDarkWake from Deep Idle\n2026-12-24 11:05:05 -0300 Sleep               \tEntering Sleep state\n"
             + "2026-12-24 11:08:55 -0300 Wake                \tWake from Deep Idle\n"
@@ -55,27 +47,28 @@ import UILooks
         expect(sleeps.count == 2 && BotSleep.explains(sleeps, from: at(2), wait: 420), "\(sleeps)")
         expect(!BotSleep.explains(sleeps, from: at(20), wait: 420) && !BotSleep.explains([], from: at(2), wait: 420))
     }),
-    ("what the Grok asked before a session: its command, or the routine's call while it has not answered", {
-        let all = board(round)
-        expect(all.ask(of: all.sessions["a"]!) == BotAsk(at: at(0), line: "vez acme", origin: "aviso"), "\(String(describing: all.ask(of: all.sessions["a"]!)))")
-        let early = board([call(0), line(1, session("a", "começou", start))])
-        expect(early.ask(of: early.sessions["a"]!) == BotAsk(at: at(0), line: "", origin: "aviso"))
-        let asked = board([received(3, 3.1, "pedido acme APP-18 \"usa o foco\"", "FIM", "vou rodar /loop-akt APP-18: pronta"), line(4, session("a", "começou", ["motivo": "pedido no chat"]))])
-        expect(asked.ask(of: asked.sessions["a"]!)?.line == "pedido acme APP-18 \"usa o foco\"")
-    }),
 ]
 
 @MainActor
 private final class FakeConversation: BotConversation {
     let view = NSView()
-    var before = "", after = "", passages: [BotPassage] = []
-    func frame(before: NSAttributedString, after: NSAttributedString) { (self.before, self.after) = (before.string, after.string) }
+    var before: [BotPassage] = [], after: [BotPassage] = [], passages: [BotPassage] = []
+    func frame(before: [BotPassage], after: [BotPassage]) { (self.before, self.after) = (before, after) }
     func append(_ passages: [BotPassage]) { self.passages += passages }
-    func clear() { (before, after, passages) = ("", "", []) }
+    func clear() { (before, after, passages) = ([], [], []) }
     func focus() {}
 }
 
-private func file(_ lines: [String]) -> String {
+/// What a page asked the app to do.
+@MainActor
+private final class Asked {
+    var opened: [String] = []
+    var actions: BotPageActions { BotPageActions(openSession: { self.opened.append("session " + $0) }, openReply: { self.opened.append("reply " + $0) }, switchView: { self.opened.append("switch") }) }
+}
+
+private func fresh() -> UserDefaults { UserDefaults(suiteName: "cadex-bots-\(UUID().uuidString)")! }
+
+func file(_ lines: [String]) -> String {
     let path = temporary() + "/log.jsonl"
     FileManager.default.createFile(atPath: path, contents: Data((lines.joined(separator: "\n") + "\n").utf8))
     return path
@@ -83,7 +76,7 @@ private func file(_ lines: [String]) -> String {
 
 @MainActor
 private func picture(_ view: NSView, _ name: String, height: CGFloat = 640) {
-    view.frame = NSRect(x: 0, y: 0, width: 860, height: height)
+    view.frame = NSRect(x: 0, y: 0, width: 1000, height: height)
     let window = NSWindow(contentRect: view.frame, styleMask: [.borderless], backing: .buffered, defer: true)
     window.isReleasedWhenClosed = false
     window.contentView = view
@@ -93,29 +86,61 @@ private func picture(_ view: NSView, _ name: String, height: CGFloat = 640) {
     try? image.representation(using: .png, properties: [:])?.write(to: URL(fileURLWithPath: folder + "/bots-\(name).png"))
 }
 
+/// A week of made-up work up to the page's own clock.
+@MainActor private func week() -> [String] {
+    let t = Date().timeIntervalSince(base) / 60
+    var lines: [String] = []
+    func ran(_ id: String, _ from: Double, _ length: Double, _ task: String, _ phase: String, _ end: [String: Any] = ["precisa_de_voce": [], "resultado": "Tudo certo, com os testes verdes."], state: String = "terminou") {
+        lines.append(line(from, session(id, "começou", target: task, phase: phase, task: task, start)))
+        lines.append(line(from + length, session(id, state, target: task, phase: phase, task: task, end)))
+    }
+    for day in [5.0, 3, 2] {
+        let from = t - day * 1440
+        lines.append(call(from))
+        ran("t\(day)", from + 1, 3, "APP-21", "triage")
+        ran("l\(day)", from + 1.5, 26, "APP-18", "loop-akt")
+        ran("q\(day)", from + 5, 9, "APP-30", "qa-pr", day == 3 ? ["rc": 1, "resultado": "A CI não respondeu."] : ["precisa_de_voce": ["Precisa de você: qual corte da foto?"], "resultado": "ok"], state: day == 3 ? "falhou" : "terminou")
+        lines.append(received(from, from + 34, "vez acme", "MANDE", "APP-18: pronta, custou US$ 1.4974630999999998.", sessions: ["l\(day)"]))
+    }
+    lines.append(received(t - 200, t - 199.9, "explicar acme 33", "MANDE", "A **tarefa 33** troca a foto da capa."))
+    lines += [call(t - 13), line(t - 12, session("r1", "começou", target: "APP-40", phase: "loop-akt", task: "APP-40", start)), line(t - 9, session("r2", "começou", target: "APP-41", phase: "qa-audit", task: "APP-41", start)),
+              line(t - 1, session("r1", "passo", target: "APP-40", phase: "loop-akt", task: "APP-40", ["passo": "Bash: make check"])), line(t - 1, session("r2", "passo", target: "APP-41", phase: "qa-audit", task: "APP-41", ["passo": "Lendo o comentário do QA"]))]
+    return lines
+}
+
 @MainActor let pageChecks: [(name: String, body: Checks.Body)] = [
-    ("the conversation: the account, what the Grok asked, the parts in order, then live; a too long line in words", {
+    ("the conversation: what was asked, the parts in order, then live; its end once", {
+        let result = #"{"type":"assistant","uuid":"9","message":{"content":[{"type":"text","text":"Tudo certo."}]}}"#
         let path = file([call(0), line(1, session("a", "começou", start)), line(2, session("a", "passo", ["passo": "Read: x", "linha": #"{"uuid":"1"}"#])), line(3, session("a", "passo", ["passo": "Write: big"]))])
         let controller = BotsController(path: path), drawn = FakeConversation()
-        let page = BotSessionDocument(session: "a", controller: controller, conversation: drawn) { $0 == ".claude-acme" ? "Acme" : $0 }
+        let page = BotSessionDocument(session: "a", controller: controller, conversation: drawn, accountName: { $0 == ".claude-acme" ? "Acme" : $0 }, openBot: { _ in }) { [] }
         expect(await eventually { drawn.passages.count == 2 }, "\(drawn.passages)")
         expect(drawn.passages == [.line(Data(#"{"uuid":"1"}"#.utf8)), .step("Write: big")])
         page.refresh(now: at(4))
-        expect(page.title == "APP-18 · loop-akt" && page.headSaid[0].contains("Acme") && page.headSaid[0].contains("1") && page.headSaid.count == 2, "\(page.headSaid)")
-        expect(drawn.before.contains("> /loop-akt APP-18") && drawn.after.isEmpty, drawn.before)
-        append([received(0, 4, "vez acme", "DE NOVO"), line(5, session("a", "passo", ["passo": "Bash: y"])), line(6, session("a", "terminou", ["custo": 1.5, "precisa_de_voce": [], "resultado": "Tudo certo."]))], to: path)
-        expect(await eventually { drawn.passages.count == 3 }, "it grows: \(drawn.passages.count)")
-        expect(drawn.before.contains("vez acme") && drawn.after.contains("Tudo certo.") && !drawn.after.contains("APP-18: pronta"), drawn.after)
-        append([received(5, 8, "vez acme --seguir", "MANDE", "APP-18: pronta.\n\nSegunda parte.", sessions: ["a"])], to: path)
-        expect(await eventually { drawn.after.contains("APP-18: pronta.\u{2028}\u{2028}Segunda parte.") }, "the report whole: \(drawn.after)")
+        expect(page.title == "APP-18 · loop-akt" && page.headSaid[0].contains("conta Acme") && page.headSaid[0].contains("ao vivo") && !page.headSaid[0].contains("atraso"), "\(page.headSaid)")
+        expect(drawn.before == [.prompt("/loop-akt APP-18")] && drawn.after.isEmpty, "\(drawn.before)")
+        append([line(5, session("a", "passo", ["passo": "Tudo certo.", "linha": result])), line(6, session("a", "terminou", ["custo": 1.5, "precisa_de_voce": [], "resultado": "Tudo certo."]))], to: path)
+        expect(await eventually { drawn.passages.count == 3 && drawn.after.isEmpty }, "said once: \(drawn.after)")
+        expect(page.headSaid[0].contains("US$ 1,50") && page.headSaid[0].contains("terminou"), "\(page.headSaid)")
+        append([received(5, 8, "vez acme --seguir", "MANDE", "APP-18: pronta.", sessions: ["a"])], to: path)
+        expect(await eventually { page.headSaid[0].contains("entregue ao Alfa às " + BotWords.clock(at(8))) }, "\(page.headSaid)")
         page.close()
         expect(!controller.isWatching && drawn.passages.isEmpty)
+    }),
+    ("an end its last words do not say is written after them, with what it needs, and the delay only when there was one", {
+        let path = file([line(1, session("a", "começou", start)), line(2, session("a", "passo", ["passo": "x"]), wait: 420),
+                         line(6, session("a", "terminou", ["precisa_de_voce": ["Qual corte?"], "resultado": "Custou US$ 1.4974630999999998."]))])
+        let controller = BotsController(path: path), drawn = FakeConversation()
+        let page = BotSessionDocument(session: "a", controller: controller, conversation: drawn, accountName: { $0 }, openBot: { _ in }) { [DateInterval(start: at(2), end: at(9))] }
+        expect(await eventually { drawn.after == [.reply("Custou US$ 1,50.\n\nPrecisa de você: Qual corte?")] }, "\(drawn.after)")
+        expect(await eventually { page.headSaid[0].contains("até 7 min de atraso, este Mac dormia") }, "\(page.headSaid)")
+        page.close()
     }),
     ("the file swapped under an open conversation: read again, nothing twice", {
         let keep = [line(1, session("a", "começou", start)), line(2, session("a", "passo", ["passo": "one"]))]
         let path = file([line(0, session("velha", "começou", start))] + keep)
         let controller = BotsController(path: path), drawn = FakeConversation()
-        let page = BotSessionDocument(session: "a", controller: controller, conversation: drawn) { $0 }
+        let page = BotSessionDocument(session: "a", controller: controller, conversation: drawn, accountName: { $0 }, openBot: { _ in }) { [] }
         expect(await eventually { drawn.passages == [.step("one")] })
         try! Data((keep.joined(separator: "\n") + "\n").utf8).write(to: URL(fileURLWithPath: path), options: .atomic)
         expect(await eventually { controller.board.sessions.count == 1 })
@@ -123,23 +148,57 @@ private func picture(_ view: NSView, _ name: String, height: CGFloat = 640) {
         expect(await eventually { drawn.passages == [.step("one"), .step("two")] }, "\(drawn.passages)")
         page.close()
     }),
-    ("the timeline says the report whole and the Mac's sleep; the bars never leave the page", {
-        let path = file(round + [line(30, session("e", "começou", start)), line(31, session("e", "passo", ["passo": "x"]), wait: 420)])
-        let controller = BotsController(path: path)
-        let page = BotTimelineDocument(bot: "Alfa", controller: controller, accountName: { _ in "Acme" }, openSession: { _ in }) { [DateInterval(start: at(30), end: at(39))] }
-        expect(await eventually { page.texts.contains { $0.contains("APP-18: correção no PR #35.\nPrecisa de você.") } }, "\(page.texts)")
-        let asleep = await eventually { page.texts.contains { $0.contains("7 min · ") } }
-        expect(asleep, "\(page.texts)")
-        picture(page.view, "timeline", height: 1000)
-        let lanes = page.view.everyView.compactMap { $0 as? BotLanesView }
-        expect(lanes.count == 2 && lanes.allSatisfy { view in view.frames.allSatisfy { $0.minX >= 0 && $0.maxX <= view.bounds.width + 0.5 && $0.width > 0 } }, "\(lanes.map(\.frames))")
+    ("a report opens whole, as a conversation, and says how late it was", {
+        let controller = BotsController(path: file(round)), token = controller.watch {}
+        expect(await eventually { controller.isRead })
+        let drawn = FakeConversation(), id = controller.board.replies(of: "Alfa")[0].id
+        let page = BotReplyDocument(reply: id, controller: controller, conversation: drawn) { _ in }
+        expect(drawn.before == [.prompt("vez")] && drawn.after == [.reply("APP-18: correção no PR #35.\nPrecisa de você.")], "\(drawn.before) \(drawn.after)")
+        expect(page.title == "Relatório da rodada" && page.bot == "Alfa" && page.headSaid[0].contains("3 min depois da última sessão"), "\(page.headSaid)")
+        page.close()
+        controller.stop(token)
+        expect(!controller.isWatching)
+    }),
+    ("the page opens at the newest of the timeline, a day takes there, and the place stays", {
+        let controller = BotsController(path: file(week())), asked = Asked()
+        let page = BotTimelineDocument(bot: "Alfa", controller: controller, actions: asked.actions, defaults: fresh())
+        expect(await eventually { page.timeline.strip.strip?.blocks.count == 5 }, "\(page.timeline.strip.strip?.blocks.map(\.title) ?? [])")
+        picture(page.view, "timeline")
+        let clip = page.timeline.scroll.contentView
+        expect(abs(clip.bounds.maxX - page.timeline.strip.frame.width) < 1 && page.timeline.days.lit.contains(6), "\(clip.bounds) \(page.timeline.strip.frame) \(page.timeline.days.lit)")
+        expect(page.headSaid[0].hasPrefix("2 de 4 rodando agora"), "\(page.headSaid)")
+        page.timeline.go(toDay: 1)
+        let there = clip.bounds.minX
+        expect(page.timeline.days.lit.contains(1) && there < 200, "\(there) \(page.timeline.days.lit)")
+        picture(page.view, "timeline-day")
+        page.refresh(now: Date().addingTimeInterval(60))
+        expect(abs(clip.bounds.minX - there) < 1, "a bar that grows moves nothing: \(clip.bounds.minX)")
         page.close()
         expect(!controller.isWatching)
     }),
-    ("with no file the timeline says so", {
-        let page = BotTimelineDocument(bot: "Alfa", controller: BotsController(path: temporary() + "/none"), accountName: { $0 }, openSession: { _ in }) { [] }
-        expect(await eventually { page.texts == [T("No event from the robot has arrived yet.", "Nenhum evento do robô chegou ainda.")] }, "\(page.texts)")
+    ("the list: what runs, then each round with its report; the way chosen is the next page's too", {
+        let controller = BotsController(path: file(week())), asked = Asked(), defaults = fresh()
+        let page = BotTimelineDocument(bot: "Alfa", controller: controller, actions: asked.actions, defaults: defaults)
+        page.switchView()
+        expect(await eventually { !page.list.items.isEmpty })
+        picture(page.view, "list")
+        let words = page.list.items.map { item in switch item { case .heading(let words): words; case .row(let row): row.name } }
+        expect(Array(words.prefix(5)) == ["Rodando agora", "APP-41", "APP-40", words[3], "explicar 33"], "\(words)")
+        expect(Array(words[6...9]) == ["Relatório da rodada", "APP-30", "APP-18", "APP-21"], "\(words)")
         page.close()
+        expect(BotTimelineDocument(bot: "Alfa", controller: controller, actions: asked.actions, defaults: defaults).shown == .list)
+    }),
+    ("with no file the page says so", {
+        let page = BotTimelineDocument(bot: "Alfa", controller: BotsController(path: temporary() + "/none"), actions: Asked().actions, defaults: fresh())
+        expect(await eventually { page.noteSaid == "Nada do robô chegou ainda." }, "\(page.noteSaid ?? "")")
+        page.close()
+    }),
+    ("a bot's page is found by its own name, from the third letter", {
+        let controller = BotsController(path: file(round)), token = controller.watch {}, source = BotSource(.names, controller: controller) { _ in }
+        expect(await eventually { controller.isRead })
+        expect(source.items("alf").map(\.title) == ["Linha do tempo: Alfa"] && source.items("ÁLFA").count == 1 && source.items("al").isEmpty && source.items("linha").isEmpty)
+        expect(BotSource(.replies, controller: controller) { _ in }.items("").map(\.title) == ["Relatório da rodada"])
+        controller.stop(token)
     }),
     ("⌘K lists the sessions, the newest first, and the bots, with nothing running", {
         let controller = BotsController(path: file(round)), sessions = BotSource(.sessions, controller: controller) { _ in }, bots = BotSource(.bots, controller: controller) { _ in }
@@ -151,7 +210,3 @@ private func picture(_ view: NSView, _ name: String, height: CGFloat = 640) {
         expect(!controller.isWatching)
     }),
 ]
-
-private extension NSView {
-    var everyView: [NSView] { subviews + subviews.flatMap(\.everyView) }
-}

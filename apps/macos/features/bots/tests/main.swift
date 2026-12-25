@@ -73,7 +73,7 @@ let modelChecks: [(name: String, body: Checks.Body)] = [
         let all = board([line(0, session("a", "começou", start)), line(1, session("x", "começou", target: "APP-21", task: "APP-21", start)),
                          line(2, session("b", "começou", target: "35", phase: "qa-pr", start)),
                          line(3, session("c", "começou", target: "", phase: "clean-board", task: nil, start))])
-        expect(all.groups(at(4))[0].sessions.map(\.name) == ["APP-18 · loop-akt", "APP-18 · PR #35 · qa-pr", "APP-21 · loop-akt", "clean-board"],
+        expect(all.groups(at(4))[0].sessions.map(\.name) == ["APP-18 · loop-akt", "APP-18 · PR #35 · qa-pr", "APP-21 · loop-akt", "Faxina · clean-board"],
                "\(all.groups(at(4))[0].sessions.map(\.name))")
     }),
     ("the three ends, five minutes in the list, and out of the count", {
@@ -85,7 +85,7 @@ let modelChecks: [(name: String, body: Checks.Body)] = [
         let group = all.groups(at(14.9))[0]
         expect(group.sessions.map(\.state) == [.done, .needs, .failed] && group.running == 0, "\(group.sessions.map(\.state))")
         expect(group.sessions[0].ending?.cost == 2.1 && group.sessions[1].ending?.needs == ["Qual corte?"] && group.sessions[2].ending?.cost == nil)
-        expect(all.groups(at(15.1)).isEmpty, "gone after five minutes")
+        expect(all.groups(at(15.1)).map { $0.sessions.count } == [0], "gone after five minutes, and the bot stays")
         expect(all.sessions.count == 3, "still in the timeline")
     }),
     ("a repeated event counts once, with an id or without", {
@@ -110,7 +110,7 @@ let modelChecks: [(name: String, body: Checks.Body)] = [
         let all = board([line(0, session("a", "começou", start)), line(1, session("a", "passo", ["passo": "Bash: make"]))])
         let one = all.sessions["a"]!
         expect(!one.isQuiet(at(10)) && one.isQuiet(at(11)) && !one.isQuiet(at(181)))
-        expect(!all.groups(at(179)).isEmpty && all.groups(at(181)).isEmpty)
+        expect(!all.groups(at(179)).isEmpty && all.groups(at(181))[0].sessions.isEmpty)
     }),
     ("a tool's result keeps the step on the line and joins the conversation", {
         let all = board([line(1, session("a", "passo", ["passo": "Bash: make", "linha": "{}"])), line(2, session("a", "resultado", ["linha": "{}"]))])
@@ -136,6 +136,15 @@ let modelChecks: [(name: String, body: Checks.Body)] = [
         let real = line(39, command("explicar acme APP-18", "MANDE", "Tarefa APP-18: Em andamento"), repository: nil, id: nil)
         expect(board([real]).commands.first?.value.verb == "explicar")
         expect(board(["{", "[]", #"{"tipo":"robo"}"#, line(1, ["tipo": "outro"]), line(1, session("", "passo")), line(1, session("a", "novo estado"))]).sessions.isEmpty)
+    }),
+    ("the bot stays with nothing running, under the repository its company has, with the last thing handed to it", {
+        let asked = line(9, command("explicar acme 33", "MANDE", "Tarefa 33"), repository: nil)
+        let all = board([line(0, session("a", "começou", start)), line(5, session("a", "terminou", ["precisa_de_voce": []])), line(6, command("vez acme --seguir", "MANDE", "ok", sessions: ["a"])),
+                         line(7, command("vez acme", "FIM", "nada")), asked])
+        let group = all.groups(at(600))
+        expect(group.count == 1 && group[0].repository == "acme/portfolio" && group[0].sessions.isEmpty && group[0].account == ".claude-acme", "\(group)")
+        expect(group[0].last?.ask == "explicar 33" && BotWords.last(group[0].last, now: at(10)) == "Entregou " + BotWords.clock(at(9)) + " · explicar", BotWords.last(group[0].last, now: at(10)))
+        expect(all.replies(of: "Alfa").map(\.title) == ["Relatório da rodada", "explicar 33"], "no FIM among them: \(all.replies(of: "Alfa").map(\.title))")
     }),
     ("events from before the robot said its repository take the company's", {
         let all = board([line(0, session("a", "começou", start), repository: nil), line(1, command("vez acme", "FIM", ""))])
@@ -221,4 +230,4 @@ let fileChecks: [(name: String, body: Checks.Body)] = [
     }),
 ]
 
-exit(await Checks.run(modelChecks + fileChecks + timelineChecks + pageChecks + auditChecks))
+exit(await Checks.run(modelChecks + fileChecks + timelineChecks + stripChecks + pageChecks + auditChecks))

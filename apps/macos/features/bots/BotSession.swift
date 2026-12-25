@@ -11,7 +11,6 @@ public struct BotLate: Equatable, Sendable {
     public static let from: TimeInterval = 60
     public let at: Date
     public let delay: BotDelay
-    var sent: Date { at.addingTimeInterval(delay.wait) }
 }
 
 /// A session the robot runs on the Grok Bot's machine, as its events tell it.
@@ -33,10 +32,8 @@ public struct BotSession: Equatable, Sendable, Identifiable {
     public internal(set) var lastStepAt: Date
     public internal(set) var lastStep = ""
     public internal(set) var ending: BotEvent.Ending?
-    /// The newest event's; the start's and the end's, for the timeline.
+    /// The newest event's.
     public internal(set) var delay = BotDelay()
-    public internal(set) var startDelay = BotDelay()
-    public internal(set) var endDelay = BotDelay()
     /// The robot takes up a session that fell under the same id: the times it ran before this one,
     /// without their conversation (it is one, whole, in the last).
     public internal(set) var earlier: [BotSession] = []
@@ -58,11 +55,16 @@ public struct BotSession: Equatable, Sendable, Identifiable {
     /// look the same from here, so it does not guess.
     public static let quietAfter: TimeInterval = 10 * 60
 
-    /// "APP-18 · loop-akt"; on a pull request, "APP-18 · PR #35 · qa-pr".
-    public var name: String {
+    /// "APP-18 · loop-akt"; on a pull request, "APP-18 · PR #35 · qa-pr"; "Faxina · clean-board".
+    public var name: String { parts.joined(separator: " · ") }
+    var parts: [String] {
         let pull = !target.isEmpty && target.allSatisfy(\.isNumber)
-        return [pull ? task : "", pull ? "PR #" + target : target, phase].filter { !$0.isEmpty }.joined(separator: " · ")
+        // The robot's daily cleanup is of no task, and says what it is.
+        if target.isEmpty, task.isEmpty, Self.cleanup.contains(phase) { return ["Faxina", phase] }
+        return [pull ? task : "", pull ? "PR #" + target : target, phase].filter { !$0.isEmpty }
     }
+
+    private static let cleanup: Set<String> = ["clean-board", "memory-review"]
 
     /// The lines of one task stay together; a session of no task is its own.
     var group: String { !task.isEmpty ? task : !target.isEmpty ? target : id }
@@ -76,8 +78,11 @@ public struct BotSession: Equatable, Sendable, Identifiable {
 public struct BotGroup: Equatable, Sendable {
     public let bot: String
     public let repository: String
+    public let account: String
     public let running: Int
     /// The robot's limit of sessions at once; nil until it says.
     public let limit: Int?
     public let sessions: [BotSession]
+    /// The last thing handed to it.
+    public let last: BotReply?
 }

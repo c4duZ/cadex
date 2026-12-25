@@ -3,48 +3,64 @@
 ## Para que serve
 Ver no Cadex as sessões que o robô da esteira roda na máquina do Grok Bot e o que ele entregou a cada
 bot, para achar onde um relatório atrasou (`../adr/0051-robot-sessions-audit.md`; o desenho aprovado em
-`../design/bots/index.html`). Só leitura.
+`../design/bots/linha-do-tempo.html`). Só leitura.
 
 ## Comportamento
-- **Na barra lateral:** embaixo dos terminais do projeto, no mesmo fio, o nome do bot com "2 de 4"
-  (quantas sessões rodam e o limite que o robô informou) e uma linha por sessão.
-  - O nome: "APP-18 · loop-akt"; num PR, "APP-18 · PR #35 · qa-pr". Linhas da mesma tarefa ficam juntas.
-  - A segunda linha: o último passo; no fim, "Terminou há 2m", "Falhou há 1m" ou a frase do que precisa
-    do dono. O nome e a segunda linha são uma linha cada (`sidebar.md`).
+- **Na barra lateral:** o bot fica sempre embaixo dos terminais do projeto, no mesmo fio, também com
+  nada rodando, enquanto o arquivo guarda algo dele: o nome, a última entrega na segunda linha
+  ("Entregou 10:51 · explicar", "· rodada") e, com sessões rodando, "3 de 4" à direita (quantas rodam e
+  o limite que o robô informou). Embaixo dele, uma linha por sessão que roda.
+  - O nome: "APP-18 · loop-akt"; num PR, "APP-18 · PR #35 · qa-pr"; na limpeza diária, "Faxina ·
+    clean-board". Linhas da mesma tarefa ficam juntas.
+  - A segunda linha: o último passo; no fim, "Terminou há 2 min", "Falhou há 1 min" ou a frase do que
+    precisa do dono. O nome e a segunda linha são uma linha cada (`sidebar.md`).
   - O nó: rodando, precisa de você, terminou ou falhou. "Precisa de você" não entra na pílula da barra
     de cima, na faixa nem nos avisos, que levam a um terminal onde se responde.
-  - A linha some 5 minutos depois do fim; sem nenhuma, o nome do bot some também.
+  - A linha da sessão some 5 minutos depois do fim; a do bot fica.
   - Um projeto que o dono nunca dobrou nem abriu fica aberto enquanto tem sessão do robô; o que ele
     dobrou fica dobrado, com um nó por sessão.
 - **Qual projeto:** o que tem no git o mesmo repositório do evento. Sem projeto com ele, o bot aparece
   no fim da lista, com o nome do repositório.
-- **O clique numa sessão** abre a conversa dela numa aba, ao vivo, no desenho da conversa de um
-  subagente (`agents.md`). No alto: o estado, o bot, a conta do Claude, quando começou, a duração, o
-  custo no fim, a espera até enviar e a rede. Cada ferramenta vem com o
-  resultado, cortado em 4 kB pelo robô (20 linhas na tela e quantas faltam). Antes da conversa, o que o bot pediu ao robô (num
-  pedido do chat, só o que lançou esta sessão), por que o robô começou e o comando da sessão; depois, o resultado e o que foi entregue ao bot.
-- **O clique no nome do bot** abre a linha do tempo, a rodada mais nova primeiro: as vagas lado a lado,
-  com uma barra por sessão, e a tabela de eventos com hora, espera até enviar e rede. O alto de cada
-  rodada diz quanto passou do aviso até a primeira sessão e do último fim até o relatório,
-  separando o tempo em que o robô esperou o Grok voltar do tempo do próprio robô (a CI, por exemplo). Se os eventos não contam esse tempo, só o total: a página
-  não culpa ninguém no palpite. Um Grok que nunca voltou conta até a rotina seguinte.
-  - A rodada começa quando a rotina do bot chama o robô, ou com a primeira coisa depois da anterior, e
-    acaba na entrega ou no FIM de quem espera, com nada rodando. O FIM de uma rotina que só avisou e
-    saiu não acaba nada. Uma pergunta (`explicar`) ou um pedido recusado não começa a rodada seguinte.
-  - A volta do Grok (`--seguir`) diz quanto ele levou, quando passou de um minuto.
-  - Mostra as 30 mais novas e diz quando há mais.
-- **A entrega** é o comando do bot que terminou em MANDE: "Entregue ao Alfa para mandar", com a
-  hora e o texto inteiro, e, na sessão, "O aviso da entrega ao Alfa não chegou aqui" até lá: o que se sabe é o que chegou. Os outros comandos do bot aparecem com o que ele pediu e o que recebeu.
-- **O atraso:** a espera é do acontecido até o robô conseguir enviar; a rede, do envio à chegada. Uma
-  espera que caiu com o Mac dormindo diz isso.
+- **O clique no bot** abre a página dele, uma coisa por vez, com o botão "Lista | Linha do tempo" no
+  alto. Abre na linha do tempo; a escolha do dono vale para as próximas.
+- **A linha do tempo:** os últimos 7 dias, para ver o que rodou junto, passando para os lados (roda,
+  dois dedos ou arrastando).
+  - O tempo parado não ocupa lugar: o que tem menos de 20 minutos entre um e outro é um bloco ("qua 23 ·
+    5:33 às 6:04"), com as horas de verdade dentro, e entre dois blocos fica só "3 h parado".
+  - Uma barra por sessão, com o nome e a duração embaixo, nunca cortados: azul rodando, cinza
+    terminada, âmbar precisa de você, vermelha falhou. Atrás, uma faixa clara onde duas ou mais rodaram
+    juntas. Do fim da última sessão até o relatório, uma barra listrada em âmbar. Uma pergunta respondida
+    (`explicar`) é uma marca. O clique abre o que a barra é.
+  - Os sete dias em cima dizem quantas sessões cada um teve, com a bolinha do que roda, falhou ou precisa
+    do dono; o que está à vista fica aceso, e o clique vai até ele.
+  - Abre no mais novo. Voltar de uma conversa volta ao mesmo ponto; uma barra que cresce não mexe nele.
+- **A lista:** "Rodando agora" em cima; depois cada rodada, a mais nova primeiro, com o relatório e as
+  sessões: o estado, o nome, a hora e a duração, e na segunda linha o último passo, o que precisa do dono
+  ou a primeira frase do resultado. O relatório diz quanto demorou depois da última sessão, de um minuto
+  para cima, e se o tempo foi do Grok ou do robô, quando os eventos contam.
+- **O que não aparece:** o protocolo do robô com o Grok (FIM, DE NOVO, a rotina que sai porque outra
+  espera). A rodada continua sendo separada por ele: começa quando a rotina do bot chama o robô, ou com a
+  primeira coisa depois da anterior, e acaba na entrega ou no FIM de quem espera, com nada rodando.
+- **O clique numa sessão** abre a conversa dela numa aba, ao vivo, no desenho da conversa de um subagente
+  (`agents.md`): o comando da sessão (e, num pedido do chat, o que o dono pediu), cada fala, cada
+  ferramenta com 3 linhas do resultado e quantas faltam, e o resultado, uma vez só. No alto, "Alfa ›" volta
+  para a página do bot, e os fatos: o estado, quando começou, a duração, o custo, a conta do Claude, a
+  hora em que o relatório que a cita foi entregue. O atraso para chegar só aparece quando passou de um
+  minuto, e diz se foi este Mac dormindo.
+- **A entrega** (o relatório ou uma resposta) abre do mesmo jeito: o que foi pedido e o texto inteiro. É o
+  comando do bot que terminou em MANDE. Diz "entregue", nunca "enviado": o que se sabe é o que chegou.
+  Uma rodada sem relatório 30 minutos depois do fim, ou com uma mais nova já entregue, diz "Sem relatório".
+- **A língua:** as páginas e as linhas do bot são sempre em português, em qualquer idioma do Cadex, porque
+  tudo que o robô manda é (o dono, 2026-12-25). Os títulos dos comandos seguem o idioma do app.
 - **Guarda:** 7 dias.
-- **Comandos** (ADR 0005): abrir a sessão de um bot e abrir a linha do tempo de um bot, com a lista no
-  ⌘K, também com nada rodando.
+- **Comandos** (ADR 0005): abrir uma sessão, uma entrega ou a página de um bot, com a lista no ⌘K, também
+  com nada rodando, e alternar a página entre lista e linha do tempo. No ⌘K, o nome do bot (da terceira
+  letra em diante) acha a página dele direto.
 
 ## Estados
-- **Nada rodando:** a barra fica como sem robô.
+- **Nada rodando:** o bot fica na barra, com a última entrega; a página diz "nada rodando agora".
 - **Sem passo novo há 10 minutos:** o anel para, e a segunda linha diz há quanto tempo foi o último passo.
-- **Sem o arquivo do receptor:** nada na barra, sem erro; a linha do tempo diz que nenhum evento chegou.
+- **Sem o arquivo do receptor:** nada na barra, sem erro; a página diz que nada do robô chegou ainda.
 
 ## Casos de borda
 - Evento repetido (o robô reenvia quando o Mac demora) -> aparece uma vez.
@@ -53,7 +69,7 @@ bot, para achar onde um relatório atrasou (`../adr/0051-robot-sessions-audit.md
 - Sessão retomada com o mesmo id -> volta a rodar na mesma linha da barra; a conversa que o robô manda
   de novo não se repete; na linha do tempo são duas barras, e o resultado de cada vez fica na página dela.
 - Rotina que o Grok cortou -> o relatório da seguinte, se nomeia as sessões, fecha a mesma rodada.
-- Número ou data absurdos num evento -> a página tem o tamanho de sempre (no máximo 16 vagas).
+- Número ou data absurdos num evento -> a página tem o tamanho de sempre: o que cai fora dos dias guardados não é desenhado.
 - Fim que nunca chegou -> a linha some 3 horas depois do começo, o teto do robô.
 - Linha nula (acima de 60 kB) -> a conversa mostra o resumo do passo.
 - Linha quebrada ou evento desconhecido -> pulado.
@@ -63,11 +79,12 @@ bot, para achar onde um relatório atrasou (`../adr/0051-robot-sessions-audit.md
 ## Critérios de aceite
 - [x] Uma sessão que começa aparece no projeto do repositório dela, e a APP-18 fica no Portfolio.
 - [x] "N de M" conta só as que rodam; a linha some 5 minutos depois do fim.
-- [x] A conversa cresce ao vivo e mostra a conta, o pedido do bot e a entrega.
-- [x] A linha do tempo mostra a entrega com o texto inteiro e sessões que rodaram juntas em vagas diferentes.
+- [x] A conversa cresce ao vivo e mostra a conta e o pedido, e o resultado uma vez só.
+- [x] Sessões que rodaram juntas ficam em linhas diferentes, com a faixa atrás, e o nome nunca é cortado.
+- [x] O bot fica na barra com nada rodando, e o nome dele no ⌘K acha a página.
 - [x] Um evento repetido aparece uma vez; eventos atrasados entram na ordem.
 - [x] A espera com o Mac dormindo é dita como do Mac.
 - [x] O receptor recusa um aparelho que não é o do Grok e apaga o que tem mais de 7 dias.
 - [x] Nada é lido com a barra fechada ou a janela minimizada ou coberta, e nenhuma aba de bot aberta.
-- [x] Um passo novo não redesenha rodada nenhuma: 2,5 ms com 7 dias de eventos (290 MB; 2026-12-24).
-- [ ] Um evento real do robô aparece na barra.
+- [x] Um passo novo não muda nada na linha do tempo.
+- [x] Um evento real do robô aparece na barra (2026-12-24).

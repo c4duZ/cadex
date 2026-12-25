@@ -4,7 +4,8 @@ O dono, 2026-12-24: ver na barra as sessões do robô da esteira, que rodam na m
 conversa de cada uma e o que foi entregue ao bot, para achar onde um relatório atrasa. É uma auditoria
 por um tempo (`docs/adr/0051-robot-sessions-audit.md`).
 
-Desenho aprovado: `docs/design/bots/index.html` (o dono, 2026-12-24). Spec: `docs/spec/bots.md`.
+Desenho aprovado: `docs/design/bots/linha-do-tempo.html` (o dono, 2026-12-25), no lugar de
+`docs/design/bots/index.html` (2026-12-24). Spec: `docs/spec/bots.md`.
 
 ## O que eu quero
 - As sessões do robô embaixo do projeto do repositório delas, juntas pelo bot.
@@ -35,6 +36,9 @@ Desenho aprovado: `docs/design/bots/index.html` (o dono, 2026-12-24). Spec: `doc
 - **C. A barra e a conversa, feita em 2026-12-24:** o app junta o repositório de cada projeto e dá as linhas à barra
   (`apps/macos/app/BotsWiring.swift`); o clique abre a conversa.
 - **D. A linha do tempo, feita em 2026-12-24:** a página do bot, com as vagas e a tabela, e os comandos no ⌘K.
+- **D2. A página refeita, feita em 2026-12-25:** a primeira funcionava e era ruim de ler. O bot sempre na barra; a
+  página com lista ou linha do tempo, sem o tempo parado; a conversa na identidade do Cadex; o protocolo
+  do robô e a tabela de eventos saíram da vista.
 - **E. De verdade:** uma rodada real do robô, conferida com o que chegou ao dono.
 
 ### Visto no primeiro evento real (2026-12-24, 11:39)
