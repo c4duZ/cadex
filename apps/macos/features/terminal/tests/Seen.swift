@@ -9,6 +9,16 @@ private final class KeyWindow: NSWindow {
     override var isKeyWindow: Bool { true }
 }
 
+/// The program in front of the terminal is the test's `sleep`.
+@MainActor
+private func holdsSleep(_ view: TerminalView) -> Bool {
+    let group = view.foregroundGroup
+    guard group > 0 else { return false }
+    var name = [CChar](repeating: 0, count: 64)
+    guard proc_name(group, &name, UInt32(name.count)) > 0 else { return false }
+    return String(cString: name) == "sleep"
+}
+
 @MainActor
 let seenChecks: [(name: String, body: Checks.Body)] = [
     ("done while away is unseen even with the terminal focused; leaving it or the phone leaving sees it", {
@@ -19,8 +29,10 @@ let seenChecks: [(name: String, body: Checks.Body)] = [
         window.makeFirstResponder(view)
         // An agent is heard only while a program holds the terminal: a `sleep` stands for it.
         view.session?.write("sleep 30\n")
-        for _ in 0..<250 where view.session?.hasForegroundProcess != true { try await Task.sleep(for: .milliseconds(20)) }
-        expect(view.session?.hasForegroundProcess == true)
+        // The `sleep` itself: a program the shell runs while it starts also holds the terminal, and it
+        // left in the middle of the test (2 runs in 16, 2026-12-25).
+        for _ in 0..<250 where !holdsSleep(view) { try await Task.sleep(for: .milliseconds(20)) }
+        expect(holdsSleep(view))
         defer { view.session?.close() }
         let before = TerminalView.ownerAway
         defer { TerminalView.ownerAway = before }
