@@ -212,6 +212,11 @@ public final class TerminalSession {
         return frame
     }
 
+    /// Off the screen: the core's drawn copies go; currentFrame builds them again.
+    func releaseFrames() {
+        if let handle { cadex_terminal_release_frames(handle) }
+    }
+
     /// Milliseconds a synchronized update (DEC 2026) still holds the frame.
     var holdRemainingMs: UInt32 {
         guard let handle else { return 0 }

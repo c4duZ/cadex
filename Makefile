@@ -58,6 +58,8 @@ relink:
 	@cd apps/macos && rm -f .build/debug/Cadex .build/debug/*Tests
 
 macos-test: core relink
+	@# The app too: no test compiles app/, and a type error there passed the check (2026-12-25).
+	@cd apps/macos && swift build --product Cadex
 	@cd apps/macos && swift build --product TerminalTests && swift build --product CommandPaletteTests \
 		&& swift build --product ShortcutsTests && swift build --product TabsTests \
 		&& swift build --product StatusBarTests && swift build --product SidebarTests && swift build --product InspectorTests && swift build --product HomeTests && swift build --product CustomizeTests && swift build --product AgentsTests && swift build --product SSHTests && swift build --product MachinesTests && swift build --product WebTests && swift build --product BotsTests && swift build --product OrchestrationTests && swift build --product IconsTests \

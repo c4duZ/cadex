@@ -89,6 +89,12 @@ pub const Renderer = struct {
         self.text.deinit(gpa);
     }
 
+    /// Lets go of the memory of drawing: the next capture builds every row again.
+    pub fn release(self: *Renderer, gpa: std.mem.Allocator) void {
+        self.deinit(gpa);
+        self.* = .{};
+    }
+
     /// First phase: needs exclusive access to the terminal (hold the
     /// session lock). Kept short so the reader thread is not held up.
     pub fn capture(self: *Renderer, gpa: std.mem.Allocator, terminal: *vt.Terminal, find: ?*search.Search) !void {

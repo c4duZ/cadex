@@ -32,7 +32,8 @@
   Leitura do terminal), `NotificationRows.swift` (as notificações dos agentes em General: o som de cada tipo, que toca
   ao escolher, e a chave), `InterfaceRows.swift` (zoom, densidade e fonte da interface em General: valem
   ao reabrir, pergunta "Reabrir agora"); a janela registra settings.open-terminal,
-  settings.open-themes e terminal.toggle-ligatures (`pageCommands`), `ShortcutsPage.swift` (grava a próxima combinação com os atalhos do
+  settings.open-themes e terminal.toggle-ligatures (`pageCommands`), `LazyRows.swift` (lista longa: só as linhas à vista
+  existem; os Atalhos inteiros seguravam 270 MB, e a janela fechada solta a página), `ShortcutsPage.swift` (grava a próxima combinação com os atalhos do
   app suspensos; Delete tira, Esc cancela, "Padrão" volta) e `SettingsPage.swift` (linhas, títulos de
   seção, notas, caixas e controles que mudam o arquivo na hora; a chave é o `ThemeSwitch` de
   `../../shared/customize/`, a mesma do Customize, pedido do dono em 2026-10-21). A cara da moldura

@@ -53,6 +53,12 @@ pub export fn cadex_terminal_bottom_frame(session: ?*Session, out: ?*?*const ter
     return status.ok;
 }
 
+/// The terminal is off the screen: frees what drawing it keeps. Every frame given before is gone;
+/// update_frame builds it again. Main thread only.
+pub export fn cadex_terminal_release_frames(session: ?*Session) callconv(.c) void {
+    if (session) |s| s.releaseFrames();
+}
+
 /// A screenful of the history whose first row is `top` (0: the oldest kept; the frame's scroll_offset
 /// says where it really starts, clamped), read without moving the view: the phone keeps the history
 /// and scrolls it itself (plan 43 F). Valid until the next call. Main thread only.

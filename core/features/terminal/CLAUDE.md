@@ -23,7 +23,7 @@
 - Porta de entrada: `terminal.zig`. API C: `c_api.zig`, declarada em `../../include/cadex.h`.
 - `model.zig`: libghostty-vt (Terminal + TerminalStream); respostas ao programa por callback.
   Liga o agrupamento de grafemas (modo 2027), senão emoji com tom de pele vira dois glifos.
-- `render.zig`: traduz o RenderState num quadro plano (cores RGB, texto UTF-8, flags; a
+- `render.zig` (`release`: o terminal saiu da tela, o próximo quadro é refeito inteiro): traduz o RenderState num quadro plano (cores RGB, texto UTF-8, flags; a
   CADEX_CELL_INPUT marca o que o usuário digita no prompt, entre o OSC 133 B e o C). Campos
   `style` e `grapheme` do RenderState só valem em certas células: ver `render.zig:translateCell`.
   `captureBottom`: o fim da tela (a área ativa) com a vista rolada, sem mexer nela, para o app

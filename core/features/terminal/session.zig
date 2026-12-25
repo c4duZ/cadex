@@ -220,6 +220,15 @@ pub const Session = struct {
         return self.renderer.build(self.gpa, &self.model.search);
     }
 
+    /// The terminal left the screen: its three drawn copies (the view, the screen's bottom, the
+    /// history) go, some 6 MB for each hidden Claude pane (the owner's app, 2026-12-25). Main thread,
+    /// like updateFrame, whose next call builds them again; the frames given before are gone.
+    pub fn releaseFrames(self: *Session) void {
+        for ([_]*render.Renderer{ &self.renderer, &self.bottom, &self.history }) |r| r.release(self.gpa);
+        self.has_frame = false;
+        self.has_bottom = false;
+    }
+
     /// With the lock held, on the drawing thread: true while the program is
     /// in the middle of a synchronized update, for at most `sync_hold_ms`.
     fn holding(self: *Session) bool {

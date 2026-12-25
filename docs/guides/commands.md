@@ -271,6 +271,7 @@ tema, por conta, por item da barra de status) e não estão aqui: o ⌘K os most
 | `settings.open-about` | About Cadex |  |
 | `settings.open-agents` | Open Agent and Account Settings |  |
 | `settings.open-power` | Open Keep Awake Settings |  |
+| `settings.open-shortcuts` | Open Shortcut Settings |  |
 | `settings.open-terminal` | Open Terminal Settings |  |
 | `settings.open-themes` | Open Theme Settings |  |
 | `sidebar.find` | Find a Project, Task or Terminal… |  |

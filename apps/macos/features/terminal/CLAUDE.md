@@ -102,7 +102,8 @@
 - GPU compartilhada (`TerminalGPU.swift`): uma fila de comandos e um pipeline por device para o app,
   e um atlas de glifos por fonte e escala, dividido pelos terminais com a mesma fonte e solto quando
   nenhum usa (as letras numa textura de um canal; os emoji noutra, colorida, feita com o primeiro). O `TerminalView` (sessão, teclado, mouse, seleção, busca) desenha numa
-  `TerminalCanvas.swift`, a `MTKView` que só existe com ele numa janela: aba escondida solta a
+  `TerminalCanvas.swift`, a `MTKView` que só existe com ele numa janela (fora dela vão também os
+  quadros prontos, `releaseFrames`, aqui e no núcleo): aba escondida solta a
   canvas e o pool de drawables da camada; ao voltar, uma canvas nova desenha o primeiro quadro na
   transação da camada, sem piscar. A canvas não recebe eventos. Cada aba escondida pesava ~43 MB,
   agora 0 a 1 MB (`make perf`, 2026-10-21).

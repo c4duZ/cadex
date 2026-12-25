@@ -257,6 +257,8 @@ public final class TerminalView: NSView {
         guard window != nil else {
             canvas?.removeFromSuperview()
             canvas = nil
+            renderer?.releaseFrames()
+            session?.releaseFrames()
             return
         }
         guard canvas == nil, let device else { return }

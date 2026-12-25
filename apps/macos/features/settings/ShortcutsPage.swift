@@ -2,11 +2,16 @@ import AppKit
 import CommandPalette
 import Shortcuts
 import Strings
+import UILooks
 
 /// The "Atalhos" page: every command with its shortcut. Clicking a shortcut
 /// records the next key combination; Delete clears it, Esc cancels. A
 /// combination another command had moves here, and the message says so
 /// (docs/spec/shortcuts.md, conflito).
+///
+/// The buttons are the frame's own (DesignButton), and "Default" exists only where there is one to
+/// go back to: on macOS 27 AppKit draws each bordered NSButton with SwiftUI, and two for each of the
+/// 377 commands took the owner's Cadex from 442 to 712 MB (2026-12-25).
 @MainActor
 final class ShortcutsPage {
     private let store: SettingsStore
@@ -16,7 +21,9 @@ final class ShortcutsPage {
     private let suspendShortcuts: (Bool) -> Void
     private var buttons: [String: NSButton] = [:]
     private var resets: [String: NSButton] = [:]
+    private var controls: [String: NSStackView] = [:]
     private let message = NSTextField(labelWithString: "")
+    private static var pressKeys: String { T("Press the keys…", "Aperte as teclas…") }
     private var recording: (id: String, monitor: Any)?
 
     init(store: SettingsStore, registry: CommandRegistry, keymap: @escaping () -> Keymap,
@@ -27,55 +34,95 @@ final class ShortcutsPage {
         self.suspendShortcuts = suspendShortcuts
     }
 
+    /// The page left the window: its rows go, and a recording left open gives the shortcuts back.
+    func letGo() {
+        stopRecording()
+        buttons = [:]
+        resets = [:]
+        controls = [:]
+        message.removeFromSuperview()
+    }
+
     func makeView() -> NSView {
+        letGo()
         message.textColor = SettingsColors.secondaryText
-        var rows: [NSView] = [message]
+        typealias P = DesignTokens.Project
+        // Every row is one line of words and a button, every section one label: one of each is measured.
+        let heading = SettingsPage.section("A").fittingSize.height
+        var rowHeight: CGFloat = 0
+        var rows: [LazyRows.Row] = []
         for category in Command.Category.allCases {
             let commands = registry.commands.filter { $0.category == category }
-            guard !commands.isEmpty else { continue }
-            rows.append(SettingsPage.section(category.title))
-            rows += commands.map(row)
+            guard let first = commands.first else { continue }
+            if rowHeight == 0 {
+                rowHeight = row(first).fittingSize.height
+                forget(first.id)
+            }
+            rows.append(.init(height: heading, above: UILooks.pt(P.gap), make: { SettingsPage.section(category.title) }))
+            for (i, command) in commands.enumerated() {
+                rows.append(.init(height: rowHeight, above: UILooks.pt(i == 0 ? DesignTokens.NewTask.Frame.labelBottom : P.Columns.listGap),
+                                  make: { [weak self] in self?.row(command) ?? NSView() },
+                                  gone: { [weak self] in self?.forget(command.id) }))
+            }
         }
-        refreshLabels()
         return SettingsPage.make(title: T("Shortcuts", "Atalhos"),
                                  subtitle: T("Click a shortcut and press the new keys. Delete removes it, Esc cancels.",
-                                             "Clique num atalho e aperte as teclas novas. Delete tira, Esc cancela."), rows: rows)
+                                             "Clique num atalho e aperte as teclas novas. Delete tira, Esc cancela."), rows: [message, LazyRows(rows)])
+    }
+
+    private func forget(_ id: String) {
+        buttons[id] = nil
+        resets[id] = nil
+        controls[id] = nil
     }
 
     private func row(_ command: Command) -> NSView {
-        let button = NSButton(title: "", target: nil, action: nil)
-        button.bezelStyle = .rounded
-        button.widthAnchor.constraint(greaterThanOrEqualToConstant: 110).isActive = true
-        button.target = ActionBox.keep(button) { [weak self] in self?.record(command.id) }
-        button.action = #selector(ActionBox.fire)
+        let button = DesignButton.make("", .secondary, fill: true, compact: true) { [weak self] in self?.record(command.id) }
+        button.widthAnchor.constraint(greaterThanOrEqualToConstant: UILooks.pt(110)).isActive = true
         buttons[command.id] = button
-        let reset = NSButton(title: T("Default", "Padrão"), target: nil, action: nil)
-        reset.bezelStyle = .inline
-        reset.target = ActionBox.keep(reset) { [weak self] in self?.restoreDefault(command) }
-        reset.action = #selector(ActionBox.fire)
-        reset.toolTip = T("Back to the default shortcut", "Voltar ao atalho padrão")
-        resets[command.id] = reset
-        let controls = NSStackView(views: [reset, button])
-        controls.spacing = 6
+        let controls = NSStackView(views: [button])
+        controls.spacing = UILooks.pt(DesignTokens.NewTask.Option.gap)
+        self.controls[command.id] = controls
+        refreshLabels(only: command.id)
+        if recording?.id == command.id { name(button, Self.pressKeys) }
         return SettingsPage.row(command.title, nil, control: controls)
     }
 
-    private func refreshLabels() {
+    /// The rows made now, or only one.
+    private func refreshLabels(only: String? = nil) {
         let map = keymap()
-        for (id, button) in buttons where recording?.id != id {
-            button.title = map.combo(for: id)?.label ?? "—"
+        for (id, button) in buttons where recording?.id != id && (only ?? id) == id {
+            name(button, map.combo(for: id)?.label ?? "—")
         }
         // "Padrão" only where the user changed something for this command.
         let custom = store.settings.shortcuts
-        for (id, reset) in resets {
-            let defaultText = registry.command(id)?.defaultShortcut.flatMap(KeyCombo.init)?.description
-            reset.isHidden = !custom.contains { combo, target in target == id || (target == nil && combo == defaultText) }
+        for (id, row) in controls where (only ?? id) == id {
+            guard let command = registry.command(id) else { continue }
+            let defaultText = command.defaultShortcut.flatMap(KeyCombo.init)?.description
+            let changed = custom.contains { combo, target in target == id || (target == nil && combo == defaultText) }
+            if changed, resets[id] == nil {
+                let reset = DesignButton.make(T("Default", "Padrão"), .secondary, compact: true) { [weak self] in self?.restoreDefault(command) }
+                reset.toolTip = T("Back to the default shortcut", "Voltar ao atalho padrão")
+                resets[id] = reset
+                row.insertArrangedSubview(reset, at: 0)
+            } else if !changed, let reset = resets.removeValue(forKey: id) {
+                reset.removeFromSuperview()
+            }
         }
+    }
+
+    /// The title in the button's own look (its font and color are in the title it was made with).
+    private func name(_ button: NSButton, _ title: String) {
+        guard button.title != title else { return }
+        button.attributedTitle = NSAttributedString(string: title, attributes: [
+            .font: UILooks.font(DesignTokens.Button.Compact.fontSize, weight: DesignTokens.Button.Secondary.weight),
+            .foregroundColor: DesignTokens.Button.Secondary.color,
+        ])
     }
 
     private func record(_ id: String) {
         stopRecording()
-        buttons[id]?.title = T("Press the keys…", "Aperte as teclas…")
+        if let button = buttons[id] { name(button, Self.pressKeys) }
         suspendShortcuts(true)
         let monitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
             nonisolated(unsafe) let pressed = event

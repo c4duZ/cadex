@@ -186,3 +186,14 @@ test "the bottom's capture leaves the frame's own updates: a row seen in both ch
     defer testing.allocator.free(foot);
     try testing.expectEqualStrings("XX        ", foot);
 }
+
+test "released off the screen, the next frame is whole though nothing changed" {
+    var f = try Fixture.init(10, 3);
+    defer f.deinit();
+    f.model.feed("hello");
+    _ = try f.frame();
+    f.renderer.release(testing.allocator);
+    try testing.expectEqual(@as(usize, 0), f.renderer.cells.capacity);
+    const frame = try f.frame();
+    try testing.expectEqualStrings("hello", frame.text[0..frame.text_len]);
+}

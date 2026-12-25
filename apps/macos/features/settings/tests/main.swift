@@ -10,6 +10,42 @@ import UILooks
 // shared/checks/Checks.swift for why this is an executable).
 
 let exitCode = await Checks.run([
+    ("the Shortcuts page has one light button for each command, Default only where it was changed, and goes when the window closes", {
+        // The owner's app, 2026-12-25: 754 system buttons, 270 MB, held after the window closed.
+        let file = FileManager.default.temporaryDirectory.appendingPathComponent("keys-\(UUID().uuidString).json")
+        defer { try? FileManager.default.removeItem(at: file) }
+        let store = SettingsStore(file: file)
+        store.update { $0.shortcuts = ["cmd+shift+y": "test.one"] }
+        let registry = CommandRegistry()
+        for id in ["test.one", "test.two", "test.three"] {
+            registry.register(Command(id: id, title: id, category: .app, defaultShortcut: id == "test.two" ? "cmd+shift+u" : nil, action: .run {}))
+        }
+        let controller = SettingsWindowController(store: store, registry: registry, keymap: { Keymap(registry: registry) },
+                                                  suspendShortcuts: { _ in }, relaunch: {})
+        for i in 0..<300 { registry.register(Command(id: "test.many-\(i)", title: "many \(i)", category: .terminal, action: .run {})) }
+        controller.show(section: "shortcuts")
+        func lists(_ v: NSView) -> [LazyRows] { ((v as? LazyRows).map { [$0] } ?? []) + v.subviews.flatMap(lists) }
+        @MainActor func list() -> LazyRows? {
+            controller.window?.contentView?.layoutSubtreeIfNeeded()
+            return controller.window?.contentView.flatMap { lists($0).first }
+        }
+        func buttons(_ v: NSView) -> [DesignButtonView] { ((v as? DesignButtonView).map { [$0] } ?? []) + v.subviews.flatMap(buttons) }
+        guard let shown = list() else { return expect(false, "no list on the page") }
+        expect(shown.made > 5 && shown.made < 100, "only the rows in reach are made: \(shown.made) of 300")
+        let titles = buttons(shown)
+        expect(titles.allSatisfy { !$0.isBordered } && titles.filter { $0.title.contains("U") }.count == 1, "the keys are the title")
+        expect(titles.filter { $0.toolTip != nil }.count == 1, "Default only where the shortcut was changed")
+        let clip = shown.enclosingScrollView?.contentView
+        let before = Set(titles.map(ObjectIdentifier.init))
+        clip?.scroll(to: NSPoint(x: 0, y: shown.frame.height - 300))
+        expect(shown.made > 5 && shown.made < 100, "at the end too: \(shown.made)")
+        expect(!buttons(shown).contains { before.contains(ObjectIdentifier($0)) }, "the first rows are gone")
+        controller.window?.close()
+        expect(controller.window?.contentView.map(lists)?.isEmpty == true, "no page is kept in the closed window")
+        controller.show()
+        expect((list()?.made ?? 0) > 5, "shown again, the page is back")
+        controller.window?.close()
+    }),
     ("the window opacity moving keeps the open page: the slider under the pointer is not swapped", {
         // The owner, 2026-11-27: each value rebuilt the page, the slider was replaced mid-drag and
         // jumped back. A glass that turns solid, or strong, still rebuilds it.

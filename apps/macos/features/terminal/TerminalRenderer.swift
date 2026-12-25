@@ -143,6 +143,14 @@ final class TerminalRenderer {
         }
     }
 
+    /// Off the screen: the quads and the GPU buffers go (2 to 6 MB for each hidden terminal, the
+    /// owner's app, 2026-12-25); a frame still in flight keeps its own buffer until it is done.
+    func releaseFrames() {
+        builder = QuadBuilder()
+        buffers = Array(repeating: nil, count: Self.buffersInFlight)
+        topRows = nil
+    }
+
     /// The display scale or font changed: the atlas for the new one.
     func setAtlas(_ newAtlas: GlyphAtlas) {
         font = newAtlas.font

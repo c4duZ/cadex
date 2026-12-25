@@ -59,6 +59,9 @@ public final class SettingsWindowController: NSObject, NSWindowDelegate {
          Command(id: "settings.open-themes", title: T("Open Theme Settings", "Abrir configurações de temas"),
                  keywords: ["theme", "tema", "accent", "destaque", "contrast", "contraste", "background", "fundo"],
                  category: .app, action: .run { [weak self] in self?.show(section: "appearance") }),
+         Command(id: "settings.open-shortcuts", title: T("Open Shortcut Settings", "Abrir configurações de atalhos"),
+                 keywords: ["shortcuts", "atalhos", "keys", "teclas", "keyboard", "teclado"],
+                 category: .app, action: .run { [weak self] in self?.show(section: "shortcuts") }),
          // The accounts card's "Accounts settings" (2026-11-20).
          Command(id: "settings.open-agents", title: T("Open Agent and Account Settings", "Abrir configurações de agentes e contas"),
                  keywords: ["accounts", "contas", "agents", "agentes", "claude", "codex"],
@@ -107,6 +110,14 @@ public final class SettingsWindowController: NSObject, NSWindowDelegate {
     public func refreshLists() {
         guard window?.isVisible == true else { return }
         for page in customizePages() { shownLists[page.id]?.refresh(page) }
+    }
+
+    /// Closed, the window keeps its place and size but not its page: `show` builds it again. Kept,
+    /// the Shortcuts page held some 270 MB until Cadex quit (the owner's app, 2026-12-25).
+    public func windowWillClose(_ notification: Notification) {
+        content.subviews.forEach { $0.removeFromSuperview() }
+        shownLists = [:]
+        shortcuts.letGo()
     }
 
     private func makeWindow() -> NSWindow {
@@ -242,6 +253,7 @@ public final class SettingsWindowController: NSObject, NSWindowDelegate {
         // scrolled, or picking a card would jump the list to the top.
         let sameSection = selected == section
         let scrolled = (content.subviews.first as? NSScrollView)?.contentView.bounds.origin
+        if selected == .shortcuts, section != .shortcuts { shortcuts.letGo() }
         selected = section
         navigation.show(section)
         shownLists = [:]
