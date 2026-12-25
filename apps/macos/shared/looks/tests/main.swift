@@ -258,5 +258,22 @@ let exitCode = await Checks.run([
         expect(UILooks.zoom == 1.5 && UILooks.fontSize == 9)
         UILooks.configure(zoom: 1, compact: false, fontFamily: "", fontSize: 13)
     }),
+    ("a blurred picture is read as small as its blur allows, a sharp one no bigger than the screen", {
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent("cadex-blur-\(UUID().uuidString).png")
+        defer { try? FileManager.default.removeItem(at: url) }
+        let context = CGContext(data: nil, width: 1200, height: 600, bitsPerComponent: 8, bytesPerRow: 0, space: CGColorSpaceCreateDeviceRGB(),
+                                bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)!
+        context.setFillColor(CGColor(red: 1, green: 0, blue: 0, alpha: 1))
+        context.fill(CGRect(x: 0, y: 0, width: 1200, height: 600))
+        try NSBitmapImageRep(cgImage: context.makeImage()!).representation(using: .png, properties: [:])!.write(to: url)
+        let soft = BlurredPicture.make(url, radius: { $0 / 50 })
+        expect(soft?.width == 150 && soft?.height == 75, "24 px of blur read at an eighth: \(soft?.width ?? 0)")
+        let corner = soft.map { NSBitmapImageRep(cgImage: $0).colorAt(x: 0, y: 0) } ?? nil
+        expect((corner?.alphaComponent ?? 0) > 0.98, "the edges do not fade")
+        expect(BlurredPicture.make(url, radius: { _ in 2 })?.width == 1200, "a light blur keeps its detail")
+        expect(BlurredPicture.covering(CGSize(width: 300, height: 300), url)?.width == 600, "covers the screen's taller side")
+        expect(BlurredPicture.covering(CGSize(width: 9000, height: 9000), url)?.width == 1200, "never made bigger")
+        expect(BlurredPicture.make(url.appendingPathExtension("gone"), radius: { _ in 9 }) == nil)
+    }),
 ])
 exit(exitCode)

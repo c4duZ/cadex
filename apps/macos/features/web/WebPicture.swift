@@ -1,5 +1,6 @@
 import AppKit
 import CoreImage
+import ImageIO
 
 /// Pictures for the phone, made small on the Mac and sent inside the message: the page never gets a
 /// disk path (the server serves only its fixed list). Each is made once per file and change.
@@ -29,8 +30,7 @@ public enum WebPicture {
     /// that width, as a JPEG data URL (some 15 KB). The phone draws it once, with no live blur.
     public static func blurred(_ path: String, width: Int, radius: Double) -> String? {
         once("blurred \(width) \(radius) " + path, file: path) {
-            guard let source = NSImage(contentsOfFile: path)?.cgImage(forProposedRect: nil, context: nil, hints: nil),
-                  source.width > 0 else { return nil }
+            guard let source = small(path, side: width * 4), source.width > 0 else { return nil }
             var image = CIImage(cgImage: source)
             let scale = Double(width) / Double(source.width)
             image = image.transformed(by: CGAffineTransform(scaleX: scale, y: scale))
@@ -41,6 +41,15 @@ public enum WebPicture {
             let data = NSBitmapImageRep(cgImage: out).representation(using: .jpeg, properties: [.compressionFactor: 0.6])
             return data.map { "data:image/jpeg;base64," + $0.base64EncodedString() }
         }
+    }
+
+    /// The file read already shrunk: a 4K wallpaper whole is 32 MB for a picture some 400 pixels wide.
+    private static func small(_ path: String, side: Int) -> CGImage? {
+        guard let file = CGImageSourceCreateWithURL(URL(fileURLWithPath: path) as CFURL, nil) else { return nil }
+        return CGImageSourceCreateThumbnailAtIndex(file, CGImageSourceGetPrimaryImageIndex(file), [
+            kCGImageSourceCreateThumbnailFromImageAlways: true, kCGImageSourceCreateThumbnailWithTransform: true,
+            kCGImageSourceThumbnailMaxPixelSize: side,
+        ] as CFDictionary)
     }
 
     private static func once(_ key: String, file: String, _ make: () -> String?) -> String? {

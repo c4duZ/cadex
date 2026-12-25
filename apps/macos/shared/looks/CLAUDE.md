@@ -39,7 +39,8 @@
   posição e o slider não mudava nada) e a cor da borda com brilho
   (`glow`); uma janela à parte (configurações) fica 10 pontos acima (`panelTint`), e o que flutua sobre a janela
   leva uma cor leve (`overTint`), porque atrás dele já está a cor dela, sobre o `ClearFrost`, o fosco sem o cinza do sistema:
-  um passo mais fechado que o Cadex, e só (o dono, 2026-12-25). `WindowBlur.swift`: o desfoque de fundo
+  um passo mais fechado que o Cadex, e só (o dono, 2026-12-25). `BlurredPicture.swift`: uma imagem borrada
+  lida já pequena (o fundo da tela cheia em 4K segurava 63 MB, com pico de 300). `WindowBlur.swift`: o desfoque de fundo
   de janela do macOS (CGSSetWindowBackgroundBlurRadius, procurado na hora; sem ele, nada), que o vidro
   forte usa no lugar do fosco do sistema, na janela e nos painéis à parte; só numa janela com barra de
   título (`blursWindow`: o macOS desfoca o retângulo inteiro e só corta os cantos dela; nos painéis

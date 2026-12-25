@@ -1,5 +1,5 @@
 import AppKit
-import CoreImage
+import UILooks
 
 /// The optional looks of the window (docs/spec/themes.md): a background
 /// image behind the terminal area, with opacity and blur, and vibrancy that
@@ -40,21 +40,10 @@ final class WindowBackdrop {
     /// shows the theme's color, as the spec says).
     func image(for setting: Image) -> CGImage? {
         if let cache, cache.key.path == setting.path, cache.key.blur == setting.blur { return cache.image }
-        guard let source = NSImage(contentsOfFile: setting.path)?.cgImage(forProposedRect: nil, context: nil, hints: nil) else {
-            return nil
-        }
-        let image = setting.blur > 0 ? Self.blurred(source, radius: setting.blur) ?? source : source
+        let url = URL(fileURLWithPath: setting.path)
+        guard let image = setting.blur > 0 ? BlurredPicture.make(url, radius: { _ in CGFloat(setting.blur) })
+            : NSImage(contentsOfFile: setting.path)?.cgImage(forProposedRect: nil, context: nil, hints: nil) else { return nil }
         cache = (setting, image)
         return image
-    }
-
-    private static func blurred(_ image: CGImage, radius: Double) -> CGImage? {
-        let input = CIImage(cgImage: image)
-        guard let filter = CIFilter(name: "CIGaussianBlur") else { return nil }
-        // Clamped first so the edges do not fade to transparent.
-        filter.setValue(input.clampedToExtent(), forKey: kCIInputImageKey)
-        filter.setValue(radius, forKey: kCIInputRadiusKey)
-        guard let output = filter.outputImage?.cropped(to: input.extent) else { return nil }
-        return CIContext().createCGImage(output, from: input.extent)
     }
 }

@@ -90,7 +90,7 @@ temas que ele já usava em outros apps.
   peça só, como no Chrome (`apps/macos/app/WorkspaceFullScreenRow.swift`, `docs/adr/0040-top-bar-in-system-full-screen.md`). Com a janela
   translúcida, atrás do vidro fica o desktop como seria com a janela cobrindo a tela num desktop
   vazio: o fundo de tela, enquadrado como o desktop o desenha, é desenhado dentro da janela, embaixo
-  de tudo (`apps/macos/app/FullScreenWallpaper.swift`); o fosco do vidro normal passa a desfocar o
+  de tudo (`apps/macos/app/FullScreenWallpaper.swift`), lido já no tamanho que o desfoque deixa ver e solto ao sair da tela cheia; o fosco do vidro normal passa a desfocar o
   que está dentro da janela, e com o desfoque forte a imagem vem desfocada pelo mesmo raio (o dono,
   2026-11-27; antes o Space mostrava preto atrás do vidro, 2026-11-24). Uma janela atrás da do Cadex
   não serve: no Space da tela cheia o macOS põe as outras janelas do app por cima (a 3.1.9 mostrava

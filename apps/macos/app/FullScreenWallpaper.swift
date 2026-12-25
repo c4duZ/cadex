@@ -1,5 +1,4 @@
 import AppKit
-import CoreImage
 import UILooks
 
 /// The desktop behind a translucent window in the system's full screen.
@@ -27,8 +26,9 @@ final class FullScreenWallpaper: NSView {
     var onChange: (() -> Void)?
     private(set) var isShowing = false
     private var watches: [NSObjectProtocol] = []
-    /// The picture as read and as blurred, made once per wallpaper file and blur.
-    private var cache: (url: URL, strong: Bool, image: CGImage)?
+    /// The picture as shown, made once per wallpaper file, blur and screen, and let go when the window
+    /// leaves the full screen.
+    private var cache: (url: URL, strong: Bool, pixels: CGSize, image: CGImage)?
 
     override init(frame: NSRect) {
         super.init(frame: frame)
@@ -61,6 +61,7 @@ final class FullScreenWallpaper: NSView {
     private func refresh(entering: Bool = false) {
         let full = entering || window?.styleMask.contains(.fullScreen) == true
         let picture = full && looks.translucent ? wallpaper() : nil
+        if picture == nil { cache = nil }
         layer?.contents = picture
         isHidden = picture == nil
         guard isShowing != (picture != nil) else { return }
@@ -72,26 +73,16 @@ final class FullScreenWallpaper: NSView {
     /// black then shows, as before).
     private func wallpaper() -> CGImage? {
         guard let screen = window?.screen ?? NSScreen.main, let url = NSWorkspace.shared.desktopImageURL(for: screen) else { return nil }
-        if let cache, cache.url == url, cache.strong == looks.strong { return cache.image }
-        guard let source = NSImage(contentsOf: url)?.cgImage(forProposedRect: nil, context: nil, hints: nil) else { return nil }
         // The window server's blur radius counts the screen's pixels, and it reads as about twice
         // a Gaussian's: taken as points of the picture (≈65 px on a 4K wallpaper), the full
         // screen's wallpaper went to a shapeless fog the desktop never shows (the owner's
         // screenshot, 2026-11-27: "está opaco").
-        let screenPixels = max(screen.frame.width * screen.backingScaleFactor, 1)
-        let radius = CGFloat(WindowBlur.strong) * CGFloat(source.width) / screenPixels / 2
-        let image = looks.strong ? Self.blurred(source, radius: radius) ?? source : source
-        cache = (url, looks.strong, image)
+        let scale = screen.backingScaleFactor
+        let pixels = CGSize(width: max(screen.frame.width * scale, 1), height: max(screen.frame.height * scale, 1))
+        if let cache, cache.url == url, cache.strong == looks.strong, cache.pixels == pixels { return cache.image }
+        guard let image = looks.strong ? BlurredPicture.make(url, radius: { CGFloat(WindowBlur.strong) * $0 / pixels.width / 2 })
+            : BlurredPicture.covering(pixels, url) else { return nil }
+        cache = (url, looks.strong, pixels, image)
         return image
-    }
-
-    private static func blurred(_ image: CGImage, radius: CGFloat) -> CGImage? {
-        let input = CIImage(cgImage: image)
-        guard let filter = CIFilter(name: "CIGaussianBlur") else { return nil }
-        // Clamped first so the edges do not fade to black.
-        filter.setValue(input.clampedToExtent(), forKey: kCIInputImageKey)
-        filter.setValue(radius, forKey: kCIInputRadiusKey)
-        guard let output = filter.outputImage?.cropped(to: input.extent) else { return nil }
-        return CIContext().createCGImage(output, from: input.extent)
     }
 }
