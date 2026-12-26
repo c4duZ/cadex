@@ -218,7 +218,8 @@ extension WindowSession {
         }
         // A scene in steps, for the comparisons with the mockups: a JSON list of {"at": seconds, and
         // one of "command": id, "type": text in the focused terminal, "tab": text in a new tab of
-        // its folder, "split": text in a pane split to the right ("split-down": below), "scrollTop": true}.
+        // its folder, "split": text in a pane split to the right ("split-down": below), "scrollTop": true,
+        // "scrollRows": rows (negative goes up)}.
         if let file = environment["CADEX_PERF_SCRIPT"], let data = FileManager.default.contents(atPath: file),
            let steps = try? JSONSerialization.jsonObject(with: data) as? [[String: Any]] {
             for step in steps {
@@ -242,6 +243,7 @@ extension WindowSession {
                     // The terminal's history from its top, as terminal.scroll-top does with it focused
                     // (Claude's pinned foot, 2026-11-24).
                     if step["scrollTop"] as? Bool == true { self.tabs?.activeTerminal?.terminalScrollToTop(nil) }
+                    if let rows = (step["scrollRows"] as? NSNumber)?.intValue { self.tabs?.activeTerminal?.scrollForSnapshot(rows: rows) }
                     // The repository's history in a tab, as the History tab opens it.
                     if step["history"] as? Bool == true, let repo = self.mainRepository { self.opener?.openHistory(repo) }
                     // A file's diff, as a click on it in Changes opens it.
@@ -311,7 +313,7 @@ extension WindowSession {
                 func drawers(_ v: NSView) -> [NSView] { (v is DrawerView ? [v] : []) + v.subviews.flatMap(drawers) }
                 // And a card at a terminal's foot (TerminalView.footCard, plan 33): the picture covered it.
                 // And the line with "Back to bottom" over Claude's pinned foot (TerminalFootDivider).
-                let overlays = drawers(view) + (terminals(view).compactMap(\.footCard) + terminals(view).compactMap(\.footDivider))
+                let overlays = drawers(view) + (terminals(view).compactMap(\.footCard) + terminals(view).compactMap(\.footDivider) + terminals(view).compactMap(\.messageStrip))
                     .filter { $0.superview != nil }
                 for terminal in terminals(view) where terminal.window != nil && !terminal.isHiddenOrHasHiddenAncestor && terminal.superview?.alphaValue != 0 {
                     guard let picture = terminal.snapshotImage() else { continue }

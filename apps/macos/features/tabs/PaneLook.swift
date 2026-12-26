@@ -18,7 +18,7 @@ struct PaneLook: Equatable {
     var focusColor: NSColor?
     var focusOpacity: CGFloat = 0.55
     /// The panes without focus, while there are several.
-    var restAlpha: CGFloat = 0.78
+    var restAlpha: CGFloat = 0.88
     /// Between the panes and around them, in points.
     var gap: CGFloat = 10
     /// Under a translucent window, the desktop shows in the gaps and each pane has its own ground.
@@ -30,7 +30,9 @@ struct PaneLook: Equatable {
         var look = PaneLook(), problems: [String] = []
         func number(_ key: String, _ range: ClosedRange<CGFloat>, _ apply: (CGFloat) -> Void) {
             guard let value = json[key] else { return }
-            guard let n = (value as? NSNumber).map({ CGFloat($0.doubleValue) }), range.contains(n), !(value is Bool) else {
+            // By the CF type: a 0 or a 1 read from JSON also `is Bool`, and "gap": 0 was refused (2026-12-26).
+            guard let number = value as? NSNumber, CFGetTypeID(number) != CFBooleanGetTypeID(),
+                  case let n = CGFloat(number.doubleValue), range.contains(n) else {
                 return problems.append("\(key): fora de \(range.lowerBound)–\(range.upperBound), vale o padrão")
             }
             apply(n)

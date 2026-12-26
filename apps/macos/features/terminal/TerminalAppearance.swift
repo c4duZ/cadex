@@ -16,15 +16,19 @@ public struct TerminalAppearance: Equatable, Sendable {
     /// default background is drawn at this opacity. Cells with their own
     /// background stay solid.
     public var backgroundAlpha: Double = 1
+    /// Over the window's glass, the color behind the text where it reads worst (GlassGround): what
+    /// text with no background of its own keeps its contrast against. nil with a solid ground.
+    public var glass: UInt32?
 
     public init(background: UInt32, foreground: UInt32, cursor: UInt32, selection: UInt32, ansi: [UInt32],
-                backgroundAlpha: Double = 1) {
+                backgroundAlpha: Double = 1, glass: UInt32? = nil) {
         self.background = background
         self.foreground = foreground
         self.cursor = cursor
         self.selection = selection
         self.ansi = ansi
         self.backgroundAlpha = backgroundAlpha
+        self.glass = glass
     }
 
     /// Posted when `current` changes.

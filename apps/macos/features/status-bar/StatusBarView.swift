@@ -135,7 +135,7 @@ public final class StatusBarView: NSView {
     private func restyle() {
         layer?.backgroundColor = Look.bg.cgColor
         hairline.layer?.backgroundColor = Look.borderTop.cgColor
-        for item in catalog { (item.view as? StatusLabel)?.color = Look.color }
+        for item in catalog { (item.view as? StatusLabel)?.restyle() }
     }
 
     // MARK: Seen or not

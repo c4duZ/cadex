@@ -299,6 +299,7 @@ tema, por conta, por item da barra de status) e não estão aqui: o ⌘K os most
 | `terminal.open-pasted-image-beside` | Open Last Pasted Image Beside |  |
 | `terminal.open-pasted-image-in-tab` | Open Last Pasted Image in New Tab |  |
 | `terminal.scroll-bottom` | Scroll to Bottom | `cmd+down` |
+| `terminal.scroll-message` | Go to the Message of This Part |  |
 | `terminal.scroll-top` | Scroll to Top | `cmd+up` |
 | `terminal.toggle-ligatures` | Turn Ligatures On or Off |  |
 | `theme.accent` | Choose Accent Color |  |

@@ -101,8 +101,14 @@ final class TitleBarButton: NSView {
 
     private func restyle() {
         let lit = isOn || hovered || pressed
-        layer?.backgroundColor = lit ? Look.Active.bg.cgColor : nil
+        layer?.backgroundColor = isOn || pressed ? LineLook.chosen.cgColor : hovered ? LineLook.hover.cgColor : nil
         icon.contentTintColor = tint ?? (lit ? Look.Active.color : kind.rest)
+    }
+
+    /// A theme change draws every view again (DesignTokens.repaint): the veil in its text color.
+    override func viewWillDraw() {
+        super.viewWillDraw()
+        restyle()
     }
 
     // MARK: Pointer

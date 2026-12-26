@@ -426,6 +426,8 @@ let exitCode = await Checks.run(groupChecks + mosaicChecks + [
         guard let layout = tabs.activeTab?.layout else { return expect(false) }
         layout.layoutSubtreeIfNeeded()
         expect(layout.headerViews.count == 1, "one pane has its header too (the Pane mockup)")
+        expect(layout.headerViews.values.first?.frame.origin == .zero && layout.headerViews.values.first?.frame.width == layout.bounds.width,
+               "alone, edge to edge with no box around it (2026-12-26)")
         let doc = FakeDocument("/r/CLAUDE.md")
         tabs.open(doc, beside: true)
         layout.layoutSubtreeIfNeeded()
@@ -451,10 +453,10 @@ let exitCode = await Checks.run(groupChecks + mosaicChecks + [
         let terminalPane = tabs.activeTab!.tree.leaves.first!
         layout.onHeaderAction?(terminalPane, .zoom)
         layout.layoutSubtreeIfNeeded()
-        // Maximized: the whole area, less its line, header and the terminal's padding.
+        // Maximized: the whole center, no box around it, less its header and the terminal's padding.
         let pad = DesignTokens.Pane.bodyPadding
         let own = TerminalView.innerPadding
-        let tall = layout.paneArea.height - 2 * DesignTokens.Stroke.hairline - PaneHeaderView.height - (UILooks.pt(pad.top) - own) - (UILooks.pt(pad.bottom) - own)
+        let tall = layout.bounds.height - PaneHeaderView.height - (UILooks.pt(pad.top) - own) - (UILooks.pt(pad.bottom) - own)
         expect(layout.zoomed == terminalPane && layout.panes[terminalPane]!.frame.height == tall, "\(layout.panes[terminalPane]!.frame.height) \(tall)")
         expect(layout.panes[tabs.activeTab!.tree.leaves.last!]!.superview == nil, "the other pane is out of view")
         tabs.toggleZoom()

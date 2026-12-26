@@ -40,6 +40,9 @@ public final class TerminalView: NSView {
     var renderer: TerminalRenderer?
     /// Over Claude's foot pinned while the history scrolls (TerminalFootDivider).
     public internal(set) var footDivider: NSView?
+    /// The owner's message held at the top while the history scrolls (TerminalMessageStrip).
+    public internal(set) var messageStrip: NSView?
+    var heldMessage: (top: Int, message: OwnerMessage)?
     /// Runs a registered command by id (ADR 0005): the divider's "Back to bottom". Set by the tabs.
     public var runCommand: ((String) -> Bool)?
     let device = MTLCreateSystemDefaultDevice()
@@ -112,6 +115,7 @@ public final class TerminalView: NSView {
         if let device {
             if let atlas = Self.preferredAtlas(device: device, scale: scale) {
                 renderer = TerminalRenderer(device: device, atlas: atlas, pixelFormat: .bgra8Unorm)
+                renderer?.takesFirstRow = { [weak self] top in self?.holdMessage(over: top) ?? false }
             }
         }
         let size = gridSize()
@@ -197,6 +201,7 @@ public final class TerminalView: NSView {
         renderer?.selectionColor = appearance.selection
         renderer?.claudePalette = ClaudeDress.Palette(appearance)
         renderer?.backgroundAlpha = appearance.backgroundAlpha
+        renderer?.glass = appearance.glass
         // Opaque unless a background image shows through: an opaque layer
         // costs less to composite.
         canvasOpaque = appearance.backgroundAlpha >= 1
@@ -242,6 +247,7 @@ public final class TerminalView: NSView {
         let shown = frame.pointee
         lastCursorRow = Int(shown.cursor_y)
         placeFootDivider()
+        placeMessageStrip()
         scrollbar.update(total: Int(shown.scroll_total), offset: Int(shown.scroll_offset), rows: Int(shown.rows))
         // A synchronized update (DEC 2026) held the last frame: look again
         // when the hold runs out, in case the program never ends it.

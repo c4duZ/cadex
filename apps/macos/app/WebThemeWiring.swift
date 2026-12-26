@@ -20,7 +20,7 @@ extension AppDelegate {
         let theme = ThemeStore.shared.current
         var web = WebTheme(dark: theme.dark, standard: theme.interface == Theme.cadexNight.interface,
                            chrome: theme.interface.chrome.hex, text: theme.interface.text.hex, accent: theme.interface.accent.hex)
-        guard let opacity = Glass.opacity, let tint = Glass.tint, let picture = webWallpaper() else { return web }
+        guard let opacity = Glass.opacity, let tint = Glass.opacity.map(Glass.tint(for:)), let picture = webWallpaper() else { return web }
         web.glass = .init(wallpaper: picture, opacity: Double(opacity), tint: Double(tint), card: Double(DesignTokens.cardOpacity),
                           page: Double(DesignTokens.Board.Glass.page), boardCard: Double(DesignTokens.Board.Glass.card))
         return web

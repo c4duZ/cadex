@@ -5,6 +5,7 @@ import Icons
 import Menus
 import Foundation
 @testable import StatusBar
+import UILooks
 
 // Tests of the status-bar feature. Run with `make macos-test` (see
 // shared/checks/Checks.swift for why this is an executable).
@@ -20,6 +21,16 @@ let exitCode = await Checks.run([
         expect(branch.layer?.backgroundColor != nil && branch.layer?.cornerRadius == 5)
         highlight?.mouseExited(NSEvent())
         expect(branch.layer?.backgroundColor == nil)
+    }),
+    ("an item's colors are the theme's now, not the ones it was made with (2026-12-26: RAM vanished on the light theme)", {
+        defer { DesignTokens.applyTheme(chrome: nil, text: nil) }
+        DesignTokens.applyTheme(chrome: nil, text: nil)
+        let label = StatusLabel(icon: nil)
+        let words = { label.subviews.flatMap { [$0] + $0.subviews }.compactMap { $0 as? NSTextField }.first?.textColor }
+        let night = words()
+        DesignTokens.applyTheme(chrome: .white, text: .black)
+        label.tint = nil
+        expect(words() == DesignTokens.StatusBar.color && words() != night, "\(String(describing: words()))")
     }),
     ("an item that grows makes the next one slide to its place, not jump", {
         let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 600, height: 30), styleMask: [.borderless], backing: .buffered, defer: false)
@@ -161,7 +172,7 @@ let exitCode = await Checks.run([
         @MainActor func label(_ id: String, _ icon: Icon, _ text: String, tint: NSColor? = nil) -> StatusItem {
             let view = StatusLabel(icon: icon)
             view.text = text
-            view.tint = tint
+            view.tint = tint.map { color in { color } }
             return StatusItem(id: id, title: id, icon: icon, view: view)
         }
         bar.add([label("branch", .gitBranch, "main ↑2"), label("terminals", .terminalWindow, "4"),

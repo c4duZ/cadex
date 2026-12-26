@@ -322,6 +322,15 @@ célula fotografada (cor do texto, do fundo, negrito), nos temas "dark", "light"
   vazia no alto do painel; sem histórico acima (o Claude recém-aberto, um /clear), o pé fica no fim do
   painel com o espaço vazio em cima (a escolha do dono, 2026-12-15). O que não bate com a medida fica como o Claude desenha; a
   dica "esc to interrupt" da linha do modo some junto com ela.
+- **O texto sobre o vidro** (`../adr/0053-text-on-glass.md`): com a janela translúcida o painel não pinta
+  fundo; a letra sem fundo próprio clareia ou escurece até 4,5 de contraste contra o pior ponto do que
+  está atrás (linhas, caixas e barras ficam como são). A mensagem do dono é um véu de 11% da cor do
+  texto, a caixa de entrada 7%, e o diff um véu de 20% do verde e do vermelho.
+- **A mensagem presa no alto** (o dono, 2026-12-26): com a vista rolada, a mensagem do dono que gerou o
+  trecho fica no alto do painel quando o começo dela saiu da tela, com a cara das outras. Ocupa a folga do
+  alto e uma linha, que não é desenhada embaixo dela; à direita, quantas linhas faltam e qual ela é ("last",
+  "2nd last", "4 after it"); o mouse mostra o texto e o clique vai até ela (terminal.scroll-message, sem
+  atalho). Nada no fim da conversa, sem o pé fixado, nem de antes do banner do Claude.
 - **O pedido de permissão** é um diálogo do Claude no lugar da caixa de entrada: uma linha inteira
   de "─", "Bash command" no destaque, o comando entre duas linhas de "╌", "Do you want to
   proceed?" e as opções. Fica como o Claude desenha (o dono, 2026-11-18).

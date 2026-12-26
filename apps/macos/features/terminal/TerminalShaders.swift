@@ -72,9 +72,11 @@ enum TerminalShaders {
                               1.0 - pixel.y / uniforms.viewport.y * 2.0, 0.0, 1.0);
         out.uv = mix(quad.uv.xy, quad.uv.zw, corner);
         out.color = quad.color;
-        if (quad.kind == 1 && uniforms.minimumContrast > 1.0) {
+        // Over glass the glyph asks its own (GlassText), whatever the setting.
+        float minimum = max(uniforms.minimumContrast, quad.kind == 1 ? as_type<float>(quad.pad1) : 0.0);
+        if (quad.kind == 1 && minimum > 1.0) {
             float3 bg = float3((quad.background >> 16) & 0xFF, (quad.background >> 8) & 0xFF, quad.background & 0xFF) / 255.0;
-            out.color.rgb = contrasted(quad.color.rgb, bg, uniforms.minimumContrast);
+            out.color.rgb = contrasted(quad.color.rgb, bg, minimum);
         }
         out.kind = quad.kind;
         out.size = quad.size;

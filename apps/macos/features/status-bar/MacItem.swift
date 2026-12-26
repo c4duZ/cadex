@@ -27,7 +27,7 @@ public enum MacItem {
             token = SystemStats.shared.watch { reading in
                 last = reading
                 label?.text = text(reading)
-                label?.tint = reading.isTight ? DesignTokens.Color.accentAmberText : nil
+                label?.tint = reading.isTight ? { DesignTokens.Color.accentAmberText } : nil
                 card.tick()
                 hover?.refresh()
             }

@@ -7,6 +7,7 @@ const std = @import("std");
 const session = @import("session.zig");
 const Session = session.Session;
 const render = @import("render.zig");
+const agent_message = @import("agent_message.zig");
 const vt = @import("ghostty-vt");
 
 /// A screenful of the history whose first row is `top` (clamped to the last screenful), in its own
@@ -18,6 +19,13 @@ pub fn historyFrame(s: *Session, top: usize) !*const render.Frame {
     s.unlock();
     try captured;
     return s.history.build(s.gpa, null);
+}
+
+/// The owner's message that the history's row `top` answers (agent_message.zig).
+pub fn messageAbove(s: *Session, gpa: std.mem.Allocator, top: usize, grounds: []const u32, text: *std.ArrayList(u8)) !?agent_message.Message {
+    s.lock();
+    defer s.unlock();
+    return agent_message.above(gpa, &s.model.terminal, top, grounds, text);
 }
 
 /// Holding the lock: `history` captures the screenful at `top`, and `main` will rebuild every row.

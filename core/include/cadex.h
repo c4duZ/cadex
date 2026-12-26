@@ -310,6 +310,20 @@ void cadex_terminal_release_frames(cadex_terminal *terminal);
  * view: the phone keeps the history and scrolls it itself. Valid until the
  * next call. Main thread only. */
 cadex_status cadex_terminal_history_frame(cadex_terminal *terminal, uint32_t top, const cadex_terminal_frame **out);
+/* The owner's message in an agent's conversation (agent_message.zig): its first
+ * row in the history, the rows it takes (0: none) and how many came after it. */
+typedef struct {
+    uint32_t row;
+    uint32_t rows;
+    uint32_t later;
+} cadex_terminal_message;
+_Static_assert(sizeof(cadex_terminal_message) == 12, "cadex_terminal_message layout");
+/* The message that the history's row `top` answers: the last one starting above
+ * it, on one of the `count` backgrounds (0xRRGGBB) the agent gives them. None:
+ * out->rows is 0 and *text is NULL. Otherwise *text (not NUL-terminated, free
+ * with cadex_free) is its start, rows joined by "\n". */
+cadex_status cadex_terminal_message_above(cadex_terminal *terminal, uint32_t top, const uint32_t *grounds, size_t count,
+                                          cadex_terminal_message *out, uint8_t **text, size_t *text_len);
 /* While the program is in a synchronized update (DEC mode 2026) the frame
  * drawn last comes back, for at most 200 ms: the milliseconds left, 0 when
  * not held. Draw again after that long. */

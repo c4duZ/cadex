@@ -5,6 +5,25 @@ import Checks
 /// ClaudeFootPin: Claude's input box and status line stay at the pane's foot while the history
 /// scrolls (the owner, 2026-11-24), from the screen's bottom the core captures with each frame.
 @MainActor let footPinChecks: [(name: String, body: Checks.Body)] = [
+    ("the owner's message held at the top: its line left empty, a message half out of sight cut under it, what it says", {
+        var screen = FakeScreen(cols: 20)
+        screen.row(("❯ one", 0xFFFFFF, 0x373737))
+        screen.row(("  two", 0xFFFFFF, 0x373737))
+        screen.row(("answer", Claude.text, nil))
+        var plan = screen.plan(atBottom: false)
+        plan.clearFirstRow(cols: 20)
+        expect(plan.hidden.prefix(20).allSatisfy { $0 } && !plan.hidden[20], "the first line only")
+        expect(plan.shapes.map(\.top) == [1] && plan.shapes.map(\.bottom) == [1], "the block under the strip: \(plan.shapes)")
+        var single = FakeScreen(cols: 20)
+        single.row(("❯ one", 0xFFFFFF, 0x373737))
+        single.row(("answer", Claude.text, nil))
+        var alone = single.plan(atBottom: false)
+        alone.clearFirstRow(cols: 20)
+        expect(alone.shapes.isEmpty, "a block only on that line goes: \(alone.shapes)")
+        let long = OwnerMessage(row: 4, rows: 3, later: 1, text: "one\ntwo\nthree")
+        expect(long.title == "❯ one" && long.place.hasPrefix("+2 ") && long.place.contains(" · "), "\(long.title) \(long.place)")
+        expect(!OwnerMessage(row: 4, rows: 1, later: 0, text: "one").place.contains("+"), "one line, nothing cut")
+    }),
     ("the bottom's box and status line go over the history's last rows, live; the cursor with them", {
         var history = FakeScreen(cols: 30)
         for i in 0..<8 { history.row(("old \(i)", Claude.text, nil)) }

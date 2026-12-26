@@ -95,7 +95,7 @@ fn hasText(pin: vt.Pin) bool {
 }
 
 /// "Claude Code v2.1.347" within the row's first 24 columns, after the mascot (or in its box).
-fn isBanner(pin: vt.Pin) bool {
+pub fn isBanner(pin: vt.Pin) bool {
     const cells = pin.cells(.all);
     var start: usize = 0;
     while (start < 24 and start + banner.len <= cells.len) : (start += 1) {

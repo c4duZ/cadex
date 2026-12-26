@@ -24,16 +24,17 @@ let exitCode = await Checks.run([
         expect(glass.0 > solid.0 + 0.1 && glass.1 > solid.1 + 0.1, "muted \(solid.0)→\(glass.0), tertiary \(solid.1)→\(glass.1)")
         expect(glass.1 < brightness(DesignTokens.Color.textPrimary), "still below the primary")
     }),
-    ("the window opacity slider is the glass's strength: its floor is the strong glass as it was, its top a solid window", {
+    ("the window opacity slider is the glass's strength: its floor is the strong glass, its top a solid window", {
         // The owner, 2026-11-27: "os 10% do vidro forte sejam os 10% aqui"; the strong glass held
-        // 0.62 at every slider position before.
+        // 0.62 at every slider position before. The floor is 0.57 since 2026-12-26, the ground of the
+        // mockup the owner chose, with their yes; the slider is still theirs.
         defer { Glass.set(opacity: nil) }
         var tints: [CGFloat] = []
         for opacity in [0.1, 0.5, 0.999] as [CGFloat] {
             Glass.set(opacity: opacity, strong: true)
             tints.append(Glass.tint ?? 0)
         }
-        expect(abs(tints[0] - 0.62) < 0.001, "10% is the old strong glass: \(tints[0])")
+        expect(abs(tints[0] - 0.57) < 0.001, "10% is the strong glass: \(tints[0])")
         expect(tints[0] < tints[1] && tints[1] < tints[2], "each position its own glass: \(tints)")
         expect(tints[2] > 0.99, "the top nearly solid: \(tints[2])")
     }),
@@ -274,6 +275,28 @@ let exitCode = await Checks.run([
         expect(BlurredPicture.covering(CGSize(width: 300, height: 300), url)?.width == 600, "covers the screen's taller side")
         expect(BlurredPicture.covering(CGSize(width: 9000, height: 9000), url)?.width == 1200, "never made bigger")
         expect(BlurredPicture.make(url.appendingPathExtension("gone"), radius: { _ in 9 }) == nil)
+    }),
+    ("the panes' ground over glass: none over a dark wallpaper, a veil over a light one, and the text reads", {
+        let night = GlassGround.rgb(0x121316), text = GlassGround.rgb(0xC9CCD1)
+        let golden = GlassGround.over([GlassGround.rgb(0xC19E89), GlassGround.rgb(0x202020)], ground: night, text: text, tint: 0.57)
+        expect(golden.veil == 0 && GlassGround.ratio(golden.color, text) >= 3.8, "the owner's wallpaper: \(golden)")
+        let white = GlassGround.over([.init(repeating: 1), .init(repeating: 0)], ground: night, text: text, tint: 0.57)
+        expect(white.veil > 0.15 && white.veil <= 0.25 && GlassGround.ratio(white.color, text) >= 3.75, "pure white: \(white)")
+        expect(GlassGround.over([], ground: night, text: text, tint: 0.57) == white, "a wallpaper that does not read counts as the worst")
+        let day = GlassGround.over([.init(repeating: 1), .init(repeating: 0)], ground: .init(repeating: 1), text: .init(repeating: 0.1), tint: 0.62)
+        expect(day.color.x < 0.8, "a light theme's worst is the dark spot: \(day)")
+        let page = GlassGround.over(GlassGround.window, ground: night, text: text, tint: 0.57, most: GlassGround.mostOverWindow)
+        expect(page.veil > 0.25 && page.veil < 0.35 && GlassGround.ratio(page.color, text) >= 3.8, "another app's window: \(page)")
+        expect(GlassGround(veil: 0, color: .init(1, 0.5, 0)).rgb == 0xFF8000)
+    }),
+    ("over glass the frame's lines are light veils, and dark solid ones without it", {
+        defer { DesignTokens.applyTheme(chrome: nil, text: nil) }
+        DesignTokens.applyTheme(chrome: nil, text: nil, glass: true)
+        let line = DesignTokens.Color.lineSubtle
+        expect(line.alphaComponent < 0.15 && line.redComponent > 0.8, "\(line)")
+        expect(Set(DesignTokens.glassLines.map(\.1)).count == DesignTokens.glassLines.count, "each its own alpha, for repaint")
+        DesignTokens.applyTheme(chrome: nil, text: nil)
+        expect(DesignTokens.Color.lineSubtle.alphaComponent == 1)
     }),
 ])
 exit(exitCode)

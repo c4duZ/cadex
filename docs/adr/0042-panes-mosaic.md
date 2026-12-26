@@ -18,7 +18,7 @@ layout automático, a troca de lugar pelo teclado, o visual de janelas soltas e 
   atalho passa a ter uma sequência de comandos (`Command.sharesShortcut`, `Keymap.fallbacks`), e o
   primeiro disponível roda.
 - O visual da spec: 10 pt entre as caixas e em volta, uma linha fina na cor de destaque no painel
-  com foco (1,5 pt a 55%), os outros a 78%; o halo do mockup de 2026-11-17 sai, e o modo "glow"
+  com foco (1,5 pt a 55%), os outros a 78% (88% desde 2026-12-26, `docs/adr/0053-text-on-glass.md`); o halo do mockup de 2026-11-17 sai, e o modo "glow"
   continua. A linha a 100% gritava.
 - O mosaico é o padrão, e `terminal.newPane` "beside" (Configurações › Terminal) volta ao ⌘D que
   divide sempre à direita, com ⇧⌘D para baixo (o dono, 2026-12-06: cada um escolhe).

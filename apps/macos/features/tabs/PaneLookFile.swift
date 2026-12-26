@@ -67,7 +67,7 @@ enum PaneLookFile {
       "focusLine": 1.5,
       "focusColor": "",
       "focusOpacity": 0.55,
-      "restAlpha": 0.78,
+      "restAlpha": 0.88,
       "gap": 10,
       "gapsShowDesktop": false,
       "paneOpacity": 0.9,

@@ -35,7 +35,7 @@
   das janelas à parte (⌘K, menus, popovers, configurações): Glass.dress põe o fosco e a cor na
   opacidade da janela debaixo das subviews de uma caixa, ou a cor sólida sem vidro; o app dá a
   opacidade (Glass.set), o vidro forte (`strong`, ligado com a janela translúcida desde 2026-11-27, um vidro só; `tint` sai
-  da opacidade: 10% é o vidro forte como era, 62%, e dali até 1; antes ficava em 62% em qualquer
+  da opacidade: 10% é 57%, 62% até 2026-12-26, e dali até 1, mais `veil` quando o que está atrás pede, `GlassGround.swift`; antes ficava em 62% em qualquer
   posição e o slider não mudava nada) e a cor da borda com brilho
   (`glow`); uma janela à parte (configurações) fica 10 pontos acima (`panelTint`), e o que flutua sobre a janela
   leva uma cor leve (`overTint`), porque atrás dele já está a cor dela, sobre o `ClearFrost`, o fosco sem o cinza do sistema:

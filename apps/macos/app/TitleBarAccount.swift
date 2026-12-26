@@ -102,7 +102,7 @@ final class TitleBarAccount: NSView {
 
     private func restyle() {
         let lit = hovered || pressed
-        layer?.backgroundColor = lit ? Look.Active.bg.cgColor : nil
+        layer?.backgroundColor = pressed ? LineLook.chosen.cgColor : hovered ? LineLook.hover.cgColor : nil
         label.textColor = lit ? Look.Active.color : Look.Inactive.color
         logo.contentTintColor = lit ? Look.Active.color : Look.Inactive.color
     }

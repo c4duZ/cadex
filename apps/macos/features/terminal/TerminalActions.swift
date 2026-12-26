@@ -7,6 +7,7 @@ import Strings
 /// terminal with focus and is unavailable when no terminal has it.
 public enum TerminalCommands {
     private static let noTerminal = T("No terminal has focus", "Nenhum terminal com foco")
+    private static let noMessage = T("No message of yours is held at the top of this terminal", "Nenhuma mensagem sua presa no alto deste terminal")
     private static let noImage = T("No image was pasted in this terminal", "Nenhuma imagem colada neste terminal")
 
     @MainActor
@@ -21,6 +22,9 @@ public enum TerminalCommands {
             .responder("terminal.scroll-bottom", T("Scroll to Bottom", "Ir ao fim do histórico"), keywords: ["scroll", "rolar", "final", "bottom", "history"],
                        category: .terminal, shortcut: "cmd+down",
                        selector: #selector(TerminalView.terminalScrollToBottom(_:)), reason: noTerminal),
+            .responder("terminal.scroll-message", T("Go to the Message of This Part", "Ir à mensagem deste trecho"),
+                       keywords: ["scroll", "rolar", "message", "mensagem", "prompt", "history"], category: .terminal,
+                       selector: #selector(TerminalView.terminalScrollToMessage(_:)), reason: noMessage),
             .responder("terminal.open-pasted-image-beside", T("Open Last Pasted Image Beside", "Abrir a última imagem colada ao lado"),
                        keywords: ["image", "imagem", "paste", "colar", "print", "screenshot"], category: .terminal,
                        selector: #selector(TerminalView.openLastPastedImageBeside(_:)), reason: noImage),

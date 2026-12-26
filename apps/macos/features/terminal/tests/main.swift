@@ -14,6 +14,7 @@ let footPinExit = await Checks.run(footPinChecks)
 let highlightExit = await Checks.run(highlightChecks)
 let phoneExit = await Checks.run(phoneChecks)
 let seenExit = await Checks.run(seenChecks)
+let heldExit = await Checks.run(heldChecks)
 let exitCode = await Checks.run([
     ("the scrollbar's marks: at the cursor's row of the whole history, amber wins, gone with a clear", {
         let bar = TerminalScrollbar(frame: NSRect(x: 0, y: 0, width: 8, height: 400))
@@ -349,4 +350,4 @@ let exitCode = await Checks.run([
         expect(tags.first?.number == 5, "\(tags)")
     }),
 ])
-exit(seenExit != 0 ? seenExit : keepExit != 0 ? keepExit : shellExit != 0 ? shellExit : dressExit != 0 ? dressExit : inputFieldExit != 0 ? inputFieldExit : footPinExit != 0 ? footPinExit : highlightExit != 0 ? highlightExit : phoneExit != 0 ? phoneExit : exitCode)
+exit(heldExit != 0 ? heldExit : seenExit != 0 ? seenExit : keepExit != 0 ? keepExit : shellExit != 0 ? shellExit : dressExit != 0 ? dressExit : inputFieldExit != 0 ? inputFieldExit : footPinExit != 0 ? footPinExit : highlightExit != 0 ? highlightExit : phoneExit != 0 ? phoneExit : exitCode)

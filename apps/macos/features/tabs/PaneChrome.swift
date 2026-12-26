@@ -18,7 +18,8 @@ final class PaneChrome {
     /// One box per frame; the focused one lit (every pane looks focused when there is one).
     /// `animated`: the tree changed (a split, a close, a swap), and the boxes glide on a spring to
     /// their places; a window resized or a divider dragged moves them at once.
-    func place(_ frames: [Int: CGRect], focused: Int?, animated: Bool = false) {
+    /// `flush`: a pane alone, edge to edge, with no corners and no line.
+    func place(_ frames: [Int: CGRect], focused: Int?, animated: Bool = false, flush: Bool = false) {
         self.animated = animated
         CATransaction.begin()
         CATransaction.setDisableActions(true)
@@ -28,7 +29,7 @@ final class PaneChrome {
             layers.halo.removeFromSuperlayer()
             boxes[id] = nil
         }
-        let radius = UILooks.pt(P.radius)
+        let radius = flush ? 0 : UILooks.pt(P.radius)
         let look = PaneLookFile.current
         for (id, frame) in frames {
             let made = boxes[id] == nil
@@ -46,22 +47,22 @@ final class PaneChrome {
             // A quiet line on the focused pane (layout.json focusLine, focusColor, focusOpacity): at
             // full strength it shouted, so the contrast comes from the others receding (restAlpha).
             let color = look.focusColor ?? DesignTokens.Color.accentLink
-            layers.box.borderWidth = marked ? UILooks.pt(look.focusLine) : DesignTokens.Stroke.hairline
+            layers.box.borderWidth = flush ? 0 : marked ? UILooks.pt(look.focusLine) : DesignTokens.Stroke.hairline
             layers.box.borderColor = (marked ? color.withAlphaComponent(look.focusOpacity) : P.Idle.border).cgColor
             layers.halo.isHidden = true
             layers.halo.shadowOpacity = 0
         }
     }
 
-    /// The box's ground: the tokens', or under the strong glass a darker glass of its own, so each
-    /// pane reads as a box over the blurred wallpaper (the fork's screenshot, 2026-11-24); the
-    /// grounds are see-through under any glass, and the panes vanished into the frame.
+    /// The box's ground: the tokens', or under the glass only the veil the wallpaper asks for
+    /// (Glass.paneVeil): what tells the panes apart there is their light line. A darker glass of
+    /// their own (2026-11-24) was a black box behind the text (the owner, 2026-12-26).
     static func fill(lit: Bool, look: PaneLook) -> NSColor {
         // The desktop in the gaps (layout.json gapsShowDesktop): each pane its own ground, the
         // theme's at paneOpacity, as in Omarchy.
         if look.gapsShowDesktop, Glass.opacity != nil { return DesignTokens.solid(P.Focused.bg).withAlphaComponent(look.paneOpacity) }
         guard Glass.strong else { return lit ? P.Focused.bg : P.Idle.bg }
-        return DesignTokens.solid(lit ? P.Focused.bg : P.Idle.bg).withAlphaComponent(lit ? 0.45 : 0.55)
+        return DesignTokens.solid(lit ? P.Focused.bg : P.Idle.bg).withAlphaComponent(Glass.paneVeil)
     }
 
     /// appearance.paneBorder "glow": the border a ring in the glow's color with a soft light around

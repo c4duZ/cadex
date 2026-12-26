@@ -96,7 +96,8 @@ seções TitleBar, Terminals e Pane; tokens components.tab e components.pane em
   de lugar com o vizinho daquele lado, e o foco vai junto; na borda, um bipe.
 - Clicar num painel dá o foco a ele. Os painéis são caixas arredondadas (raio 10), com 10 pt entre
   elas e em volta, como janelas soltas. A com foco tem uma linha fina na cor de destaque do tema
-  (1,5 pt, a 55%); as outras ficam a 78% de opacidade e continuam recebendo saída. A linha a 100%
+  (1,5 pt, a 55%); as outras ficam a 88% de opacidade (78% até 2026-12-26) e continuam recebendo saída. Um painel
+  sozinho, ou maximizado, vai de ponta a ponta, sem caixa (com a borda "glow" ou `gapsShowDesktop`, a caixa fica). A linha a 100%
   gritava: o contraste vem dos outros recuarem (a spec de mosaico, 2026-12-06; revê o halo azul do
   mockup de 2026-11-17, que continua no modo "glow" de appearance.paneBorder).
 
@@ -120,7 +121,7 @@ seções TitleBar, Terminals e Pane; tokens components.tab e components.pane em
   Chave faltando mantém o padrão; valor fora da faixa é ignorado, um por um:
   `mainShare` 0,55 e `mainShareWide` 0,4 (0,2–0,8), `twoColumnsFrom` 5 (3–12), `pageShare` 0,5
   (0,2–0,8), `focusLine` 1,5 pt (0–6), `focusColor` "#rrggbb" (vazio: a cor de destaque do tema),
-  `focusOpacity` 0,55 (0–1), `restAlpha` 0,78 (0,2–1), `gap` 10 pt (0–40), `gapsShowDesktop` false
+  `focusOpacity` 0,55 (0–1), `restAlpha` 0,88 (0,2–1), `gap` 10 pt (0–40), `gapsShowDesktop` false
   e `paneOpacity` 0,9 (0,3–1).
 - `gapsShowDesktop` com a janela translúcida: a área dos painéis perde o vidro e o desfoque, e o
   fundo de tela aparece nítido nos vãos; cada painel pinta o próprio fundo na cor do tema a

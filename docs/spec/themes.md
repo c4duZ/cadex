@@ -61,11 +61,15 @@ temas que ele já usava em outros apps.
   Um vidro só, e não cada camada translúcida, porque camadas empilhadas somavam opacidade e o painel
   ficava quase sólido. O que vira vidro (o dono, 2026-11-18): a moldura, as colunas, os painéis, o
   terminal, o editor e o Markdown (o fundo padrão deles transparente), o ⌘K, os menus, os popovers e
-  a janela de configurações (cada um com o fosco e a cor dele nessa opacidade). Fica sólido: linhas,
+  a janela de configurações (cada um com o fosco e a cor dele nessa opacidade). Fica sólido:
   texto, botões, chips, seleções, campos, a folha de Nova tarefa e o preview web (a página
   desenha o fundo dela, como no navegador). O vidro é sempre fosco: o fundo de tela nítido sob um tom fino
   brigava com o texto (o dono, 2026-11-18, uma ilustração verde e clara). ⌘K:
   theme.toggle-translucent (100% ou 10%, o vidro forte como era) e theme.toggle-vibrancy. Sem efeito no alto contraste.
+- O vidro fecha sozinho, a janela inteira, só quando o texto não se lê: até 25% sobre um fundo de tela
+  claro, até 35% com a janela de outro app atrás (o dono, 2026-12-26: com um navegador branco atrás o
+  texto ficava a 2,1). As linhas da moldura são véus claros da cor do texto, e a barra de título acende
+  como o Trabalho | Arquivos (as linhas e os chips sólidos liam pretos sobre o fundo de tela).
 - Os cartões (token bg.card: página do projeto, início, Memória, Automações, quadro) são um vidro mais
   fechado que a janela: 50% da cor deles por cima do tom dela, e fecham junto com o slider. Nem
   transparentes, que o texto caía na foto, nem sólidos (o dono, 2026-12-23).
@@ -73,8 +77,8 @@ temas que ele já usava em outros apps.
   desde 2026-11-27): o fundo de tela aparece atrás da janela inteira desfocado e com as formas (o
   desfoque de fundo de janela do próprio macOS, o mesmo do "background blur" do Ghostty e do iTerm2,
   raio 24), não o cinza liso do fosco do sistema, que lia escuro e lamacento; a cor do tema por cima,
-  com o slider como a força do vidro: nos 10% o vidro forte como era (a cor em 62%), e dali até a
-  janela sólida nos 100% (o dono: "os 10% do vidro forte sejam os 10% aqui"); os painéis caixas de vidro mais escuras que a moldura, e o ⌘K, o ⌘P, os menus,
+  com o slider como a força do vidro: nos 10% o vidro forte (a cor em 57% desde 2026-12-26, o do mockup escolhido; era 62%), e dali até a
+  janela sólida nos 100% (o dono: "os 10% do vidro forte sejam os 10% aqui"); os painéis sem fundo próprio (`../adr/0053-text-on-glass.md`), e o ⌘K, o ⌘P, os menus,
   os popovers, os cartões e as configurações no mesmo vidro. O que flutua sobre a janela fica 10
   pontos de opacidade acima dela. Era um modo à parte, appearance.glass "strong", com a cor presa em
   no mínimo 62% e a opacidade em no máximo 35%: o slider não mudava nada nele (o dono, 2026-11-27);

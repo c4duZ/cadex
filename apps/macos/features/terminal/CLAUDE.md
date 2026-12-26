@@ -160,6 +160,12 @@
   `TerminalFootDivider.swift`: sobre o pé fixado, uma linha fina entre o histórico e ele e, na
   ponta direita, "Voltar ao fim", que roda terminal.scroll-bottom pelo `runCommand` que as abas
   ligam (`../tabs/TabsController.swift`); só o botão recebe o clique.
+- `TerminalMessageStrip.swift`: a mensagem do dono que gerou o trecho, presa no alto enquanto a vista está
+  rolada com o pé fixado. O `TerminalRenderer.swift` pergunta a cada quadro (`takesFirstRow`), o núcleo acha a
+  mensagem (`cadex_terminal_message_above`) e a primeira linha não é desenhada; o clique roda
+  terminal.scroll-message (teste num terminal vivo em `tests/Held.swift`).
+- `GlassText.swift`: o texto direto no vidro: o contraste por letra e os véus da mensagem, da caixa e do
+  diff (`../../../../docs/adr/0053-text-on-glass.md`).
 - O texto que você escreve como numa caixa de texto (`../../../../docs/spec/terminal.md`, Seleção):
   `TerminalInputField.swift` acha, puro e testado, a caixa de entrada do Claude (uma linha de "─",
   linhas começando em "❯", outra de "─"), o que foi digitado no shell (as células CADEX_CELL_INPUT

@@ -33,6 +33,9 @@ public extension DesignTokens {
     /// opacidade maior e um pouco mais opacos"). Over the window's own tint, so it closes with the slider.
     static let card = "bg.card"
     static let cardOpacity: CGFloat = 0.5
+    /// The frame's lines over glass, in 255ths of the text's color (0.11 is 28, 0.14 is 36).
+    static let glassLines: [(String, CGFloat)] = [("line.subtle", 27), ("line.pane", 29), ("line.default", 30),
+                                                  ("line.popover", 31), ("line.paneIdle", 35)]
 
     /// The frame in a theme's colors, from its frame color and its text (`nil`: Cadex Night,
     /// the mockups as they are). With `glass` the grounds go see-through: the window paints
@@ -63,6 +66,11 @@ public extension DesignTokens {
             let ground = next[card] ?? cadexNight[card].map { rgb($0) } ?? .clear
             solid[card] = ground
             next[card] = ground.withAlphaComponent(cardOpacity)
+            // The frame's lines, a thin light veil: solid, their dark grays read as black lines all
+            // around over the wallpaper (the owner, 2026-12-26: "tirar essas linhas pretas"). Each its
+            // own alpha, for `repaint`, and none a Veil's of the text's color (Opacity).
+            let light = next["text.primary"] ?? cadexNight["text.primary"].map { rgb($0) } ?? .white
+            for (name, alpha) in glassLines { next[name] = light.withAlphaComponent(alpha / 255) }
             // The quiet texts halfway up to the primary: over glass the ground is whatever lies
             // behind, a light wallpaper too, and their mid gray vanished there (New Project…, the
             // sidebar's foot, the status bar's left in full screen; the owner, 2026-11-27).

@@ -175,8 +175,8 @@ public final class TabBarView: NSView {
         NSRect(x: tab.maxX - Self.closeSize - Self.inner, y: tab.midY - Self.closeSize / 2, width: Self.closeSize, height: Self.closeSize)
     }
 
-    /// Behind ×, the tab's own fill, so the title's end does not show through it.
-    private func closeBackdrop(in tab: NSRect) -> NSRect {
+    /// The room × takes from the title's end.
+    private func closeRoom(in tab: NSRect) -> NSRect {
         let close = closeFrame(in: tab)
         return NSRect(x: close.minX - Self.inner, y: close.minY, width: tab.maxX - close.minX + Self.inner, height: close.height)
     }
@@ -256,7 +256,8 @@ public final class TabBarView: NSView {
     func drawTab(_ item: Item, in rect: NSRect, hovered: Bool) {
         let pill = NSRect(x: rect.minX, y: rect.midY - Self.height / 2, width: rect.width, height: Self.height)
         if item.active || hovered {
-            (item.active ? Look.Active.bg : DesignTokens.Color.bgButton).setFill()
+            // In flight it passes over the other tabs' names: solid then, a veil at rest (LineLook).
+            (dragging?.id == item.id ? Look.Active.bg : item.active ? LineLook.chosen : LineLook.hover).setFill()
             NSBezierPath(roundedRect: pill, xRadius: Self.pillRadius, yRadius: Self.pillRadius).fill()
         }
         let color = item.active ? Look.Active.color : Look.Inactive.color
@@ -265,6 +266,9 @@ public final class TabBarView: NSView {
         // strip draws a still one where the tab is now.
         if let state = item.state, dragging != nil { StateGlyphLook.draw(state, in: Self.glyphSpot(item, in: rect)) }
 
+        // The veil hides nothing: the title's end is cut where × shows, not covered.
+        NSGraphicsContext.saveGraphicsState()
+        if hovered { NSRect(x: rect.minX, y: rect.minY, width: closeRoom(in: rect).minX - rect.minX, height: rect.height).clip() }
         let paragraph = NSMutableParagraphStyle()
         paragraph.lineBreakMode = .byTruncatingTail
         let attributes: [NSAttributedString.Key: Any] = [.font: font(item), .foregroundColor: color, .paragraphStyle: paragraph]
@@ -279,12 +283,11 @@ public final class TabBarView: NSView {
             tinted(mark, size: side, color: DesignTokens.Color.textTertiary)
                 .draw(in: NSRect(x: textX + used + Self.inner, y: rect.midY - side / 2, width: side, height: side))
         }
+        NSGraphicsContext.restoreGraphicsState()
 
         // Only under the pointer: the mockups show no × on the active tab, and it would cover
         // the end of a title the tab is sized to (2026-11-17).
         guard hovered else { return }
-        (item.active ? Look.Active.bg : DesignTokens.Color.bgButton).setFill()
-        closeBackdrop(in: rect).fill()
         let close = closeFrame(in: rect)
         if pointerOnClose {
             Look.Inactive.color.withAlphaComponent(0.22).setFill()

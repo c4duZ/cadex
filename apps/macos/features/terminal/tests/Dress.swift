@@ -77,6 +77,22 @@ enum Claude {
 }
 
 @MainActor let dressChecks: [(name: String, body: Checks.Body)] = [
+    ("over glass: text keeps 4.5 against what shows through, drawing and rows on their own ground do not", {
+        expect(GlassText.contrast("a", behind: 0x5E4D45) == 4.5 && GlassText.contrast("⎿", behind: 0x5E4D45) == 4.5)
+        expect(GlassText.contrast("─", behind: 0x5E4D45) == 0 && GlassText.contrast("█", behind: 0x5E4D45) == 0, "lines and bars are drawing")
+        expect(GlassText.contrast("a", behind: nil) == 0, "a solid ground: the setting's")
+        let message = ClaudeDress.Shape(top: 2, bottom: 3, left: 0, right: 9, color: 0, outline: false, midRows: false)
+        let glass = GlassText(ground: 0x5E4D45, foreground: Claude.text, shapes: [message])
+        expect(glass.behind(row: 1) == 0x5E4D45 && glass.behind(row: 3) == mix(0x5E4D45, Claude.text, Double(GlassText.message)), "on the owner's message, its veil")
+        expect(glass.fill(message).w == GlassText.message)
+        expect(GlassText.ink(0xFFFFFF, faint: true, behind: 0x000000).w == 1 && GlassText.ink(0xFFFFFF, faint: true, behind: nil).w == 0.5)
+        var over = TerminalAppearance(background: Claude.screen, foreground: Claude.text, cursor: 0, selection: 0, ansi: [])
+        let solid = ClaudeDress.Palette(over)
+        over.glass = 0x5E4D45
+        let day = ClaudeDress.Palette(TerminalAppearance(background: 0xF9F9FA, foreground: 0x2A2D33, cursor: 0, selection: 0, ansi: Array(repeating: 0xB5B9C0, count: 16)))
+        expect(day.strong == 0x2A2D33, "a light theme's strong text is not its pale white")
+        expect(ClaudeDress.Palette(over).dim != solid.dim && ClaudeDress.Palette(over).strong == solid.strong, "the quiet gray goes up")
+    }),
     ("Claude's fixed colors take the theme's: the diff by its background, a running tool's dot amber", {
         var s = FakeScreen(cols: 20)
         s.row(("⏺", 0x4EBA65, nil), (" Update", Claude.text, nil))
@@ -88,6 +104,7 @@ enum Claude {
         expect(plan.cells[0].fg == p.toolDone, "done dot")
         expect(plan.cells[20].bg == p.deleteBackground && plan.cells[20].fg == p.deleteSign && plan.cells[23].fg == p.deleteText, "removed line")
         expect(plan.cells[40].bg == p.addBackground && plan.cells[40].fg == p.addSign && plan.cells[43].fg == p.addText, "added line")
+        expect(plan.hues == [p.addBackground: p.addHue, p.deleteBackground: p.deleteHue], "their hues, for the veils over glass")
         expect(plan.cells[60].fg == p.toolRunning, "running dot")
         expect(plan.cells[80].fg == p.live, "the working line in the theme's blue")
         expect(plan.cells[1].fg == Claude.text, "a color Claude did not fix stays")

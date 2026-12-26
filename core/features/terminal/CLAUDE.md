@@ -35,6 +35,8 @@
   para o telefone guardar e rolar sozinho (`cadex_terminal_history_frame`, plano 43 F): a vista volta
   onde estava na mesma trava, e o quadro do Mac se refaz inteiro na próxima captura, porque esta tomou
   as marcas de linha suja (teste em `session_history_test.zig`).
+- `agent_message.zig`: a mensagem do dono acima de uma linha do histórico, pelo fundo que o Claude dá a
+  ela, lida das linhas a cada pergunta e nunca passando do banner (teste em `agent_message_test.zig`).
 - `agent_foot.zig`: as linhas vazias que o Claude deixa embaixo da caixa ao fechar o menu do / ou um
   diálogo ficam fora da vista, que sobe e mostra o histórico no lugar (o dono, 2026-12-15: metade do
   painel em branco); nada de antes do banner do Claude aparece, e o total da rolagem desconta essas

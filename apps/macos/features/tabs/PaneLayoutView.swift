@@ -15,6 +15,11 @@ final class PaneLayoutView: NSView {
         let pad = Self.gap
         return bounds.insetBy(dx: pad, dy: pad)
     }
+    /// A pane alone (or zoomed) fills the center edge to edge, with no box around it (the owner,
+    /// 2026-12-26). The glowing border and the desktop in the gaps are boxes the owner asked for.
+    private var flush: Bool {
+        (zoomed != nil || tree.leaves.count == 1) && Glass.glow == nil && !(TabsController.gapsShowDesktop && Glass.opacity != nil)
+    }
     /// No pane gets smaller than this by dragging or splitting.
     static let minPaneSize = CGSize(width: 120, height: 60)
     /// How far from the line a drag still grabs the divider.
@@ -82,7 +87,8 @@ final class PaneLayoutView: NSView {
 
     override func layout() {
         super.layout()
-        let frames = zoomed.map { [$0: paneArea] } ?? tree.frames(in: paneArea, gap: Self.gap)
+        let flush = flush, area = flush ? bounds : paneArea
+        let frames = zoomed.map { [$0: area] } ?? tree.frames(in: area, gap: Self.gap)
         needsDisplay = true
         // A page alone in its tab: the whole center, flat (the Project mockup), no box drawn. The
         // headers say first what each pane is (the first layout had none yet and drew the box).
@@ -105,7 +111,7 @@ final class PaneLayoutView: NSView {
         let changed = before.map { $0.tree.shape != tree.shape || $0.tree.leaves != tree.leaves || $0.zoomed != zoomed } ?? false
         let animate = changed && dragging == nil && paneDrag == nil && !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
         placedFor = (tree, zoomed, frames)
-        chrome.place(frames, focused: focused, animated: animate)
+        chrome.place(frames, focused: focused, animated: animate, flush: flush)
         placeHeaders(Array(frames.keys))
         typealias P = DesignTokens.Pane
         // The panes without focus recede (layout.json "restAlpha"): the focus reads from them, with
@@ -114,7 +120,8 @@ final class PaneLayoutView: NSView {
         for (id, frame) in frames {
             // Inside the box's line: the header on top, the pane under it; a terminal with the
             // mockup's room around its text (bodyPadding).
-            let inner = frame.insetBy(dx: DesignTokens.Stroke.hairline, dy: DesignTokens.Stroke.hairline)
+            let line = flush ? 0 : DesignTokens.Stroke.hairline, radius = flush ? 0 : UILooks.pt(P.radius)
+            let inner = frame.insetBy(dx: line, dy: line)
             let hidden = headers[id]?.info.hidden == true
             headers[id]?.isHidden = hidden
             let height = hidden ? 0 : min(headers[id]?.preferredHeight ?? PaneHeaderView.height, inner.height)
@@ -124,7 +131,7 @@ final class PaneLayoutView: NSView {
                 // The mockup's scrollbar along the box's right edge, under the header.
                 let bar = UILooks.pt(P.Scrollbar.width)
                 // It stops where the box's corner rounds, as drawn.
-                terminal.scrollbar.frame = CGRect(x: body.maxX - bar, y: body.minY, width: bar, height: max(body.height - UILooks.pt(P.radius), 0))
+                terminal.scrollbar.frame = CGRect(x: body.maxX - bar, y: body.minY, width: bar, height: max(body.height - radius, 0))
                 if terminal.scrollbar.superview !== self { addSubview(terminal.scrollbar, positioned: .below, relativeTo: handles.first) }
                 terminal.scrollbar.alphaValue = frames.count > 1 && id != focused ? rest : 1
                 placeFootCard(terminal, box: frame)
@@ -150,7 +157,7 @@ final class PaneLayoutView: NSView {
             // square ones showed past the curve. The top ones too when it has no header.
             if headers[id]?.info.padded != true, let view = panes[id] {
                 view.wantsLayer = true
-                view.layer?.cornerRadius = max(UILooks.pt(P.radius) - DesignTokens.Stroke.hairline, 0)
+                view.layer?.cornerRadius = max(radius - line, 0)
                 view.layer?.maskedCorners = hidden ? [.layerMinXMinYCorner, .layerMaxXMinYCorner, .layerMinXMaxYCorner, .layerMaxXMaxYCorner]
                     : [.layerMinXMinYCorner, .layerMaxXMinYCorner]
                 view.layer?.masksToBounds = true

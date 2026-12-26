@@ -20,7 +20,6 @@ final class TitleBarSearch: NSView {
         super.init(frame: .zero)
         wantsLayer = true
         layer?.cornerRadius = UILooks.pt(Look.radius)
-        layer?.borderWidth = DesignTokens.Stroke.hairline
         HoverTip.attach(T("Search files and commands (⌘K)", "Buscar arquivos e comandos (⌘K)"), to: self)
         setAccessibilityElement(true)
         setAccessibilityRole(.button)
@@ -47,11 +46,16 @@ final class TitleBarSearch: NSView {
     required init?(coder: NSCoder) { fatalError("TitleBarSearch is created in code") }
 
     private func restyle() {
-        layer?.backgroundColor = (hovered ? DesignTokens.Color.bgButton : Look.bg).cgColor
-        layer?.borderColor = Look.border.cgColor
+        layer?.backgroundColor = (hovered ? LineLook.chosen : LineLook.track).cgColor
         glass.contentTintColor = Look.text
         label.textColor = Look.text
         key.textColor = Look.Kbd.color
+    }
+
+    /// A theme change draws every view again (DesignTokens.repaint): the veil in its text color.
+    override func viewWillDraw() {
+        super.viewWillDraw()
+        restyle()
     }
 
     override func updateTrackingAreas() {

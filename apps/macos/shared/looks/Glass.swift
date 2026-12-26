@@ -28,21 +28,36 @@ public enum Glass {
     /// screenshot), and the rest of the slider runs from there to a solid window (the owner,
     /// 2026-11-27: "os 10% do vidro forte sejam os 10% aqui"). The strong glass held 0.62 at every
     /// position before, so the slider changed nothing.
-    public static var tint: CGFloat? { opacity.map(tint(for:)) }
-    static let floorTint: CGFloat = 0.62
+    public static var tint: CGFloat? { opacity.map { 1 - (1 - tint(for: $0)) * (1 - veil) } }
+    /// 0.62 until 2026-12-26: the mockup the owner chose came out a tenth lighter than the glass, and
+    /// 0.57 is its ground, measured at the same points of their wallpaper.
+    static let floorTint: CGFloat = 0.57
 
     /// The tint for an opacity: 0.1 → `floorTint`, 1 → 1, in a line between.
-    static func tint(for opacity: CGFloat) -> CGFloat {
+    public static func tint(for opacity: CGFloat) -> CGFloat {
         let along = min(max((opacity - 0.1) / 0.9, 0), 1)
         return floorTint + (1 - floorTint) * along
     }
+    /// More of the theme's ground over the whole window when what is behind asks for it: a light
+    /// wallpaper, or another window (GlassGround). The window as one, never a box behind the terminal.
+    public private(set) static var veil: CGFloat = 0
+    /// Each pane's own ground: none, but over the owner's picture. It was 45% always, a black box
+    /// (the owner, 2026-12-26).
+    public private(set) static var paneVeil: CGFloat = 0
+    public static func set(veil newVeil: CGFloat, pane: CGFloat = 0) {
+        guard newVeil != veil || pane != paneVeil else { return }
+        veil = newVeil
+        paneVeil = pane
+        NotificationCenter.default.post(name: DesignTokens.didChange, object: nil)
+    }
+
     /// The tint of a window of its own (settings, updates), over the desktop as the main one: ten
     /// points above the main window's (the owner, 2026-11-24).
     public static var panelTint: CGFloat? { tint.map { min($0 + 0.1, 1) } }
 
     /// The tint of what floats over the window (⌘K, the menus, the cards, the tips, the sheets): a
     /// step more solid than Cadex itself and no more (the owner, 2026-12-25). Behind it is the
-    /// window, which already has its tint: at 10% this much over it makes the window's 62% some 72%.
+    /// window, which already has its tint: at 10% this much over it makes the window's 57% some 68%.
     /// The window's own tint again, over the frost's gray, read nearly black.
     static let floorOverTint: CGFloat = 0.26
     public static var overTint: CGFloat? {

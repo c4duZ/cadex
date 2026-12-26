@@ -34,25 +34,25 @@ struct QuadBuilder {
 
     mutating func build(frame: cadex_terminal_frame, atlas: GlyphAtlas, metrics m: CellMetrics,
                         padding: SIMD2<Float>, viewSize: SIMD2<Float>, overlay: DrawOverlay = DrawOverlay(),
-                        selection: UInt32? = nil, dress: ClaudeDress.Plan? = nil) -> [QuadInstance] {
+                        selection: UInt32? = nil, dress: ClaudeDress.Plan? = nil, glass: UInt32? = nil) -> [QuadInstance] {
         quads.removeAll(keepingCapacity: true)
         guard Int(frame.cols) > 0, Int(frame.rows) > 0, let frameCells = frame.cells else { return quads }
         guard let dress, dress.cells.count == Int(frame.cols) * Int(frame.rows) else {
             build(cells: frameCells, frame: frame, atlas: atlas, metrics: m, padding: padding, viewSize: viewSize,
-                  overlay: overlay, selection: selection, dress: nil)
+                  overlay: overlay, selection: selection, dress: nil, glass: glass)
             return quads
         }
         let dressed = dress.cells
         dressed.withUnsafeBufferPointer { buffer in
             build(cells: buffer.baseAddress!, frame: frame, atlas: atlas, metrics: m, padding: padding, viewSize: viewSize,
-                  overlay: overlay, selection: selection, dress: dress)
+                  overlay: overlay, selection: selection, dress: dress, glass: glass)
         }
         return quads
     }
 
     private mutating func build(cells: UnsafePointer<cadex_terminal_cell>, frame: cadex_terminal_frame, atlas: GlyphAtlas,
                                 metrics m: CellMetrics, padding: SIMD2<Float>, viewSize: SIMD2<Float>, overlay: DrawOverlay,
-                                selection: UInt32?, dress: ClaudeDress.Plan?) {
+                                selection: UInt32?, dress: ClaudeDress.Plan?, glass: UInt32?) {
         let cols = Int(frame.cols)
         let rows = Int(frame.rows)
         let hidden = dress?.hidden
@@ -69,11 +69,17 @@ struct QuadBuilder {
             return SIMD2(padding.x + Float(index % cols + moved.dx) * cellW, padding.y + Float(index / cols + moved.dy) * cellH)
         }
 
+        let over = glass.map { GlassText(ground: $0, foreground: frame.foreground, shapes: dress?.shapes ?? []) }
+        // Over glass a diff's row is a veil of its hue.
+        func hue(_ index: Int) -> UInt32? {
+            over == nil || cells[index].flags & UInt16(CADEX_CELL_HAS_BACKGROUND) == 0 ? nil : dress?.hues[cells[index].bg]
+        }
         for shape in dress?.shapes ?? [] {
-            rounded(shape, cols: cols, cell: SIMD2(cellW, cellH), padding: padding, scale: Float(m.lineThickness))
+            rounded(shape, color: over?.fill(shape) ?? rgba(shape.color), cols: cols, cell: SIMD2(cellW, cellH), padding: padding,
+                    scale: Float(m.lineThickness))
         }
         for index in 0..<(cols * rows) where cells[index].flags & UInt16(CADEX_CELL_HAS_BACKGROUND) != 0 && shown(index) {
-            solid(origin(index), SIMD2(cellW, cellH), rgba(cells[index].bg))
+            solid(origin(index), SIMD2(cellW, cellH), hue(index).map { rgba($0, alpha: GlassText.diff) } ?? rgba(cells[index].bg))
         }
         // The theme's selection color is opaque and drawn under the text;
         // without one, the text color at low opacity.
@@ -101,11 +107,20 @@ struct QuadBuilder {
             let bg = underCursor ? (frame.has_cursor_color ? frame.cursor_color : frame.foreground)
                 : cell.flags & UInt16(CADEX_CELL_SELECTED) != 0 ? (selection ?? frame.background)
                 : cell.flags & UInt16(CADEX_CELL_HAS_BACKGROUND) != 0 ? cell.bg : frame.background
+            // On no ground but the glass, the contrast is against what shows through it.
+            let free = !underCursor && cell.flags & UInt16(CADEX_CELL_SELECTED) == 0
+            var behind: UInt32?
+            if free, let hue = hue(index), let glass {
+                behind = mix(glass, hue, Double(GlassText.diff))
+            } else if free, cell.flags & UInt16(CADEX_CELL_HAS_BACKGROUND) == 0 {
+                behind = over?.behind(row: index / cols + (shift.map { $0[index / cols].dy } ?? 0))
+            }
             if joins, let run = symbolRun(cells, from: index, cols: cols, frame: frame, cursorAt: cursorAt),
                atlas.joins(run.text, bold: run.bold, italic: run.italic) {
                 let faint = cell.flags & UInt16(CADEX_CELL_FAINT) != 0
                 glyph(text: run.text, bold: run.bold, italic: run.italic, cells: run.count, at: origin(index),
-                      color: rgba(cell.fg, alpha: faint ? 0.5 : 1), background: bg, atlas: atlas)
+                      color: GlassText.ink(cell.fg, faint: faint, behind: behind), background: behind ?? bg, atlas: atlas,
+                      contrast: GlassText.contrast(run.text, behind: behind))
                 index += run.count
                 continue
             }
@@ -114,7 +129,8 @@ struct QuadBuilder {
             // The glyph under a block cursor takes the background color to stay readable.
             let fgRGB = underCursor ? frame.background : cell.fg
             let faint = cell.flags & UInt16(CADEX_CELL_FAINT) != 0
-            glyph(cell, frame: frame, at: origin(index), color: rgba(fgRGB, alpha: faint ? 0.5 : 1), background: bg, atlas: atlas)
+            glyph(cell, frame: frame, at: origin(index), color: GlassText.ink(fgRGB, faint: faint, behind: behind), background: behind ?? bg,
+                  atlas: atlas, over: behind)
         }
 
         for index in 0..<(cols * rows) where shown(index) {
@@ -125,7 +141,8 @@ struct QuadBuilder {
                 let col = label.col + i
                 guard col >= 0, label.row < rows else { continue }
                 glyph(text: String(ch), bold: false, italic: false, cells: 1, at: origin(label.row * cols + col),
-                      color: rgba(label.color), background: frame.background, atlas: atlas)
+                      color: rgba(label.color), background: glass ?? frame.background, atlas: atlas,
+                      contrast: GlassText.contrast(String(ch), behind: glass))
             }
         }
         if let linkCells = overlay.linkCells {
@@ -144,23 +161,25 @@ struct QuadBuilder {
     }
 
     private mutating func glyph(_ cell: cadex_terminal_cell, frame: cadex_terminal_frame, at origin: SIMD2<Float>,
-                                color: SIMD4<Float>, background: UInt32, atlas: GlyphAtlas) {
+                                color: SIMD4<Float>, background: UInt32, atlas: GlyphAtlas, over behind: UInt32?) {
         guard let textBase = frame.text else { return }
         let bytes = UnsafeBufferPointer(start: textBase + Int(cell.text_offset), count: Int(cell.text_len))
-        glyph(text: String(decoding: bytes, as: UTF8.self), bold: cell.flags & UInt16(CADEX_CELL_BOLD) != 0,
+        let text = String(decoding: bytes, as: UTF8.self)
+        glyph(text: text, bold: cell.flags & UInt16(CADEX_CELL_BOLD) != 0,
               italic: cell.flags & UInt16(CADEX_CELL_ITALIC) != 0, cells: cell.flags & UInt16(CADEX_CELL_WIDE) != 0 ? 2 : 1,
-              at: origin, color: color, background: background, atlas: atlas)
+              at: origin, color: color, background: background, atlas: atlas, contrast: GlassText.contrast(text, behind: behind))
     }
 
     mutating func glyph(text: String, bold: Bool, italic: Bool, cells: Int, at origin: SIMD2<Float>,
-                        color: SIMD4<Float>, background: UInt32, atlas: GlyphAtlas) {
+                        color: SIMD4<Float>, background: UInt32, atlas: GlyphAtlas, contrast: Float = 0) {
         guard let g = atlas.glyph(text: text, bold: bold, italic: italic, cells: cells) else { return }
         let size = Float(g.isColor ? GlyphAtlas.colorSize : GlyphAtlas.size)
         let uv = SIMD4(Float(g.x) / size, Float(g.y) / size, Float(g.x + g.width) / size, Float(g.y + g.height) / size)
         let topLeft = origin - SIMD2(Float(atlas.padX), Float(atlas.padY))
         quads.append(QuadInstance(
             origin: topLeft, size: SIMD2(Float(g.width), Float(g.height)), uv: uv, color: color,
-            kind: g.isColor ? QuadInstance.colorGlyph : QuadInstance.maskGlyph, background: background))
+            kind: g.isColor ? QuadInstance.colorGlyph : QuadInstance.maskGlyph, background: background,
+            pad1: contrast.bitPattern))
     }
 
     private mutating func decorations(_ cell: cadex_terminal_cell, at origin: SIMD2<Float>, metrics m: CellMetrics) {
@@ -200,7 +219,7 @@ struct QuadBuilder {
 
     /// A ClaudeDress shape in pixels: the owner's message a half cell wider than its rows, the input
     /// box tight around its text, inside its two rules' rows.
-    private mutating func rounded(_ shape: ClaudeDress.Shape, cols: Int, cell: SIMD2<Float>, padding: SIMD2<Float>, scale: Float) {
+    private mutating func rounded(_ shape: ClaudeDress.Shape, color: SIMD4<Float>, cols: Int, cell: SIMD2<Float>, padding: SIMD2<Float>, scale: Float) {
         // The input box with room around its line: two thirds into each rule's row, about 1.65 rows
         // tall for one line (the owner, 2026-11-18: from the rules' middles, 2 rows, and at 55 %,
         // 1.9, looked huge; at 80 %, 1.4, too short).
@@ -210,7 +229,7 @@ struct QuadBuilder {
         let right = padding.x + Float(shape.right + 1) * cell.x + cell.x * 0.5
         let size = SIMD2(right - left, bottom - top)
         let radius = min(cell.y * (shape.outline ? 0.6 : 0.4), size.y * 0.5)
-        quads.append(QuadInstance(origin: SIMD2(left, top), size: size, uv: SIMD4(0, 0, size.x, size.y), color: rgba(shape.color),
+        quads.append(QuadInstance(origin: SIMD2(left, top), size: size, uv: SIMD4(0, 0, size.x, size.y), color: color,
                                   kind: QuadInstance.rounded, background: 0,
                                   pad1: radius.bitPattern, pad2: shape.outline ? max(scale, 1).bitPattern : Float(0).bitPattern))
     }

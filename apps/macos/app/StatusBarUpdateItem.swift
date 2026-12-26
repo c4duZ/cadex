@@ -11,7 +11,7 @@ import Updates
 extension WindowSession {
     func makeUpdateItem() -> StatusItem {
         let label = StatusLabel(icon: .arrowCircleUp, tip: T("Updates", "Atualizações"))
-        label.iconTint = DesignTokens.Color.stateWorking
+        label.iconTint = { DesignTokens.Color.stateWorking }
         label.isHidden = true
         let card = attachCard(to: label) { [weak self] close in self?.updateCard(close: close) ?? NSView() }
         updateWorker.onChange = { [weak card] in card?.refresh() }

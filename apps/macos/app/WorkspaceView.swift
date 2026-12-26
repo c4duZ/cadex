@@ -79,7 +79,7 @@ final class WorkspaceView: NSView {
     /// the same frost and tint as the window's, so the terminal under it does not show through the
     /// see-through grounds (the owner's screenshot, 2026-11-24: the sidebar's rows over Claude's text).
     private let overlayFrost = NSVisualEffectView()
-    private let overlayTint = NSView()
+    let overlayTint = NSView()
     private var looks = WindowBackdrop.Looks()
     var isTranslucent: Bool { looks.translucent }
     /// The desktop shows in the panes' gaps (layout.json gapsShowDesktop, WorkspaceGapsDesktop.swift).
@@ -416,7 +416,8 @@ final class WorkspaceView: NSView {
             background: term.background.value, foreground: term.foreground.value, cursor: term.cursor.value,
             selection: term.selection.value, ansi: term.ansi.map(\.value),
             // A translucent window: the terminal's own ground is clear, the glass shows under it.
-            backgroundAlpha: looks.translucent ? 0 : picture == nil ? 1 : 1 - (looks.image?.opacity ?? 0))
+            backgroundAlpha: looks.translucent ? 0 : picture == nil ? 1 : 1 - (looks.image?.opacity ?? 0),
+            glass: PaneGround.shared.color(term, looks, picture: picture != nil))
         if TerminalAppearance.current != colors { TerminalAppearance.current = colors }
         EditorLooks.refresh()
         var ui = theme.interface
@@ -455,9 +456,7 @@ final class WorkspaceView: NSView {
         applyBlur()
         cutGapsHole()
         glass.isHidden = !looks.translucent
-        glass.layer?.backgroundColor = ui.chrome.color(alpha: Glass.tint ?? looks.opacity).cgColor
-        overlayTint.layer?.backgroundColor = ui.chrome.color(alpha: Glass.tint ?? looks.opacity).cgColor
-        topTint.layer?.backgroundColor = ui.chrome.color(alpha: Glass.tint ?? looks.opacity).cgColor
+        tintGlass()
         showOverlayGround()
         showTopGround()
         window?.isOpaque = !see

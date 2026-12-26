@@ -7,6 +7,7 @@ const terminal = @import("terminal.zig");
 const view = terminal.view;
 const Session = terminal.Session;
 const session_history = @import("session_history.zig");
+const Message = @import("agent_message.zig").Message;
 
 /// Buffers handed to the app come from malloc, freed with cadex_free.
 const gpa = std.heap.c_allocator;
@@ -67,6 +68,42 @@ pub export fn cadex_terminal_history_frame(session: ?*Session, top: u32, out: ?*
     const frame = out orelse return status.invalid_argument;
     frame.* = session_history.historyFrame(s, top) catch return status.out_of_memory;
     return status.ok;
+}
+
+/// The owner's message that the history's row `top` answers, on one of the `count` backgrounds Claude
+/// gives them. None: out->rows is 0 and *text is NULL. Otherwise *text (not NUL-terminated, free with
+/// cadex_free) is its start.
+pub export fn cadex_terminal_message_above(
+    session: ?*Session,
+    top: u32,
+    grounds: ?[*]const u32,
+    count: usize,
+    out: ?*Message,
+    text: ?*?[*]u8,
+    text_len: ?*usize,
+) callconv(.c) status.Code {
+    const s = session orelse return status.invalid_argument;
+    const message = out orelse return status.invalid_argument;
+    const ptr = text orelse return status.invalid_argument;
+    const len = text_len orelse return status.invalid_argument;
+    const colors = (grounds orelse return status.invalid_argument)[0..count];
+    message.* = .{};
+    ptr.* = null;
+    len.* = 0;
+    var words: std.ArrayList(u8) = .empty;
+    defer words.deinit(gpa);
+    const found = (session_history.messageAbove(s, gpa, top, colors, &words) catch |err| return status.fromError(err)) orelse return status.ok;
+    if (words.items.len > 0) {
+        const owned = words.toOwnedSlice(gpa) catch return status.out_of_memory;
+        ptr.* = owned.ptr;
+        len.* = owned.len;
+    }
+    message.* = found;
+    return status.ok;
+}
+
+comptime {
+    std.debug.assert(@sizeOf(Message) == 12);
 }
 
 pub export fn cadex_terminal_select_press(

@@ -75,10 +75,11 @@ public final class StatusLabel: NSView {
     }
     private var textCap: NSLayoutConstraint?
     /// The text in the accent or a warning color; nil for the quiet one.
-    public var tint: NSColor? { didSet { restyle() } }
+    /// Closures, read each time: a color kept from the dark theme came back over the light one at the
+    /// next reading, and "RAM · CPU" vanished (the owner's screenshot, 2026-12-26).
+    public var tint: (() -> NSColor)? { didSet { restyle() } }
     /// Only the icon in a color: agents at work, a new version (blue; the text stays quiet).
-    public var iconTint: NSColor? { didSet { restyle() } }
-    var color: NSColor = DesignTokens.StatusBar.color { didSet { restyle() } }
+    public var iconTint: (() -> NSColor)? { didSet { restyle() } }
     private let icon: NSImageView?
     private let label = NSTextField(labelWithString: "")
 
@@ -130,8 +131,10 @@ public final class StatusLabel: NSView {
         return true
     }
 
-    private func restyle() {
-        label.textColor = tint ?? color
-        icon?.contentTintColor = tint ?? iconTint ?? color
+    /// Its colors as the theme has them now.
+    func restyle() {
+        let color = tint?() ?? DesignTokens.StatusBar.color
+        label.textColor = color
+        icon?.contentTintColor = tint == nil ? iconTint?() ?? color : color
     }
 }

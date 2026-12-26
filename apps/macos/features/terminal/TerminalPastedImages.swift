@@ -75,13 +75,14 @@ extension TerminalView {
         onOpenFile?(file.path, beside)
     }
 
-    /// The commands exist only for a terminal that pasted an image (the
-    /// palette hides what cannot run).
+    /// The commands exist only for a terminal that pasted an image, or holds a message at its top
+    /// (the palette hides what cannot run).
     public override func responds(to selector: Selector!) -> Bool {
         if selector == #selector(openLastPastedImageBeside(_:)) || selector == #selector(openLastPastedImageInTab(_:)) {
             guard onOpenFile != nil, let file = pastedImages.latest else { return false }
             return FileManager.default.fileExists(atPath: file.path)
         }
+        if selector == #selector(terminalScrollToMessage(_:)) { return heldMessage != nil }
         return super.responds(to: selector)
     }
 
@@ -133,6 +134,15 @@ extension TerminalView {
 }
 
 extension TerminalView {
+    /// A test instance's scroll: its window is covered or minimized and draws no frame, so what a frame
+    /// places over the history (the held message, "Back to bottom") is placed here.
+    public func scrollForSnapshot(rows: Int) {
+        scrollHistory(by: rows)
+        _ = snapshotImage()
+        placeFootDivider()
+        placeMessageStrip()
+    }
+
     /// What the terminal shows now as a picture of its size in pixels (TerminalRenderer.image):
     /// for the test instance's snapshots, which a window capture leaves blank here.
     public func snapshotImage() -> CGImage? {

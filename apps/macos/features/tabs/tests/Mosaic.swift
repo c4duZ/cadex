@@ -53,5 +53,9 @@ let mosaicChecks: [(name: String, body: Checks.Body)] = [
         expect(PaneLook.color("3de0cc") != nil && PaneLook.color("#3de0c") == nil)
         expect(PaneLook.parse(["focusColor": ""]).problems.isEmpty, "empty: the theme's")
         expect(PaneLook.parse(["gapsShowDesktop": "sim"]).problems.count == 1)
+        let read = (try? JSONSerialization.jsonObject(with: Data(#"{"gap": 0, "focusLine": 1, "restAlpha": true}"#.utf8))) as? [String: Any]
+        let file = PaneLook.parse(read ?? [:])
+        expect(file.look.gap == 0 && file.look.focusLine == 1, "a whole 0 or 1 from the file is a number (2026-12-26)")
+        expect(file.problems.count == 1, "true is not one: \(file.problems)")
     }),
 ]

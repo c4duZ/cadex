@@ -11,6 +11,8 @@ struct ClaudeDress {
     struct Palette: Equatable {
         var userBackground, strong, dim, separator: UInt32
         var addBackground, addText, addSign, deleteBackground, deleteText, deleteSign: UInt32
+        /// The diff's own hues, for its rows as veils over glass (GlassText.diff).
+        var addHue, deleteHue: UInt32
         var toolDone, toolRunning, live, accent, modeEdits, modePlan, boxLine, boxFill: UInt32
 
         init(_ a: TerminalAppearance) {
@@ -19,9 +21,18 @@ struct ClaudeDress {
             // The mixes give the mockup's tokens on Cadex Night (bg.userMessage, diff.*, text.tertiary,
             // line.control), measured against tokens.json on 2026-11-18.
             userBackground = mix(bg, fg, 0.07)
-            strong = ansi(15)
+            // On a light theme the "white" is a pale gray: the strongest there is the plain text (the
+            // held message vanished on Cadex Day, the owner, 2026-12-26).
+            strong = isLight(bg) ? fg : ansi(15)
+            addHue = ansi(2)
+            deleteHue = ansi(1)
             dim = mix(fg, bg, 0.42)
             separator = ansi(8)
+            // Over glass the quiet grays go up as the frame's own do (DesignTokens.applyTheme, 0.45).
+            if a.glass != nil {
+                dim = mix(dim, strong, 0.45)
+                separator = mix(separator, strong, 0.45)
+            }
             addBackground = mix(bg, ansi(2), 0.13)
             addText = mix(fg, ansi(2), 0.35)
             addSign = ansi(10)
@@ -55,6 +66,8 @@ struct ClaudeDress {
         var cells: [cadex_terminal_cell]
         var hidden: [Bool]
         var shapes: [Shape] = []
+        /// The diff rows' backgrounds and the hue each one is of.
+        var hues: [UInt32: UInt32] = [:]
         var labels: [Label] = []
         /// Where each row is drawn, in cells from where Claude wrote it: the banner moved left into
         /// the mascot's room, the input and the status line moved down into the mode line's.
@@ -254,6 +267,7 @@ extension ClaudeDress {
 
     /// Claude's fixed colors to the theme's (the table in the spec), the text color by its background.
     static func recolor(_ plan: inout Plan, string: (Int) -> String, palette p: Palette) {
+        plan.hues = [p.addBackground: p.addHue, p.deleteBackground: p.deleteHue]
         for i in plan.cells.indices {
             var cell = plan.cells[i]
             let bg = hasBackground(cell) ? cell.bg : nil
@@ -300,6 +314,9 @@ enum Fixed {
         }
     }
 }
+
+/// A light theme's ground.
+func isLight(_ c: UInt32) -> Bool { (c >> 16 & 0xFF) + (c >> 8 & 0xFF) + (c & 0xFF) > 3 * 128 }
 
 /// `a` moved toward `b` by `t` (0…1), per channel.
 func mix(_ a: UInt32, _ b: UInt32, _ t: Double) -> UInt32 {

@@ -1,6 +1,7 @@
 import AppKit
 import Icons
 import Strings
+import UILooks
 
 /// Over Claude's pinned foot (ClaudeFootPin) while the history scrolls: a hairline between the
 /// history and the foot, and "Back to bottom" at its right end, which runs terminal.scroll-bottom
@@ -18,16 +19,12 @@ final class TerminalFootDivider: NSView {
         button = NSButton(title: T("Back to bottom", "Voltar ao fim"), target: nil, action: nil)
         super.init(frame: .zero)
         line.wantsLayer = true
-        line.layer?.backgroundColor = NSColor.separatorColor.cgColor
         pill.wantsLayer = true
         pill.layer?.cornerRadius = Self.height / 2
-        pill.layer?.backgroundColor = NSColor.windowBackgroundColor.withAlphaComponent(0.92).cgColor
         pill.layer?.borderWidth = 0.5
-        pill.layer?.borderColor = NSColor.separatorColor.cgColor
         button.isBordered = false
         button.image = Icon.arrowDown.image(size: 12)
         button.imagePosition = .imageLeading
-        button.contentTintColor = .secondaryLabelColor
         button.font = .systemFont(ofSize: 11, weight: .medium)
         button.target = self
         button.action = #selector(pressed)
@@ -50,6 +47,19 @@ final class TerminalFootDivider: NSView {
             button.trailingAnchor.constraint(equalTo: pill.trailingAnchor, constant: -10),
             button.centerYAnchor.constraint(equalTo: pill.centerYAnchor),
         ])
+    }
+
+    /// The theme's colors, each time it draws: the system's came from the Mac's look, a dark pill with
+    /// dark words on a light theme (2026-12-26).
+    override func viewWillDraw() {
+        super.viewWillDraw()
+        typealias C = DesignTokens.Color
+        line.layer?.backgroundColor = C.lineDefault.cgColor
+        pill.layer?.backgroundColor = DesignTokens.solid(C.bgRaised).withAlphaComponent(0.92).cgColor
+        pill.layer?.borderColor = C.lineDefault.cgColor
+        button.contentTintColor = C.textSecondary
+        button.attributedTitle = NSAttributedString(string: button.title, attributes: [
+            .font: NSFont.systemFont(ofSize: 11, weight: .medium), .foregroundColor: C.textSecondary])
     }
 
     @available(*, unavailable)

@@ -9,6 +9,13 @@ public enum LineLook {
 
     public static func veil(_ amount: CGFloat) -> NSColor { DesignTokens.Color.textPrimary.withAlphaComponent(amount) }
 
+    /// The Work | Files switch's fills, for the top bar too: solid chips were black boxes over the
+    /// glass (the owner, 2026-12-26: "no padrão de work e files"). A field at rest, under the
+    /// pointer, and the chosen one.
+    public static var track: NSColor { veil(V.track) }
+    public static var hover: NSColor { veil(V.hover) }
+    public static var chosen: NSColor { veil(V.press) }
+
     /// The quiet text. Over glass it goes most of the way to the primary: the secondary gray vanished
     /// over a light wallpaper, and only the tertiary was lifted there (measured 2026-12-23).
     public static var soft: NSColor {

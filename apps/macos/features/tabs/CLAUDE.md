@@ -62,7 +62,7 @@
 - Divisões: `PaneTree.swift` é a árvore pura (dividir, remover dando o espaço ao irmão, retângulos,
   ordem de leitura, vizinho por direção, proporção por caminho), testada. `PaneLayoutView.swift`
   posiciona os painéis pela árvore, cada um na caixa de `PaneChrome.swift` (cantos, linha, a linha
-  fina do foco e os sem foco a `restAlpha`; com a janela de vidro, caixas de vidro mais escuras que a moldura; com a borda
+  fina do foco e os sem foco a `restAlpha`; com a janela de vidro, sem fundo próprio; um painel sozinho vai de ponta a ponta, `flush`; com a borda
   com brilho, appearance.paneBorder "glow", o anel na cor de Glass.glow com luz em volta; refaz as
   caixas a cada DesignTokens.didChange; numa mudança da árvore as caixas deslizam numa mola, o
   terminal recebe o tamanho final uma vez), com o `gap` em volta e entre as caixas; o vão pega o mouse numa

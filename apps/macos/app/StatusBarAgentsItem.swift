@@ -28,8 +28,8 @@ extension WindowSession {
             let waiting = AgentAttention.shared.cards.count, working = self.app.workingAgents().count
             label.text = waiting > 0 ? (waiting == 1 ? T("1 waits for you", "1 espera você") : T("\(waiting) wait for you", "\(waiting) esperam você"))
                 : T("\(working) working", "\(working) trabalhando")
-            label.tint = waiting > 0 ? DesignTokens.Color.accentAmberText : nil
-            label.iconTint = waiting > 0 ? nil : DesignTokens.Color.stateWorking
+            label.tint = waiting > 0 ? { DesignTokens.Color.accentAmberText } : nil
+            label.iconTint = waiting > 0 ? nil : { DesignTokens.Color.stateWorking }
             label.isHidden = waiting + working == 0
             card?.refresh()
         }

@@ -25,7 +25,8 @@ struct QuadInstance {
     static let maskGlyph: UInt32 = 1
     static let colorGlyph: UInt32 = 2
     /// A rounded rectangle (ClaudeDress): uv is the quad's own pixels, pad1 the corner radius and
-    /// pad2 the outline's width (0 filled), both as Float bits.
+    /// pad2 the outline's width (0 filled), both as Float bits. A mask glyph's pad1 is the contrast
+    /// it keeps over glass (GlassText), as Float bits too; 0 leaves the uniform's.
     static let rounded: UInt32 = 3
 }
 
@@ -36,12 +37,14 @@ final class TerminalRenderer {
     private let queue: MTLCommandQueue
     private let pipeline: MTLRenderPipelineState
     private(set) var atlas: GlyphAtlas
-    private var font: TerminalFont
+    private(set) var font: TerminalFont
     private var builder = QuadBuilder()
     /// The theme's selection color; nil tints with the text color.
     var selectionColor: UInt32?
     /// The default background's opacity (TerminalAppearance.backgroundAlpha).
     var backgroundAlpha: Double = 1
+    /// The ground behind the text over glass (TerminalAppearance.glass).
+    var glass: UInt32?
     /// The WCAG ratio text keeps against its cell (terminal.minimumContrast);
     /// 1 leaves the colors alone. Applied in the vertex shader, once per glyph.
     var minimumContrast: Float = 1
@@ -92,6 +95,10 @@ final class TerminalRenderer {
     /// is pinned. A click there goes back to the bottom first (TerminalMouse).
     private(set) var pinnedFrom: Int?
 
+    /// Asked with the history row on the pane's first line while Claude's foot is pinned, nil when it is
+    /// not: true when something of the app's takes that line (TerminalMessageStrip), left empty then.
+    var takesFirstRow: ((Int?) -> Bool)?
+
     /// The quads of a frame, with Claude's foot pinned over the history when `bottom` (the screen's
     /// bottom while the view is scrolled) has one.
     private func quads(_ frame: cadex_terminal_frame, bottom: cadex_terminal_frame?, padding: SIMD2<Float>, size: CGSize,
@@ -100,7 +107,7 @@ final class TerminalRenderer {
         if overlay.dressClaude, let bottom, let palette = claudePalette,
            let pin = ClaudeFootPin.compose(view: frame, bottom: bottom, palette: palette) {
             return pin.with { composite in
-                let plan = dress(composite, overlay, atBottom: true)
+                var plan = dress(composite, overlay, atBottom: true)
                 lastShift = plan.map(\.shift)
                 pinnedFrom = pin.from + (plan.map { $0.shift[pin.from].dy } ?? 0)
                 // Scrolled up too, the rows the dress moves down take the history above (the owner,
@@ -108,18 +115,20 @@ final class TerminalRenderer {
                 if let filled = filledTop(composite, scrolled: true, plan: plan, overlay: overlay, history: history, padding: padding, viewSize: viewSize) {
                     return filled
                 }
+                if takesFirstRow?(Int(composite.scroll_offset)) == true { plan?.clearFirstRow(cols: Int(composite.cols)) }
                 return builder.build(frame: composite, atlas: atlas, metrics: font.metrics, padding: padding, viewSize: viewSize,
-                                     overlay: overlay, selection: selectionColor, dress: plan)
+                                     overlay: overlay, selection: selectionColor, dress: plan, glass: glass)
             }
         }
         let plan = dress(frame, overlay)
         lastShift = plan.map(\.shift)
         pinnedFrom = nil
+        _ = takesFirstRow?(nil)
         if let filled = filledTop(frame, scrolled: false, plan: plan, overlay: overlay, history: history, padding: padding, viewSize: viewSize) {
             return filled
         }
         return builder.build(frame: frame, atlas: atlas, metrics: font.metrics, padding: padding, viewSize: viewSize,
-                             overlay: overlay, selection: selectionColor, dress: plan)
+                             overlay: overlay, selection: selectionColor, dress: plan, glass: glass)
     }
 
     /// The rows the dress moved down, filled from the history above the frame's first row
@@ -138,8 +147,9 @@ final class TerminalRenderer {
         return fill.with { composite in
             guard var whole = dress(composite, overlay, atBottom: true) else { return [] }
             fill.lift(&whole)
+            if scrolled, takesFirstRow?(Int(composite.scroll_offset)) == true { whole.clearFirstRow(cols: Int(composite.cols)) }
             return builder.build(frame: composite, atlas: atlas, metrics: font.metrics, padding: padding, viewSize: viewSize,
-                                 overlay: fill.overlay(overlay), selection: selectionColor, dress: whole)
+                                 overlay: fill.overlay(overlay), selection: selectionColor, dress: whole, glass: glass)
         }
     }
 
