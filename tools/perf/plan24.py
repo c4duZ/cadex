@@ -49,9 +49,10 @@ def off_scenario(perf):
 
     def run(app):
         app.sample(16)
-        tail = app.sample(10)
+        tail = app.samples(10)
         files = sum(len(os.listdir(env[key])) for key in ["CADEX_ORCHESTRATION_DIR", "CADEX_LAUNCH_AGENTS_DIR"])
-        return {"orch_off_mb": max(m for m, _ in tail), "orch_off_cpu": perf.avg([c for _, c in tail]),
+        return {"orch_off_mb": max(m for m, _, _ in tail), "orch_off_own_mb": max(m - f for m, f, _ in tail),
+                "orch_off_cpu": perf.avg([c for _, _, c in tail]),
                 "orch_off_files": files, "orch_off_launchd_jobs": 1 if launchd_has_job() else 0}
     try:
         return perf.scenario("orchestration-off", "idle", perf.ROOT, run, extra_env=env)

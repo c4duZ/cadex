@@ -47,15 +47,24 @@ from limits import LIMITS
 SWITCH_THEMES = ["caffeine", "catppuccin", "github-high-contrast", "gruvbox-soft", "tokyonight-storm", "0x96f", "nord"]
 
 
-def footprint_mb(pid):
-    out = subprocess.run(["footprint", "-p", str(pid)], capture_output=True, text=True).stdout
-    for line in out.splitlines():
+def footprint(pid):
+    """(the whole footprint, the drawn frames' part) in MB. macOS keeps one of the window's frames
+    (IOSurface, some 7 MB each) more or less from one moment to the next: 10 MB of "leak" in one theme
+    run of five, in 3.2.10 as in the version after it, with the app's own memory still (2026-12-26)."""
+    def mb(value, unit):
+        return float(value) * {"B": 1 / 1048576, "KB": 1 / 1024, "MB": 1, "GB": 1024}[unit]
+    whole, frames = None, 0
+    for line in subprocess.run(["footprint", "-p", str(pid)], capture_output=True, text=True).stdout.splitlines():
         words = line.split()
         if "Footprint:" in words:
-            i = words.index("Footprint:")
-            value, unit = float(words[i + 1]), words[i + 2]
-            return value / 1024 if unit == "KB" else value * 1024 if unit == "GB" else value
-    return None
+            whole = mb(*words[words.index("Footprint:") + 1:][:2])
+        elif words and words[-1] == "IOSurface":
+            frames += mb(*words[:2])
+    return whole, frames
+
+
+def footprint_mb(pid):
+    return footprint(pid)[0]
 
 
 def cpu_seconds(pid):
@@ -100,7 +109,11 @@ class TestApp:
                                         stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
     def sample(self, seconds, every=2):
-        """(memory MB, CPU %) pairs over `seconds`, the CPU of each interval;
+        """As samples(), the frames counted in."""
+        return [(whole, cpu) for whole, _, cpu in self.samples(seconds, every)]
+
+    def samples(self, seconds, every=2):
+        """(memory MB, its drawn frames MB, CPU %) over `seconds`, the CPU of each interval;
         stops if the app quits."""
         samples = []
         end = time.time() + seconds
@@ -110,7 +123,8 @@ class TestApp:
             if self.process.poll() is not None:
                 raise RuntimeError(f"the app quit (status {self.process.returncode})")
             now, used = time.time(), cpu_seconds(self.process.pid) or 0
-            samples.append((footprint_mb(self.process.pid) or 0, 100 * (used - last_cpu) / (now - last_time)))
+            whole, frames = footprint(self.process.pid)
+            samples.append((whole or 0, frames, 100 * (used - last_cpu) / (now - last_time)))
             last_time, last_cpu = now, used
         return samples
 
@@ -137,11 +151,13 @@ def avg(values):
 
 def measure_idle(app):
     app.sample(16)  # the first read of the project and the shell settle
-    tail = app.sample(10)
+    tail = app.samples(10)
     # The middle sample, not the highest: one draw (the owner changing Spaces redraws the terminal)
     # makes the GPU hold ~35 MB of working memory that macOS takes back in a second, and one sample on
     # it read 130 MB in an app that idles at 76 (2026-12-23). Weight that stays is in every sample.
-    return {"idle_mb": statistics.median(m for m, _ in tail), "idle_cpu": avg([c for _, c in tail]),
+    return {"idle_mb": statistics.median(m for m, _, _ in tail), "idle_cpu": avg([c for _, _, c in tail]),
+            # Without the frames, for what is compared with another run (footprint).
+            "idle_own_mb": statistics.median(m - f for m, f, _ in tail),
             "daemon_off_running": 0 if plan19.daemon_pid(app.terminal_socket) is None else 1,
             # Plan 22: no agent session, no memory engine (the warm-up's ran and left).
             "memory_engine_running": 1 if engine_running(f"{app.dir}/memory") else 0}
@@ -193,10 +209,11 @@ def measure_theme_switch(app):
     # ~45 MB of Metal buffers for a second and, late under a full run's load, read as 9 to 41 MB of
     # "leak" (2026-11-18, plan 32).
     switch(150)
-    before = min(m for m, _ in app.sample(6))
+    before = app.samples(6)
     switch(300)
-    after = min(m for m, _ in app.sample(6))
-    return {"theme_switch_mb": after - before}
+    after = app.samples(6)
+    return {"theme_switch_mb": min(m - f for m, f, _ in after) - min(m - f for m, f, _ in before),
+            "theme_switch_frames_mb": min(f for _, f, _ in after)}
 
 
 def measure_reading_flood(app):
@@ -325,7 +342,7 @@ def history_scenario(open_page):
         key = "history_open" if open_page else "history_closed"
         index = os.path.exists(f"{home}/Library/Application Support/Cadex/history.sqlite")
         print(f"    {found['idle_mb']:.0f} MB, index file {'made' if index else 'not made'}")
-        out = {f"{key}_mb": found["idle_mb"], f"{key}_cpu": found["idle_cpu"]}
+        out = {f"{key}_mb": found["idle_mb"], f"{key}_own_mb": found["idle_own_mb"], f"{key}_cpu": found["idle_cpu"]}
         # Open, the index must be made (else the page never showed); closed, never.
         out[f"{key}_index_wrong"] = 0 if index == open_page else 1
         return out
@@ -347,7 +364,7 @@ def all_on_scenario():
         write_agents_home(home, waiter.pid)
         found = scenario("all-on", "idle", ROOT, measure_idle, settings=ALL_ON,
                          extra_env={"CADEX_PERF_HOME": home})
-        return {"all_on_mb": found["idle_mb"], "all_on_cpu": found["idle_cpu"]}
+        return {"all_on_mb": found["idle_mb"], "all_on_own_mb": found["idle_own_mb"], "all_on_cpu": found["idle_cpu"]}
     finally:
         waiter.kill()
         shutil.rmtree(home, ignore_errors=True)
@@ -445,17 +462,17 @@ def main():
     print()
     # Plan 17's rule: all of it on weighs at most 10% over the app with it off.
     if "all_on_mb" in results and "idle_mb" in results:
-        results["all_on_over_idle_pct"] = 100 * (results["all_on_mb"] - results["idle_mb"]) / results["idle_mb"]
+        results["all_on_over_idle_pct"] = 100 * (results["all_on_own_mb"] - results["idle_own_mb"]) / results["idle_mb"]
     # Plan 18's rule: the History open or closed weighs at most 10% over idle.
     if "review_off_mb" in results and "idle_mb" in results:
-        results["review_off_over_idle_mb"] = results["review_off_mb"] - results["idle_mb"]
+        results["review_off_over_idle_mb"] = results["review_off_own_mb"] - results["idle_own_mb"]
     if "orch_off_mb" in results and "idle_mb" in results:
-        results["orch_off_over_idle_mb"] = results["orch_off_mb"] - results["idle_mb"]
+        results["orch_off_over_idle_mb"] = results["orch_off_own_mb"] - results["idle_own_mb"]
     if "tools_off_mb" in results and "idle_mb" in results:
-        results["tools_off_over_idle_mb"] = results["tools_off_mb"] - results["idle_mb"]
+        results["tools_off_over_idle_mb"] = results["tools_off_own_mb"] - results["idle_own_mb"]
     for key in ["history_open", "history_closed"]:
         if f"{key}_mb" in results and "idle_mb" in results:
-            results[f"{key}_over_idle_pct"] = 100 * (results[f"{key}_mb"] - results["idle_mb"]) / results["idle_mb"]
+            results[f"{key}_over_idle_pct"] = 100 * (results[f"{key}_own_mb"] - results["idle_own_mb"]) / results["idle_mb"]
     for key, limit in LIMITS.items():
         value = results.get(key)
         if value is None:

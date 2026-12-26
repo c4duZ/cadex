@@ -76,12 +76,12 @@ def off_scenario(perf):
     app = perf.TestApp("idle", perf.ROOT, settings=settings)
     try:
         token = write_token(app)
-        samples = app.sample(20)
+        samples = app.samples(20)
         answer = request(app.app_socket, token, "agent-tools.notify", {"text": "perf"}, [app.process.pid])
         accepted = 1 if answer and answer.get("ok") else 0
-        mb = perf.avg([m for m, _ in samples[-4:]])
+        mb = perf.avg([m for m, _, _ in samples[-4:]])
         print(f"    {mb:.0f} MB with the agent tools off; a command request {'ANSWERED' if accepted else 'refused'}")
-        return {"tools_off_mb": mb, "tools_off_accepted": accepted}
+        return {"tools_off_mb": mb, "tools_off_own_mb": perf.avg([m - f for m, f, _ in samples[-4:]]), "tools_off_accepted": accepted}
     finally:
         app.close()
 

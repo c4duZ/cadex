@@ -120,8 +120,9 @@ def off_scenario(perf):
         # Measured the way the idle app is (run.py, measure_idle), so the two compare:
         # an average over other seconds once read 6 MB over an idle reading that came low.
         app.sample(16)
-        mb = max(m for m, _ in app.sample(10))
+        tail = app.samples(10)
+        mb = max(m for m, _, _ in tail)
         print(f"    {mb:.0f} MB with authorship off")
-        return {"review_off_mb": mb}
+        return {"review_off_mb": mb, "review_off_own_mb": max(m - f for m, f, _ in tail)}
     finally:
         app.close()

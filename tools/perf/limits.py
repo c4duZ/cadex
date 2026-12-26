@@ -24,6 +24,9 @@ LIMITS = {
     "files_repo_s": 2,            # 0.2 s for this repository
     "agent_cpu": 10.0,            # 2-4 % while a file is saved every 0.1 s
     "theme_switch_mb": 6,         # 0 MB over 300 switches after 150 to warm up (90 -> 90, 2026-10-20)
+    # The window's drawn frames after them, 22 to 30 MB as macOS keeps one more or less (2026-12-26):
+    # an app holding on to them would keep hundreds.
+    "theme_switch_frames_mb": 45,
     "reading_flood_peak_mb": 200, # flood with minimum contrast 7 and ligatures on
     # Plan 41, the Cadex Web (2026-12-09): on with no phone, 72-75 MB and 0.1-0.2 % (the idle app's).
     "web_closed_mb": 100,
