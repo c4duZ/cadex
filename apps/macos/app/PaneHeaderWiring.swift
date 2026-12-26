@@ -2,13 +2,16 @@ import AppKit
 import Agents
 import Darwin
 import Orchestration
+import Sidebar
+import StateGlyph
 import Strings
 import Tabs
 import Terminal
 
 /// What each pane's header says beyond its name (plan 28 phase B; the Pane and Terminals
-/// mockups): for an agent's terminal, "Claude", then the task, the model and the account, and on
-/// the right the session's cost and how long it has run. Worked out when an agent of this window
+/// mockups): for an agent's terminal, the conversation, the project and its branch, and on the right
+/// how long it has run or since when it waits; the model, the account and the cost in the card of
+/// the name (the owner, 2026-12-26). Worked out when an agent of this window
 /// changes and once a minute while one runs, and kept: the header only reads it, so typing never
 /// reads a file (the plan's rule).
 extension WindowSession {
@@ -50,12 +53,24 @@ extension WindowSession {
         let place = TitleBarView.location(of: terminal.currentDirectory ?? "")
         let usage = PaneDetails.usage(session: session.id)
         PaneDetails.shared.usage[ObjectIdentifier(terminal)] = usage
-        let detail = [place.task ?? project, usage.model ?? "", session.account.name].filter { !$0.isEmpty }
-        var trailing: [String] = []
-        if let cost = usage.cost { trailing.append(String(format: "US$ %.2f", cost)) }
-        if let started = PaneDetails.started(pid: session.pid) { trailing.append(PaneDetails.duration(since: started)) }
-        return PaneDetail(title: "Claude", detail: detail.joined(separator: " · "), trailing: trailing.joined(separator: " · "),
+        let branch = PaneDetails.branch(of: terminal.currentDirectory ?? session.cwd) ?? place.task
+        let detail = [project, branch ?? ""].filter { !$0.isEmpty }.joined(separator: " · ")
+        let time = PaneDetails.started(pid: session.pid).map { PaneDetails.duration(since: $0) }
+        var facts = [PaneFact(T("Project", "Projeto"), detail)]
+        if let model = usage.model { facts.append(PaneFact(T("Model", "Modelo"), model)) }
+        facts.append(PaneFact(T("Account", "Conta"), session.account.name))
+        if let cost = usage.cost { facts.append(PaneFact(T("Cost", "Custo"), String(format: "US$ %.2f", cost))) }
+        if let time { facts.append(PaneFact(T("Time", "Tempo"), time)) }
+        return PaneDetail(title: AppDelegate.conversationName(terminal), detail: detail, trailing: Self.paneAge(terminal) ?? time ?? "", facts: facts,
                           accountSwitch: session.account.provider == .claude)
+    }
+
+    /// "Needs you", "Finished 4m ago", in the tree's words; nil while it works (its time says it).
+    private static func paneAge(_ terminal: TerminalView) -> String? {
+        let state = treeRow(terminal).state
+        guard let state, state != .working else { return nil }
+        let since = terminal.agentStateSince.flatMap { Date().timeIntervalSince($0) < 60 ? nil : age(since: $0) }
+        return WorkSays.text(state, message: "", ask: "", age: since ?? "")
     }
 }
 
@@ -90,6 +105,24 @@ final class PaneDetails {
                             cost: (cost?["total_cost_usd"] as? NSNumber)?.doubleValue,
                             context: (context?["used_percentage"] as? NSNumber).map { min(max(Int($0.doubleValue.rounded()), 0), 100) },
                             added: (cost?["total_lines_added"] as? NSNumber)?.intValue, removed: (cost?["total_lines_removed"] as? NSNumber)?.intValue)
+    }
+
+    /// The branch a folder is on, from git's own HEAD file (no `git` run); nil: no repository, or no branch.
+    static func branch(of folder: String) -> String? {
+        var place = URL(fileURLWithPath: folder)
+        while place.path != "/" {
+            var git = place.appendingPathComponent(".git")
+            // A worktree's .git is a file that says where its own folder is.
+            if let text = try? String(contentsOf: git, encoding: .utf8), text.hasPrefix("gitdir: ") {
+                git = URL(fileURLWithPath: text.dropFirst(8).trimmingCharacters(in: .whitespacesAndNewlines), relativeTo: place)
+            }
+            if let head = try? String(contentsOf: git.appendingPathComponent("HEAD"), encoding: .utf8) {
+                let start = "ref: refs/heads/"
+                return head.hasPrefix(start) ? head.dropFirst(start.count).trimmingCharacters(in: .whitespacesAndNewlines) : nil
+            }
+            place.deleteLastPathComponent()
+        }
+        return nil
     }
 
     /// When the process started, from the kernel (no `ps`).

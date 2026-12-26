@@ -32,8 +32,8 @@ extension WindowSession {
             }
         }
         return StatusItem(id: "machines", title: T("Machines", "Máquinas"),
-                          subtitle: T("Your devices on Tailscale and your SSH servers: which are up, which is free",
-                                      "Os seus aparelhos no Tailscale e os seus servidores SSH: quais estão no ar, qual está livre"),
+                          subtitle: T("Your devices on Tailscale and your SSH servers: the ping of each, which is free",
+                                      "Os seus aparelhos no Tailscale e os seus servidores SSH: o ping de cada um, qual está livre"),
                           icon: .hardDrives, side: .right, view: label)
     }
 
@@ -46,23 +46,30 @@ extension WindowSession {
         var tailnet: Machine?
         var isUp: Bool?
         var isTesting = false
+        var isPinging = false
+        /// The ping, in milliseconds.
+        var ms: Int?
+        /// The traffic goes through a Tailscale relay: why a ping is high.
+        var isRelayed = false
         var down = ""
         var load: SSHLoad?
         var isReading = false
     }
 
-    /// The servers of ~/.ssh/config, then the tailnet's machines that are not one of them. A phone runs
-    /// no task and takes no ssh: it is not listed.
+    /// Each machine once, for the sentence and the task: the servers of ~/.ssh/config, then the
+    /// tailnet's that are not one of them.
     func cardMachines() -> [CardMachine] {
         let ssh = SSHController.shared, tailnet = MachinesController.shared.status
-        var others = (tailnet?.isRunning == true ? tailnet?.others ?? [] : []).filter { !["ios", "android", "tvos"].contains($0.os.lowercased()) }
+        var others = tailnet?.isRunning == true ? tailnet?.others ?? [] : []
         var out: [CardMachine] = ssh.hosts.map { host in
             let names = Set([host.hostName, host.alias].map { $0.lowercased() })
             let same = others.firstIndex { !names.isDisjoint(with: [$0.name, $0.dnsName, $0.ip].map { $0.lowercased() }) }
             var machine = CardMachine(name: host.alias, destination: host.alias, ssh: host)
             if let same { machine.tailnet = others.remove(at: same) }
             switch ssh.reach[host.alias] ?? .unknown {
-            case .up: machine.isUp = true
+            case .up(let ms):
+                machine.isUp = true
+                machine.ms = ms
             case .down:
                 machine.isUp = false
                 machine.down = T("down", "fora do ar") + (ssh.lastUp[host.alias].map { T(" for ", " há ") + Self.ago($0) } ?? "")
@@ -74,13 +81,36 @@ extension WindowSession {
         let users = settings.store.settings.machines.users
         out += others.map { machine in
             CardMachine(name: machine.name, destination: users[machine.address].map { $0 + "@" + machine.address } ?? "", tailnet: machine, isUp: machine.online,
-                        down: T("off", "desligada") + (machine.lastSeen.map { T(" for ", " há ") + Self.ago($0) } ?? ""))
+                        down: Self.off(machine))
         }
         for i in out.indices {
             out[i].load = SSHLoads.shared.loads[out[i].destination]
             out[i].isReading = SSHLoads.shared.reading.contains(out[i].destination)
         }
         return out
+    }
+
+    /// The Tailscale group: every device of the tailnet, the phone too, and one that is also an SSH host
+    /// (under its name there) is in both groups, each with the ping of its own way (the owner, 2026-12-25).
+    private func devices(_ machines: [CardMachine]) -> [CardMachine] {
+        machines.filter { $0.tailnet != nil }.map { machine in
+            var device = machine
+            device.isTesting = false
+            device.ms = nil
+            guard let node = machine.tailnet else { return device }
+            device.isUp = node.online
+            device.down = Self.off(node)
+            if node.online, let ping = MachinesController.shared.pings[node.id] {
+                device.isPinging = ping == nil
+                device.ms = ping?.ms
+                if case .relay = ping?.path { device.isRelayed = true }
+            }
+            return device
+        }
+    }
+
+    private static func off(_ node: Machine) -> String {
+        T("off", "desligada") + (node.lastSeen.map { T(" for ", " há ") + ago($0) } ?? "")
     }
 
     /// Load and disk of the ones up, by the owner's own key (docs/adr/0052-status-bar-answers.md).
@@ -92,35 +122,38 @@ extension WindowSession {
     /// The one to send a task to: up, read and with nothing to do.
     static func free(_ machines: [CardMachine]) -> CardMachine? { machines.first { $0.isUp == true && $0.load?.isFree == true } }
 
-    static func machinesSentence(_ machines: [CardMachine]) -> String {
+    /// What the rows do not say: which one is free, whose disk is filling. That all are up is in the
+    /// dots (the owner, 2026-12-25); nil with nothing to add.
+    static func machinesSentence(_ machines: [CardMachine]) -> String? {
         guard !machines.isEmpty else { return T("No machine yet. An SSH host or Tailscale shows up here.", "Nenhuma máquina ainda. Um host SSH ou o Tailscale aparece aqui.") }
         var said: [String] = []
-        if machines.allSatisfy({ $0.isUp == true }) { said.append(T("All up.", "Tudo no ar.")) }
         if let free = free(machines) { said.append(T("\(free.name) is free for a task.", "\(free.name) está livre para uma tarefa.")) }
         if let full = machines.first(where: { $0.isUp != false && $0.load?.isFull == true }) {
             said.append(T("The disk of \(full.name) is filling up.", "O disco de \(full.name) está enchendo."))
         }
-        if said.isEmpty {
-            if machines.contains(where: { $0.isTesting || $0.isReading }) { return T("Measuring…", "Medindo…") }
-            let up = machines.filter { $0.isUp == true }.count
-            return T("\(up) of \(machines.count) up.", "\(up) de \(machines.count) no ar.")
-        }
-        return said.joined(separator: " ")
+        return said.isEmpty ? nil : said.joined(separator: " ")
     }
 
-    private func row(_ machine: CardMachine) -> StatusCard.Row {
-        let value: String, warn = machine.isUp != false && machine.load?.isFull == true
-        if machine.isTesting || (machine.isReading && machine.load == nil) { value = T("measuring…", "medindo…")
-        } else if machine.isUp == false { value = machine.down
-        } else if let load = machine.load {
-            value = load.isFull || !load.isFree ? load.disk.map { T("disk \($0)%", "disco \($0)%") } ?? T("busy", "ocupada") : T("free", "livre")
-        } else { value = machine.isUp == true ? T("up", "no ar") : "" }
+    /// The row's number is the ping; the disk only when it is filling up.
+    static func words(_ machine: CardMachine) -> (value: String, detail: String?, warn: Bool) {
+        if machine.isUp == false { return (machine.down, nil, false) }
+        let full = machine.load?.isFull == true
+        let detail = full ? machine.load?.disk.map { T("disk \($0)%", "disco \($0)%") } : machine.isRelayed ? T("by relay", "por relay") : nil
+        if let ms = machine.ms { return (ms < 1 ? "<1 ms" : "\(ms) ms", detail, full) }
+        if machine.isTesting || machine.isPinging { return (T("measuring…", "medindo…"), detail, full) }
+        return (machine.isUp == true ? T("no answer", "sem resposta") : "", detail, full)
+    }
+
+    /// `edits`: the pencil, only in the SSH group: it edits the host of ~/.ssh/config.
+    private func row(_ machine: CardMachine, edits: Bool) -> StatusCard.Row {
+        let says = Self.words(machine)
         let known = machine.isUp == true && !machine.isTesting
-        var row = StatusCard.Row(machine.name, value: value, dot: known ? DesignTokens.Color.stateDone : DesignTokens.Color.textTertiary.withAlphaComponent(0.5), warn: warn)
+        var row = StatusCard.Row(machine.name, detail: says.detail, value: says.value,
+                                 dot: known ? DesignTokens.Color.stateDone : DesignTokens.Color.textTertiary.withAlphaComponent(0.5), warn: says.warn)
         if let host = machine.ssh {
             row.action = { [weak self] in self?.connectSSH(host.alias) }
-            row.buttons = [.init(.pencilSimple, tip: T("Edit \(host.alias)", "Editar \(host.alias)"), stays: false) { [weak self] in self?.editSSHHost(host.alias) }]
-        } else if let other = machine.tailnet, other.online {
+            if edits { row.buttons = [.init(.pencilSimple, tip: T("Edit \(host.alias)", "Editar \(host.alias)"), stays: false) { [weak self] in self?.editSSHHost(host.alias) }] }
+        } else if let other = machine.tailnet, other.online, !other.isPhone {
             row.action = { [weak self] in self?.connectMachine(other, askUser: false) }
         }
         return row
@@ -128,10 +161,11 @@ extension WindowSession {
 
     func machinesCard(close: @escaping () -> Void) -> NSView {
         let machines = cardMachines()
-        var blocks: [StatusCard.Block] = [.header(T("Machines", "Máquinas")), .say(Self.machinesSentence(machines))]
-        for (title, whose, list) in [("Tailscale", T("your devices", "seus aparelhos"), machines.filter { $0.ssh == nil }),
+        var blocks: [StatusCard.Block] = [.header(T("Machines", "Máquinas"))]
+        if let sentence = Self.machinesSentence(machines) { blocks.append(.say(sentence)) }
+        for (title, whose, list) in [("Tailscale", T("your devices", "seus aparelhos"), devices(machines)),
                                      ("SSH", T("your servers", "seus servidores"), machines.filter { $0.ssh != nil })] where !list.isEmpty {
-            blocks += [.section(title, columns: [whose]), .rows(list.map(row))]
+            blocks += [.section(title, columns: [whose]), .rows(list.map { row($0, edits: title == "SSH") })]
         }
         if let status = MachinesController.shared.status, !status.isRunning { blocks.append(.note(MachineWords.stateText(status.state))) }
         var actions: [StatusCard.Action] = []
@@ -152,11 +186,12 @@ extension WindowSession {
     /// Every machine again, until each answered (at most 15 s).
     private func testMachines() async {
         SSHController.shared.testNow()
-        MachinesController.shared.refresh()
+        MachinesController.shared.refresh { MachinesController.shared.pingOnline() }
         readLoads(force: true)
         for _ in 0..<50 {
             try? await Task.sleep(for: .milliseconds(300))
-            if !cardMachines().contains(where: { $0.isTesting || $0.isReading }) { return }
+            let machines = cardMachines()
+            if !(machines + devices(machines)).contains(where: { $0.isTesting || $0.isReading || $0.isPinging }) { return }
         }
     }
 }

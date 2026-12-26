@@ -38,7 +38,7 @@ public final class AgentUsageStrip: NSView {
     }
     private(set) var last: String?
     private let stack = NSStackView()
-    private let icon = NSImageView(image: Icon.gauge.image(size: UILooks.pt(DesignTokens.StatusBar.icon)))
+    private let icon = NSImageView(image: Icon.cursorClick.image(size: UILooks.pt(DesignTokens.StatusBar.icon)))
     private let label = AgentText.label("", size: DesignTokens.StatusBar.fontSize, color: DesignTokens.StatusBar.color)
     private var card: HoverCard?
 

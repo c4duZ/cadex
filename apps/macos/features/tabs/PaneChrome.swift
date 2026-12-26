@@ -38,7 +38,7 @@ final class PaneChrome {
             let marked = id == focused && frames.count > 1
             move(layers, to: frame, appearing: made && frames.count > 1)
             layers.box.cornerRadius = radius
-            layers.box.backgroundColor = fill(lit: lit, look: look).cgColor
+            layers.box.backgroundColor = Self.fill(lit: lit, look: look).cgColor
             if let glow = Glass.glow {
                 place(glow: glow, layers, frame: frame, radius: radius, lit: lit)
                 continue
@@ -56,7 +56,7 @@ final class PaneChrome {
     /// The box's ground: the tokens', or under the strong glass a darker glass of its own, so each
     /// pane reads as a box over the blurred wallpaper (the fork's screenshot, 2026-11-24); the
     /// grounds are see-through under any glass, and the panes vanished into the frame.
-    private func fill(lit: Bool, look: PaneLook) -> NSColor {
+    static func fill(lit: Bool, look: PaneLook) -> NSColor {
         // The desktop in the gaps (layout.json gapsShowDesktop): each pane its own ground, the
         // theme's at paneOpacity, as in Omarchy.
         if look.gapsShowDesktop, Glass.opacity != nil { return DesignTokens.solid(P.Focused.bg).withAlphaComponent(look.paneOpacity) }

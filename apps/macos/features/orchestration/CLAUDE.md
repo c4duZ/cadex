@@ -132,7 +132,7 @@
   cores do vidro não estão no mapa do `repaint` do tema: o quadro se repinta depois dele
   (DesignTokens.didChange). Quem responde é o app (BoardActions.answer). A corrida no centro:
   `RaceLaneViews.swift` (a faixa do pedido com Compare… e o pé de cada concorrente).
-- Configurações (`../settings/OrchestrationSettings.swift`, `../settings/OrchestrationRows.swift`):
+- Configurações (`../settings/OrchestrationSettings.swift`, `../settings/SettingsCatalog+Agents.swift`):
   orchestration.enabled, orchestration.automations, orchestration.maxAgents (6),
   orchestration.maxDepth (2), orchestration.heartbeatMinutes (10),
   orchestration.keepAwakeDuringRuns, orchestration.defaultBudgetUsd (5) e

@@ -126,7 +126,7 @@ extension WindowSession {
         return AgentUsageController.shared.visibleAccounts().filter { $0.provider == .claude }.map { account in
             let used = AgentSwitch.usedText(AgentSwitch.used(AgentUsage.current(of: account)))
             let title = [account.name, account.dir == current ? T("this session", "esta sessão") : used].filter { !$0.isEmpty }.joined(separator: " · ")
-            return MenuEntry(title, icon: .gauge, isEnabled: account.dir != current) { [weak self, weak terminal] in
+            return MenuEntry(title, icon: .cursorClick, isEnabled: account.dir != current) { [weak self, weak terminal] in
                 guard let terminal else { return }
                 self?.switchAccount(terminal, to: account)
             }

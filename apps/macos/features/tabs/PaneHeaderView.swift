@@ -1,14 +1,15 @@
 import AppKit
 import Icons
+import Menus
 import StateGlyph
 import Strings
 import UILooks
 
-/// The header of every pane (plan 28 phase B; the Terminals and Pane mockups,
-/// components.pane.header): 34 pt, the state's glyph, the name in semibold, what it is
-/// ("orchestration-e · Opus · bkdg") dimmer, and on the right the cost and the time; the line of
-/// the pane under it. The "+" (what opens beside), maximize and close show under the pointer
-/// only, as the mockups draw none; they keep issue #1's way to close one pane.
+/// The header of every pane (the owner's choice of 2026-12-26, over a mockup): on the pane's own
+/// ground, with no line under it. On the left the state's glyph, the conversation's name and, dimmer,
+/// the project and its branch; under the pointer they open a card with the model, the account and the
+/// cost (`Info.facts`). On the right the time, or "Needs you". The buttons come in on the time's own
+/// place, by a fade: they used to push the cost aside each time the pointer passed.
 @MainActor
 final class PaneHeaderView: NSView {
     typealias H = DesignTokens.Pane.Header
@@ -29,9 +30,9 @@ final class PaneHeaderView: NSView {
         var dirty = false
         /// What runs in the pane (an agent's state): the glyph before the name.
         var state: GlyphState?
-        /// "orchestration-e · Opus · bkdg": where and who, after the name.
+        /// "portfolio · main": where it is, after the name.
         var detail = ""
-        /// "US$ 0.31 · 4 min": on the right.
+        /// "4 min", "Needs you": on the right.
         var trailing = ""
         /// A terminal: its text gets the mockup's room inside the box (components.pane.bodyPadding).
         var padded = false
@@ -46,12 +47,16 @@ final class PaneHeaderView: NSView {
         /// An agent's account can be switched: a click on the detail (where the account is) lists the
         /// accounts (plan 33 E).
         var accountSwitch = false
+        /// The card's rows, under the pointer; none: no card.
+        var facts: [PaneFact] = []
     }
 
     enum DragPhase { case began, moved, ended }
-    enum Action { case focus, close, zoom, menu(NSView), drag(DragPhase, NSPoint), offer, account(NSView) }
+    enum Action { case focus, close, zoom, split, menu(NSView), drag(DragPhase, NSPoint), offer, account(NSView) }
 
     var info = Info(title: "", icon: .terminalWindow) { didSet { if info != oldValue { refresh() } } }
+    /// The only pane of its tab: nothing to maximize over.
+    var alone = false { didSet { if alone != oldValue { refresh() } } }
     var focused = false { didSet { if focused != oldValue { refresh() } } }
     var zoomed = false { didSet { if zoomed != oldValue { refresh() } } }
     var style = TabBarView.Style(activeFill: .controlBackgroundColor, hoverFill: .quaternaryLabelColor,
@@ -66,41 +71,70 @@ final class PaneHeaderView: NSView {
     private let laneLine = NSTextField(labelWithString: "")
     private let capTrack = NSView()
     private let capFill = NSView()
-    private let menuButton = PaneHeaderButton(icon: .plus)
+    private let splitButton = PaneHeaderButton(icon: .squareSplitHorizontal)
+    private let menuButton = PaneHeaderButton(icon: .dotsThree)
     private let zoomButton = PaneHeaderButton(icon: .cornersOut)
     private let closeButton = PaneHeaderButton(icon: .x)
-    private let buttons: NSStackView
-    private var hovering = false { didSet { if hovering != oldValue { refresh() } } }
+    private let buttons: PaneHeaderButtons
+    /// The state, the name and where it is: what opens the card.
+    private let name = PaneHeaderName()
+    private let slot = NSView()
+    /// The buttons over the time, or beside "Needs you", which stays in sight.
+    private var over: [NSLayoutConstraint] = [], beside: [NSLayoutConstraint] = []
+    private(set) var card: HoverCard?
+    /// A narrow pane: only "…" and close, over the words, so the name keeps its room (the glyph still
+    /// says "needs you").
+    private var narrow = false { didSet { if narrow != oldValue { refresh() } } }
+    private var hovering = false { didSet { if hovering != oldValue { fade() } } }
 
     override init(frame: NSRect) {
-        buttons = NSStackView(views: [menuButton, zoomButton, closeButton])
+        buttons = PaneHeaderButtons(views: [splitButton, menuButton, zoomButton, closeButton])
         super.init(frame: frame)
         label.font = UILooks.font(H.fontSize, weight: H.name)
         for field in [label, detail, trailing] {
             field.lineBreakMode = .byTruncatingTail
             field.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
         }
+        // The place gives way before the name does.
+        detail.setContentCompressionResistancePriority(.init(200), for: .horizontal)
         detail.font = UILooks.font(H.fontSize)
         trailing.font = UILooks.font(H.fontSize)
         trailing.setContentCompressionResistancePriority(.defaultHigh, for: .horizontal)
         glyph.widthAnchor.constraint(equalToConstant: UILooks.pt(H.glyph)).isActive = true
         glyph.heightAnchor.constraint(equalToConstant: UILooks.pt(H.glyph)).isActive = true
+        splitButton.onPress = { [weak self] in self?.onAction?(.split) }
         menuButton.onPress = { [weak self] in self.map { $0.onAction?(.menu($0.menuButton)) } }
         zoomButton.onPress = { [weak self] in self?.onAction?(.zoom) }
         closeButton.onPress = { [weak self] in self?.onAction?(.close) }
-        menuButton.toolTip = T("Open Beside, Split, Maximize, Close", "Abrir ao lado, dividir, maximizar, fechar")
+        menuButton.toolTip = T("Open Beside", "Abrir ao lado")
+        splitButton.toolTip = T("New Pane (⌘D)", "Novo painel (⌘D)")
         buttons.spacing = UILooks.pt(DesignTokens.Stroke.glyph)
         let spacer = NSView()
         spacer.setContentHuggingPriority(.init(1), for: .horizontal)
         offer.onPress = { [weak self] in self?.onAction?(.offer) }
-        let row = NSStackView(views: [glyph, label, detail, spacer, offer, trailing, buttons])
+        name.fill([glyph, label, detail], gap: UILooks.pt(H.gap))
+        slot.setContentHuggingPriority(.required, for: .horizontal)
+        for view in [trailing, buttons] as [NSView] {
+            view.translatesAutoresizingMaskIntoConstraints = false
+            slot.addSubview(view)
+        }
+        buttons.alphaValue = 0
+        over = [buttons.trailingAnchor.constraint(equalTo: slot.trailingAnchor)]
+        beside = [buttons.trailingAnchor.constraint(equalTo: trailing.leadingAnchor, constant: -UILooks.pt(H.gap))]
+        let row = NSStackView(views: [name, spacer, offer, slot])
         row.spacing = UILooks.pt(H.gap)
         row.translatesAutoresizingMaskIntoConstraints = false
         addSubview(row)
+        let snug = slot.widthAnchor.constraint(equalToConstant: 0)
+        snug.priority = .defaultLow
         NSLayoutConstraint.activate([
-            row.leadingAnchor.constraint(equalTo: leadingAnchor, constant: UILooks.pt(H.padding.left)),
+            row.leadingAnchor.constraint(equalTo: leadingAnchor, constant: UILooks.pt(H.padding.left) - PaneHeaderName.inset),
             row.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -UILooks.pt(H.padding.right)),
             row.centerYAnchor.constraint(equalTo: topAnchor, constant: Self.height / 2),
+            trailing.trailingAnchor.constraint(equalTo: slot.trailingAnchor), trailing.centerYAnchor.constraint(equalTo: slot.centerYAnchor),
+            trailing.leadingAnchor.constraint(greaterThanOrEqualTo: slot.leadingAnchor),
+            buttons.leadingAnchor.constraint(greaterThanOrEqualTo: slot.leadingAnchor), buttons.centerYAnchor.constraint(equalTo: slot.centerYAnchor),
+            slot.heightAnchor.constraint(equalTo: buttons.heightAnchor), snug,
         ])
         laneLine.font = UILooks.font(H.fontSize)
         laneLine.lineBreakMode = .byTruncatingTail
@@ -108,6 +142,7 @@ final class PaneHeaderView: NSView {
         capTrack.wantsLayer = true
         capFill.wantsLayer = true
         refresh()
+        fit()
     }
 
     @available(*, unavailable)
@@ -123,6 +158,13 @@ final class PaneHeaderView: NSView {
         capTrack.frame = CGRect(x: left, y: barY, width: max(width, 0), height: UILooks.pt(Lane.Cap.height))
         capFill.frame = CGRect(x: left, y: barY, width: max(width, 0) * CGFloat(min(max(info.lane?.cap ?? 0, 0), 1)), height: UILooks.pt(Lane.Cap.height))
     }
+
+    override func setFrameSize(_ size: NSSize) {
+        super.setFrameSize(size)
+        fit()
+    }
+
+    private func fit() { narrow = frame.width > 0 && frame.width < UILooks.pt(340) }
 
     override var isFlipped: Bool { true }
     override var mouseDownCanMoveWindow: Bool { false }
@@ -155,6 +197,7 @@ final class PaneHeaderView: NSView {
         let point = event.locationInWindow
         if !dragging, hypot(point.x - start.x, point.y - start.y) > 4 {
             dragging = true
+            card?.close()
             onAction?(.drag(.began, start))
         }
         if dragging { onAction?(.drag(.moved, point)) }
@@ -165,10 +208,6 @@ final class PaneHeaderView: NSView {
     override func mouseUp(with event: NSEvent) {
         defer { pressedAt = nil; dragging = false }
         if dragging { return onAction?(.drag(.ended, event.locationInWindow)) ?? () }
-        if info.accountSwitch, event.clickCount == 1, !detail.isHidden,
-           detail.convert(detail.bounds, to: self).contains(convert(event.locationInWindow, from: nil)) {
-            return onAction?(.account(detail)) ?? ()
-        }
         onAction?(event.clickCount == 2 ? .zoom : .focus)
     }
 
@@ -179,7 +218,8 @@ final class PaneHeaderView: NSView {
         detail.textColor = H.meta
         detail.isHidden = info.detail.isEmpty
         trailing.stringValue = info.trailing
-        trailing.textColor = H.meta
+        let needs = info.state == .needs && !info.trailing.isEmpty
+        trailing.textColor = needs ? DesignTokens.Color.accentAmberText : H.meta
         trailing.isHidden = info.trailing.isEmpty
         let lane = info.lane
         laneLine.isHidden = lane == nil
@@ -197,14 +237,56 @@ final class PaneHeaderView: NSView {
         offer.isHidden = info.offer.isEmpty
         glyph.state = info.state
         glyph.isHidden = info.state == nil
-        for button in [menuButton, zoomButton, closeButton] { button.color = H.meta }
+        for button in [splitButton, menuButton, zoomButton, closeButton] { button.color = H.meta }
+        splitButton.isHidden = narrow
+        zoomButton.isHidden = narrow && !zoomed || alone && !zoomed
+        NSLayoutConstraint.deactivate(staysInSight ? over : beside)
+        NSLayoutConstraint.activate(staysInSight ? beside : over)
         zoomButton.icon = zoomed ? .cornersIn : .cornersOut
         zoomButton.toolTip = zoomed ? T("Restore Pane (⇧⌘↩)", "Restaurar painel (⇧⌘↩)") : T("Maximize Pane (⇧⌘↩)", "Maximizar painel (⇧⌘↩)")
         closeButton.toolTip = T("Close Pane (⌘W)", "Fechar painel (⌘W)")
-        // Under the pointer only: the mockups' header has none. They take no room at rest, so the
-        // cost sits at the right edge as drawn.
-        buttons.isHidden = !hovering
-        needsDisplay = true
+        if card == nil, !info.facts.isEmpty { card = makeCard() }
+        name.lights = !info.facts.isEmpty
+        if info.facts.isEmpty { card?.close() } else { card?.refresh() }
+        fade(animated: false)
+    }
+
+    private var staysInSight: Bool { info.state == .needs && !narrow }
+
+    /// The buttons in and the time out, on the same place; "Needs you" stays beside them.
+    private func fade(animated: Bool = true) {
+        let stays = staysInSight
+        guard animated else {
+            buttons.alphaValue = hovering ? 1 : 0
+            trailing.alphaValue = hovering && !stays ? 0 : 1
+            return
+        }
+        NSAnimationContext.runAnimationGroup { context in
+            context.duration = 0.14
+            buttons.animator().alphaValue = hovering ? 1 : 0
+            trailing.animator().alphaValue = hovering && !stays ? 0 : 1
+        }
+    }
+
+    /// What the header left out to be quiet: the model, the account, the cost, and going on elsewhere.
+    private func makeCard() -> HoverCard {
+        // Later than a status bar's card: the pointer crosses the headers on its way everywhere.
+        let made = HoverCard(over: name, below: true, leading: true, delay: 0.45) { [weak self] in
+            guard let self else { return NSView() }
+            var blocks: [StatusCard.Block] = [.header(self.info.title), .rows(self.info.facts.map {
+                var row = StatusCard.Row($0.name)
+                row.parts = [($0.value, DesignTokens.Color.textPrimary)]
+                return row
+            })]
+            if self.info.accountSwitch {
+                blocks.append(.actions([StatusCard.Action(T("Continue in Another Account…", "Continuar em outra conta…")) { [weak self] in
+                    self.map { $0.onAction?(.account($0.name)) }
+                }]))
+            }
+            return StatusCard.build(blocks) { [weak self] in self?.card?.close() }
+        }
+        made.canOpen = { [weak self] in self?.info.facts.isEmpty == false && self?.dragging == false }
+        return made
     }
 
     /// "Working · US$ 0.42 · +88 −41 in 4 files": the diff's numbers in their colors.
@@ -217,103 +299,5 @@ final class PaneHeaderView: NSView {
             }
         }
         return text
-    }
-
-    /// The pane's line under the header (components.pane.header.borderBottom).
-    override func draw(_ dirtyRect: NSRect) {
-        H.borderBottom.setFill()
-        NSRect(x: 0, y: bounds.height - DesignTokens.Stroke.hairline, width: bounds.width, height: DesignTokens.Stroke.hairline).fill()
-    }
-}
-
-/// A small icon button of the header: a soft fill under the pointer.
-@MainActor
-final class PaneHeaderButton: NSView {
-    var icon: Icon { didSet { if icon != oldValue { refresh() } } }
-    var color: NSColor = .secondaryLabelColor { didSet { refresh() } }
-    var onPress: (() -> Void)?
-    private let image = NSImageView()
-    private var hovering = false { didSet { layer?.backgroundColor = hovering ? NSColor.labelColor.withAlphaComponent(0.1).cgColor : nil } }
-
-    init(icon: Icon) {
-        self.icon = icon
-        super.init(frame: .zero)
-        wantsLayer = true
-        layer?.cornerRadius = 4
-        image.translatesAutoresizingMaskIntoConstraints = false
-        addSubview(image)
-        let side = UILooks.pt(18)
-        NSLayoutConstraint.activate([
-            widthAnchor.constraint(equalToConstant: side), heightAnchor.constraint(equalToConstant: side),
-            image.centerXAnchor.constraint(equalTo: centerXAnchor), image.centerYAnchor.constraint(equalTo: centerYAnchor),
-        ])
-        refresh()
-    }
-
-    @available(*, unavailable)
-    required init?(coder: NSCoder) { fatalError("PaneHeaderButton is created in code") }
-
-    private func refresh() {
-        image.image = icon.fittedImage(size: UILooks.pt(12))
-        image.contentTintColor = color
-    }
-
-    override func updateTrackingAreas() {
-        super.updateTrackingAreas()
-        trackingAreas.forEach(removeTrackingArea)
-        addTrackingArea(NSTrackingArea(rect: .zero, options: [.mouseEnteredAndExited, .activeInKeyWindow, .inVisibleRect], owner: self))
-    }
-
-    override func mouseEntered(with event: NSEvent) { hovering = true }
-    override func mouseExited(with event: NSEvent) { hovering = false }
-    override func mouseDown(with event: NSEvent) {}
-    override func mouseUp(with event: NSEvent) {
-        if alphaValue > 0, bounds.contains(convert(event.locationInWindow, from: nil)) { onPress?() }
-    }
-}
-
-/// "Open :5173 in preview" (components.pane.header.offer): a blue chip that runs `onPress`.
-@MainActor
-final class PaneHeaderOffer: NSView {
-    typealias O = DesignTokens.Pane.Header.Offer
-    var onPress: (() -> Void)?
-    private let label = NSTextField(labelWithString: "")
-
-    init() {
-        super.init(frame: .zero)
-        wantsLayer = true
-        layer?.backgroundColor = O.bg.cgColor
-        layer?.cornerRadius = UILooks.pt(O.radius)
-        label.font = UILooks.font(O.fontSize, weight: O.weight)
-        label.textColor = O.color
-        label.translatesAutoresizingMaskIntoConstraints = false
-        addSubview(label)
-        NSLayoutConstraint.activate([
-            label.leadingAnchor.constraint(equalTo: leadingAnchor, constant: UILooks.pt(O.padding.left)),
-            label.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -UILooks.pt(O.padding.right)),
-            label.topAnchor.constraint(equalTo: topAnchor, constant: UILooks.pt(O.padding.top)),
-            label.bottomAnchor.constraint(equalTo: bottomAnchor, constant: -UILooks.pt(O.padding.bottom)),
-        ])
-        setAccessibilityElement(true)
-        setAccessibilityRole(.button)
-    }
-
-    @available(*, unavailable)
-    required init?(coder: NSCoder) { fatalError("PaneHeaderOffer is created in code") }
-
-    var text: String {
-        get { label.stringValue }
-        set {
-            label.textColor = O.color
-            label.stringValue = newValue
-            setAccessibilityLabel(newValue)
-        }
-    }
-
-    override var mouseDownCanMoveWindow: Bool { false }
-    override func resetCursorRects() { addCursorRect(bounds, cursor: .pointingHand) }
-    override func mouseDown(with event: NSEvent) {}
-    override func mouseUp(with event: NSEvent) {
-        if bounds.contains(convert(event.locationInWindow, from: nil)) { onPress?() }
     }
 }

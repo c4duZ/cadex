@@ -50,7 +50,7 @@ function duration(seconds) {
 
 // One tool: its dot, its line, and the output that opens under it. In a group it is a `g1`.
 function toolNode(entry) {
-  const [iconName, words] = TOOL_LOOK[entry.name] || ["sparkle", entry.name + " "];
+  const [iconName, words] = TOOL_LOOK[entry.name] || ["cursor-click", entry.name + " "];
   const box = el("div", "f tli");
   const line = el("button", "tl");
   line.type = "button";

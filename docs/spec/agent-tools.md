@@ -63,8 +63,8 @@ Cadex: `docs/adr/0024-agent-tools.md`).
 - `cadex mcp`: servidor MCP pela entrada e saída padrão, com as mesmas ações como ferramentas
   (`cadex_open`, `cadex_diff`, `cadex_notify`, `cadex_worktree_status`, …), as do navegador
   (`browser_*`, `preview.md`) e as do computer use (`computer_*`, `computer-use.md`). As instruções
-  que ele dá ao começar dizem qual navegador usar, pela escolha do dono em Configurações › O que os
-  agentes podem usar (agentTools.webBrowser, padrão "cadex"): o preview do Cadex ao lado do terminal,
+  que ele dá ao começar dizem qual navegador usar, pela escolha do dono em Configurações ›
+  Permissões (agentTools.webBrowser, padrão "cadex"): o preview do Cadex ao lado do terminal,
   onde o dono vê e intervém, nunca Playwright nem navegador escondido; o Claude in Chrome; o Claude
   in Chrome ou o Playwright; ou nada. Outro app vai sempre pelas `computer_*` do Cadex, com o
   computer use ligado; desligado, não dizem nada dele (o dono, 2026-11-24).

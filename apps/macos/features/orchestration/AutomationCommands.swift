@@ -23,7 +23,7 @@ public struct AutomationCommandActions {
 public enum AutomationCommands {
     public static func all(palette: CommandPaletteController, actions: AutomationCommandActions) -> [Command] {
         let off: @MainActor () -> String? = {
-            OrchestrationController.shared.automationsEnabled ? nil : T("Automations are off (Settings › Many Agents)", "Automações estão desligadas (Configurações › Muitos agentes)")
+            OrchestrationController.shared.automationsEnabled ? nil : T("Automations are off (Settings › Many agents)", "Automações estão desligadas (Configurações › Vários agentes)")
         }
         let keywords = ["automation", "automação", "schedule", "agenda", "cron", "every", "horário", "orchestration"]
         func list(_ kind: AutomationSource.Kind, _ id: String, _ title: String, _ more: [String]) -> Command {

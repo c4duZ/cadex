@@ -115,7 +115,7 @@ final class ThemeSource: PaletteSource {
     var icon: Icon { .palette }
 
     func search(_ query: String, show: @escaping @MainActor ([PaletteItem], String?) -> Void) {
-        let inUse = ThemeLooksRows.inUse(store.settings.appearance)
+        let inUse = ThemesPage.inUse(store.settings.appearance)
         let current = slot == .light ? inUse.light : inUse.dark
         let found = families.filter { family in
             query.isEmpty || [family.name, family.description].contains {

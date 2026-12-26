@@ -27,15 +27,16 @@
   preview do agente, o dono em 2026-11-26); sem espaço ao lado dele, numa aba nova atrás da que está à
   mostra (`addTabBehind`; antes trazia a aba do agente, o dono em 2026-12-03). `documents(inTabOf:)`,
   os documentos da aba de um terminal.
-  `PaneHeaderView.swift`: o cabeçalho de todo painel (plano 28 fase B, components.pane.header: o
-  estado, o nome, de onde é e, à direita, o custo e o tempo; +, maximizar e ✕ só ao passar o
-  ponteiro; issue #1); o que um agente acrescenta vem do app por TabsController.paneDetail Plano 33 E: PaneDetail.accountSwitch deixa o clique no detalhe (onde fica a conta) abrir a lista
-  que o app dá (TabsController.paneAccountMenu).
+  `PaneHeaderView.swift`: o cabeçalho de todo painel (o estado, o nome, o projeto e o branch; à
+  direita o tempo ou "Precisa de você", e no lugar dele, sob o ponteiro, novo painel, …, maximizar e
+  ✕; sem empurrar nada, testado) e o cartão do nome (HoverCard com StatusCard: os facts do PaneDetail e a
+  troca de conta, TabsController.paneAccountMenu); as peças em `PaneHeaderParts.swift`. O que um agente
+  acrescenta vem do app por TabsController.paneDetail
   (`PaneDetail`, guardado pelo app e só lido aqui); posto pelo `PaneLayoutView.swift`, que também mostra só o painel maximizado (`zoomed`);
   Um documento cuja barra é o cabeçalho (`barIsHeader`, o preview) fica sem o cabeçalho do painel e
   com os cantos da caixa. `TabsPaneHeaders.swift` diz o que cada um mostra e liga os botões aos comandos pelo `runCommand`
-  (pane.close, pane.zoom; o menu do + vem do app em `paneMenu`). Arrastar o cabeçalho move o
-  painel: `PaneDragBoard.swift` mostra cada painel como janela cinza que desliza ao vivo, a etiqueta
+  (pane.close, pane.zoom; o menu do … vem do app em `paneMenu`). Arrastar o cabeçalho move o
+  painel: `PaneDragBoard.swift` mostra cada painel como uma caixa vazia, no fundo dos painéis, que desliza ao vivo, a etiqueta
   de `PaneDragChip.swift` segue o ponteiro e `PaneDrop.swift` decide onde cai, no layout do começo
   (diagonais, centro e cabeçalho trocam); os painéis de verdade só mudam ao soltar.
   `PanePressRecognizer.swift`: o clique num documento dá o foco ao painel sem tomar o clique, e o teclado junto quando ele não está dentro do documento (o brilho e o teclado andam juntos; separados, o brilho ficava preso no preview e as teclas iam ao terminal, 2026-12-15). `openQuietly` devolve o foco ao terminal depois de abrir ao lado (o preview do agente abria com o teclado na barra de endereço). Título

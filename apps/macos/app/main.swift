@@ -42,6 +42,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                   let workspace = session.workspace else { return [] }
             return session.customizePages(workspace)
         }
+        controller.accounts = { [weak self] in
+            guard let self else { return [] }
+            return (self.sessions.first { $0.window.isKeyWindow || $0.window.isMainWindow } ?? self.sessions.first)?.settingsAccounts() ?? []
+        }
         return controller
     }()
     /// Quitting to open again (the language changed): applicationWillTerminate
@@ -51,6 +55,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     var settingsCommand: Command { settingsWindow.openCommand }
     /// The settings window on a section ("statusBar", "agents", "memory"), its lists from `session`
     /// (the status bar's items and the accounts are this window's; plan 32 B).
+    func measureSettings(into folder: String, words: String) -> [(String, Double)] { settingsWindow.measure(into: folder, words: words) }
     func showSettings(_ section: String) { settingsWindow.show(section: section) }
 
     /// The open settings window shows the lists again (they changed from ⌘K or a window).

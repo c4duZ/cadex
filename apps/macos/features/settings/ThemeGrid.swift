@@ -85,13 +85,13 @@ final class ThemeGrid: NSView {
     }
 }
 
-/// One theme in the grid: three color bars on the theme's background, the
-/// name and the description; outlined when it is the one in use.
+/// One theme in the grid: its window in miniature, the name and the
+/// description; outlined when it is the one in use.
 final class ThemeCard: NSView {
     private(set) var family: ThemeFamily = .cadexNight
     var selected = false { didSet { updateBorder() } }
     private let onPick: (ThemeFamily) -> Void
-    private let swatch = Swatch()
+    private let miniature = ThemeMiniature()
     private let name = NSTextField(labelWithString: "")
     private let line = NSTextField(labelWithString: "")
 
@@ -108,7 +108,7 @@ final class ThemeCard: NSView {
         texts.orientation = .vertical
         texts.alignment = .leading
         texts.spacing = 2
-        let row = NSStackView(views: [swatch, texts])
+        let row = NSStackView(views: [miniature, texts])
         row.spacing = 12
         row.translatesAutoresizingMaskIntoConstraints = false
         addSubview(row)
@@ -116,8 +116,8 @@ final class ThemeCard: NSView {
             row.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 10),
             row.trailingAnchor.constraint(lessThanOrEqualTo: trailingAnchor, constant: -10),
             row.centerYAnchor.constraint(equalTo: centerYAnchor),
-            swatch.widthAnchor.constraint(equalToConstant: 56),
-            swatch.heightAnchor.constraint(equalToConstant: 42),
+            miniature.widthAnchor.constraint(equalToConstant: 76),
+            miniature.heightAnchor.constraint(equalToConstant: 46),
         ])
     }
 
@@ -130,7 +130,7 @@ final class ThemeCard: NSView {
         line.stringValue = family.description
         name.textColor = SettingsColors.text
         line.textColor = SettingsColors.secondaryText
-        swatch.themes = [family.dark, family.light].compactMap { $0 }
+        miniature.themes = [family.dark, family.light].compactMap { $0 }
         self.selected = selected
         toolTip = family.description
     }
@@ -148,31 +148,57 @@ final class ThemeCard: NSView {
     }
 }
 
-/// The swatch of a card: accent, secondary text and text bars on the
-/// theme's background; a theme with both versions shows the dark one on
-/// the left half and the light one on the right.
-private final class Swatch: NSView {
+/// A theme in miniature, in the colors that fill its window: the sidebar's ground with its chosen row,
+/// the terminal's ground, the text, the quiet text and the accent. It was four bars, two of them the
+/// terminal's green and red, which are green and red in nearly every theme: the cards looked alike
+/// (the owner, 2026-12-26: "elas são padronizadas"). Both versions: the dark on the left, the light right.
+final class ThemeMiniature: NSView {
     var themes: [Theme] = [] { didSet { needsDisplay = true } }
+
+    override var isFlipped: Bool { true }
 
     override func draw(_ dirtyRect: NSRect) {
         guard !themes.isEmpty else { return }
         NSGraphicsContext.saveGraphicsState()
-        NSBezierPath(roundedRect: bounds, xRadius: 6, yRadius: 6).addClip()
-        let part = bounds.width / CGFloat(themes.count)
+        let frame = NSBezierPath(roundedRect: bounds, xRadius: 6, yRadius: 6)
+        frame.addClip()
         for (i, theme) in themes.enumerated() {
-            let area = NSRect(x: bounds.minX + CGFloat(i) * part, y: bounds.minY, width: part, height: bounds.height)
-            theme.terminal.background.nsColor.setFill()
-            area.fill()
-            let colors = [theme.interface.accent, theme.terminal.ansi[2], theme.terminal.ansi[1], theme.terminal.foreground]
-            let colorsShown = themes.count == 1 ? colors : [colors[0], colors[3]]
-            let width: CGFloat = 6, gap: CGFloat = 4
-            let total = CGFloat(colorsShown.count) * width + CGFloat(colorsShown.count - 1) * gap
-            for (j, color) in colorsShown.enumerated() {
-                color.nsColor.setFill()
-                let bar = NSRect(x: area.midX - total / 2 + CGFloat(j) * (width + gap), y: area.minY + 9, width: width, height: area.height - 18)
-                NSBezierPath(roundedRect: bar, xRadius: 3, yRadius: 3).fill()
-            }
+            NSGraphicsContext.saveGraphicsState()
+            // Each version draws the whole window, and shows its half.
+            let part = bounds.width / CGFloat(themes.count)
+            NSRect(x: CGFloat(i) * part, y: 0, width: part, height: bounds.height).clip()
+            draw(theme, in: themes.count == 1 ? bounds : NSRect(x: CGFloat(i) * part, y: 0, width: part, height: bounds.height))
+            NSGraphicsContext.restoreGraphicsState()
         }
         NSGraphicsContext.restoreGraphicsState()
+        // A theme as dark (or as light) as the card keeps an edge.
+        SettingsColors.border.setStroke()
+        let edge = NSBezierPath(roundedRect: bounds.insetBy(dx: 0.5, dy: 0.5), xRadius: 5.5, yRadius: 5.5)
+        edge.lineWidth = 1
+        edge.stroke()
+    }
+
+    private func draw(_ theme: Theme, in area: NSRect) {
+        let look = theme.interface, shell = theme.terminal
+        func fill(_ color: RGB, _ x: CGFloat, _ y: CGFloat, _ width: CGFloat, _ height: CGFloat, round: CGFloat = 1.5) {
+            color.nsColor.setFill()
+            NSBezierPath(roundedRect: NSRect(x: area.minX + x, y: area.minY + y, width: width, height: height), xRadius: round, yRadius: round).fill()
+        }
+        let side = (area.width * 0.34).rounded()
+        fill(shell.background, 0, 0, area.width, area.height, round: 0)
+        fill(look.panel, 0, 0, side, area.height, round: 0)
+        // The sidebar: the chosen row, with the accent's mark, and two quiet ones.
+        fill(look.tabActive, 3, 7, side - 6, 9, round: 2)
+        fill(look.accent, 5, 10, 3, 3)
+        if side > 20 { fill(look.text, 10, 10, side - 16, 3) }
+        // Half a card has a narrow one: its lines keep a width to be read as lines.
+        for y in [21, 29] as [CGFloat] { fill(look.secondaryText, 5, y, max(side - 12, 5), 3) }
+        // The terminal: the prompt in the accent, the text, a quiet line, the cursor.
+        let x = side + 6, room = area.width - side - 12
+        fill(look.accent, x, 10, room * 0.25, 3)
+        fill(shell.foreground, x + room * 0.25 + 3, 10, room * 0.6, 3)
+        fill(shell.foreground, x, 18, room * 0.75, 3)
+        fill(look.secondaryText, x, 26, room * 0.5, 3)
+        fill(shell.cursor, x, 33, 3, 6, round: 0.5)
     }
 }

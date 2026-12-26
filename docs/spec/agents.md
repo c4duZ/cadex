@@ -188,7 +188,7 @@ de leitura (só enquanto aparece) passam a valer para o lugar novo.
   briefing"; os outros caminhos levam a mesma conversa. As conversas de cada conta continuam na pasta
   dela (ADR 0021).
 - Quatro caminhos, a mesma troca:
-  - a conta no cabeçalho do painel: um clique na linha de detalhe lista as contas do Claude com o
+  - o cartão do nome no cabeçalho do painel: "Continuar em outra conta…" lista as contas do Claude com o
     uso de cada uma (a desta sessão marcada);
   - o aviso no pé do painel quando a conta chega ao limite (100 % da sessão de 5 h ou da semana,
     pelo uso que a status line gravou): "<conta> reached its limit · Go on in <outra> · N% used",
@@ -336,7 +336,7 @@ de leitura (só enquanto aparece) passam a valer para o lugar novo.
   as de comunicação, com permissão paga da Apple, mostram a foto de quem mandou; a API privada do
   terminal-notifier saiu dele), e a imagem à direita, com o símbolo do tipo, destoava (o dono,
   2026-10-22, depois de pesquisa).
-- Cada tipo toca o seu som, escolhido em Configurações › General ao lado da chave dele: um som do
+- Cada tipo toca o seu som, escolhido em Configurações › Avisos, com "Não avisar" no mesmo menu: um som do
   macOS (padrão: Funk, Ping e Glass), o alerta padrão, nenhum, ou um arquivo seu (.aiff, .wav,
   .caf); escolher toca o som. O macOS toca o som com a notificação (o Foco e a chave de som do
   Cadex nos Ajustes valem): o Cadex copia o escolhido para `~/Library/Sounds` como "Cadex
@@ -387,7 +387,7 @@ de leitura (só enquanto aparece) passam a valer para o lugar novo.
 ### Configurações
 - Quatro chaves, cada uma desliga uma leitura por inteiro (nada vigiado nem lido):
   agents.sessions, agents.accounts, agents.history e, em ssh, ssh.ping. Ligadas por padrão, cada uma
-  com a sua linha em Configurações › General ("Index conversation history" é a do histórico).
+  com a sua linha em Configurações › Contas › Mais opções ("Search old conversations" é a do histórico).
 - O popover do uso: um bloco por conta (logo, nome, "· plano", quando zera, a barra e "84% of the
   5-hour window · 61% of the week"), e no pé "Open an agent on… · Add account · Accounts settings";
   a pasta fica na dica (`../design/work-frame/screens.md`, seção Anatomy).

@@ -103,7 +103,7 @@ final class AccountSource: PaletteSource {
     }
 
     var emptyText: String { T("No such account", "Nenhuma conta assim") }
-    var icon: Icon { .sparkle }
+    var icon: Icon { .cursorClick }
 
     func search(_ query: String, show: @escaping @MainActor ([PaletteItem], String?) -> Void) {
         let accounts = AgentUsageController.shared.visibleAccounts()

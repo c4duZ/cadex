@@ -193,7 +193,7 @@ function makeProject() {
   const kids = el("div", "kids");
   const actions = el("div", "pacts");
   actions.append(newButton("Novo terminal", "terminal-window", "project.new-terminal", box),
-                 newButton("Novo Claude", "sparkle", "project.new-claude", box));
+                 newButton("Novo Claude", "cursor-click", "project.new-claude", box));
   box.append(head, kids, actions);
   return box;
 }

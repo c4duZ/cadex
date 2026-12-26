@@ -1,4 +1,6 @@
 import AppKit
+import Strings
+import Tabs
 import Menus
 
 /// CADEX_PERF_CARDS=<folder>: every status bar item's card opened in turn and saved as <id>.png, with
@@ -21,6 +23,34 @@ extension WindowSession {
                     try? await Task.sleep(for: .milliseconds(200))
                 }
             }
+        }
+    }
+
+    /// CADEX_PERF_HEADER=<png>: made-up words of an agent in every terminal's header, the first one as
+    /// under the pointer and its card in the picture (2026-12-26).
+    func startPerfHeader(_ path: String) {
+        DispatchQueue.main.asyncAfter(deadline: .now() + 6) { [weak self] in
+            TabsController.paneDetail = { _ in
+                PaneDetail(title: "Ajustar o cartão de máquinas", detail: "alfa · main", trailing: "39 min",
+                           facts: [PaneFact(T("Project", "Projeto"), "alfa · main"), PaneFact(T("Model", "Modelo"), "Opus 5.6"),
+                                   PaneFact(T("Account", "Conta"), "pessoal"), PaneFact(T("Cost", "Custo"), "US$ 63.74"), PaneFact(T("Time", "Tempo"), "39 min")],
+                           accountSwitch: true)
+            }
+            self?.tabs?.refreshPaneHeaders()
+            let card = self?.tabs?.showHeaderCard()
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1) {
+                try? card?.picture()?.representation(using: .png, properties: [:])?.write(to: URL(fileURLWithPath: path))
+            }
+        }
+    }
+
+    /// CADEX_PERF_SETTINGS=<folder>: the settings' sections in pictures, and what each one and each
+    /// letter of a search cost, in times.txt (2026-12-26).
+    func startPerfSettings(_ folder: String) {
+        DispatchQueue.main.asyncAfter(deadline: .now() + 6) { [weak self] in
+            guard let app = self?.app else { return }
+            let times = app.measureSettings(into: folder, words: ProcessInfo.processInfo.environment["CADEX_PERF_SETTINGS_WORDS"] ?? "contas")
+            try? times.map { String(format: "%@ %.1f", $0.0, $0.1) }.joined(separator: "\n").write(toFile: folder + "/times.txt", atomically: true, encoding: .utf8)
         }
     }
 

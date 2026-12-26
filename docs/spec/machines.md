@@ -22,11 +22,13 @@ celular. A rede é o Tailscale que o dono já tem (`docs/adr/0030-installed-tail
 
 ### No cartão Máquinas
 - O item Máquinas da barra de status (`status-bar.md`) abre o cartão com dois grupos: Tailscale, os
-  aparelhos do dono, e SSH, os servidores do `~/.ssh/config`. Uma máquina nos dois aparece uma vez, em
-  SSH. Telefone e tablet não entram: não rodam tarefa.
-- Cada linha diz "livre", "disco 62%", "no ar" ou "desligada há 3 h". A carga e o disco vêm da leitura
-  por ssh (`ssh.md`), só de uma máquina com o usuário já conhecido. Os milissegundos e o caminho (direto
-  ou relay) ficam no ⌘K (machines.ping), porque no cartão não diziam o que fazer.
+  aparelhos do dono, telefone também, e SSH, os servidores do `~/.ssh/config`. Uma máquina nos dois aparece
+  nos dois, com o nome do host e o ping de cada caminho; o lápis fica só em SSH (o dono, 2026-12-25).
+- Cada linha diz o ping ("12 ms", com "por relay" quando passa por um), ou "desligada há 3 h". No ar ou
+  não, quem diz é a cor do ponto (o dono, 2026-12-25: o ping importa mais que "livre", o disco e "no
+  ar"). O disco só aparece enchendo, de 85% em diante, em âmbar. O clique num telefone não faz nada.
+- A frase de cima só existe com algo que as linhas não dizem: qual está livre, qual disco enche. A carga
+  e o disco vêm da leitura por ssh (`ssh.md`), só de uma máquina com o usuário já conhecido.
 - "Nova tarefa em <máquina livre>…" abre a folha com ela escolhida; "Testar de novo" mede sem fechar.
 
 ### Conectar

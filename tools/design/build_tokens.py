@@ -37,6 +37,7 @@ PARTS = {
     "Sidebar": ["workSidebar", "place"],
     "Center": ["pane", "preview", "popover", "sheet", "newTask"],
     "Pages": ["board", "race", "project", "home", "drawer"],
+    "Settings": ["settingsWindow"],
     "Memory": ["memoryPanel"],
 }
 OUT_THEME = ROOT / "apps/macos/features/themes/CadexNight.swift"

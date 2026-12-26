@@ -2,65 +2,77 @@ import AppKit
 import Icons
 import Strings
 
-/// The settings window's sections, in the list on the left (plan 32 A; the owner, 2026-11-18: each
-/// module in its section, the status bar and the accounts inside, a search). The rows of the ones
-/// made of rows are searched; Appearance, Shortcuts and About are pages of their own.
+/// The settings' sections, in groups in the list on the left (the owner, 2026-12-26, on the mockup):
+/// the app, the work, the agents and the devices. `parent`: a page opened from another one (the
+/// themes, the status bar's items), out of the list and under its parent's name.
 enum SettingsSection: String, CaseIterable, Sendable {
-    case general, appearance, terminal, files, git, agents, notifications, memory, orchestration, machines, phone, statusBar, shortcuts, about
+    case general, appearance, shortcuts
+    case terminal, files, web, git
+    case accounts, permissions, orchestration, memory, notifications
+    case phone, machines
+    case about
+    case themes, statusBar, allShortcuts, phoneSSH
+
+    /// The names before 2026-12-26, for who still opens them by those.
+    static func named(_ id: String) -> SettingsSection? { SettingsSection(rawValue: id) ?? ["agents": .accounts][id] }
+
+    var parent: SettingsSection? {
+        switch self {
+        case .themes, .statusBar: .appearance
+        case .allShortcuts: .shortcuts
+        case .phoneSSH: .phone
+        default: nil
+        }
+    }
+
+    /// The list's groups; About stays apart, at the bottom.
+    static var groups: [(title: String, sections: [SettingsSection])] {
+        [(T("App", "App"), [.general, .appearance, .shortcuts]),
+         (T("Work", "Trabalho"), [.terminal, .files, .web, .git]),
+         (T("Agents", "Agentes"), [.accounts, .permissions, .orchestration, .memory, .notifications]),
+         (T("Devices", "Aparelhos"), [.phone, .machines])]
+    }
 
     var title: String {
         switch self {
         case .general: T("General", "Geral")
         case .appearance: T("Appearance", "Aparência")
-        case .terminal: "Terminal"
-        case .files: T("Files and preview", "Arquivos e preview")
-        case .git: T("Git and review", "Git e revisão")
-        case .agents: T("Agents and accounts", "Agentes e contas")
-        case .notifications: T("Notifications", "Notificações")
-        case .memory: T("Memory", "Memória")
-        case .orchestration: T("Many agents", "Muitos agentes")
-        case .machines: T("Machines and SSH", "Máquinas e SSH")
-        case .phone: T("Phone", "Celular")
-        case .statusBar: T("Status bar", "Barra de status")
         case .shortcuts: T("Shortcuts", "Atalhos")
+        case .terminal: "Terminal"
+        case .files: T("Files", "Arquivos")
+        case .web: T("Web preview", "Preview web")
+        case .git: T("Tasks and Git", "Tarefas e Git")
+        case .accounts: T("Accounts", "Contas")
+        case .permissions: T("Permissions", "Permissões")
+        case .orchestration: T("Many agents", "Vários agentes")
+        case .memory: T("Memory", "Memória")
+        case .notifications: T("Notifications", "Avisos")
+        case .phone: T("Phone", "Celular")
+        case .machines: T("Machines", "Máquinas")
         case .about: T("About", "Sobre")
-        }
-    }
-
-    var subtitle: String {
-        switch self {
-        case .general: T("Language, the interface's size and font, keeping the computer awake.", "Idioma, tamanho e fonte da interface, manter o computador acordado.")
-        case .appearance: T("The theme, the window's frame and a background image.", "O tema, a moldura da janela e uma imagem de fundo.")
-        case .terminal: T("The shell, the questions before closing or pasting, the text and the keyboard.", "O shell, as perguntas antes de fechar ou colar, o texto e o teclado.")
-        case .files: T("Where files open, the file tree, Markdown and the web preview.", "Onde os arquivos abrem, a árvore, o Markdown e o preview web.")
-        case .git: T("Where tasks' worktrees go and what the review marks.", "Onde ficam as worktrees das tarefas e o que a revisão marca.")
-        case .agents: T("What Cadex reads of the agents, what they can use, and the accounts.", "O que o Cadex lê dos agentes, o que eles podem usar, e as contas.")
-        case .notifications: T("The bell, the Dock and each kind of notification with its sound.", "O sino, o Dock e cada tipo de notificação com o som dele.")
-        case .memory: T("The defaults for every project; a project's own are on its Settings page.", "Os padrões de todos os projetos; os de um projeto ficam na página Configurações dele.")
-        case .orchestration: T("Races, runs and scheduled automations, and their caps.", "Corridas, execuções e automações agendadas, e os tetos delas.")
-        case .machines: T("SSH hosts and the machines of your tailnet.", "Hosts SSH e as máquinas da sua tailnet.")
-        case .phone: T("Your Cadex terminals and Claude from your phone, over SSH through your tailnet.", "Os terminais do Cadex e o Claude pelo celular, por SSH pela sua tailnet.")
-        case .statusBar: T("Drag between Left and Right; a hidden item measures nothing.", "Arraste entre Esquerda e Direita; um item escondido não mede nada.")
-        case .shortcuts: T("Every command's shortcut.", "O atalho de cada comando.")
-        case .about: ""
+        case .themes: T("Themes", "Temas")
+        case .statusBar: T("Status bar", "Barra de status")
+        case .allShortcuts: T("Every command", "Todos os comandos")
+        case .phoneSSH: T("By SSH", "Por SSH")
         }
     }
 
     var icon: Icon {
         switch self {
         case .general: .gearSix
-        case .appearance: .palette
+        case .appearance, .themes, .statusBar: .palette
+        case .shortcuts, .allShortcuts: .keyboard
         case .terminal: .terminalWindow
         case .files: .folder
+        case .web: .globe
         case .git: .gitBranch
-        case .agents: .sparkle
-        case .notifications: .bell
-        case .memory: .memory
+        case .accounts: .userCircle
+        case .permissions: .shieldCheck
         case .orchestration: .kanban
+        case .memory: .brain
+        case .notifications: .bell
+        case .phone, .phoneSSH: .deviceMobile
         case .machines: .hardDrives
-        case .phone: .deviceMobile
-        case .statusBar: .slidersHorizontal
-        case .shortcuts: .keyboard
         case .about: .info
         }
     }

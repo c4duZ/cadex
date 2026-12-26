@@ -152,8 +152,8 @@ extension WindowSession {
         guard settings.store.settings.web.enabled else { return askToTurnWebOn() }
         guard settings.store.settings.machines.tailscale else {
             return webAlert(T("The Cadex Web needs Tailscale", "O Cadex Web precisa do Tailscale"),
-                            T("Settings › Machines and SSH › Tailnet machines is off.",
-                              "Configurações › Máquinas e SSH › Máquinas da tailnet está desligado."), url: nil)
+                            T("Settings › Machines › Show Tailscale's machines is off.",
+                              "Configurações › Máquinas › Mostrar as do Tailscale está desligado."), url: nil)
         }
         WebWiring.listen { [weak self] listening in
             guard let self else { return }

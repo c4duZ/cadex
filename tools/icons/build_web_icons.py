@@ -15,7 +15,7 @@ VERSION = "2.1.1"  # @phosphor-icons/core, the icons of @phosphor-icons/web 2.1.
 NAMES = """
 caret-left caret-right caret-down check plus terminal-window arrow-down arrow-left arrow-up
 arrow-right arrow-elbow-down-left dots-three stop magnifying-glass broom sign-out command
-clipboard-text copy warning x arrow-clockwise sparkle pencil-simple file-text globe list-checks
+clipboard-text copy warning x arrow-clockwise cursor-click pencil-simple file-text globe list-checks
 """.split()
 OUT = Path(__file__).resolve().parent.parent.parent / "apps/macos/features/web/page/icons.js"
 

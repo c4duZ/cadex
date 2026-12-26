@@ -38,7 +38,7 @@ documento (`open(_:)`, `activeDocument`, `document(identity:)`, `allDocuments`).
   (openPreview, registro de comandos, onEditorOpened → markdown.attach), `apps/macos/app/FolderFollow.swift`.
 - Explorer: ExplorerController.openFile (closure `(String) -> Void`), `apps/macos/features/explorer/ExplorerCommands.swift`
   (tabela e menu de contexto), `apps/macos/features/explorer/ExplorerActions.swift` (openSelection).
-- Settings: `apps/macos/features/settings/Settings.swift`, `apps/macos/features/settings/SettingsFile.swift`, `apps/macos/features/settings/GeneralPages.swift`,
+- Settings: `apps/macos/features/settings/Settings.swift`, `apps/macos/features/settings/SettingsFile.swift`, `apps/macos/features/settings/SettingsCatalog+App.swift`,
   `apps/macos/app/SettingsBridge.swift` (padrão: cada seção chega ao app por um `onX`).
 
 **Decisões (tomadas com o dono, 2026-10-19):**

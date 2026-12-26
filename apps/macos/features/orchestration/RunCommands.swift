@@ -37,7 +37,7 @@ public enum RunCommands {
     public static func all(palette: CommandPaletteController, actions: RunCommandActions) -> [Command] {
         let controller = OrchestrationController.shared
         let off: @MainActor () -> String? = {
-            controller.isEnabled ? nil : T("Races and runs are off (Settings › Many Agents)", "Corridas e execuções estão desligadas (Configurações › Muitos agentes)")
+            controller.isEnabled ? nil : T("Races and runs are off (Settings › Many agents)", "Corridas e execuções estão desligadas (Configurações › Vários agentes)")
         }
         let keywords = ["run", "execução", "task", "tarefa", "dispatch", "despacho", "agents", "agentes", "orchestration", "orquestração"]
         func list(_ kind: RunSource.Kind, _ id: String, _ title: String, _ more: [String]) -> Command {

@@ -1,11 +1,13 @@
 import AppKit
 import UILooks
 
-/// What a tab shows while a pane is dragged by its header: every pane as a
-/// gray window with only its header, gliding live to where it would be
-/// (the owner's idea, 2026-10-22: "turn the panes into gray windows").
-/// The real panes stay untouched behind it, so no terminal is resized until
-/// the drop. The dragged pane's window is faded, the same gray.
+/// What a tab shows while a pane is dragged by its header: every pane as an
+/// empty box with only its header, gliding live to where it would be (the
+/// owner's idea, 2026-10-22). The boxes have the panes' own ground and line,
+/// over the window as it is: they were opaque over a ground 55 % black, from
+/// before the glass (the owner, 2026-12-25: "devia ficar com uma cor normal").
+/// The real panes are out of sight (PaneLayoutView) and untouched, so no
+/// terminal is resized until the drop. The dragged pane's box is faded.
 @MainActor
 final class PaneDragBoard: NSView {
     private var windows: [Int: CALayer] = [:]
@@ -15,10 +17,9 @@ final class PaneDragBoard: NSView {
         self.dragged = dragged
         super.init(frame: frame)
         wantsLayer = true
-        layer?.backgroundColor = style.activeFill.blended(withFraction: 0.55, of: .black)?.cgColor
         for (id, frame) in frames {
             let window = Self.window(infos[id], style: style, dragged: id == dragged)
-            window.frame = frame.insetBy(dx: Self.inset, dy: Self.inset)
+            window.frame = frame
             Self.place(window)
             layer?.addSublayer(window)
             windows[id] = window
@@ -43,7 +44,7 @@ final class PaneDragBoard: NSView {
         CATransaction.setAnimationTimingFunction(CAMediaTimingFunction(controlPoints: 0.34, 1.3, 0.64, 1))
         for (id, window) in windows {
             if let frame = frames[id] {
-                window.frame = frame.insetBy(dx: Self.inset, dy: Self.inset)
+                window.frame = frame
                 Self.place(window)
             }
         }
@@ -58,28 +59,23 @@ final class PaneDragBoard: NSView {
         }, completionHandler: { [weak self] in self?.removeFromSuperview() })
     }
 
-    private static let headerHeight: CGFloat = 26
-    private static let inset: CGFloat = 3
+    /// As the real header, so the name stays where it was when the drag begins.
+    private static var headerHeight: CGFloat { PaneHeaderView.height }
 
-    /// A gray window: a rounded body, a header strip with the icon's
+    /// A box: a rounded body, a header strip with the icon's
     /// place and the name.
     private static func window(_ info: PaneHeaderView.Info?, style: TabBarView.Style, dragged: Bool) -> CALayer {
         let window = CALayer()
-        window.backgroundColor = style.activeFill.cgColor
-        // Concentric with the pane's 8 pt corners around it, and the
-        // continuous curve macOS draws: 10 pt inside 8 looked off at the corner.
-        window.cornerRadius = 6
-        window.cornerCurve = .continuous
-        window.borderWidth = 1
-        window.borderColor = NSColor.white.withAlphaComponent(0.08).cgColor
+        window.backgroundColor = PaneChrome.fill(lit: true, look: PaneLookFile.current).cgColor
+        window.cornerRadius = UILooks.pt(DesignTokens.Pane.radius)
+        window.masksToBounds = true
+        window.borderWidth = DesignTokens.Stroke.hairline
+        window.borderColor = DesignTokens.Pane.Idle.border.cgColor
         // The dragged one just fades: no accent outline over it (the owner, 2026-10-22).
         window.opacity = dragged ? 0.55 : 1
-        window.shadowOpacity = 0.3
-        window.shadowRadius = 8
-        window.shadowOffset = CGSize(width: 0, height: -2)
         let strip = CALayer()
         strip.name = "strip"
-        strip.backgroundColor = NSColor.white.withAlphaComponent(0.05).cgColor
+        strip.backgroundColor = style.text.withAlphaComponent(0.05).cgColor
         window.addSublayer(strip)
         let title = CATextLayer()
         title.name = "title"
@@ -99,7 +95,7 @@ final class PaneDragBoard: NSView {
         for layer in window.sublayers ?? [] {
             switch layer.name {
             case "strip": layer.frame = CGRect(x: 0, y: 0, width: bounds.width, height: headerHeight)
-            case "title": layer.frame = CGRect(x: 12, y: 6, width: max(bounds.width - 24, 0), height: 16)
+            case "title": layer.frame = CGRect(x: 12, y: (headerHeight - UILooks.pt(16)) / 2, width: max(bounds.width - 24, 0), height: UILooks.pt(16))
             default: break
             }
         }

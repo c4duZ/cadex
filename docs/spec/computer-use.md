@@ -7,7 +7,7 @@ mostra, clicar, digitar, rolar, conferir pelo print), com o dono sabendo e permi
 
 ## Comportamento
 - Desligado por padrão (`computerUse.enabled`). Ligar (computer-use.toggle, ou em Configurações ›
-  Geral › Agentes) mostra o que vai ser pedido e abre os Ajustes do Sistema nas duas permissões do
+  Permissões) mostra o que vai ser pedido e abre os Ajustes do Sistema nas duas permissões do
   Cadex: Acessibilidade (ler e agir em outros apps; nos macOS novos ela fica em Controle do
   Dispositivo e Acesso a Dados) e Gravação de Tela (o print de uma janela). Abre a página
   Privacidade e Segurança, não um painel dentro dela, que muda de nome entre versões.

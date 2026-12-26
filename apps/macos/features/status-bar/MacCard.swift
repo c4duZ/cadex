@@ -35,6 +35,9 @@ public final class MacCard {
     public var onOpen: () -> Void = {}
 
     private var isOpen = false
+    /// The terminals under Cadex's line, open only on a click: always listed, with six terminals they
+    /// were half of a card as tall as the window (the owner, 2026-12-25).
+    private(set) var showsTerminals = false
     private var processes: [ProcessTable.Process] = []
     private var forgotten: [ForgottenServer] = []
     private var stopping: Set<pid_t> = []
@@ -48,6 +51,7 @@ public final class MacCard {
 
     func opened(_ open: Bool) {
         isOpen = open
+        showsTerminals = false
         if open {
             onOpen()
             sample()
@@ -124,9 +128,9 @@ public final class MacCard {
             .say(Self.sentence(tight: tight, heaviest: byMemory.first { $0.name != "Cadex" }, agents: Self.roomForAgents(free: total - min(used, total), each: each)), warn: tight),
             .columns(memoryColumn(byMemory, used: used, total: total, tight: tight), processorColumn(apps, r)),
         ]
+        blocks += cadex(apps.first { $0.name == "Cadex" }, terminals: mine)
         let free = forgottenRows() + freeable()
         if !free.isEmpty { blocks += [.section(T("Can be let go", "Dá para liberar")), .rows(free)] }
-        blocks += cadex(apps.first { $0.name == "Cadex" }, terminals: mine)
         blocks.append(.actions([.init(T("Open Activity Monitor", "Abrir o Monitor de Atividade"), run: activityMonitor)]))
         return StatusCard.build(blocks, wide: true, close: close)
     }
@@ -194,7 +198,12 @@ public final class MacCard {
         let own = AppUsage.tree(of: getpid(), in: processes).filter { !terminalPids.contains($0.pid) }.map(\.memory).reduce(0, +)
         let beyond = all.memory - min(inTerminals, all.memory)
         let others = beyond > own + 300 * 1_048_576 ? beyond - own : 0
-        var rows = [StatusCard.Row(T("The app alone", "Só o app"), value: SystemStats.sizeText(beyond - others),
+        let app = SystemStats.sizeText(beyond - others)
+        let count = mine.count == 1 ? T("1 terminal", "1 terminal") : T("\(mine.count) terminals", "\(mine.count) terminais")
+        let whole = StatusCard.Row("Cadex", detail: mine.isEmpty ? nil : T("app \(app) · \(count)", "app \(app) · \(count)"), value: SystemStats.sizeText(all.memory),
+                                   second: all.cpu.map(Self.percent) ?? "–", icon: showsTerminals ? .caretDown : .caretRight, stays: true) { [weak self] in self?.toggleTerminals() }
+        guard showsTerminals else { return [.rows([whole])] }
+        var rows = [whole, StatusCard.Row(T("The app alone", "Só o app"), value: app,
                                    second: others > 0 ? "–" : all.cpu.map { Self.percent(max($0 - cpuThere, 0)) } ?? "–", icon: .appWindow)]
         // One more than the list costs the same line as "1 more": show it.
         let shown = mine.count == Self.listed + 1 ? mine.count : Self.listed
@@ -207,6 +216,11 @@ public final class MacCard {
                               second: Self.percent(rest.compactMap(\.cpu).reduce(0, +)), icon: .terminal))
         }
         if others > 0 { rows.append(.init(T("Other Cadex processes", "Outros processos do Cadex"), value: SystemStats.sizeText(others), second: "–", icon: .appWindow)) }
-        return [.section(T("How much is Cadex", "Quanto é o Cadex"), value: SystemStats.sizeText(all.memory)), .rows(rows)]
+        return [.rows(rows)]
+    }
+
+    func toggleTerminals() {
+        showsTerminals.toggle()
+        onChange()
     }
 }

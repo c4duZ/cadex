@@ -22,8 +22,8 @@ public enum DispatchRefusal: Error, Equatable {
         case .notReady(let state): return T("The task is not ready (\(RunRows.stateLabel(state))).", "A tarefa não está pronta (\(RunRows.stateLabel(state))).")
         case .emptySpec: return T("The task has no specification to send.", "A tarefa não tem especificação para mandar.")
         case .specTooBig(let bytes): return RaceRefusal.promptTooBig(bytes).message
-        case .noSlot(let max): return T("No free slot: \(max) of \(max) agents are working (Settings › Many Agents).",
-                                        "Sem vaga: \(max) de \(max) agentes trabalhando (Configurações › Muitos agentes).")
+        case .noSlot(let max): return T("No free slot: \(max) of \(max) agents are working (Settings › Many agents).",
+                                        "Sem vaga: \(max) de \(max) agentes trabalhando (Configurações › Vários agentes).")
         case .notTrusted(let account, _):
             return T("Claude Code does not trust this repository yet in \(account). Open Claude there with that account and accept, then dispatch again.",
                      "O Claude Code ainda não confia neste repositório em \(account). Abra o Claude lá com essa conta e aceite, depois despache de novo.")

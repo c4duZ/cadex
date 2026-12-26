@@ -82,7 +82,7 @@ public enum AgentAccountCommands {
                     action: list(T("The account of new sessions", "A conta das sessões novas"), T("No account in use", "Nenhuma conta em uso"), {
                         AgentUsageController.shared.visibleAccounts().filter { $0.provider == .claude }.map { account in
                             PaletteItem(id: account.dir, title: account.name,
-                                        detail: account.dir == AgentUsageController.shared.activeAccount ? T("active", "ativa") : nil, icon: .gauge)
+                                        detail: account.dir == AgentUsageController.shared.activeAccount ? T("active", "ativa") : nil, icon: .cursorClick)
                         }
                     }) { dir in
                         if let account = agents.everyAccount().first(where: { $0.dir == dir }) { actions.setActive(account) }
@@ -107,7 +107,7 @@ public enum AgentAccountCommands {
             Command(id: "agents.rename-account", title: T("Rename an Agent Account…", "Renomear uma conta de agente…"),
                     keywords: ["account", "rename", "name", "conta", "renomear", "nome"], category: .terminal,
                     action: list(T("The account to rename", "A conta a renomear"), T("No account in use", "Nenhuma conta em uso"), {
-                        AgentUsageController.shared.visibleAccounts().map { PaletteItem(id: $0.dir, title: $0.name, detail: nil, icon: .gauge) }
+                        AgentUsageController.shared.visibleAccounts().map { PaletteItem(id: $0.dir, title: $0.name, detail: nil, icon: .cursorClick) }
                     }) { dir in
                         if let account = agents.everyAccount().first(where: { $0.dir == dir }) { actions.rename(account) }
                     }),
@@ -118,7 +118,7 @@ public enum AgentAccountCommands {
                         let follow = PaletteItem(id: "", title: T("Use the Active Account", "Usar a conta ativa"),
                                                  detail: current == nil ? T("now", "agora") : nil, icon: .arrowCounterClockwise)
                         return [follow] + AgentUsageController.shared.visibleAccounts().filter { $0.provider == .claude }.map { account in
-                            PaletteItem(id: account.dir, title: account.name, detail: account.dir == current ? T("this project", "este projeto") : nil, icon: .gauge)
+                            PaletteItem(id: account.dir, title: account.name, detail: account.dir == current ? T("this project", "este projeto") : nil, icon: .cursorClick)
                         }
                     }) { dir in
                         actions.setProject(dir.isEmpty ? nil : agents.everyAccount().first { $0.dir == dir })
@@ -132,7 +132,7 @@ public enum AgentAccountCommands {
                         agents.everyAccount().filter { account in
                             account.provider == .claude && !account.isDefault
                                 && !AgentConfigShare.follows(account: account.dir, source: source, managed: AgentManagedAccounts.isManaged(account.dir, home: agents.home))
-                        }.map { PaletteItem(id: $0.dir, title: $0.name, detail: "~/" + ($0.dir as NSString).lastPathComponent, icon: .gauge) }
+                        }.map { PaletteItem(id: $0.dir, title: $0.name, detail: "~/" + ($0.dir as NSString).lastPathComponent, icon: .cursorClick) }
                     }) { dir in
                         if let account = agents.everyAccount().first(where: { $0.dir == dir }) { actions.share(account) }
                     }),
@@ -198,7 +198,7 @@ public enum AgentAccountPicker {
     public static func open(palette: CommandPaletteController, accounts: [AgentAccount], placeholder: String,
                             choose: @escaping @MainActor (AgentAccount) -> Void) {
         palette.open(AgentChoiceSource(placeholder: placeholder, empty: T("No other account in use", "Nenhuma outra conta em uso"), items: {
-            accounts.map { PaletteItem(id: $0.dir, title: $0.name, detail: "~/" + ($0.dir as NSString).lastPathComponent, icon: .gauge) }
+            accounts.map { PaletteItem(id: $0.dir, title: $0.name, detail: "~/" + ($0.dir as NSString).lastPathComponent, icon: .cursorClick) }
         }) { dir in
             if let account = accounts.first(where: { $0.dir == dir }) { choose(account) }
         })
@@ -215,7 +215,7 @@ public final class AgentChoiceSource: PaletteSource {
     private let items: () -> [PaletteItem]
     private let pick: (String) -> Void
 
-    public init(placeholder: String, empty: String, hint: String? = nil, icon: Icon = .gauge,
+    public init(placeholder: String, empty: String, hint: String? = nil, icon: Icon = .cursorClick,
                 items: @escaping () -> [PaletteItem], choose: @escaping (String) -> Void) {
         self.placeholder = placeholder
         self.emptyText = empty

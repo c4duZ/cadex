@@ -94,7 +94,7 @@ extension WindowSession {
         let max = OrchestrationController.shared.limits.maxAgents
         if tell {
             say(T("Waiting for a free slot (\(max) of \(max))", "Esperando uma vaga (\(max) de \(max))"),
-                T("It starts on its own when an agent ends. Settings › Many Agents has the cap.", "Começa sozinho quando um agente terminar. O teto fica em Configurações › Muitos agentes."))
+                T("It starts on its own when an agent ends. Settings › Many agents has the cap.", "Começa sozinho quando um agente terminar. O teto fica em Configurações › Vários agentes."))
         }
     }
 

@@ -21,7 +21,7 @@ public enum RaceCommands {
     public static func all(palette: CommandPaletteController, actions: RaceCommandActions) -> [Command] {
         let controller = OrchestrationController.shared
         let off: @MainActor () -> String? = {
-            controller.isEnabled ? nil : T("Races and runs are off (Settings › Many Agents)", "Corridas e execuções estão desligadas (Configurações › Muitos agentes)")
+            controller.isEnabled ? nil : T("Races and runs are off (Settings › Many agents)", "Corridas e execuções estão desligadas (Configurações › Vários agentes)")
         }
         let keywords = ["race", "agents", "corrida", "agentes", "compare", "comparar", "orchestration"]
         func list(_ kind: RaceSource.Kind, _ id: String, _ title: String, _ more: [String]) -> Command {

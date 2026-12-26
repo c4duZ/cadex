@@ -5,6 +5,7 @@ import Themes
 import CommandPalette
 import Shortcuts
 import UILooks
+import Customize
 
 // Tests of the settings feature. Run with `make macos-test` (see
 // shared/checks/Checks.swift for why this is an executable).
@@ -23,7 +24,7 @@ let exitCode = await Checks.run([
         let controller = SettingsWindowController(store: store, registry: registry, keymap: { Keymap(registry: registry) },
                                                   suspendShortcuts: { _ in }, relaunch: {})
         for i in 0..<300 { registry.register(Command(id: "test.many-\(i)", title: "many \(i)", category: .terminal, action: .run {})) }
-        controller.show(section: "shortcuts")
+        controller.show(section: "allShortcuts")
         func lists(_ v: NSView) -> [LazyRows] { ((v as? LazyRows).map { [$0] } ?? []) + v.subviews.flatMap(lists) }
         @MainActor func list() -> LazyRows? {
             controller.window?.contentView?.layoutSubtreeIfNeeded()
@@ -72,7 +73,8 @@ let exitCode = await Checks.run([
         let file = FileManager.default.temporaryDirectory.appendingPathComponent("glass-\(UUID().uuidString).json")
         defer { try? FileManager.default.removeItem(at: file) }
         let store = SettingsStore(file: file)
-        let view = ThemesPage(store: store).makeView()
+        let catalog = SettingsCatalog(store: store)
+        let view = SettingsPage.make(title: "Appearance", groups: catalog.appearance())
         func popups(_ v: NSView) -> [NSPopUpButton] { ((v as? NSPopUpButton).map { [$0] } ?? []) + v.subviews.flatMap(popups) }
         guard let borders = popups(view).first(where: { $0.itemArray.contains { $0.representedObject as? String == "glow" } }) else {
             return expect(false, "no Pane borders popup")
@@ -151,7 +153,10 @@ let exitCode = await Checks.run([
         // paragraph came up selected in blue.
         var ran: [String] = []
         let available = AboutUpdate(status: "A versão 9.9.9 está disponível", button: ("Instalar e reabrir", "app.install-update"))
-        let page = GeneralPages.about(update: available, run: { ran.append($0) })
+        let catalog = SettingsCatalog(store: SettingsStore(file: FileManager.default.temporaryDirectory.appendingPathComponent("about-\(UUID()).json")))
+        catalog.aboutUpdate = { available }
+        catalog.run = { ran.append($0) }
+        let page = SettingsPage.make(title: "Cadex", groups: catalog.about())
         page.frame = NSRect(x: 0, y: 0, width: 760, height: 720)
         page.layoutSubtreeIfNeeded()
         func walk(_ v: NSView) -> [NSView] { [v] + v.subviews.flatMap(walk) }
@@ -395,7 +400,8 @@ let exitCode = await Checks.run([
         defer { try? FileManager.default.removeItem(at: folder) }
         let store = await SettingsStore(file: folder.appendingPathComponent("settings.json"))
         await MainActor.run {
-            let page = ThemesPage(store: store).makeView()
+            let catalog = SettingsCatalog(store: store)
+            let page = SettingsPage.make(title: "Themes", groups: catalog.themes.groups())
             page.frame = NSRect(x: 0, y: 0, width: 900, height: 640)
             page.layoutSubtreeIfNeeded()
             let cards = cardViews(in: page)
@@ -408,45 +414,94 @@ let exitCode = await Checks.run([
         defer { try? FileManager.default.removeItem(at: folder) }
         let store = await SettingsStore(file: folder.appendingPathComponent("settings.json"))
         await MainActor.run {
-            let rows = PhoneRows.make(store)
-            @MainActor func texts(_ v: NSView) -> [String] { ((v as? NSTextField).map { [$0.stringValue] } ?? []) + v.subviews.flatMap(texts) }
-            let words = rows.flatMap(texts)
-            expect(words.contains("Keep terminals when Cadex quits") && words.contains("The cadex command") && words.contains("Remote Login"), "\(words.prefix(8))")
-            expect(SettingsSection.allCases.contains(.phone) && SettingsSection.phone.title == "Phone")
-            expect(!PhoneRows.macName.contains(" ") && PhoneRows.macName == PhoneRows.macName.lowercased(), PhoneRows.macName)
-            let stack = NSStackView(views: rows)
-            stack.orientation = .vertical
-            stack.alignment = .leading
-            stack.spacing = 8
-            for row in rows { row.widthAnchor.constraint(equalToConstant: 620).isActive = true }
-            stack.frame = NSRect(x: 0, y: 0, width: 660, height: 1200)
-            stack.layoutSubtreeIfNeeded()
-            stack.frame.size = stack.fittingSize
-            snapshot(stack, "phone-page")
+            let catalog = SettingsCatalog(store: store)
+            let words = (catalog.phone() + catalog.phoneSSH()).flatMap(\.items).map(\.title)
+            expect(words.contains("Cadex on the phone") && words.contains("The cadex command") && words.contains("Remote Login"), "\(words)")
+            expect(SettingsSection.phoneSSH.parent == .phone)
+            expect(!PhoneSSH.macName.contains(" ") && PhoneSSH.macName == PhoneSSH.macName.lowercased(), PhoneSSH.macName)
         }
     }),
     ("each module has its section and the search finds a setting by its words (plan 32)", {
         let file = FileManager.default.temporaryDirectory.appendingPathComponent("cadex-settings-\(UUID())/settings.json")
         defer { try? FileManager.default.removeItem(at: file.deletingLastPathComponent()) }
         let store = SettingsStore(file: file)
-        let sections: [(SettingsSection, [NSView])] = [
-            (.general, SectionRows.general(store) { _ in }), (.terminal, TerminalPage.rows(store)), (.files, SectionRows.files(store)),
-            (.git, SectionRows.git(store)), (.agents, SectionRows.agents(store)), (.notifications, SectionRows.notifications(store)),
-            (.memory, MemoryRows.make(store)), (.orchestration, OrchestrationRows.make(store)), (.machines, SectionRows.machines(store)),
-        ]
-        @MainActor func found(_ words: String) -> [SettingsSection] {
-            sections.filter { $0.1.contains { ($0 as? SettingsRowBox)?.matches(words) == true } }.map(\.0)
-        }
-        expect(found("tailnet") == [.machines], "\(found("tailnet"))")
+        let catalog = SettingsCatalog(store: store)
+        @MainActor func found(_ words: String) -> [String] { catalog.search(words).map(\.section) }
+        expect(found("tailnet").contains("Machines"), "\(found("tailnet"))")
         expect(found("hibernate").isEmpty, "Cadex never ends a quiet agent (2026-12-23)")
-        expect(found("Option as Meta") == [.terminal], "\(found("Option as Meta"))")
-        expect(found("hidden files") == [.files], "\(found("hidden files"))")
-        expect(found("daily cap").contains(.memory), "\(found("daily cap"))")
+        expect(found("Option as Meta") == ["Terminal"], "\(found("Option as Meta"))")
+        expect(found("hidden files") == ["Files"], "\(found("hidden files"))")
+        expect(found("daily cap") == ["Memory"], "\(found("daily cap"))")
+        expect(found("teto").contains("Memory") && found("tampa") == ["General"], "the Portuguese words too")
+        expect(found("mosh") == ["Phone"], "\(found("mosh"))")
         expect(found("ZZZ nothing").isEmpty)
-        // No section is empty, and General is no longer everything.
-        for (section, rows) in sections { expect(rows.contains { $0 is SettingsRowBox }, "\(section) has rows") }
-        let general = SectionRows.general(store) { _ in }.filter { $0 is SettingsRowBox }.count
-        expect(general < 12, "General holds \(general) rows")
+        // Every section of the list has options, none twice in the window, none a page of explaining.
+        let listed = SettingsSection.groups.flatMap(\.sections) + [.about]
+        expect(Set(listed).count == listed.count && Set(SettingsSection.allCases.filter { $0.parent == nil }) == Set(listed), "each section is in the list once")
+        for section in listed where section != .shortcuts {
+            let items = catalog.groups(section).flatMap(\.items)
+            expect(!items.isEmpty, "\(section) has options")
+            for item in items { expect((item.detail() ?? "").count <= 60, "\(item.title): the line is short") }
+        }
+        let toggled = SettingsSection.allCases.flatMap { catalog.groups($0).flatMap(\.items) }.filter { $0.changed != nil }.map(\.title)
+        expect(Set(toggled).count >= toggled.count - 2, "an option lives in one place: \(toggled.sorted())")
+    }),
+    ("a row marks what the owner changed, goes back to the usual value, and follows a change from elsewhere (2026-12-26)", {
+        let file = FileManager.default.temporaryDirectory.appendingPathComponent("rows-\(UUID()).json")
+        defer { try? FileManager.default.removeItem(at: file) }
+        let store = SettingsStore(file: file)
+        let item = SettingsItem.toggle(store, "Copy", nil, \.terminal.copyOnSelect)
+        let row = SettingsRowView(item, first: true, last: true)
+        store.observe { _ in row.refresh() }
+        func walk(_ v: NSView) -> [NSView] { [v] + v.subviews.flatMap(walk) }
+        func toggle() -> ThemeSwitch? { walk(row).compactMap { $0 as? ThemeSwitch }.first }
+        // The name takes the row's room, not the short line's (cut to "Im…" in the first photos).
+        let wide = SettingsRowView(SettingsItem(title: "A name longer than its line", detail: { "Short" }, control: { SettingsPage.toggle(true) { _ in } }), first: true, last: true)
+        wide.widthAnchor.constraint(equalToConstant: 500).isActive = true
+        wide.layoutSubtreeIfNeeded()
+        let name = walk(wide).compactMap { $0 as? NSTextField }.first { $0.stringValue.hasPrefix("A name") }
+        expect((name?.frame.width ?? 0) >= (name?.intrinsicContentSize.width ?? 1), "\(name?.frame.width ?? 0)")
+        let mine = toggle()
+        expect(item.changed?() == false && mine?.isOn == false)
+        mine?.flip()
+        expect(store.settings.terminal.copyOnSelect && item.changed?() == true, "the switch saves")
+        expect(toggle() === mine, "its own change keeps the control")
+        item.reset?()
+        expect(!store.settings.terminal.copyOnSelect && toggle()?.isOn == false && toggle() !== mine, "back, with the control of now")
+        store.update { $0.terminal.copyOnSelect = true }
+        expect(toggle()?.isOn == true, "changed from ⌘K, the row shows it")
+        // A number the list does not have joins it; one a hair off is the same.
+        store.update { $0.terminal.lineHeight = 0.9000000000000001 }
+        let height = SettingsCatalog(store: store).terminal()[0].items[2].control() as? NSPopUpButton
+        expect(height?.titleOfSelectedItem == "0.90×", "\(height?.titleOfSelectedItem ?? "nil")")
+        // The agents' browser and whether they get Cadex's are one popup.
+        store.update { $0.agentTools.browser = false }
+        let browser = SettingsCatalog(store: store).permissions()[0].items[2]
+        expect((browser.control() as? NSPopUpButton)?.selectedItem?.representedObject as? String == "off")
+        browser.reset?()
+        expect(store.settings.agentTools.browser)
+    }),
+    ("the search makes only the rows in reach, and a long list of fonts only when it opens (2026-12-26)", {
+        let file = FileManager.default.temporaryDirectory.appendingPathComponent("search-\(UUID()).json")
+        defer { try? FileManager.default.removeItem(at: file) }
+        let catalog = SettingsCatalog(store: SettingsStore(file: file))
+        let found = catalog.search("a")
+        let kept = KeptRows()
+        let page = SettingsPage.results("Search", found, none: "", kept: kept)
+        let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 760, height: 500), styleMask: [.borderless], backing: .buffered, defer: false)
+        window.contentView = page
+        page.layoutSubtreeIfNeeded()
+        func rows(_ v: NSView) -> Int { (v is SettingsRowView ? 1 : 0) + v.subviews.reduce(0) { $0 + rows($1) } }
+        let all = found.reduce(0) { $0 + $1.items.count }
+        expect(all > 50 && rows(page) > 5 && rows(page) < 35, "\(rows(page)) of \(all)")
+        func first(_ v: NSView) -> SettingsRowView? { (v as? SettingsRowView) ?? v.subviews.lazy.compactMap(first).first }
+        let row = first(page)
+        window.contentView = SettingsPage.results("Search", catalog.search("a"), none: "", kept: kept)
+        window.contentView?.layoutSubtreeIfNeeded()
+        expect(row != nil && window.contentView.flatMap(first) === row, "the next letter keeps the rows")
+        let font = catalog.terminal()[0].items[0].control() as? NSPopUpButton
+        expect(font?.numberOfItems == 1, "\(font?.numberOfItems ?? 0) fonts before it opens")
+        expect(TerminalText.fixedWidthFonts().contains("Menlo") && !TerminalText.fixedWidthFonts().contains("Helvetica"))
     }),
 
 ])

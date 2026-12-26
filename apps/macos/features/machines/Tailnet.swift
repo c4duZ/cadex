@@ -30,6 +30,9 @@ public struct Machine: Equatable, Sendable {
     public var path: MachinePath
     public var isSelf: Bool
 
+    /// A phone or a TV: no ssh to it, no task on it.
+    public var isPhone: Bool { ["ios", "android", "tvos"].contains(os.lowercased()) }
+
     /// Where ssh and the copy go: the MagicDNS name, else the 100.x address.
     public var address: String { dnsName.isEmpty ? ip : dnsName }
 }

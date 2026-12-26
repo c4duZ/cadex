@@ -191,6 +191,15 @@ let exitCode = await Checks.run([
         let view = card.build(SystemStats.Reading(ramUsed: 12 * 1_073_741_824, ramTotal: 16 * 1_073_741_824, cpu: 32, own: 61 * 1_048_576)) {}
         view.layoutSubtreeIfNeeded()
         expect(view.fittingSize.height > 100, "\(view.fittingSize)")
+        // The terminals are one line until Cadex's is clicked, and closed again at the next opening.
+        card.terminals = { (0..<4).map { .init(shell: getpid(), name: "alfa \($0)", isAgent: false) {} } }
+        card.opened(true)
+        @MainActor func height() -> CGFloat { let v = card.build(nil) {}; v.layoutSubtreeIfNeeded(); return v.fittingSize.height }
+        let closed = height()
+        card.toggleTerminals()
+        expect(height() > closed + 60, "open, the terminals are listed")
+        card.opened(true)
+        expect(!card.showsTerminals && height() == closed)
     }),
 ])
 exit(exitCode)

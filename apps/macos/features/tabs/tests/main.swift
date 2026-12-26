@@ -487,6 +487,50 @@ let exitCode = await Checks.run(groupChecks + mosaicChecks + [
         }
         tabs.closeAll()
     }),
+    ("a pane header under the pointer: the buttons take the time's place, nothing moves, Needs you stays", {
+        let root = NSView(frame: NSRect(x: 0, y: 0, width: 760, height: 200))
+        root.wantsLayer = true
+        root.layer?.backgroundColor = NSColor(white: 0.13, alpha: 1).cgColor
+        let window = NSWindow(contentRect: root.bounds, styleMask: [.borderless], backing: .buffered, defer: false)
+        window.appearance = NSAppearance(named: .darkAqua)
+        window.contentView = root
+        @MainActor func make(_ state: GlyphState, _ trailing: String, width: CGFloat, y: CGFloat) -> PaneHeaderView {
+            let header = PaneHeaderView(frame: NSRect(x: 0, y: y, width: width, height: PaneHeaderView.height))
+            header.info = PaneHeaderView.Info(title: "Ajustar o cartão de máquinas", icon: .terminalWindow, state: state, detail: "alfa · main",
+                                              trailing: trailing, accountSwitch: true, facts: [PaneFact("Model", "Opus 5.6")])
+            root.addSubview(header)
+            header.layoutSubtreeIfNeeded()
+            return header
+        }
+        @MainActor func all(_ v: NSView) -> [NSView] { [v] + v.subviews.flatMap(all) }
+        @MainActor func frames(_ v: NSView) -> [NSRect] { all(v).map { $0.convert($0.bounds, to: v) } }
+        @MainActor func text(_ header: PaneHeaderView, _ words: String) -> NSView? { all(header).first { ($0 as? NSTextField)?.stringValue == words } }
+        @MainActor func buttons(_ header: PaneHeaderView) -> NSView? { all(header).first { $0 is PaneHeaderButtons } }
+        let working = make(.working, "39 min", width: 760, y: 0), needs = make(.needs, "Needs you", width: 760, y: 40)
+        let narrow = make(.needs, "Needs you", width: 240, y: 80), rest = make(.working, "39 min", width: 760, y: 120)
+        expect(buttons(working)?.alphaValue == 0 && working.hitTest(NSPoint(x: 740, y: 16)) is PaneHeaderButton == false, "out of sight, no click")
+        for header in [working, needs, narrow] {
+            let before = frames(header)
+            header.mouseEntered(with: NSEvent())
+            try? await Task.sleep(for: .milliseconds(250))
+            header.layoutSubtreeIfNeeded()
+            expect(frames(header) == before, "nothing moves under the pointer")
+            expect(buttons(header)?.alphaValue == 1)
+        }
+        expect(text(working, "39 min")?.alphaValue == 0 && text(needs, "Needs you")?.alphaValue == 1)
+        if let words = text(needs, "Needs you"), let set = buttons(needs) {
+            expect(set.convert(set.bounds, to: needs).maxX <= words.convert(words.bounds, to: needs).minX, "beside, not over")
+        }
+        expect((text(narrow, "Ajustar o cartão de máquinas")?.frame.width ?? 0) > 60, "a narrow pane keeps its name")
+        expect(working.card != nil, "a card with the model")
+        working.info.facts = []
+        expect(working.card?.canOpen() == false, "no agent any more: no card")
+        _ = rest
+        if let dir = ProcessInfo.processInfo.environment["CADEX_SNAPSHOT_DIR"], let bitmap = root.bitmapImageRepForCachingDisplay(in: root.bounds) {
+            root.cacheDisplay(in: root.bounds, to: bitmap)
+            try? bitmap.representation(using: .png, properties: [:])?.write(to: URL(fileURLWithPath: dir + "/header-hover.png"))
+        }
+    }),
     ("dragging a pane: zones by the diagonals, center and header swap, measured on the start", {
         let three = PaneTree.split(.horizontal, .leaf(1), .split(.horizontal, .leaf(2), .leaf(3), ratio: 0.5), ratio: 0.5)
         expect(three.moving(1, beside: 3, edge: .down) == .split(.horizontal, .leaf(2), .split(.vertical, .leaf(3), .leaf(1), ratio: 0.5), ratio: 0.5))
@@ -514,27 +558,25 @@ let exitCode = await Checks.run(groupChecks + mosaicChecks + [
         let left = layout.convert(CGPoint(x: 20, y: 300), to: nil)
         layout.onHeaderAction?(document, .drag(.began, start))
         layout.onHeaderAction?(document, .drag(.moved, left))
-        expect(layout.subviews.contains { $0 is PaneDragBoard } && layout.tree.leaves == [terminal, document], "gray windows, real panes untouched")
+        @MainActor func board() -> PaneDragBoard? { layout.superview?.subviews.compactMap { $0 as? PaneDragBoard }.last }
+        expect(board()?.frame == layout.frame && layout.tree.leaves == [terminal, document], "empty boxes over the view, real panes untouched")
+        expect(board()?.layer?.backgroundColor == nil, "the window shows between the boxes as it does without the drag")
         if let dir = ProcessInfo.processInfo.environment["CADEX_SNAPSHOT_DIR"] {
             try? await Task.sleep(nanoseconds: 500_000_000)
-            let root = NSView(frame: NSRect(x: 0, y: 0, width: 1200, height: 600))
-            let window = NSWindow(contentRect: root.bounds, styleMask: [.borderless], backing: .buffered, defer: false)
-            window.appearance = NSAppearance(named: .darkAqua)
-            window.contentView = root
-            let parent = layout.superview
-            layout.removeFromSuperview()
-            layout.translatesAutoresizingMaskIntoConstraints = true
-            layout.frame = root.bounds
-            root.addSubview(layout)
-            if let bitmap = root.bitmapImageRepForCachingDisplay(in: root.bounds) {
-                root.cacheDisplay(in: root.bounds, to: bitmap)
+            if let host = layout.superview, let bitmap = host.bitmapImageRepForCachingDisplay(in: host.bounds) {
+                host.cacheDisplay(in: host.bounds, to: bitmap)
                 try? bitmap.representation(using: .png, properties: [:])?.write(to: URL(fileURLWithPath: dir + "/pane-drag.png"))
             }
-            layout.removeFromSuperview()
-            parent?.addSubview(layout)
         }
         layout.onHeaderAction?(document, .drag(.ended, left))
         expect(layout.tree.leaves == [document, terminal], "\(layout.tree)")
+        // The tab goes away in the middle of a drag: the panes are in sight when it is back.
+        layout.onHeaderAction?(document, .drag(.began, start))
+        if let parent = layout.superview {
+            layout.removeFromSuperview()
+            expect(layout.alphaValue == 1, "in sight again")
+            parent.addSubview(layout)
+        }
         // Dropped with no zone (over itself): nothing changes.
         layout.onHeaderAction?(terminal, .drag(.began, left))
         layout.onHeaderAction?(terminal, .drag(.ended, layout.convert(CGPoint(x: 900, y: 300), to: nil)))

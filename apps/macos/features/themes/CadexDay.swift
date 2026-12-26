@@ -24,7 +24,7 @@ public extension ThemeFamily {
     /// Only light; Cadex Night stays only dark, so following the system keeps the owner's theme.
     static let cadexDay = ThemeFamily(
         id: "cadex-day", name: "Cadex Day",
-        description: T("Neutral light grays; color only for state. Cadex Night in daylight.",
-                       "Cinzas claros neutros; cor só para estado. O Cadex Night de dia."),
+        description: T("Neutral light grays; color only for state.",
+                       "Cinzas claros neutros; cor só para estado."),
         source: "cadex", dark: nil, light: Theme.cadexDay)
 }

@@ -57,7 +57,11 @@ let configChecks: [(name: String, body: Checks.Body)] = [
         let controller = SSHController.shared
         controller.home = home
         var probed: [String] = []
+        controller.retryAfter = .milliseconds(1)
+        var refusedOnce = Set<String>()
         controller.probe = { host in
+            // Each one fails once first: a second try decides, not the network of an instant.
+            if refusedOnce.insert(host.alias).inserted { return .down }
             probed.append(host.alias)
             return host.alias == "db" ? .down : .up(20)
         }

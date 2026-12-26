@@ -293,7 +293,7 @@ ssh, tmux e shell. As fases 2 (D a I) trazem o `cadexd`, o telefone falando com 
     `apps/macos/features/settings/SettingsSections.swift`. Os acessos ao Cadex passam a ser um
     assunto só: o Mac, as outras máquinas e o telefone.
     - **Este Mac:** o Cadex Web ligado ou não, o endereço da página e o QR para o telefone (o que
-      `apps/macos/features/settings/PhoneRows.swift` mostra hoje).
+      `apps/macos/features/settings/SettingsCatalog+Devices.swift` mostra hoje).
     - **Outras máquinas:** uma linha por máquina preparada, com online, caminho e versão do
       `cadexd`.
       - Botões: Preparar máquina (a lista da fase A) e Atualizar o `cadexd`, com a confirmação de

@@ -24,11 +24,18 @@ public final class HoverCard: NSObject {
     /// Shows `content()`, rebuilt each time it opens, over `view`.
     /// Under the item instead of over it (an item of the title bar: the account, 2026-11-18).
     private let below: Bool
+    /// From the view's left edge instead of centered on it (a pane's name, 2026-12-26).
+    private let leading: Bool
+    private let delay: TimeInterval
+    /// Asked before opening: a view that has a card only at times.
+    public var canOpen: () -> Bool = { true }
 
-    public init(over view: NSView, below: Bool = false, content: @escaping () -> NSView) {
+    public init(over view: NSView, below: Bool = false, leading: Bool = false, delay: TimeInterval = 0.18, content: @escaping () -> NSView) {
         self.view = view
         item = view
         self.below = below
+        self.leading = leading
+        self.delay = delay
         self.content = content
         super.init()
         Self.cards.setObject(self, forKey: view)
@@ -59,7 +66,7 @@ public final class HoverCard: NSObject {
         guard isOpen, let panel else { return }
         guard NSEvent.pressedMouseButtons == 0 else { return stale = true }
         stale = false
-        panel.place(content(), at: view, below: below)
+        panel.place(content(), at: view, below: below, leading: leading)
     }
     private var stale = false
 
@@ -138,7 +145,7 @@ public final class HoverCard: NSObject {
         let work = DispatchWorkItem { [weak self] in MainActor.assumeIsolated { self?.open() } }
         pending = work
         // Passing over the bar on the way elsewhere does not open it.
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.18, execute: work)
+        DispatchQueue.main.asyncAfter(deadline: .now() + delay, execute: work)
     }
 
     @objc(mouseExited:) public func mouseExited(with event: NSEvent) {
@@ -147,10 +154,10 @@ public final class HoverCard: NSObject {
     }
 
     private func open() {
-        guard let view, view.window?.isVisible == true, !PopupMenu.isOpen, !isOpen else { return }
+        guard let view, view.window?.isVisible == true, !PopupMenu.isOpen, !isOpen, canOpen() else { return }
         let panel = self.panel ?? HoverCardPanel()
         self.panel = panel
-        panel.place(content(), at: view, below: below)
+        panel.place(content(), at: view, below: below, leading: leading)
         panel.present()
         let timer = Timer(timeInterval: 1.0 / 30, repeats: true) { [weak self] _ in MainActor.assumeIsolated { self?.look() } }
         RunLoop.main.add(timer, forMode: .common)
@@ -211,7 +218,7 @@ final class HoverCardPanel: NSPanel {
     override var canBecomeKey: Bool { false }
 
     /// The content, sized, over `view` and centered on it (under it with `below`), kept on screen.
-    func place(_ content: NSView, at view: NSView?, below: Bool) {
+    func place(_ content: NSView, at view: NSView?, below: Bool, leading: Bool = false) {
         guard let view, let window = view.window else { return }
         let style = MenuStyle.current
         box.layer?.borderColor = style.border.cgColor
@@ -226,7 +233,7 @@ final class HoverCardPanel: NSPanel {
         box.layoutSubtreeIfNeeded()
         let size = box.fittingSize
         let rect = window.convertToScreen(view.convert(view.bounds, to: nil))
-        var origin = NSPoint(x: rect.midX - size.width / 2, y: below ? rect.minY - Self.gap - size.height : rect.maxY + Self.gap)
+        var origin = NSPoint(x: leading ? rect.minX : rect.midX - size.width / 2, y: below ? rect.minY - Self.gap - size.height : rect.maxY + Self.gap)
         if let screen = window.screen?.visibleFrame {
             origin.x = min(max(origin.x, screen.minX + 6), screen.maxX - size.width - 6)
             origin.y = min(max(origin.y, screen.minY + 6), screen.maxY - size.height - 6)

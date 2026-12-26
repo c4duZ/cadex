@@ -38,6 +38,6 @@ public extension ThemeFamily {
     /// mockups are; a light pair comes with a light mockup.
     static let cadexNight = ThemeFamily(
         id: "cadex-night", name: "Cadex Night",
-        description: T("Neutral grays; color only for state. The new frame's own.", "Cinzas neutros; cor só para estado. O da moldura nova."),
+        description: T("Neutral grays; color only for state.", "Cinzas neutros; cor só para estado."),
         source: "cadex", dark: Theme.cadexNight, light: nil)
 }

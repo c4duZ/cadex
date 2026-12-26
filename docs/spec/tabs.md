@@ -155,20 +155,28 @@ seções TitleBar, Terminals e Pane; tokens components.tab e components.pane em
   ícone do tipo). "●" no título quando qualquer painel da aba tem mudança não salva.
 
 ### Cabeçalho dos painéis
-- Todo painel tem cabeçalho, com um ou com vários (components.pane.header: 34 pt, um fio embaixo):
-  à esquerda a peça de estado, o nome (o arquivo, com ● se não salvo; o programa do terminal; o
-  agente) e, mais apagado, de onde é (a tarefa, o modelo, a conta); à direita o que interessa ao
-  painel (o custo e o tempo de um agente; "running 38 s" de um comando; a etiqueta azul "Open :5173
-  in preview" de um servidor). Ao passar o ponteiro aparecem também + (terminal ao lado, terminal
-  abaixo, preview web ao lado, maximizar, fechar o painel, cada um com ícone e atalho), maximizar e
-  ✕; parados não aparecem, como no mockup, e o custo fica na borda direita. O botão do meio do mouse fecha o painel, como fecha uma aba.
+- Todo painel tem cabeçalho, com um ou com vários (32 pt), no mesmo fundo do painel e sem linha
+  embaixo (o dono, 2026-12-26, escolhido num mockup): à esquerda a peça de estado, o nome (o arquivo,
+  com ● se não salvo; o programa do terminal; a conversa do agente) e, mais apagado, o projeto e o
+  branch; à direita uma coisa só: há quanto tempo o agente roda, desde quando terminou ou está parado,
+  ou "Precisa de você" em âmbar ("running 38 s" de um comando fica depois do nome; a etiqueta azul
+  "Open :5173 in preview" de um servidor, antes do tempo).
+- Com o ponteiro na faixa, os botões surgem no lugar do tempo, sem empurrar nada: novo painel (⌘D),
+  … (terminal ao lado, terminal abaixo, preview web ao lado), maximizar (só com mais de um painel) e
+  ✕. "Precisa de você" não some: os botões ficam ao lado. Num painel estreito (menos de 340 pt) só … e
+  ✕, e o nome é o último a encolher.
+- Com o ponteiro parado no nome de um agente (0,45 s) abre o cartão, igual aos da barra de status:
+  projeto, modelo, conta, custo e tempo, e "Continuar em outra conta…" (`agents.md`). O custo saiu da
+  faixa: consulta-se de vez em quando. O botão do meio do mouse fecha o painel, como fecha uma aba.
   O cabeçalho só se redesenha quando o que ele mostra muda (custo e tempo no máximo uma vez por
   segundo), nunca a cada tecla.
-- Arrastar o cabeçalho move o painel (a ideia do dono, 2026-10-22): a aba vira um quadro em que cada
-  painel é uma janela cinza só com o cabeçalho (ícone e nome), e as janelas se reorganizam ao vivo,
-  com uma animação de 0,3 s que passa um pouco do ponto, mostrando como vai ficar; a do painel
-  arrastado fica esmaecida, no mesmo cinza, sem contorno colorido (o dono, 2026-10-22), e uma etiqueta com o nome segue o ponteiro. Os painéis
-  de verdade ficam parados atrás e só mudam ao soltar (o terminal recebe o tamanho novo uma vez).
+- Arrastar o cabeçalho move o painel (a ideia do dono, 2026-10-22): cada painel vira uma caixa vazia
+  só com o cabeçalho (o nome), no mesmo fundo, linha e cantos dos painéis, sobre o fundo de sempre da
+  janela, sem escurecer nada em volta (o dono, 2026-12-25). As caixas se reorganizam ao vivo, com uma
+  animação de 0,3 s que passa um pouco do ponto, mostrando como vai ficar; a do painel arrastado fica
+  esmaecida, sem contorno colorido (o dono, 2026-10-22), e uma etiqueta com o ícone e o nome segue o
+  ponteiro. Os painéis de verdade saem de vista, parados, e só mudam ao soltar (o terminal recebe o
+  tamanho novo uma vez).
 - Onde cai é medido no layout do começo do arraste, não nas janelas que se mexem (medir nelas fazia o
   destino escorregar e o layout tremer): sobre outro painel, os lados pelas diagonais (esquerda,
   direita, cima, baixo, dividindo o espaço dele); o centro (40%) e o cabeçalho dele trocam os dois de

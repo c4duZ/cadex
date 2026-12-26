@@ -7,14 +7,14 @@ como um app, sem SSH nem app de terminal (`docs/spec/web.md`, `docs/adr/0043-cad
 ## O Cadex Web
 
 ### Uma vez
-1. **No Mac:** o Tailscale ligado e com login. No Cadex, Configurações › Celular › **Cadex Web**:
+1. **No Mac:** o Tailscale ligado e com login. No Cadex, Configurações › Celular › **Cadex no celular**:
    ligado.
 2. **No iPhone:** o app do Tailscale, com a mesma conta, ligado.
 3. **Para os avisos (HTTPS):**
    - Ligue o **Serve** na sua tailnet, uma vez: no painel do Tailscale, ou pelo link que o Tailscale
      mostra quando o Serve está desligado ("Serve is not enabled on your tailnet. To enable,
      visit: …"). Sem isso o HTTPS não sobe e o Cadex diz por quê.
-   - No Cadex, Configurações › Celular › **HTTPS e avisos**: ligado. O Cadex liga o `tailscale serve`
+   - No Cadex, Configurações › Celular › **Avisos no celular**: ligado. O Cadex liga o `tailscale serve`
      dele em `https://<este Mac>.<sua tailnet>.ts.net:8443/` e só mexe nessa porta.
 4. **Abra no iPhone:** ⌘K › Mostrar o endereço do Cadex Web, e aponte a câmera para o QR code (com o
    HTTPS ligado, o código já é o endereço HTTPS).
@@ -86,7 +86,7 @@ No `settings.json` do Cadex (ou pedindo ao agente, que edita o arquivo):
 
 ### Quando algo não vai
 - **A página não abre:** o Tailscale ligado nos dois aparelhos, com a mesma conta; o Cadex aberto no
-  Mac; o Mac acordado (Configurações › Energia mantém acordado).
+  Mac; o Mac acordado (Configurações › Geral mantém acordado).
 - **HTTPS não sobe:** o Serve desligado na tailnet (passo 3), ou a porta HTTPS ocupada (mude
   `web.httpsPort`).
 - **Sem o botão de avisos:** a página aberta pelo Safari e não pelo ícone da Tela de Início, ou pelo

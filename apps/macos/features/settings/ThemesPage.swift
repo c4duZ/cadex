@@ -23,46 +23,33 @@ final class ThemesPage {
         pick = { [weak self] family in self?.pick(family) }
     }
 
-    func makeView() -> NSView {
-        let appearance = store.settings.appearance
-        let mode = SettingsPage.popup([(T("Follow the system", "Seguir o sistema"), "system"), (T("Dark", "Escuro"), "dark"), (T("Light", "Claro"), "light")],
-                                      selected: appearance.mode) { [store] value in store.update { $0.appearance.mode = value } }
-        let (families, problems) = ThemeLibrary.all()
+    /// Appearance's cards: the themes in use and the next ones of the list; the others a click away.
+    func few() -> NSView {
+        let (families, _) = ThemeLibrary.all()
+        let (dark, light) = Self.inUse(store.settings.appearance)
         library = families
-        let (dark, light) = ThemeLooksRows.inUse(appearance)
+        (query, filter) = ("", .all)
+        let used = families.filter { [dark, light].contains($0.id) }
         grid.selected = [dark, light]
-        applyFilter()
-        var rows: [NSView] = [
-            SettingsPage.row(T("Mode", "Modo"),
-                             T("Which version of the theme shows: the one for the system's light or dark mode, or always the same.",
-                               "Qual versão do tema aparece: a do modo claro ou escuro do sistema, ou sempre a mesma."),
-                             control: mode),
-            ThemeLooksRows.pair(store),
-            ThemeLooksRows.accent(store),
-            filesRow(),
-            SettingsPage.section(T("Theme", "Tema")),
-            toolbar(count: families.count),
-        ]
-        if !problems.isEmpty {
-            rows.append(SettingsPage.note(T("Themes in your folder that could not be read:\n", "Temas da sua pasta que não deu para ler:\n")
-                                          + problems.joined(separator: "\n")))
-        }
-        rows.append(grid)
-        rows += [SettingsPage.section(T("Reading", "Leitura"))] + ThemeLooksRows.contrast(store)
-        rows += looksRows()
-        return SettingsPage.make(title: T("Themes", "Temas"), subtitle: T("The theme, the window's frame and a background image.", "O tema, a moldura da janela e uma imagem de fundo."), rows: rows)
+        grid.families = Array((used + families.filter { ![dark, light].contains($0.id) }).prefix(4))
+        return grid
     }
 
-    /// Importing a theme and the folder of the user's themes.
-    private func filesRow() -> NSView {
-        let importButton = SettingsPage.button(T("Import…", "Importar…")) { [store] in ThemeActions.importTheme(store: store) }
-        let folder = SettingsPage.button(T("Open Folder", "Abrir pasta")) { ThemeActions.openFolder() }
-        let buttons = NSStackView(views: [folder, importButton])
-        buttons.spacing = 6
-        return SettingsPage.row(T("Your themes", "Seus temas"),
-                                T("Import a theme from iTerm2 (.itermcolors), Ghostty, or base16 and base24 (.yaml). Cadex theme files (.json) in the folder show up first.",
-                                  "Importe um tema do iTerm2 (.itermcolors), do Ghostty ou base16 e base24 (.yaml). Arquivos de tema do Cadex (.json) na pasta aparecem primeiro."),
-                                control: buttons)
+    /// The Themes page, inside Appearance: the search and the filter, every card, and the user's own.
+    func groups() -> [SettingsGroup] {
+        let (families, problems) = ThemeLibrary.all()
+        library = families
+        let (dark, light) = Self.inUse(store.settings.appearance)
+        grid.selected = [dark, light]
+        applyFilter()
+        var groups = [SettingsGroup(view: { [self] in toolbar(count: families.count) }), SettingsGroup(view: { [grid] in grid }), SettingsGroup(T("Your themes", "Seus temas"), [
+            .button(T("Import a theme", "Importar um tema"), "iTerm2, Ghostty, base16, base24", T("Import…", "Importar…")) { [store] in ThemeActions.importTheme(store: store) },
+            .button(T("Folder of your themes", "Pasta dos seus temas"), nil, T("Open Folder", "Abrir pasta")) { ThemeActions.openFolder() },
+        ])]
+        if !problems.isEmpty {
+            groups.append(SettingsGroup(T("Themes that could not be read", "Temas que não deu para ler"), problems.map { SettingsItem(title: $0) }))
+        }
+        return groups
     }
 
     /// The search and the dark/light filter.
@@ -99,58 +86,20 @@ final class ThemesPage {
         }
     }
 
-    /// Vibrancy and the background image: off by default, they cost
-    /// compositing on every frame (docs/spec/themes.md).
-    private func looksRows() -> [NSView] {
-        let a = store.settings.appearance
-        let image = a.backgroundImage.map { ($0 as NSString).lastPathComponent } ?? T("none", "nenhuma")
-        let pick = SettingsPage.button(T("Choose image…", "Escolher imagem…")) { [weak self] in self?.pickImage() }
-        let remove = SettingsPage.button(T("Remove", "Remover")) { [store] in
-            if let old = store.settings.appearance.backgroundImage { try? FileManager.default.removeItem(atPath: old) }
-            store.update { $0.appearance.backgroundImage = nil }
-        }
-        remove.isEnabled = a.backgroundImage != nil
-        let buttons = NSStackView(views: [remove, pick])
-        buttons.spacing = 6
-        return [
-            SettingsPage.section(T("Window", "Janela")),
-            SettingsPage.row(T("Window opacity", "Opacidade da janela"),
-                             T("Below 100% the whole window turns into glass: your desktop shows through it blurred, with its shapes, under the theme's color at this strength. ⌘K, the menus, the cards and Settings are the same glass. Lines, text and cards stay as they are.",
-                               "Abaixo de 100% a janela inteira vira vidro: o seu fundo de tela aparece atrás desfocado, com as formas, sob a cor do tema nessa força. O ⌘K, os menus, os cartões e as configurações são o mesmo vidro. Linhas, texto e cartões continuam iguais."),
-                             control: SettingsPage.slider(a.windowOpacity, range: Settings.windowOpacityRange, format: "%.0f%%", shown: { $0 * 100 }) { [store] value in
-                                 store.update { $0.appearance.windowOpacity = (value * 20).rounded() / 20 }
-                             }),
-            SettingsPage.row(T("Full screen", "Tela cheia"),
-                             T("The system's gives the window a screen of its own, with the window's buttons at the top; a translucent window shows your wallpaper behind the glass. Cadex's covers the screen over your desktop, with the menu bar and the Dock at the edges, without the window's buttons.",
-                               "A do sistema dá à janela uma tela só dela, com os botões da janela no topo; a janela translúcida mostra o seu fundo de tela atrás do vidro. A do Cadex cobre a tela sobre a sua mesa, com a barra de menus e o Dock nas bordas, sem os botões da janela."),
-                             // "auto" and "system" are both the system's since 2026-11-27; one row for them.
-                             control: SettingsPage.popup([(T("System", "Do sistema"), "auto"), ("Cadex", "cadex")],
-                                                         selected: a.fullScreen == "cadex" ? "cadex" : "auto") { [store] value in
-                                 store.update { $0.appearance.fullScreen = value }
-                             }),
-            SettingsPage.row(T("Pane borders", "Bordas dos painéis"),
-                             T("Glow draws each pane's border in the tab's or project's color, with a soft light around it.",
-                               "Com brilho, a borda de cada painel fica na cor da aba ou do projeto, com uma luz suave em volta."),
-                             control: SettingsPage.popup([(T("Line", "Linha"), "line"), (T("Glow", "Brilho"), "glow")],
-                                                         selected: a.paneBorder) { [store] value in
-                                 store.update { $0.appearance.paneBorder = value }
-                             }),
-            SettingsPage.row(T("Vibrancy", "Vibrância"),
-                             T("The window's frame turns frosted over what is behind it. A translucent window is always frosted.",
-                               "A moldura da janela fica fosca sobre o que está atrás dela. A janela translúcida é sempre fosca."),
-                             control: SettingsPage.toggle(a.vibrancy) { [store] on in store.update { $0.appearance.vibrancy = on } }),
-            SettingsPage.row(T("Background image", "Imagem de fundo"),
-                             T("Shown behind the terminal; Cadex keeps a copy. Now: \(image).", "Aparece atrás do terminal; o Cadex guarda uma cópia. Agora: \(image)."),
-                             control: buttons),
-            SettingsPage.row(T("Image opacity", "Opacidade da imagem"), nil,
-                             control: SettingsPage.slider(a.backgroundOpacity, range: 0...1, format: "%.0f%%", shown: { $0 * 100 }) { [store] value in
-                                 store.update { $0.appearance.backgroundOpacity = value }
-                             }),
-            SettingsPage.row(T("Image blur", "Desfoque da imagem"), nil,
-                             control: SettingsPage.slider(a.backgroundBlur, range: 0...50, format: "%.0f") { [store] value in
-                                 store.update { $0.appearance.backgroundBlur = value }
-                             }),
-        ]
+    /// The image behind the terminal: its name, Choose and Remove.
+    func image() -> SettingsItem {
+        let store = store
+        return SettingsItem(title: T("Image", "Imagem"), detail: { store.settings.appearance.backgroundImage.map { ($0 as NSString).lastPathComponent } ?? T("None", "Nenhuma") },
+                            words: "background fundo picture", value: { store.settings.appearance.backgroundImage }, control: { [weak self] in
+            let pick = SettingsPage.button(T("Choose…", "Escolher…")) { self?.pickImage() }
+            guard store.settings.appearance.backgroundImage != nil else { return pick }
+            let buttons = NSStackView(views: [SettingsPage.button(T("Remove", "Remover")) {
+                if let old = store.settings.appearance.backgroundImage { try? FileManager.default.removeItem(atPath: old) }
+                store.update { $0.appearance.backgroundImage = nil }
+            }, pick])
+            buttons.spacing = UILooks.pt(DesignTokens.SettingsWindow.Row.controlGap)
+            return buttons
+        })
     }
 
     private func pickImage() {
@@ -160,7 +109,11 @@ final class ThemesPage {
         guard panel.runModal() == .OK, let url = panel.url else { return }
         guard let copy = try? BackgroundImages.keepCopy(of: url) else { NSSound.beep(); return }
         if let old = store.settings.appearance.backgroundImage { try? FileManager.default.removeItem(atPath: old) }
-        store.update { $0.appearance.backgroundImage = copy }
+        store.update {
+            $0.appearance.backgroundImage = copy
+            // At 0% the image chosen did not show, with nothing saying why.
+            if $0.appearance.backgroundOpacity == 0 { $0.appearance.backgroundOpacity = Settings().appearance.backgroundOpacity }
+        }
     }
 
     /// With the Dark or Light filter, the theme for that mode only;
@@ -173,7 +126,65 @@ final class ThemesPage {
             case .all: ($0.appearance.theme, $0.appearance.darkTheme, $0.appearance.lightTheme) = (family.id, "", "")
             }
         }
-        let (dark, light) = ThemeLooksRows.inUse(store.settings.appearance)
+        let (dark, light) = Self.inUse(store.settings.appearance)
         grid.selected = [dark, light]
+    }
+
+    /// Which themes are in use for dark and for light.
+    static func inUse(_ a: Settings.Appearance) -> (dark: String, light: String) {
+        (a.darkTheme.isEmpty ? a.theme : a.darkTheme, a.lightTheme.isEmpty ? a.theme : a.lightTheme)
+    }
+
+    /// Two themes, one for each mode, and the way back to one.
+    static func pair(_ store: SettingsStore) -> SettingsItem {
+        SettingsItem(title: T("A theme for each mode", "Um tema para cada modo"), detail: {
+            let (dark, light) = inUse(store.settings.appearance)
+            return dark == light ? T("Filter Dark or Light in All themes", "Filtre Escuros ou Claros em Todos os temas")
+                : ThemeStore.shared.darkFamily.name + " · " + ThemeStore.shared.lightFamily.name
+        }, words: "dark light escuro claro theme tema", value: { [inUse(store.settings.appearance).dark, inUse(store.settings.appearance).light] }, control: {
+            let (dark, light) = inUse(store.settings.appearance)
+            guard dark != light else { return nil }
+            return SettingsPage.button(T("Use One", "Usar um só")) {
+                store.update { ($0.appearance.theme, $0.appearance.darkTheme, $0.appearance.lightTheme) = (dark, "", "") }
+            }
+        })
+    }
+
+    static func accent(_ store: SettingsStore) -> SettingsItem {
+        SettingsItem(title: T("Accent color", "Cor de destaque"), words: "accent destaque color cor", value: { store.settings.appearance.accent },
+                     changed: { !store.settings.appearance.accent.isEmpty }, reset: { store.update { $0.appearance.accent = "" } }, control: {
+            let accent = store.settings.appearance.accent
+            let well = NSColorWell(style: .minimal)
+            well.color = (accent.isEmpty ? ThemeStore.shared.current.interface.accent : (try? ThemeFile.parse(accent, field: "")) ?? RGB(0)).nsColor
+            well.isContinuous = false
+            well.target = ActionBox.keep(well) { SettingsItem.save(store) { $0.appearance.accent = AccentPicker.hex(well.color) } }
+            well.action = #selector(ActionBox.fire)
+            well.widthAnchor.constraint(equalToConstant: 44).isActive = true
+            return well
+        })
+    }
+}
+
+/// The accent from ⌘K (theme.accent): the system's color panel, saved when
+/// a color is picked.
+@MainActor
+enum AccentPicker {
+    private static var target: ActionBox?
+
+    static func show(_ store: SettingsStore) {
+        let panel = NSColorPanel.shared
+        panel.showsAlpha = false
+        panel.isContinuous = false
+        panel.color = ThemeStore.shared.current.interface.accent.nsColor
+        target = ActionBox.keep(panel) { store.update { $0.appearance.accent = hex(panel.color) } }
+        panel.setTarget(target)
+        panel.setAction(#selector(ActionBox.fire))
+        panel.orderFront(nil)
+    }
+
+    static func hex(_ color: NSColor) -> String {
+        guard let c = color.usingColorSpace(.sRGB) else { return "" }
+        return String(format: "#%02X%02X%02X", Int((c.redComponent * 255).rounded()), Int((c.greenComponent * 255).rounded()),
+                      Int((c.blueComponent * 255).rounded()))
     }
 }

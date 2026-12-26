@@ -78,6 +78,19 @@ extension WindowSession {
             // Which view takes it, for whoever reads the log (a drag in the side column blanked the window, 2026-11-18).
             let hit = self.window.contentView?.superview?.hitTest(from) ?? self.window.contentView?.hitTest(from)
             NSLog("perf drag hit %@", hit.map { String(describing: type(of: $0)) } ?? "nothing")
+            // CADEX_PERF_DRAG_HOLD=1: never let go, for a picture of the middle of a drag; handed to the
+            // view itself, as a minimized window passes no mouse event on.
+            if ProcessInfo.processInfo.environment["CADEX_PERF_DRAG_HOLD"] == "1" {
+                func event(_ type: NSEvent.EventType, _ point: NSPoint) -> NSEvent? {
+                    NSEvent.mouseEvent(with: type, location: point, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,
+                                       windowNumber: self.window.windowNumber, context: nil, eventNumber: 0, clickCount: 1, pressure: 1)
+                }
+                if let down = event(.leftMouseDown, from), let drag = event(.leftMouseDragged, to) {
+                    hit?.mouseDown(with: down)
+                    hit?.mouseDragged(with: drag)
+                }
+                return
+            }
             send(.leftMouseDown, from)
             for step in 1...10 {
                 let t = CGFloat(step) / 10

@@ -23,23 +23,36 @@ public struct PaneLane: Equatable, Sendable {
     }
 }
 
+/// A row of the header's card: "Model", "Opus 5.6".
+public struct PaneFact: Equatable, Sendable {
+    public var name: String
+    public var value: String
+    public init(_ name: String, _ value: String) {
+        self.name = name
+        self.value = value
+    }
+}
+
 public struct PaneDetail: Equatable, Sendable {
-    /// "Claude".
+    /// The conversation's name.
     public var title: String
-    /// "orchestration-e · Opus · bkdg".
+    /// "portfolio · main".
     public var detail: String
-    /// "US$ 0.31 · 4 min".
+    /// "4 min", "Needs you".
     public var trailing: String
     /// A race's contender: the lane's second line and cap bar.
     public var lane: PaneLane?
-    /// A click on the detail lists the accounts to go on in (plan 33 E; paneAccountMenu).
+    /// What the header's card says: the project, the model, the account, the cost, the time.
+    public var facts: [PaneFact]
+    /// The card offers the accounts to go on in (plan 33 E; paneAccountMenu).
     public var accountSwitch: Bool
 
-    public init(title: String, detail: String, trailing: String, lane: PaneLane? = nil, accountSwitch: Bool = false) {
+    public init(title: String, detail: String, trailing: String, lane: PaneLane? = nil, facts: [PaneFact] = [], accountSwitch: Bool = false) {
         self.title = title
         self.detail = detail
         self.trailing = trailing
         self.lane = lane
+        self.facts = facts
         self.accountSwitch = accountSwitch
     }
 }
@@ -70,6 +83,7 @@ extension TabsController {
             case .focus: break
             case .close: self.run("pane.close") { self.closeFocusedPane() }
             case .zoom: self.run("pane.zoom") { self.toggleZoom() }
+            case .split: self.run("pane.split-auto") { self.splitMosaic() }
             case .menu(let anchor): PopupMenu.show(self.paneMenu?() ?? [], below: anchor)
             case .offer: tab.panes[id]?.terminal?.openServed()
             case .account(let anchor):
@@ -96,6 +110,7 @@ extension TabsController {
                 info.detail = agent.detail
                 info.trailing = agent.trailing
                 info.lane = agent.lane
+                info.facts = agent.facts
                 info.accountSwitch = agent.accountSwitch
             }
             return info
@@ -107,6 +122,14 @@ extension TabsController {
             info.page = document.isPage
             return info
         }
+    }
+
+    /// The first pane's header as under the pointer, with its card open: for a picture (CADEX_PERF_HEADER).
+    public func showHeaderCard() -> HoverCard? {
+        guard let layout = activeTab?.layout, let first = layout.tree.leaves.first, let header = layout.headerViews[first] else { return nil }
+        header.mouseEntered(with: NSEvent())
+        header.card?.openPinned()
+        return header.card
     }
 
     func refreshHeaders() {

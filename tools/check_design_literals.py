@@ -68,6 +68,8 @@ FRAME_FILES = [
     "apps/macos/features/sidebar/WorkSidebarMemory.swift",  # plano 40
     "apps/macos/features/memory/MemoryProjectForm.swift",  # plano 32
     "apps/macos/features/settings/SettingsNavigation.swift",  # plano 32
+    "apps/macos/features/settings/SettingsRowView.swift",  # 2026-12-26
+    "apps/macos/features/settings/SettingsItem.swift",  # 2026-12-26
     "apps/macos/shared/customize/CustomizePageView.swift",  # plano 32
     "apps/macos/features/settings/SettingsPage.swift",  # plano 31
     "apps/macos/features/settings/SettingsColors.swift",  # plano 31

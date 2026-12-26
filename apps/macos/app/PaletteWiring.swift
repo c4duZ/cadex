@@ -27,7 +27,7 @@ extension WindowSession {
     /// open before anything useful, and none for an agent).
     static let openers = [
         PalettePin(id: "tab.new", title: T("Terminal", "Terminal"), icon: .terminalWindow),
-        PalettePin(id: "agents.open-account", title: T("Agent…", "Agente…"), icon: .sparkle),
+        PalettePin(id: "agents.open-account", title: T("Agent…", "Agente…"), icon: .cursorClick),
         PalettePin(id: "worktrees.new-task", title: T("New Task…", "Nova tarefa…"), icon: .gitBranch),
         PalettePin(id: "search.files", title: T("File…", "Arquivo…"), icon: .file),
         PalettePin(id: "preview.open", title: T("Web Preview", "Preview web"), icon: .globe),
@@ -36,8 +36,8 @@ extension WindowSession {
     /// race, then a file or a preview in a new tab. A new window is not the tabs' (⇧⌘N, the menu).
     static let newOpeners = [
         PalettePin(id: "tab.new", title: T("Terminal", "Terminal"), icon: .terminalWindow),
-        PalettePin(id: "agents.open-account", title: T("Agent…", "Agente…"), icon: .sparkle),
-        PalettePin(id: "memory.new-session-without", title: T("Session without Memory", "Sessão sem memória"), icon: .sparkle),
+        PalettePin(id: "agents.open-account", title: T("Agent…", "Agente…"), icon: .cursorClick),
+        PalettePin(id: "memory.new-session-without", title: T("Session without Memory", "Sessão sem memória"), icon: .cursorClick),
         PalettePin(id: "worktrees.new-task", title: T("Task…", "Tarefa…"), icon: .gitBranch),
         PalettePin(id: "worktrees.new-race", title: T("Race…", "Corrida…"), icon: .flag),
         PalettePin(id: "search.files", title: T("File…", "Arquivo…"), icon: .file),

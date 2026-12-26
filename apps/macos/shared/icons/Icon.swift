@@ -37,6 +37,8 @@ public enum Icon: UInt32, CaseIterable, Sendable {
     case cornersOut = 0xE1D0
     case cpu = 0xE610
     case crosshair = 0xE1D6
+    /// An agent, everywhere (the owner, 2026-12-26: no star, no gauge).
+    case cursorClick = 0xE7C8
     case dotsSixVertical = 0xEAE2
     case dotsThree = 0xE1FE
     case eye = 0xE220
@@ -56,7 +58,6 @@ public enum Icon: UInt32, CaseIterable, Sendable {
     case folder = 0xE24A
     case folderOpen = 0xE256
     case folderPlus = 0xE258
-    case gauge = 0xE628
     case gearSix = 0xE272
     case gitBranch = 0xE278
     case gitCommit = 0xE27A
@@ -82,7 +83,6 @@ public enum Icon: UInt32, CaseIterable, Sendable {
     case sidebar = 0xEAB6
     case sidebarSimple = 0xEC24
     case slidersHorizontal = 0xE434
-    case sparkle = 0xE6A2
     case squareSplitHorizontal = 0xE870
     case squareSplitVertical = 0xE874
     case stack = 0xE466
@@ -124,6 +124,7 @@ public enum Icon: UInt32, CaseIterable, Sendable {
     case folderSimple = 0xE25A
     case envelopeSimple = 0xE218
     case graph = 0xEB58
+    case userCircle = 0xE4C4
     case shieldCheck = 0xE40C
     case pulse = 0xE000
     // The bots of the pipeline (plan 45).
@@ -154,7 +155,7 @@ public enum Icon: UInt32, CaseIterable, Sendable {
     /// The icon centred on its own outline and scaled so its longer side is
     /// 13/16 of `size`, for a row of icons side by side: Phosphor's glyphs
     /// sit off the middle of their box and differ in size (Git 12/256 to
-    /// the right, the gauge 12/256 up and 152 tall against the sparkle's
+    /// the right, some 12/256 up and 152 tall against another's
     /// 232), which made the sidebar's row look uneven (the owner, 2026-10-21).
     @MainActor
     public func fittedImage(size: CGFloat = 16) -> NSImage {

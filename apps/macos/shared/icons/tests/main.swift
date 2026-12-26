@@ -41,7 +41,7 @@ let exitCode = await Checks.run([
             for x in 0..<64 { for y in 0..<64 where (rep.colorAt(x: x, y: y)?.alphaComponent ?? 0) > 0.5 { box = box.union(NSRect(x: x, y: y, width: 1, height: 1)) } }
             return box
         }
-        for icon in [Icon.files, .gitBranch, .sparkle, .gauge] {
+        for icon in [Icon.files, .gitBranch, .cursorClick, .robot] {
             let box = inked(icon)
             expect(abs(box.midX - 32) <= 1 && abs(box.midY - 32) <= 1, "\(icon) off the middle: \(box)")
             expect(abs(max(box.width, box.height) - 52) <= 2, "\(icon) longer side: \(box)")

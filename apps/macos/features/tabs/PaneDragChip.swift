@@ -27,11 +27,13 @@ final class PaneDragChip: NSView {
         let row = NSStackView(views: [icon, label])
         row.spacing = 6
         row.edgeInsets = NSEdgeInsets(top: 0, left: UILooks.pt(10), bottom: 0, right: UILooks.pt(12))
-        row.frame.size = row.fittingSize
         let size = CGSize(width: min(row.fittingSize.width, UILooks.pt(240)), height: UILooks.pt(28))
         frame.size = size
-        row.frame = CGRect(origin: .zero, size: size)
+        row.translatesAutoresizingMaskIntoConstraints = false
         addSubview(row)
+        // In the middle by constraints: given a frame, the stack kept its own height and the name sat low.
+        NSLayoutConstraint.activate([row.centerYAnchor.constraint(equalTo: centerYAnchor), row.leadingAnchor.constraint(equalTo: leadingAnchor),
+                                     row.widthAnchor.constraint(equalToConstant: size.width)])
     }
 
     @available(*, unavailable)

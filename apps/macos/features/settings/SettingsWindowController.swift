@@ -8,14 +8,16 @@ import Strings
 import Themes
 
 /// The settings window (⌘,): the sections in a list on the left with a search over every row, the
-/// page on the right (plan 32 A; it was General, Terminal, Themes, Shortcuts and About as tabs, with
-/// most modules in one long General). The status bar's items and the accounts (the Customize
-/// window's lists) are sections here. One window, brought back if open (docs/spec/settings.md).
+/// page on the right (plan 32 A). The options are lists of words (SettingsCatalog) and a control exists
+/// only where its row shows (the owner, 2026-12-26). One window, brought back if open (docs/spec/settings.md).
 @MainActor
 public final class SettingsWindowController: NSObject, NSWindowDelegate {
     private let store: SettingsStore
     private let shortcuts: ShortcutsPage
-    private let themes: ThemesPage
+    let catalog: SettingsCatalog
+    /// The sections with "More options" open.
+    private var opened: Set<SettingsSection> = []
+    private let kept = KeptRows()
     private(set) var window: NSWindow?
     private let navigation = SettingsNavigation()
     /// The tokens' colors the navigation was built with: it is built once, so a theme repaints it
@@ -26,13 +28,15 @@ public final class SettingsWindowController: NSObject, NSWindowDelegate {
     private(set) var selected = SettingsSection.general
     private var query = ""
     private let content = NSView()
-    /// The lists to arrange, from the app: "statusBar" and "accounts" (the Customize pages).
+    /// The lists to arrange, from the app: "statusBar" (the Customize pages).
     public var customizePages: () -> [CustomizePage] = { [] }
     private var shownLists: [String: CustomizePageView] = [:]
     /// The About page's update line and button, from the app (nil: no updates here).
-    public var aboutUpdate: () -> AboutUpdate? = { nil }
+    public var aboutUpdate: () -> AboutUpdate? { get { catalog.aboutUpdate } set { catalog.aboutUpdate = newValue } }
     /// Runs a command by its id in the window in front (the About page's button).
-    public var runCommand: (String) -> Void = { _ in }
+    public var runCommand: (String) -> Void { get { catalog.run } set { catalog.run = newValue } }
+    /// The agents' accounts, from the app.
+    public var accounts: () -> [SettingsAccount] { get { catalog.accounts } set { catalog.accounts = newValue } }
     /// Reopens Cadex (the language counts at launch).
     private let relaunch: () -> Void
 
@@ -41,7 +45,23 @@ public final class SettingsWindowController: NSObject, NSWindowDelegate {
         self.store = store
         self.relaunch = relaunch
         shortcuts = ShortcutsPage(store: store, registry: registry, keymap: keymap, suspendShortcuts: suspendShortcuts)
-        themes = ThemesPage(store: store)
+        catalog = SettingsCatalog(store: store)
+        super.init()
+        catalog.askRelaunch = { [weak self] in self?.askRelaunch($0) }
+        catalog.open = { [weak self] in self?.select($0) }
+        catalog.statusBar = { [weak self] in self?.list("statusBar") ?? NSView() }
+        catalog.shortcuts = { [weak self] all in self?.shortcuts.groups(all: all) { self?.select(.allShortcuts) } ?? [] }
+        store.observe { [weak self] _ in self?.refreshRows() }
+    }
+
+    /// The settings changed, from a row here, ⌘K or the file: the rows on the screen show it.
+    private func refreshRows() {
+        guard window?.isVisible == true else { return }
+        func walk(_ view: NSView) {
+            if let row = view as? SettingsRowView { return row.refresh() }
+            view.subviews.forEach(walk)
+        }
+        walk(content)
     }
 
     /// The command that opens this window.
@@ -65,7 +85,7 @@ public final class SettingsWindowController: NSObject, NSWindowDelegate {
          // The accounts card's "Accounts settings" (2026-11-20).
          Command(id: "settings.open-agents", title: T("Open Agent and Account Settings", "Abrir configurações de agentes e contas"),
                  keywords: ["accounts", "contas", "agents", "agentes", "claude", "codex"],
-                 category: .app, action: .run { [weak self] in self?.show(section: "agents") }),
+                 category: .app, action: .run { [weak self] in self?.show(section: "accounts") }),
          // The coffee's menu: keep awake's settings, in General (KeepAwakeRows).
          Command(id: "settings.open-power", title: T("Open Keep Awake Settings", "Abrir configurações do manter acordado"),
                  keywords: ["keep awake", "manter acordado", "sleep", "dormir", "lid", "tampa", "battery", "bateria", "energia"],
@@ -77,8 +97,8 @@ public final class SettingsWindowController: NSObject, NSWindowDelegate {
          Command(id: "terminal.toggle-ligatures", title: T("Turn Ligatures On or Off", "Ligar ou desligar as ligaduras"),
                  keywords: ["ligatures", "ligaduras", "fira code", "font", "fonte"], category: .terminal,
                  action: .run { [store] in
-                     store.update { $0.terminal.fontFeatures = TerminalTextRows.setLigatures(
-                         !TerminalTextRows.ligatures.allSatisfy($0.terminal.fontFeatures.contains), in: $0.terminal.fontFeatures) }
+                     store.update { $0.terminal.fontFeatures = TerminalText.setLigatures(
+                         !TerminalText.ligatures.allSatisfy($0.terminal.fontFeatures.contains), in: $0.terminal.fontFeatures) }
                  })] + AboutLinks.commands
     }
 
@@ -87,7 +107,7 @@ public final class SettingsWindowController: NSObject, NSWindowDelegate {
     public func show(section: String? = nil) {
         let window = self.window ?? makeWindow()
         self.window = window
-        if let section, let found = SettingsSection(rawValue: section) {
+        if let section, let found = SettingsSection.named(section) {
             navigation.clearSearch()
             query = ""
             select(found)
@@ -100,15 +120,16 @@ public final class SettingsWindowController: NSObject, NSWindowDelegate {
         if ProcessInfo.processInfo.environment["CADEX_BACKGROUND"] == "1" { window.orderFrontRegardless() }
     }
 
-    /// The lists changed elsewhere (⌘K, another window): an open list shows it.
     /// The About page again, when it is shown: the update's state changed.
     public func refreshAbout() {
         guard window?.isVisible == true, selected == .about, query.isEmpty else { return }
         select(.about)
     }
 
+    /// The lists changed elsewhere (⌘K, another window): an open list shows it.
     public func refreshLists() {
         guard window?.isVisible == true else { return }
+        if selected == .accounts, query.isEmpty { select(.accounts) }
         for page in customizePages() { shownLists[page.id]?.refresh(page) }
     }
 
@@ -117,11 +138,37 @@ public final class SettingsWindowController: NSObject, NSWindowDelegate {
     public func windowWillClose(_ notification: Notification) {
         content.subviews.forEach { $0.removeFromSuperview() }
         shownLists = [:]
+        kept.clear()
         shortcuts.letGo()
     }
 
+    /// CADEX_PERF_SETTINGS=<folder>: every section opened in turn and saved as <id>.png, then `words`
+    /// typed in the search letter by letter; the milliseconds of each, by name.
+    public func measure(into folder: String, words: String) -> [(String, Double)] {
+        show()
+        // CADEX_PERF_SETTINGS_MORE: with "More options" open.
+        if ProcessInfo.processInfo.environment["CADEX_PERF_SETTINGS_MORE"] != nil { opened = Set(SettingsSection.allCases) }
+        var out: [(String, Double)] = []
+        func time(_ name: String, _ work: () -> Void) {
+            let start = DispatchTime.now().uptimeNanoseconds
+            work()
+            window?.contentView?.layoutSubtreeIfNeeded()
+            window?.contentView?.displayIfNeeded()
+            out.append((name, Double(DispatchTime.now().uptimeNanoseconds - start) / 1_000_000))
+            guard let root = window?.contentView, let shot = root.bitmapImageRepForCachingDisplay(in: root.bounds) else { return }
+            root.cacheDisplay(in: root.bounds, to: shot)
+            try? shot.representation(using: .png, properties: [:])?.write(to: URL(fileURLWithPath: folder + "/" + name + ".png"))
+        }
+        for section in SettingsSection.allCases { time(section.rawValue) { select(section) } }
+        for count in 1...max(words.count, 1) {
+            time("search-\(count)") { navigation.onSearch?(String(words.prefix(count))) }
+        }
+        return out
+    }
+
     private func makeWindow() -> NSWindow {
-        let width = UILooks.pt(DesignTokens.Inspector.width) * 3 / 4 + UILooks.pt(DesignTokens.Sheet.newTaskWidth + DesignTokens.Project.padding.left * 4)
+        typealias W = DesignTokens.SettingsWindow
+        let width = UILooks.pt(W.Nav.width + W.Page.maxWidth)
         let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: width, height: UILooks.pt(DesignTokens.Sheet.newTaskWidth) * 9 / 8),
                               styleMask: [.titled, .closable, .resizable, .fullSizeContentView], backing: .buffered, defer: true)
         window.titlebarAppearsTransparent = true
@@ -157,7 +204,7 @@ public final class SettingsWindowController: NSObject, NSWindowDelegate {
             navigation.topAnchor.constraint(equalTo: root.topAnchor), navigation.bottomAnchor.constraint(equalTo: root.bottomAnchor),
             line.leadingAnchor.constraint(equalTo: navigation.trailingAnchor), line.widthAnchor.constraint(equalToConstant: DesignTokens.Stroke.hairline),
             line.topAnchor.constraint(equalTo: root.topAnchor), line.bottomAnchor.constraint(equalTo: root.bottomAnchor),
-            content.topAnchor.constraint(equalTo: root.topAnchor, constant: UILooks.pt(DesignTokens.TitleBar.height) / 2),
+            content.topAnchor.constraint(equalTo: root.topAnchor, constant: 0),
             content.leadingAnchor.constraint(equalTo: line.trailingAnchor),
             content.trailingAnchor.constraint(equalTo: root.trailingAnchor),
             content.bottomAnchor.constraint(equalTo: root.bottomAnchor),
@@ -209,6 +256,7 @@ public final class SettingsWindowController: NSObject, NSWindowDelegate {
         window.backgroundColor = Glass.opacity == nil ? SettingsColors.background : .clear
         if let root = window.contentView { Glass.dress(root, SettingsColors.background) }
         repaintNavigation()
+        kept.clear()
         if window.isVisible { query.isEmpty ? select(selected) : showResults() }
     }
 
@@ -217,35 +265,12 @@ public final class SettingsWindowController: NSObject, NSWindowDelegate {
         paintedWith = DesignTokens.themedColors()
     }
 
-    /// The rows of a section made of rows; nil for the pages of their own.
-    func rows(of section: SettingsSection) -> [NSView]? {
-        switch section {
-        case .general: SectionRows.general(store) { [weak self] language in self?.askRelaunch(language) }
-        case .terminal: TerminalPage.rows(store)
-        case .files: SectionRows.files(store)
-        case .git: SectionRows.git(store)
-        case .agents: SectionRows.agents(store) + list("accounts", note: true)
-        case .notifications: SectionRows.notifications(store)
-        case .memory: MemoryRows.make(store) + MemoryRows.turnOff(store)
-        case .orchestration: OrchestrationRows.make(store)
-        case .machines: SectionRows.machines(store)
-        case .phone: PhoneRows.make(store)
-        case .statusBar: list("statusBar", note: false)
-        case .appearance, .shortcuts, .about: nil
-        }
-    }
-
-    /// A Customize list (the accounts, the status bar's items) as rows: its note and its list, whose
-    /// own headers name it ("Accounts", "Left", "Right").
-    private func list(_ id: String, note: Bool) -> [NSView] {
-        guard let page = customizePages().first(where: { $0.id == id }) else { return [] }
+    /// A Customize list (the status bar's items) as a page's view.
+    private func list(_ id: String) -> NSView {
+        guard let page = customizePages().first(where: { $0.id == id }) else { return NSView() }
         let view = CustomizePageView(page)
         shownLists[id] = view
-        var views: [NSView] = []
-        // Among other rows (the accounts) the note says what the list is; alone, the section's
-        // subtitle already does (the status bar's said it twice).
-        if note, !page.note.isEmpty { views.append(SettingsPage.note(page.note)) }
-        return views + [view]
+        return view
     }
 
     private func select(_ section: SettingsSection) {
@@ -253,39 +278,36 @@ public final class SettingsWindowController: NSObject, NSWindowDelegate {
         // scrolled, or picking a card would jump the list to the top.
         let sameSection = selected == section
         let scrolled = (content.subviews.first as? NSScrollView)?.contentView.bounds.origin
-        if selected == .shortcuts, section != .shortcuts { shortcuts.letGo() }
+        kept.clear()
+        let commands: Set<SettingsSection> = [.shortcuts, .allShortcuts]
+        if commands.contains(selected), !commands.contains(section) { shortcuts.letGo() }
         selected = section
-        navigation.show(section)
+        navigation.show(section.parent ?? section)
         shownLists = [:]
-        let page: NSView
-        switch section {
-        case .appearance: page = themes.makeView()
-        case .shortcuts: page = shortcuts.makeView()
-        case .about: page = GeneralPages.about(update: aboutUpdate(), run: { [weak self] in self?.runCommand($0) })
-        default: page = SettingsPage.make(title: section.title, subtitle: section.subtitle, rows: rows(of: section) ?? [])
-        }
+        let about = section == .about
+        let page = SettingsPage.make(title: about ? "Cadex" : section.title, note: about ? T("Version", "Versão") + " " + AboutLinks.version : nil,
+                                     icon: about ? NSApp.applicationIconImage : nil,
+                                     back: section.parent.map { parent in { [weak self] in self?.select(parent) } }, groups: catalog.groups(section),
+                                     more: (opened.contains(section), { [weak self] in self?.flipMore(section) }))
         place(page)
-        if sameSection, let scrolled, let scroll = page as? NSScrollView {
+        if sameSection, let scrolled {
             content.layoutSubtreeIfNeeded()
-            scroll.contentView.scroll(to: scrolled)
-            scroll.reflectScrolledClipView(scroll.contentView)
+            page.contentView.scroll(to: scrolled)
+            page.reflectScrolledClipView(page.contentView)
         }
     }
 
-    /// Every row that has the words typed, under its section's name.
+    private func flipMore(_ section: SettingsSection) {
+        if opened.remove(section) == nil { opened.insert(section) }
+        select(section)
+    }
+
+    /// Every option that has the words typed, under its section's name.
     private func showResults() {
         navigation.show(nil)
         shownLists = [:]
-        var found: [NSView] = []
-        for section in SettingsSection.allCases {
-            let matches = (rows(of: section) ?? []).compactMap { $0 as? SettingsRowBox }.filter { $0.matches(query) }
-            let named = section.title.range(of: query, options: [.caseInsensitive, .diacriticInsensitive]) != nil
-            guard !matches.isEmpty || named else { continue }
-            found.append(SettingsPage.section(section.title))
-            found += matches.isEmpty ? [SettingsPage.note(T("Open the section from the list on the left.", "Abra a seção pela lista à esquerda."))] : matches
-        }
-        if found.isEmpty { found = [SettingsPage.note(T("No setting has these words.", "Nenhuma configuração tem essas palavras."))] }
-        place(SettingsPage.make(title: T("Search", "Busca"), subtitle: "“\(query)”", rows: found))
+        shortcuts.letGo()
+        place(SettingsPage.results(T("Search", "Busca"), catalog.search(query), none: T("No setting has these words.", "Nenhuma configuração tem essas palavras."), kept: kept))
     }
 
     private func place(_ page: NSView) {

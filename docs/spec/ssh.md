@@ -14,9 +14,10 @@ num deles com um clique.
   aparecem como apelidos ("também bkdg-vps"); antes, cada nome virava um item, e o apelido parecia
   outra máquina (o dono, 2026-12-07).
 - Com o cartão Máquinas da barra de status aberto (`status-bar.md`), e de novo a cada 10 minutos, o
-  Cadex testa cada host com uma conexão TCP na porta dele (a 22, ou a do `Port`), com 3 s de limite.
-- No cartão, os servidores ficam no grupo SSH, cada um com "livre", "disco 62%", "no ar" ou "fora do ar
-  há 6 min" (sem milissegundos). Clicar num host abre uma aba com `ssh <host>` (ssh.connect, também no
+  Cadex testa cada host com uma conexão TCP na porta dele (a 22, ou a do `Port`), com 3 s de limite;
+  "fora do ar" só depois de uma segunda tentativa, 1 s mais tarde.
+- No cartão, os servidores ficam no grupo SSH, cada um com o tempo da conexão ("133 ms") ou "fora do ar
+  há 6 min". Clicar num host abre uma aba com `ssh <host>` (ssh.connect, também no
   ⌘K); "Testar de novo" mede na hora, sem fechar.
 - **A leitura** (o dono, 2026-12-25; `../adr/0052-status-bar-answers.md`): ao abrir o cartão, no máximo
   uma vez por minuto, o Cadex pergunta a carga, os núcleos e o disco por `ssh -o BatchMode=yes`, com o
@@ -24,7 +25,7 @@ num deles com um clique.
   perguntado de novo naquela abertura do app, só no "Testar de novo". Livre é menos de 30% de carga por
   núcleo e disco abaixo de 85%; de 85% em diante, o disco fica âmbar.
 - Mudar o `~/.ssh/config` atualiza a lista sem reabrir o app.
-- Uma máquina que também está na tailnet aparece uma vez, no grupo SSH (`machines.md`).
+- Uma máquina que também está na tailnet aparece nos dois grupos (`machines.md`).
 
 ### Editar os hosts (o dono, 2026-12-07)
 - No cartão Máquinas, cada host tem um lápis à direita, que abre o formulário dele (o clique no

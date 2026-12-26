@@ -1,113 +1,145 @@
 import AppKit
 import Customize
+import Icons
+import Strings
 import UILooks
 
-/// The building blocks every settings page uses, in the new frame's face
-/// (plan 31 D; the project page's title, rows and labels, the frame's
-/// controls): a title and subtitle, then rows of label, explanation and
-/// control, centered in a column.
+/// A settings page (components.settingsWindow): its name, then its groups, each a label over one box
+/// of options; and the controls the options use. The search's results are the same rows, made only
+/// where they show (LazyRows).
 @MainActor
 enum SettingsPage {
-    static var columnWidth: CGFloat { UILooks.pt(DesignTokens.Sheet.newTaskWidth) }
+    private typealias W = DesignTokens.SettingsWindow
 
-    /// A scrolling page with `title`, `subtitle` and the given rows.
-    /// `icon`: an image left of the title and subtitle (About's app icon).
-    static func make(title: String, subtitle: String, icon: NSImage? = nil, rows: [NSView]) -> NSView {
+    /// `back`: the page this one is inside of. `more`: whether "More options" is open, and its click.
+    static func make(title: String, note: String? = nil, icon: NSImage? = nil, back: (() -> Void)? = nil, groups: [SettingsGroup],
+                     more: (open: Bool, flip: () -> Void)? = nil) -> NSScrollView {
+        var pieces: [(view: NSView, above: CGFloat)] = [(head(title, note, icon, back), 0)]
+        for (index, group) in groups.enumerated() where group.view != nil || !group.items.isEmpty {
+            var above = UILooks.pt(index == 0 ? W.Page.headGap : W.Page.groupGap)
+            if group.more, let more {
+                pieces.append((fold(count: group.items.count, open: more.open, more.flip), UILooks.pt(W.Page.groupGap) / 2))
+                guard more.open else { continue }
+                above = UILooks.pt(W.Group.Label.gap)
+            }
+            if let title = group.title {
+                pieces.append((label(title), above))
+                above = UILooks.pt(W.Group.Label.gap)
+            }
+            pieces.append((group.view?() ?? box(group.items), above))
+        }
+        return scroll(pieces)
+    }
+
+    /// The search's results, under each section's name; only the rows in reach exist, and one made
+    /// for a letter stays for the next in `kept` (finding takes 1 ms, making a row 1.4; 2026-12-26).
+    static func results(_ title: String, _ found: [(section: String, items: [SettingsItem])], none: String, kept: KeptRows) -> NSScrollView {
+        guard !found.isEmpty else { return scroll([(head(title, none, nil, nil), 0)]) }
+        let height = label(title).fittingSize.height
+        var rows: [LazyRows.Row] = []
+        for (section, items) in found {
+            rows.append(.init(height: height, above: UILooks.pt(W.Page.groupGap), make: { label(section) }))
+            for (i, item) in items.enumerated() {
+                rows.append(.init(height: SettingsRowView.height(item), above: i == 0 ? UILooks.pt(W.Group.Label.gap) : 0,
+                                  make: { kept.row(item, in: section, first: i == 0, last: i == items.count - 1) }))
+            }
+        }
+        return scroll([(head(title, nil, nil, nil), 0), (LazyRows(rows), UILooks.pt(W.Page.headGap))])
+    }
+
+    /// The options of a group, one on the other.
+    static func box(_ items: [SettingsItem]) -> NSView {
+        let stack = FrameField.column(items.enumerated().map { SettingsRowView($1, first: $0 == 0, last: $0 == items.count - 1) }, gap: 0)
+        stack.arrangedSubviews.forEach { $0.widthAnchor.constraint(equalTo: stack.widthAnchor).isActive = true }
+        return stack
+    }
+
+    /// A group's name over its box.
+    static func label(_ text: String) -> NSView {
+        typealias L = W.Group.Label
+        let label = FrameField.text(text, size: L.fontSize, color: L.color, weight: L.weight)
+        let inset = FrameBox()
+        inset.hold(label, padding: NSEdgeInsets(top: 0, left: L.inset, bottom: 0, right: 0))
+        return inset
+    }
+
+    private static func head(_ title: String, _ note: String?, _ icon: NSImage?, _ back: (() -> Void)?) -> NSView {
         typealias P = DesignTokens.Project
-        let heading = FrameField.text(title, size: P.Title.fontSize, color: SettingsColors.text, weight: P.Title.weight)
-        let caption = FrameField.text(subtitle, color: P.Head.meta)
-        let head: [NSView]
+        let name = FrameField.text(title, size: P.Title.fontSize, color: SettingsColors.text, weight: P.Title.weight)
+        var words: [NSView] = [name]
+        if let note { words.append(FrameField.wrapping(note, color: SettingsColors.secondaryText)) }
+        var row: [NSView] = [FrameField.column(words, gap: P.Head.titleGap)]
         if let icon {
             let image = NSImageView(image: icon)
             let side = UILooks.pt(P.Title.fontSize) * 3
             image.widthAnchor.constraint(equalToConstant: side).isActive = true
             image.heightAnchor.constraint(equalToConstant: side).isActive = true
-            let words = FrameField.column([heading, caption], gap: P.Head.titleGap)
-            let row = NSStackView(views: [image, words])
-            row.alignment = .centerY
-            row.spacing = UILooks.pt(P.Head.titleGap) * 3
-            head = [row]
-        } else {
-            head = [heading, caption]
+            row.insert(image, at: 0)
         }
-        let stack = NSStackView(views: head + rows)
-        stack.orientation = .vertical
-        stack.alignment = .leading
-        stack.spacing = UILooks.pt(P.Columns.listGap)
-        if icon == nil { stack.setCustomSpacing(UILooks.pt(P.Head.titleGap), after: heading) }
-        stack.setCustomSpacing(UILooks.pt(P.gap), after: head[head.count - 1])
-        // A section title sits closer to its rows than to the group above.
-        for (i, row) in rows.enumerated() where row.identifier == sectionID {
-            if i > 0 { stack.setCustomSpacing(UILooks.pt(P.gap), after: rows[i - 1]) }
-            stack.setCustomSpacing(UILooks.pt(DesignTokens.NewTask.Frame.labelBottom), after: row)
+        if let back {
+            let button = NSButton(image: Icon.caretLeft.image(size: UILooks.pt(W.Nav.Row.icon)), target: nil, action: nil)
+            button.isBordered = false
+            button.contentTintColor = SettingsColors.secondaryText
+            button.target = ActionBox.keep(button, back)
+            button.action = #selector(ActionBox.fire)
+            button.setAccessibilityLabel(T("Back", "Voltar"))
+            row.insert(button, at: 0)
         }
-        stack.translatesAutoresizingMaskIntoConstraints = false
-        for row in rows { row.widthAnchor.constraint(equalTo: stack.widthAnchor).isActive = true }
+        let stack = NSStackView(views: row)
+        stack.spacing = UILooks.pt(W.Row.controlGap)
+        return stack
+    }
 
+    /// "› More options (7)".
+    private static func fold(count: Int, open: Bool, _ flip: @escaping () -> Void) -> NSView {
+        let button = NSButton(title: " " + T("More options", "Mais opções") + " (\(count))", target: nil, action: nil)
+        button.image = (open ? Icon.caretDown : .caretRight).image(size: UILooks.pt(W.Group.Label.fontSize))
+        button.imagePosition = .imageLeading
+        button.isBordered = false
+        button.font = UILooks.font(DesignTokens.FontSize.body)
+        button.contentTintColor = SettingsColors.secondaryText
+        button.attributedTitle = NSAttributedString(string: button.title, attributes: [
+            .font: UILooks.font(DesignTokens.FontSize.body), .foregroundColor: SettingsColors.secondaryText,
+        ])
+        button.target = ActionBox.keep(button, flip)
+        button.action = #selector(ActionBox.fire)
+        return button
+    }
+
+    private static func scroll(_ pieces: [(view: NSView, above: CGFloat)]) -> NSScrollView {
         let document = FlippedView()
         document.translatesAutoresizingMaskIntoConstraints = false
-        document.addSubview(stack)
         let scroll = NSScrollView()
         scroll.drawsBackground = false
         scroll.hasVerticalScroller = true
         scroll.autohidesScrollers = true
         scroll.documentView = document
+        let pad = W.Page.padding
+        let column = NSLayoutGuide()
+        document.addLayoutGuide(column)
+        let wide = column.widthAnchor.constraint(equalTo: document.widthAnchor, constant: -UILooks.pt(pad.left + pad.right))
+        wide.priority = .defaultHigh
         NSLayoutConstraint.activate([
-            document.widthAnchor.constraint(equalTo: scroll.contentView.widthAnchor),
-            stack.topAnchor.constraint(equalTo: document.topAnchor, constant: UILooks.pt(DesignTokens.Project.padding.top)),
-            stack.bottomAnchor.constraint(equalTo: document.bottomAnchor, constant: -UILooks.pt(DesignTokens.Project.padding.bottom)),
-            stack.centerXAnchor.constraint(equalTo: document.centerXAnchor),
-            stack.widthAnchor.constraint(equalToConstant: columnWidth),
+            document.widthAnchor.constraint(equalTo: scroll.contentView.widthAnchor), wide,
+            column.widthAnchor.constraint(lessThanOrEqualToConstant: UILooks.pt(W.Page.maxWidth)),
+            column.centerXAnchor.constraint(equalTo: document.centerXAnchor),
         ])
-        return scroll
-    }
-
-    /// A row: the label and its explanation on the left, the control right.
-    static func row(_ label: String, _ detail: String?, control: NSView) -> NSView {
-        if let toggle = control as? ThemeSwitch { toggle.setAccessibilityLabel(label) }
-        let words = label + " " + (detail ?? "")
-        let title = FrameField.text(label, color: SettingsColors.text, weight: DesignTokens.FontWeight.semibold)
-        var texts: [NSView] = [title]
-        if let detail {
-            let note = FrameField.wrapping(detail, color: SettingsColors.secondaryText)
-            note.font = UILooks.font(DesignTokens.Project.Row.Meta.fontSize)
-            texts.append(note)
+        var above = document.topAnchor
+        for (index, piece) in pieces.enumerated() {
+            piece.view.translatesAutoresizingMaskIntoConstraints = false
+            document.addSubview(piece.view)
+            // A page's words and folds are as wide as they are; its boxes, the column.
+            let full = !(piece.view is NSButton)
+            NSLayoutConstraint.activate([
+                piece.view.topAnchor.constraint(equalTo: above, constant: index == 0 ? UILooks.pt(pad.top) : piece.above),
+                piece.view.leadingAnchor.constraint(equalTo: column.leadingAnchor),
+                full ? piece.view.trailingAnchor.constraint(equalTo: column.trailingAnchor)
+                    : piece.view.trailingAnchor.constraint(lessThanOrEqualTo: column.trailingAnchor),
+            ])
+            above = piece.view.bottomAnchor
         }
-        let left = FrameField.column(texts, gap: DesignTokens.Project.Row.textGap)
-        left.translatesAutoresizingMaskIntoConstraints = true
-        let row = NSStackView(views: [left, control])
-        row.spacing = UILooks.pt(DesignTokens.Project.Row.gap)
-        row.distribution = .fill
-        row.alignment = .centerY
-        left.setContentHuggingPriority(.defaultLow, for: .horizontal)
-        control.setContentHuggingPriority(.required, for: .horizontal)
-        let box = boxed(row)
-        box.words = words
-        return box
-    }
-
-    private static let sectionID = NSUserInterfaceItemIdentifier("settingsSectionTitle")
-
-    /// A section title between groups of rows.
-    static func section(_ text: String) -> NSView {
-        let label = FrameField.label(text)
-        label.identifier = sectionID
-        return label
-    }
-
-    /// Words to read, in a box like a row but without a control (how the
-    /// lid works with keep awake).
-    static func note(_ text: String) -> NSView {
-        boxed(FrameField.wrapping(text, color: SettingsColors.secondaryText))
-    }
-
-    /// The rounded box around a row.
-    static func boxed(_ content: NSView) -> SettingsRowBox {
-        typealias R = DesignTokens.Project.Row
-        let box = SettingsRowBox()
-        box.box(bg: SettingsColors.box, border: SettingsColors.border, radius: R.radius)
-        box.hold(content, padding: DesignTokens.Project.Stat.padding)
-        return box
+        above.constraint(equalTo: document.bottomAnchor, constant: -UILooks.pt(pad.bottom)).isActive = true
+        return scroll
     }
 
     /// The app's switch, the same as Customize's, in the theme's accent.
@@ -117,41 +149,40 @@ enum SettingsPage {
         return control
     }
 
-    static func popup(_ options: [(title: String, value: String)], selected: String, _ changed: @escaping (String) -> Void) -> NSPopUpButton {
-        let control = NSPopUpButton()
-        for option in options {
-            control.addItem(withTitle: option.title)
-            control.lastItem?.representedObject = option.value
-        }
-        control.selectItem(at: options.firstIndex { $0.value == selected } ?? 0)
+    static func popup<Value: Equatable>(_ options: [(title: String, value: Value)], selected: Value, _ changed: @escaping (Value) -> Void) -> NSPopUpButton {
+        let control = SettingsPopup()
+        show(options, in: control, selected: selected)
         control.target = ActionBox.keep(control) {
-            if let value = control.selectedItem?.representedObject as? String { changed(value) }
+            if let value = control.selectedItem?.representedObject as? Value { changed(value) }
         }
         control.action = #selector(ActionBox.fire)
         FrameField.framed(control)
         return control
     }
 
-    /// `text`, when given, prints the value instead of `format` (0 as "No cap").
-    static func number(_ value: Double, range: ClosedRange<Double>, step: Double, format: String,
-                       text: ((Double) -> String)? = nil, _ changed: @escaping (Double) -> Void) -> NSView {
-        let shown = text ?? { String(format: format, $0) }
-        let label = NSTextField(labelWithString: shown(value))
-        label.font = UILooks.monospacedDigits(DesignTokens.FontSize.meta)
-        label.textColor = SettingsColors.text
-        let stepper = NSStepper()
-        stepper.minValue = range.lowerBound
-        stepper.maxValue = range.upperBound
-        stepper.increment = step
-        stepper.doubleValue = value
-        stepper.target = ActionBox.keep(stepper) {
-            label.stringValue = shown(stepper.doubleValue)
-            changed(stepper.doubleValue)
+    /// A popup whose list is long to make (every font of the Mac): only the chosen one until it opens.
+    static func longPopup(_ now: (title: String, value: String), _ options: @escaping () -> [(title: String, value: String)],
+                          _ changed: @escaping (String) -> Void) -> NSPopUpButton {
+        let control = popup([now], selected: now.value, changed)
+        (control as? SettingsPopup)?.fill = { [weak control] in
+            guard let control else { return }
+            var all = options()
+            if !all.contains(where: { $0.value == now.value }) { all.insert(now, at: 0) }
+            show(all, in: control, selected: now.value)
+            FrameField.paint(control)
         }
-        stepper.action = #selector(ActionBox.fire)
-        let stack = NSStackView(views: [label, stepper])
-        stack.spacing = UILooks.pt(DesignTokens.Project.Head.titleGap)
-        return stack
+        return control
+    }
+
+    private static func show<Value: Equatable>(_ options: [(title: String, value: Value)], in control: NSPopUpButton, selected: Value) {
+        control.removeAllItems()
+        for option in options {
+            // Through the menu: addItem(withTitle:) drops an item of the same title.
+            let item = NSMenuItem(title: option.title, action: nil, keyEquivalent: "")
+            item.representedObject = option.value
+            control.menu?.addItem(item)
+        }
+        control.selectItem(at: options.firstIndex { $0.value == selected } ?? 0)
     }
 
     /// A slider that reports when the drag ends, so the file is written once.
@@ -164,7 +195,7 @@ enum SettingsPage {
         label.textColor = SettingsColors.secondaryText
         let slider = NSSlider(value: value, minValue: range.lowerBound, maxValue: range.upperBound, target: nil, action: nil)
         slider.isContinuous = true
-        slider.widthAnchor.constraint(equalToConstant: 160).isActive = true
+        slider.widthAnchor.constraint(equalToConstant: UILooks.pt(DesignTokens.Project.Picture.zoomWidth)).isActive = true
         // Saved when the slider stops: on the mouse coming up, or a moment after the last move. Only
         // the mouse-up saved before, and the continuous slider's last action often comes with a drag
         // event, or a key: the window opacity did not change (the owner, 2026-11-27).
@@ -200,6 +231,26 @@ enum SettingsPage {
     }
 }
 
+/// The rows of a search, by section and name, until it ends.
+@MainActor
+final class KeptRows {
+    private var rows: [String: SettingsRowView] = [:]
+
+    func row(_ item: SettingsItem, in section: String, first: Bool, last: Bool) -> SettingsRowView {
+        let key = section + "/" + item.title
+        guard let row = rows[key] else {
+            let row = SettingsRowView(item, first: first, last: last)
+            rows[key] = row
+            return row
+        }
+        row.place(first: first, last: last)
+        row.refresh()
+        return row
+    }
+
+    func clear() { rows = [:] }
+}
+
 /// Lets a control call a closure: AppKit controls send actions to objects.
 /// The box lives as long as its control (associated object).
 final class ActionBox: NSObject {
@@ -221,14 +272,25 @@ final class FlippedView: NSView {
     override var isFlipped: Bool { true }
 }
 
-/// A row's box that remembers its words (the label and the explanation), for the search (plan 32 A).
-@MainActor
-final class SettingsRowBox: FrameBox {
-    var words = ""
+/// A popup that fills its list when it is about to open (SettingsPage.longPopup).
+final class SettingsPopup: NSPopUpButton {
+    var fill: (() -> Void)?
 
-    /// Whether every word typed is in the row's, ignoring case and accents.
-    func matches(_ query: String) -> Bool {
-        let wanted = query.split(separator: " ").map(String.init)
-        return !words.isEmpty && wanted.allSatisfy { words.range(of: $0, options: [.caseInsensitive, .diacriticInsensitive]) != nil }
+    private func fillOnce() {
+        fill?()
+        fill = nil
+    }
+
+    override func mouseDown(with event: NSEvent) {
+        fillOnce()
+        super.mouseDown(with: event)
+    }
+    override func performClick(_ sender: Any?) {
+        fillOnce()
+        super.performClick(sender)
+    }
+    override func accessibilityPerformPress() -> Bool {
+        fillOnce()
+        return super.accessibilityPerformPress()
     }
 }

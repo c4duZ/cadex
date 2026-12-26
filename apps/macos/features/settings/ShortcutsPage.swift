@@ -43,31 +43,40 @@ final class ShortcutsPage {
         message.removeFromSuperview()
     }
 
-    func makeView() -> NSView {
+    /// The commands shown first; whatever the owner changed joins them.
+    private static let usual = ["palette.open", "tab.new", "pane.split-auto", "pane.split-down", "pane.zoom", "settings.open"]
+
+    /// The Shortcuts page: the usual ones, and the way to all; or every command, by category.
+    func groups(all: Bool, open: @escaping @MainActor () -> Void) -> [SettingsGroup] {
         letGo()
+        message.stringValue = T("Click a shortcut and press the new keys. Delete removes it, Esc cancels.",
+                                "Clique num atalho e aperte as teclas novas. Delete tira, Esc cancela.")
         message.textColor = SettingsColors.secondaryText
-        typealias P = DesignTokens.Project
-        // Every row is one line of words and a button, every section one label: one of each is measured.
-        let heading = SettingsPage.section("A").fittingSize.height
-        var rowHeight: CGFloat = 0
+        let note = SettingsGroup(view: { [message] in message })
+        if all { return [note, SettingsGroup(view: { [self] in everyCommand() })] }
+        let custom = Set(store.settings.shortcuts.values.compactMap { $0 })
+        let shown = Self.usual + registry.commands.map(\.id).filter { custom.contains($0) && !Self.usual.contains($0) }
+        return [note, SettingsGroup(nil, shown.compactMap(registry.command).map(item)), SettingsGroup(nil, [
+            .link(T("Every command", "Todos os comandos"), "\(registry.commands.count)", open),
+        ])]
+    }
+
+    /// Every command under its category's name, only the rows in reach made.
+    private func everyCommand() -> NSView {
+        typealias W = DesignTokens.SettingsWindow
+        let heading = SettingsPage.label("A").fittingSize.height
         var rows: [LazyRows.Row] = []
         for category in Command.Category.allCases {
             let commands = registry.commands.filter { $0.category == category }
-            guard let first = commands.first else { continue }
-            if rowHeight == 0 {
-                rowHeight = row(first).fittingSize.height
-                forget(first.id)
-            }
-            rows.append(.init(height: heading, above: UILooks.pt(P.gap), make: { SettingsPage.section(category.title) }))
+            guard !commands.isEmpty else { continue }
+            rows.append(.init(height: heading, above: UILooks.pt(W.Page.groupGap), make: { SettingsPage.label(category.title) }))
             for (i, command) in commands.enumerated() {
-                rows.append(.init(height: rowHeight, above: UILooks.pt(i == 0 ? DesignTokens.NewTask.Frame.labelBottom : P.Columns.listGap),
-                                  make: { [weak self] in self?.row(command) ?? NSView() },
+                rows.append(.init(height: SettingsRowView.height(item(command)), above: i == 0 ? UILooks.pt(W.Group.Label.gap) : 0,
+                                  make: { [weak self] in self.map { SettingsRowView($0.item(command), first: i == 0, last: i == commands.count - 1) } ?? NSView() },
                                   gone: { [weak self] in self?.forget(command.id) }))
             }
         }
-        return SettingsPage.make(title: T("Shortcuts", "Atalhos"),
-                                 subtitle: T("Click a shortcut and press the new keys. Delete removes it, Esc cancels.",
-                                             "Clique num atalho e aperte as teclas novas. Delete tira, Esc cancela."), rows: [message, LazyRows(rows)])
+        return LazyRows(rows)
     }
 
     private func forget(_ id: String) {
@@ -76,7 +85,11 @@ final class ShortcutsPage {
         controls[id] = nil
     }
 
-    private func row(_ command: Command) -> NSView {
+    private func item(_ command: Command) -> SettingsItem {
+        SettingsItem(title: command.title, control: { [weak self] in self?.keys(command) })
+    }
+
+    private func keys(_ command: Command) -> NSView {
         let button = DesignButton.make("", .secondary, fill: true, compact: true) { [weak self] in self?.record(command.id) }
         button.widthAnchor.constraint(greaterThanOrEqualToConstant: UILooks.pt(110)).isActive = true
         buttons[command.id] = button
@@ -85,7 +98,7 @@ final class ShortcutsPage {
         self.controls[command.id] = controls
         refreshLabels(only: command.id)
         if recording?.id == command.id { name(button, Self.pressKeys) }
-        return SettingsPage.row(command.title, nil, control: controls)
+        return controls
     }
 
     /// The rows made now, or only one.

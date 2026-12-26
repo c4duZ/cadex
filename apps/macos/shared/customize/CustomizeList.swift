@@ -4,13 +4,14 @@ import UILooks
 
 /// The list of a Customize window, as in the prototype approved on
 /// 2026-10-21 (docs/plans/17-sidebar-agents-status.md): section titles and
-/// a rounded box per row with a drag handle, the icon, the name, a value
+/// one box per section since 2026-12-26 (the settings' groups; a box per row before), each row with a drag handle, the icon, the name, a value
 /// lined up on the right and a switch in the theme's accent. Dragging a row
 /// up or down reorders it while the mouse moves, past a title too; a click
 /// on the switch flips it.
 @MainActor
 final class CustomizeList: NSView {
-    static let spacing: CGFloat = 4
+    static let spacing: CGFloat = 0
+    private typealias W = DesignTokens.SettingsWindow
     /// A drag starts after the mouse moves this much (points).
     static let dragThreshold: CGFloat = 4
 
@@ -45,8 +46,8 @@ final class CustomizeList: NSView {
 
     static func height(of entry: CustomizeEntry) -> CGFloat {
         switch entry {
-        case .header: UILooks.rowHeight(26)
-        case .row(let row): UILooks.rowHeight(row.subtitle == nil ? 40 : 52)
+        case .header: UILooks.pt(W.Page.groupGap + W.Group.Label.gap) + LineLook.room(0, UILooks.font(W.Group.Label.fontSize))
+        case .row(let row): UILooks.pt(row.subtitle == nil ? W.Row.height : W.Row.tall)
         }
     }
 
@@ -58,10 +59,22 @@ final class CustomizeList: NSView {
     override func layout() {
         super.layout()
         var y: CGFloat = 0
+        shape()
         for (index, view) in views.enumerated() {
             let height = Self.height(of: entries[index])
             if drag?.view !== view { view.frame = NSRect(x: 0, y: y, width: bounds.width, height: height) }
             y += height + Self.spacing
+        }
+    }
+
+    /// Each row's place in its section: round where the box starts and ends; the one being dragged is
+    /// a box of its own.
+    private func shape() {
+        for (index, view) in views.enumerated() {
+            guard let row = view as? CustomizeRowView else { continue }
+            let alone = drag?.moved == true && drag?.view === row
+            row.place(first: alone || index == 0 || !(views[index - 1] is CustomizeRowView),
+                      last: alone || index == views.count - 1 || !(views[index + 1] is CustomizeRowView), lifted: alone)
         }
     }
 
@@ -71,13 +84,14 @@ final class CustomizeList: NSView {
     }
 
     private static func header(_ title: String, colors: CustomizeColors) -> NSView {
-        let label = FrameField.label(title)
+        typealias L = DesignTokens.SettingsWindow.Group.Label
+        let label = FrameField.text(title, size: L.fontSize, color: L.color, weight: L.weight)
         let box = NSView()
         label.translatesAutoresizingMaskIntoConstraints = false
         box.addSubview(label)
         NSLayoutConstraint.activate([
-            label.leadingAnchor.constraint(equalTo: box.leadingAnchor),
-            label.bottomAnchor.constraint(equalTo: box.bottomAnchor, constant: -4),
+            label.leadingAnchor.constraint(equalTo: box.leadingAnchor, constant: UILooks.pt(L.inset)),
+            label.bottomAnchor.constraint(equalTo: box.bottomAnchor, constant: -UILooks.pt(L.gap)),
         ])
         return box
     }
@@ -99,8 +113,10 @@ final class CustomizeList: NSView {
         let point = convert(event.locationInWindow, from: nil)
         let dy = point.y - current.start.y
         if !current.moved && abs(dy) < Self.dragThreshold { return }
+        let lifted = !current.moved
         current.moved = true
         drag = current
+        if lifted { shape() }
         NSCursor.closedHand.set()
         let last = max(intrinsicContentSize.height - current.view.frame.height, 0)
         current.view.frame.origin.y = min(max(current.origin + dy, 0), last)
@@ -112,6 +128,7 @@ final class CustomizeList: NSView {
         let view = views.remove(at: from)
         views.insert(view, at: moved.firstIndex(of: entries[from]) ?? from)
         entries = moved
+        shape()
         NSAnimationContext.runAnimationGroup { context in
             context.duration = 0.12
             var y: CGFloat = 0
@@ -136,24 +153,48 @@ final class CustomizeList: NSView {
 final class CustomizeRowView: NSView {
     let id: String
     let toggle: ThemeSwitch
+    private var first = true
+    private var last = true
+    private var lifted = false
+
+    override var isFlipped: Bool { true }
+
+    func place(first: Bool, last: Bool, lifted: Bool) {
+        guard (first, last, lifted) != (self.first, self.last, self.lifted) else { return }
+        (self.first, self.last, self.lifted) = (first, last, lifted)
+        needsDisplay = true
+    }
+
+    /// The piece of the section's box this row is, as the settings' own rows (SettingsRowView): drawn
+    /// past the edges that meet another row and cut there, a line above all but the first.
+    override func draw(_ dirtyRect: NSRect) {
+        typealias W = DesignTokens.SettingsWindow
+        let radius = UILooks.pt(W.Group.radius)
+        var piece = bounds
+        if !first { piece.origin.y -= radius; piece.size.height += radius }
+        if !last { piece.size.height += radius }
+        // Over the other rows while dragged: solid, or they show through.
+        (lifted ? DesignTokens.solid(W.Group.bg) : W.Group.bg).setFill()
+        NSBezierPath(roundedRect: piece, xRadius: radius, yRadius: radius).fill()
+        guard !first else { return }
+        W.Group.divider.setFill()
+        let inset = UILooks.pt(W.Row.padding.left)
+        NSRect(x: inset, y: 0, width: bounds.width - inset, height: DesignTokens.Stroke.hairline).fill()
+    }
 
     init(row: CustomizeRow, colors: CustomizeColors) {
         id = row.id
         toggle = ThemeSwitch(on: row.on, colors: colors, label: row.title)
         super.init(frame: .zero)
-        // The settings window's row box: the project page's row (plan 31 D).
         wantsLayer = true
-        layer?.cornerRadius = UILooks.pt(DesignTokens.Project.Row.radius)
-        layer?.borderWidth = DesignTokens.Stroke.hairline
-        layer?.borderColor = colors.border.cgColor
-        layer?.backgroundColor = colors.box.cgColor
+        clipsToBounds = true
         let handle = NSImageView(image: Icon.dotsSixVertical.image(size: UILooks.pt(13)))
         handle.contentTintColor = colors.secondary.withAlphaComponent(0.6)
         let icon = NSImageView(image: row.logo?.image(size: UILooks.pt(15)) ?? (row.icon ?? .dotsThree).image(size: UILooks.pt(15)))
         icon.contentTintColor = row.logo == nil ? colors.secondary : colors.text
         icon.isHidden = row.icon == nil && row.logo == nil
         let title = NSTextField(labelWithString: row.title)
-        title.font = UILooks.font(DesignTokens.FontSize.body, weight: DesignTokens.FontWeight.semibold)
+        title.font = UILooks.font(DesignTokens.FontSize.body, weight: .regular)
         title.textColor = colors.text
         title.lineBreakMode = .byTruncatingTail
         let subtitle = NSTextField(labelWithString: row.subtitle ?? "")
@@ -186,7 +227,7 @@ final class CustomizeRowView: NSView {
             trailing.widthAnchor.constraint(equalToConstant: UILooks.pt(48)),
             trailing.trailingAnchor.constraint(equalTo: toggle.leadingAnchor, constant: -10),
             trailing.centerYAnchor.constraint(equalTo: centerYAnchor),
-            toggle.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -9),
+            toggle.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -UILooks.pt(DesignTokens.SettingsWindow.Row.padding.right)),
             toggle.centerYAnchor.constraint(equalTo: centerYAnchor),
         ])
     }

@@ -22,11 +22,10 @@ public extension DesignTokens {
             public static let opacity: CGFloat = DesignTokens.Opacity.paneIdle
         }
         public enum Header {
-            public static let height: CGFloat = 34
-            public static let gap: CGFloat = 10
-            public static let padding = NSEdgeInsets(top: 0, left: 12, bottom: 0, right: 12)
+            public static let height: CGFloat = 32
+            public static let gap: CGFloat = 8
+            public static let padding = NSEdgeInsets(top: 0, left: 14, bottom: 0, right: 8)
             public static let fontSize: CGFloat = DesignTokens.FontSize.meta
-            public static var borderBottom: NSColor { DesignTokens.Color.linePane }
             public static let glyph: CGFloat = 9
             public static var name: NSFont.Weight { DesignTokens.FontWeight.semibold }
             public static var meta: NSColor { DesignTokens.Color.textMuted }

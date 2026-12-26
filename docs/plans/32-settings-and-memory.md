@@ -56,3 +56,9 @@ automaticamente" e o .ai-memory.toml do projeto "numa tela, ao invés de ficar m
   das contas do Claude da pasta pessoal de verdade (a instância de teste não tem pasta própria) e
   pedidos de acessibilidade de outro programa do Mac. O dono aceitou como ruído desta máquina; dar
   à instância de teste uma pasta pessoal própria é o próximo passo se voltar a falhar.
+
+## Refeita em 2026-12-26
+
+O dono, pelo mockup aprovado: a coluna continua à esquerda, com as seções em grupos; uma caixa por
+grupo de opções, no máximo uma frase curta em cada. As medidas são as de components.settingsWindow, e
+a janela está descrita em `docs/spec/settings.md`.

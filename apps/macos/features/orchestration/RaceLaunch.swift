@@ -35,9 +35,9 @@ public enum RaceRefusal: Error, Equatable {
 
     public var message: String {
         switch self {
-        case .off: return T("Races and runs are off in Settings › Many Agents.", "Corridas e execuções estão desligadas em Configurações › Muitos agentes.")
+        case .off: return T("Races and runs are off in Settings › Many agents.", "Corridas e execuções estão desligadas em Configurações › Vários agentes.")
         case .tooFew: return T("A race needs at least 2 agents.", "Uma corrida precisa de pelo menos 2 agentes.")
-        case .tooMany(let max): return T("At most \(max) agents at once (Settings › Many Agents).", "No máximo \(max) agentes ao mesmo tempo (Configurações › Muitos agentes).")
+        case .tooMany(let max): return T("At most \(max) agents at once (Settings › Many agents).", "No máximo \(max) agentes ao mesmo tempo (Configurações › Vários agentes).")
         case .emptyPrompt: return T("The prompt is empty.", "O prompt está vazio.")
         case .promptTooBig(let bytes): return T("The prompt has \(bytes / 1024) KB; the limit is 100 KB.", "O prompt tem \(bytes / 1024) KB; o limite é 100 KB.")
         case .notTrusted(let accounts):

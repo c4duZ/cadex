@@ -86,36 +86,15 @@ extension WindowSession {
         return nil
     }
 
-    /// Customize › Accounts: every account with a switch to show it, the
-    /// state under its name, and how a click opens its agent.
-    func accountsPage() -> CustomizePage {
+    /// Settings › Accounts: every account, its state, whether the next session opens in it and
+    /// whether it shows.
+    func settingsAccounts() -> [SettingsAccount] {
         let hidden = AgentsController.shared.hidden
-        let rows = AgentsController.shared.everyAccount().map { account -> CustomizeEntry in
-            var row = CustomizeRow(id: account.dir, title: account.name, subtitle: Self.accountState(account), on: !hidden.contains(account.dir))
-            row.logo = account.logo
-            return .row(row)
-        }
-        let skip = settings.store.settings.agents.launchSkipPermissions
-        let entries: [CustomizeEntry] = [.header(T("Accounts", "Contas"))] + rows + [
-            .header(T("Opening an agent", "Abrir um agente")),
-            .row(CustomizeRow(id: "launch.skipPermissions", icon: .lockKey, title: T("Without permission prompts", "Sem pedir permissões"),
-                              subtitle: T("Every claude Cadex opens or you type in a tab runs with --dangerously-skip-permissions (codex: --dangerously-bypass-approvals-and-sandbox)",
-                                          "Todo claude que o Cadex abre ou que você digita numa aba roda com --dangerously-skip-permissions (codex: --dangerously-bypass-approvals-and-sandbox)"),
-                              on: skip)),
-        ]
-        return CustomizePage(id: "accounts", title: T("Accounts", "Contas"), icon: .sparkle,
-                             note: T("Shown accounts appear in the usage item, its card and the New Task sheet. One with no login, or out for over a day, stays out until it is used again; a hidden one comes back when its login changes.",
-                                     "As contas que aparecem estão no item de uso, no cartão dele e na folha Nova tarefa. Uma sem login, ou vencida há mais de um dia, fica de fora até ser usada de novo; uma escondida volta quando o login dela muda."),
-                             entries: entries) { [weak self] entries in
-            guard let self else { return }
-            let rows = entries.compactMap(\.row)
-            for account in AgentsController.shared.everyAccount() {
-                guard let row = rows.first(where: { $0.id == account.dir }) else { continue }
-                if row.on == AgentsController.shared.hidden.contains(account.dir) { self.hideAccount(account, !row.on) }
-            }
-            if let flag = rows.first(where: { $0.id == "launch.skipPermissions" }), flag.on != self.settings.store.settings.agents.launchSkipPermissions {
-                self.settings.store.update { $0.agents.launchSkipPermissions = flag.on }
-            }
+        let active = AgentUsageController.shared.activeAccount
+        return AgentsController.shared.everyAccount().map { account in
+            SettingsAccount(id: account.dir, name: account.name, state: Self.accountState(account), logo: account.logo,
+                            inUse: account.provider == .claude ? (active.map { $0 == account.dir } ?? account.isDefault) : nil, isShown: !hidden.contains(account.dir),
+                            use: { [weak self] in self?.setActiveAccount(account) }, show: { [weak self] on in self?.hideAccount(account, !on) })
         }
     }
 

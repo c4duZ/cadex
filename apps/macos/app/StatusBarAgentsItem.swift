@@ -17,12 +17,12 @@ struct OpenTerminal {
 /// with the icon in blue; with none, no item.
 extension WindowSession {
     func makeAgentsItem() -> StatusItem {
-        let label = StatusLabel(icon: .sparkle, tip: T("The agents", "Os agentes"))
+        let label = StatusLabel(icon: .cursorClick, tip: T("The agents", "Os agentes"))
         label.isHidden = true
         let card = attachCard(to: label) { [weak self] close in self?.agentsCard(close: close) ?? NSView() }
         let item = StatusItem(id: "agents", title: T("Agents", "Agentes"),
                               subtitle: T("Who waits for you, or how many work", "Quem espera você, ou quantos trabalham"),
-                              icon: .sparkle, side: .left, view: label)
+                              icon: .cursorClick, side: .left, view: label)
         let show = { [weak self, weak label, weak card] in
             guard let self, let label else { return }
             let waiting = AgentAttention.shared.cards.count, working = self.app.workingAgents().count

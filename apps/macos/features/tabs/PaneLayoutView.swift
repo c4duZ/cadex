@@ -210,6 +210,7 @@ final class PaneLayoutView: NSView {
             if let headerStyle { header.style = headerStyle }
             header.focused = id == focused
             header.zoomed = id == zoomed
+            header.alone = tree.leaves.count < 2
         }
     }
 
@@ -283,9 +284,14 @@ final class PaneLayoutView: NSView {
         for leaf in tree.leaves { infos[leaf] = describe?(leaf) }
         let board = PaneDragBoard(frame: bounds, frames: frames, infos: infos, dragged: id, style: style)
         board.autoresizingMask = [.width, .height]
-        addSubview(board)
+        // Beside this view and not in it: the real panes leave the sight whole, with their boxes, and
+        // what a layout sets on each meanwhile changes nothing. Transparent, not hidden: a hidden view
+        // loses the drag it is following.
+        board.frame = frame
+        superview?.addSubview(board, positioned: .above, relativeTo: self)
+        fade(to: 0)
         let chip = PaneDragChip(info: infos[id] ?? PaneHeaderView.Info(title: "", icon: .terminalWindow), style: style)
-        addSubview(chip)
+        board.addSubview(chip)
         chip.follow(point, in: bounds)
         let escape = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
             guard event.keyCode == 53, let self, self.paneDrag != nil else { return event }
@@ -307,7 +313,7 @@ final class PaneLayoutView: NSView {
         drag.droppedAt = point
         paneDrag = drag
         let result = next?.applied(to: drag.original, dragged: drag.id) ?? drag.original
-        drag.board.show(result.frames(in: bounds, gap: Self.gap))
+        drag.board.show(result.frames(in: paneArea, gap: Self.gap))
     }
 
     private func endPaneDrag(at point: CGPoint, cancelled: Bool) {
@@ -316,12 +322,28 @@ final class PaneLayoutView: NSView {
         if let escape = drag.escape { NSEvent.removeMonitor(escape) }
         drag.chip.removeFromSuperview()
         drag.board.dismiss()
+        fade(to: 1)
         guard !cancelled, bounds.contains(point), let drop = drag.drop else { return }
         let result = drop.applied(to: drag.original, dragged: drag.id)
         guard result != tree else { return }
         tree = result
         onTreeChange?(result)
         syncSubviews()
+    }
+
+    private func fade(to alpha: CGFloat) {
+        NSAnimationContext.runAnimationGroup { context in
+            context.duration = 0.14
+            animator().alphaValue = alpha
+        }
+    }
+
+    /// The tab left the view in the middle of a drag: the panes are back when it returns.
+    override func viewWillMove(toSuperview newSuperview: NSView?) {
+        super.viewWillMove(toSuperview: newSuperview)
+        guard paneDrag != nil else { return }
+        endPaneDrag(at: .zero, cancelled: true)
+        alphaValue = 1
     }
 
     // MARK: Dragging dividers

@@ -392,7 +392,7 @@ let package = Package(
         ),
         .executableTarget(
             name: "SettingsTests",
-            dependencies: ["Settings", "Checks"],
+            dependencies: ["Settings", "Customize", "Checks"],
             path: "features/settings/tests",
             linkerSettings: [.unsafeFlags(["-L", coreLibDir])]
         ),

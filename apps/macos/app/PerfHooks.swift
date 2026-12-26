@@ -24,6 +24,8 @@ extension WindowSession {
         if let file = environment["CADEX_PERF_RACE"] { startPerfRace(file) }
         if let file = environment["CADEX_PERF_RUN"] { startPerfRun(file) }
         if environment["CADEX_PERF_PRESS"] != nil { startPerfPresses() }
+        if let out = environment["CADEX_PERF_HEADER"] { startPerfHeader(out) }
+        if let out = environment["CADEX_PERF_SETTINGS"] { startPerfSettings(out) }
         if let out = environment["CADEX_PERF_CARDS"] { startPerfCards(out) }
         if let words = environment["CADEX_PERF_PALETTE"] { startPerfPalette(words) }
         if let tab = environment["CADEX_PERF_PANEL"] { showPerfPage(tab) }
@@ -311,7 +313,7 @@ extension WindowSession {
                 // And the line with "Back to bottom" over Claude's pinned foot (TerminalFootDivider).
                 let overlays = drawers(view) + (terminals(view).compactMap(\.footCard) + terminals(view).compactMap(\.footDivider))
                     .filter { $0.superview != nil }
-                for terminal in terminals(view) where terminal.window != nil && !terminal.isHiddenOrHasHiddenAncestor {
+                for terminal in terminals(view) where terminal.window != nil && !terminal.isHiddenOrHasHiddenAncestor && terminal.superview?.alphaValue != 0 {
                     guard let picture = terminal.snapshotImage() else { continue }
                     let rect = terminal.convert(terminal.bounds, to: view)
                     NSGraphicsContext.saveGraphicsState()

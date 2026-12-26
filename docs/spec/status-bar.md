@@ -26,6 +26,8 @@ A barra tem dois lados, e cada lado é uma lista de itens em ordem.
 - **Âmbar só em três casos:** um agente espera o dono, a memória do Mac está no fim, a conta está quase
   no limite (90%). Vermelho nunca.
 - **Azul só no ícone:** agente trabalhando, versão nova.
+- **O ícone de agente** é o cursor que clica, na barra e no resto do app e no celular (o dono, 2026-12-26):
+  sem estrela e sem velocímetro. O robô é só das sessões dos bots.
 - A memória está no fim quando o macOS diz crítico, ou diz alerta com 90% em uso. Só o alerta não basta:
   ele aparece com 12 de 16 GB (medido em 2026-12-25).
 
@@ -46,8 +48,8 @@ do app: o mesmo canto, a mesma linha, os mesmos títulos de seção, o mesmo vid
 | Projeto | quantos commits só existem neste Mac e há quanto tempo, ou o que o servidor tem a mais; Revisar as mudanças; Enviar ou Baixar; Trocar de branch… |
 | Agentes | quem espera, há quanto tempo e o que pede; depois quem trabalha; Ver o pedido; Abrir o quadro |
 | Conta | se a semana aguenta até reiniciar, no ritmo dela, e qual conta tem folga; cada conta com a semana e, mais fina, a sessão de 5 h; o clique escolhe; Usar a conta com folga; Adicionar conta… |
-| Este Mac | quantos agentes ainda cabem, ou quem pesa; memória e processador lado a lado, os três maiores de cada, por app; o que dá para liberar; quanto é o Cadex, por terminal; o Monitor de Atividade |
-| Máquinas | Tailscale (os aparelhos) e SSH (os servidores), qual está livre e qual está com o disco enchendo; Nova tarefa na livre; Testar de novo (`machines.md`, `ssh.md`) |
+| Este Mac | quantos agentes ainda cabem, ou quem pesa; memória e processador lado a lado, os três maiores de cada, por app; o Cadex numa linha, com a lista dos terminais no clique; o que dá para liberar; o Monitor de Atividade |
+| Máquinas | Tailscale (os aparelhos) e SSH (os servidores), o ping de cada um, qual está livre e qual está com o disco enchendo; Nova tarefa na livre; Testar de novo (`machines.md`, `ssh.md`) |
 | Celular | se um telefone usa o Cadex e quando foi a última vez; Ligar outro aparelho… (o QR numa folha); Ligar e Desligar |
 | Café | por que o Mac está acordado e até quando; os quatro modos numa lista; Configurar |
 | Atualização | a versão nova e o que ela traz; Atualizar o Cadex e Reabrir agora; Pular; o Claude Code e o Codex, cada um com o seu botão |

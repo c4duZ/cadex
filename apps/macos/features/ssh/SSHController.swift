@@ -34,6 +34,7 @@ public final class SSHController {
     /// When each host last answered in this run: "down for 6 min".
     public private(set) var lastUp: [String: Date] = [:]
 
+    var retryAfter: Duration = .seconds(1)
     static let every: TimeInterval = 600
     nonisolated static let timeout: TimeInterval = 3
 
@@ -109,7 +110,13 @@ public final class SSHController {
         reach[host.alias] = .testing
         publish()
         Task {
-            let result = await probe(host)
+            var result = await probe(host)
+            // Down only when a second try agrees: the network not yet up for a moment said "down" of
+            // three servers that answered seconds later (a test copy just opened, 2026-12-25).
+            if result == .down {
+                try? await Task.sleep(for: retryAfter)
+                result = await probe(host)
+            }
             reach[host.alias] = result
             if case .up = result { lastUp[host.alias] = Date() }
             publish()

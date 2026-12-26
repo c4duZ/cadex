@@ -15,38 +15,35 @@
   barra de status refeita, que só guarda o café de quem o tinha). `SettingsStore.swift`: memória e disco (Application Support/Cadex), salva a cada
   mudança e relê edição à mão observando a pasta (salvar atômico) e o arquivo (edição no lugar). CADEX_SETTINGS_FILE
   aponta para outro arquivo (os cenários do `make perf`).
-- A janela (⌘,, comando settings.open): `SettingsWindowController.swift`, desde o plano 32 com as
-  seções numa lista à esquerda e a busca em cima (`SettingsNavigation.swift`; as seções em
-  `SettingsSections.swift`; as linhas de cada uma, que eram uma página Geral só, em `SectionRows.swift`, (em Agentes e contas, a seção Computer use: ligar, os apps já permitidos com Esquecer todos e o atalho para Privacidade e Segurança; o dono não a achava, 2026-11-20)
-  a busca pelas palavras de cada linha, `SettingsRowBox`); a barra de status e as contas (as listas
-  do antigo Personalizar, `customizePages`, dadas pelo app) são seções daqui; auxiliar de tela cheia (com o app em tela cheia, abre por cima dele, na mesma
-  mesa, e não numa mesa à parte); `GeneralPages.swift` (About, o dono em 2026-12-14: o ícone, a versão e uma linha; a atualização que o app dá em `aboutUpdate`, `AboutUpdate`, com o botão que roda o comando pelo `runCommand`; os links de `AboutLinks.swift`, cada um um comando app.open-release-notes, app.report-issue, app.open-repository, app.open-license e app.open-notice, a caixa inteira clicável; nada selecionável na página; o app a redesenha por `refreshAbout`; settings.open-about a abre), `PhoneRows.swift` (a seção Celular: o que precisa estar ligado, Abrir Compartilhamento para o Login Remoto, o botão que instala o link `~/.local/bin/cadex` para o SSH, e como usar pelo celular com os comandos para copiar; o dono, 2026-11-20), `TerminalPage.swift` (com as notificações dos programas e manter
-  os terminais quando o Cadex fecha, plano 19), `KeepAwakeRows.swift` (as seções do manter acordado em General), `MemoryRows.swift` (a seção
-  Memória em General: memory.enabled e memory.shareAcrossAccounts; ao lado do SSH, machines.tailscale, plano 23), `OrchestrationRows.swift` e `OrchestrationSettings.swift` (a seção Muitos agentes:
-  orchestration.*, desligadas por padrão, os números com limite ao ler; plano 24), `ThemesPage.swift` (modo, seus temas,
-  busca e filtro claro/escuro, a grade e a moldura), `ThemeGrid.swift` (os cartões, só das linhas na
-  tela, reaproveitados ao rolar), `ThemeActions.swift` (comandos theme.choose, -dark e -light com a lista no ⌘K,
-  theme.import, theme.open-folder, theme.mode-system/-dark/-light, theme.accent, theme.accent-reset,
-  theme.toggle-high-contrast; a página usa as mesmas ações), `ThemeLooksRows.swift` (escuro e claro,
-  destaque com o `AccentPicker`, alto contraste, painéis sem foco), `TerminalTextRows.swift` (a seção
-  Leitura do terminal), `NotificationRows.swift` (as notificações dos agentes em General: o som de cada tipo, que toca
-  ao escolher, e a chave), `InterfaceRows.swift` (zoom, densidade e fonte da interface em General: valem
-  ao reabrir, pergunta "Reabrir agora"); a janela registra settings.open-terminal,
-  settings.open-themes e terminal.toggle-ligatures (`pageCommands`), `LazyRows.swift` (lista longa: só as linhas à vista
-  existem; os Atalhos inteiros seguravam 270 MB, e a janela fechada solta a página), `ShortcutsPage.swift` (grava a próxima combinação com os atalhos do
-  app suspensos; Delete tira, Esc cancela, "Padrão" volta) e `SettingsPage.swift` (linhas, títulos de
-  seção, notas, caixas e controles que mudam o arquivo na hora; a chave é o `ThemeSwitch` de
-  `../../shared/customize/`, a mesma do Customize, pedido do dono em 2026-10-21). A cara da moldura
-  desde o plano 31 D: o título e as linhas da página do projeto, os rótulos de seção da Nova
-  tarefa, os popups e campos na caixa da moldura (`FrameField`), os botões do app, a chave nas cores
-  da chave da página do projeto e as seções em pílulas no topo (`FramePill`). Textos em par inglês/português
-  (`T`, `../../shared/strings`); trocar o idioma pergunta "Reabrir agora" e chama `relaunch`, do app. A janela segue o tema (`SettingsColors.swift`, os tokens da moldura): a página
-  aberta se refaz com as cores novas, mantendo a rolagem, e a navegação, feita uma vez, é repintada
-  (DesignTokens.repaint) ao abrir e a cada troca de tema ou de opacidade (DesignTokens.didChange); só o
-  valor da opacidade mudando (o mesmo vidro, as mesmas cores) repinta o fundo sem refazer a página,
-  que trocava o slider debaixo do ponteiro no meio do arrasto (o dono, 2026-11-27). Os sliders salvam
-  ao soltar o mouse ou um instante depois de parar; só o soltar salvava, e o valor se perdia. O
-  fundo da janela é sólido mesmo com a janela principal translúcida (DesignTokens.solid).
+- A janela (⌘,, comando settings.open; `SettingsWindowController.swift`), refeita em 2026-12-26 (o
+  dono: "um monte de coisa perdida", "mais moderno, com a identidade do app"): a coluna à esquerda
+  (`SettingsNavigation.swift`) com a busca e as seções em grupos (App, Trabalho, Agentes, Aparelhos;
+  Sobre embaixo; `SettingsSections.swift`), a página à direita (`SettingsPage.swift`: grupos numa caixa
+  só, "Mais opções" fechado, os controles). `parent` numa seção: uma página dentro de outra (Temas,
+  Barra de status, Todos os comandos, Por SSH), com voltar. As medidas em components.settingsWindow.
+- Cada opção é texto (`SettingsItem.swift`): nome, no máximo uma frase curta (o teste cobra 60
+  letras), palavras que a busca acha nas duas línguas, a explicação longa na dica (`help`), e como
+  fazer o controle. A maioria nasce de uma chave do arquivo (`.toggle`, `.choice`, `.number`,
+  `.count`, `.slider`, `.text`): dela vêm a marca de "mudado por você" e o voltar ao padrão.
+  `SettingsRowView.swift` é a linha na tela; o controle só existe nela. Uma opção mora num lugar só.
+- As opções: `SettingsCatalog.swift` e, por grupo da coluna, `SettingsCatalog+App.swift`,
+  `SettingsCatalog+Work.swift`, `SettingsCatalog+Agents.swift` e `SettingsCatalog+Devices.swift`;
+  `NoticeSound.swift` (aviso e som num popup só), `ThemesPage.swift` com `ThemeGrid.swift` e
+  `ThemeActions.swift`, `ShortcutsPage.swift` (grava a próxima combinação com os atalhos do app
+  suspensos; Delete tira, Esc cancela), `AboutLinks.swift` (cada link um comando). As contas
+  (`SettingsAccount`), a atualização e a barra de status vêm do app.
+- Peso: a busca montava as linhas de todas as seções a cada letra (160 a 350 ms do app parado,
+  2026-12-26). Agora procura nos textos (1 ms), monta só as linhas à vista (`LazyRows.swift`) e guarda as
+  montadas para a letra seguinte (`KeptRows`); lista longa (as fontes) só nasce ao abrir o popup
+  (`longPopup`). Medir: CADEX_PERF_SETTINGS=<pasta> fotografa e cronometra cada seção.
+- Uma mudança de fora (⌘K, o arquivo) refaz só o controle da linha; a do próprio controle não (o
+  slider trocado debaixo do ponteiro pulava, 2026-11-27). A janela segue o tema e o vidro
+  (`SettingsColors.swift`, DesignTokens.repaint); os sliders salvam ao soltar ou um instante depois.
+  Fechada, solta a página (os Atalhos seguravam 270 MB). Auxiliar de tela cheia: abre por cima do app.
+- Só no arquivo, sem linha na janela (o dono, 2026-12-26): appearance.vibrancy,
+  appearance.uiFontSize, agents.attention, machines.acceptRemote, orchestration.keepAwakeDuringRuns.
+  Textos em par inglês/português (`T`, `../../shared/strings`); idioma, tamanho e fonte da interface
+  perguntam "Reabrir agora" (`relaunch`, do app).
 - O app (`../../app/SettingsBridge.swift`) passa as preferências ao `TerminalPreferences` do
   terminal, ao tema e aos atalhos, e salva o que um alerta desliga ("não perguntar de novo").
 - Configurar por agentes (o dono, 2026-11-22): toda chave que SettingsFile.write grava tem a

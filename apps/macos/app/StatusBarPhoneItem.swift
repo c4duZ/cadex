@@ -57,8 +57,8 @@ extension WindowSession {
     /// Why a Cadex Web that is on has no address.
     private func phoneOff() -> String {
         guard settings.store.settings.machines.tailscale else {
-            return T("The phone comes in through Tailscale, and Settings › Machines and SSH has it off.",
-                     "O telefone entra pelo Tailscale, e ele está desligado em Configurações › Máquinas e SSH.")
+            return T("The phone comes in through Tailscale, and Settings › Machines has it off.",
+                     "O telefone entra pelo Tailscale, e ele está desligado em Configurações › Máquinas.")
         }
         return T("Waiting for Tailscale: is it running and logged in on this Mac?", "Esperando o Tailscale: ele está rodando e com login neste Mac?")
     }

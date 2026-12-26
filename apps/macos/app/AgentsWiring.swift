@@ -25,7 +25,7 @@ extension WindowSession {
         strip.onRun = { [weak self] id in _ = self?.commands.run(id) }
         let item = StatusItem(id: "usage", title: T("Account", "Conta"),
                               subtitle: T("Each account's 5 h session and week", "A sessão de 5 h e a semana de cada conta"),
-                              icon: .gauge, side: .left, view: strip)
+                              icon: .cursorClick, side: .left, view: strip)
         var token: UUID?
         var sessions: UUID?
         item.onVisible = { [weak strip, weak self] visible in

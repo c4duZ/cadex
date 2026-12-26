@@ -40,7 +40,7 @@ Ver no Cadex a página do servidor que um agente subiu no terminal (`npm run dev
   página ela via devicePixelRatio 0,57, como numa tela de baixa resolução); num painel
   maior, fica em 1:1 no meio, sem crescer. Cada tamanho é um comando (preview.fit-size, preview.phone-size,
   preview.browser-size). O tamanho em que o preview abre vem de `preview.defaultSize` ("fit",
-  "phone" ou "browser"), em Configurações › Geral › Preview web. Seletor de elemento, notas e o agente
+  "phone" ou "browser"), em Configurações › Preview web. Seletor de elemento, notas e o agente
   continuam acertando o lugar com a página encolhida (as caixas da página passam pela escala do desenho).
 - Páginas (`docs/adr/0041-preview-pages-per-agent.md`, o dono, 2026-12-03): o preview de uma aba
   tem páginas, como as abas de um navegador: a do dono e uma por terminal cujo agente usa o
