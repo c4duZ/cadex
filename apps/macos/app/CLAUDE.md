@@ -512,9 +512,12 @@
   `Looks` junta a imagem, a vibrância e a opacidade da janela (SettingsBridge.looks); abaixo de 1,
   `WorkspaceView.swift` deixa a janela clara com uma camada de vidro na cor do tema, os chãos dos
   tokens quase transparentes (DesignTokens.applyTheme glass) e o fundo do terminal transparente.
+- `PaneGround.swift`: o que está atrás do texto com a janela translúcida: lê o fundo de tela e se há
+  janela de outro app atrás (só o lugar dela, sem permissão), e dá ao vidro o quanto fechar e ao terminal a
+  cor contra a qual o texto se ajusta (`../../../docs/adr/0053-text-on-glass.md`).
 - Sem pacote .app (make run), `main.swift` põe o ícone de `docs/cadex-icon.png` no Dock; no .app ele
   vem do AppIcon.icns.
-- Abrir para teste com CADEX_BACKGROUND=1: a janela aparece sem tomar o foco do teclado; com CADEX_MINIMIZED=1 também, ela abre minimizada (o `make perf` do agente no preview: visível ou noutro Space, eram dois caminhos e a CPU pulava de 3 para 14%, 2026-12-09). Abas, projetos e a paleta
+- Abrir para teste com CADEX_BACKGROUND=1: a janela aparece sem tomar o foco do teclado; com CADEX_MINIMIZED=1 também, ela abre minimizada (o `make perf` do agente no preview: visível ou noutro Space, eram dois caminhos e a CPU pulava de 3 para 14%, 2026-12-09). CADEX_UNSEEN=1 (`UnseenRun.swift`, todo o `make perf`): desenha tudo a 0,4% de opacidade, em qualquer Space, sem clique nem ícone no Dock; ninguém vê (2026-12-26). Abas, projetos e a paleta
   entram aqui conforme as features existirem.
 - Barra de título, botões dela, painel lateral e as abas dele medem por UILooks (`../shared/looks/CLAUDE.md`); a barra de título leva o zoom e não a densidade, porque o macOS põe os botões da janela.
 

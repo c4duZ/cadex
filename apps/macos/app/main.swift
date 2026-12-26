@@ -140,6 +140,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 (main.window as? CadexWindow)?.staysOff = true
                 main.window.alphaValue = 0
                 main.window.setFrameOrigin(NSPoint(x: -30000, y: -30000))
+            } else if UnseenRun.isOn {
+                UnseenRun.show(main.window)
             } else {
                 main.window.orderFrontRegardless()
             }
@@ -360,10 +362,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 }
 
 let app = NSApplication.shared
+UnseenRun.start()
 // Run as a regular app (Dock icon, menu bar) even when launched as a bare
 // executable during development, before there is an .app bundle.
-// Not a run off screen (CADEX_MINIMIZED): its icon came and went in the owner's Dock (2026-12-23).
-app.setActivationPolicy(ProcessInfo.processInfo.environment["CADEX_MINIMIZED"] == "1" ? .prohibited : .regular)
+// Not a run off screen or unseen (CADEX_MINIMIZED, UnseenRun.swift): its icon came and went in the owner's Dock (2026-12-23).
+app.setActivationPolicy(ProcessInfo.processInfo.environment["CADEX_MINIMIZED"] == "1" || UnseenRun.isOn ? .prohibited : .regular)
 // ⌃⌘F is window.toggle-full-screen, in the menus as every command; AppKit's own "Enter Full Screen"
 // item would be a second one with the same key (2026-11-24).
 UserDefaults.standard.set(false, forKey: "NSFullScreenMenuItemEverywhere")
