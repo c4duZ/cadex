@@ -19,7 +19,7 @@ import statistics
 import threading
 import time
 
-from plan22_engine import PROJECT, Engine
+from plan22_engine import PROJECT, Engine, disk_confirm_ms, memory_disk
 
 IDLE_SECS = 5        # --embed-idle-secs here; the app's default is 60
 MODEL = "all-MiniLM-L6-v2"
@@ -122,8 +122,15 @@ def ms(started):
 
 
 def wiki_scenario(perf):
-    """2 000 pages, then a session of 500 events, briefings, and the whole hook."""
-    engine = Engine(perf.APP, ["--no-embeddings"])
+    """2 000 pages, then a session of 500 events, briefings, and the whole hook, on a disk in memory
+    (memory_disk says why); the SSD's own time is printed beside."""
+    with memory_disk() as disk:
+        print(f"    the disk confirms a write in {disk_confirm_ms(None):.2f} ms (the SSD), {disk_confirm_ms(disk):.2f} ms (in memory, used here)")
+        return wiki_on(perf, disk)
+
+
+def wiki_on(perf, disk):
+    engine = Engine(perf.APP, ["--no-embeddings"], base=disk)
     try:
         started = time.perf_counter()
         engine.write_pages(0, 2000)

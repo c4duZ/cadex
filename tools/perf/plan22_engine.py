@@ -4,11 +4,14 @@ over its socket the way `cadex memory-hook` speaks (HTTP/1.1, X-Cadex-Token),
 and the `cadex memory-hook` itself run as Claude Code runs it. HOME is the
 temporary folder, so the engine's import never reads the owner's accounts.
 """
+import contextlib
+import fcntl
 import http.client
 import json
 import os
 import shutil
 import socket
+import statistics
 import subprocess
 import tempfile
 import time
@@ -16,6 +19,32 @@ import urllib.parse
 
 TOKEN = "c" * 64
 PROJECT = "perfrepo"
+
+
+@contextlib.contextmanager
+def memory_disk(mb=512):
+    """A disk in memory, for timing the engine and not the SSD: ai-memory waits for the disk to
+    confirm each line of its event log (F_FULLFSYNC), 3.0 ms on the owner's Mac and 0.2 here, so
+    back-to-back hooks timed the SSD (2.4-2.9 ms against 0.2-0.3, 2026-12-25)."""
+    out = subprocess.run(["hdiutil", "attach", "-nomount", f"ram://{mb * 2048}"], check=True, capture_output=True, text=True).stdout
+    device, name = out.split()[0], f"cadex-perf-{os.getpid()}"
+    try:
+        subprocess.run(["diskutil", "erasevolume", "APFS", name, device], check=True, capture_output=True)
+        yield f"/Volumes/{name}"
+    finally:
+        subprocess.run(["hdiutil", "detach", device, "-force"], capture_output=True)
+
+
+def disk_confirm_ms(folder):
+    """The median time the disk of `folder` takes to confirm a 4 KB write."""
+    times = []
+    with tempfile.TemporaryFile(dir=folder, buffering=0) as f:
+        for _ in range(50):
+            f.write(b"x" * 4096)
+            started = time.perf_counter()
+            fcntl.fcntl(f, fcntl.F_FULLFSYNC)
+            times.append((time.perf_counter() - started) * 1000)
+    return statistics.median(times)
 
 
 class UnixHTTP(http.client.HTTPConnection):
@@ -33,11 +62,11 @@ class Engine:
     """A release cadex-memory on `<tmp>/m.sock`, data in `<tmp>/data`, with a
     session (this process's pid) so it stays up, in the git repo `<tmp>/perfrepo`."""
 
-    def __init__(self, app, args=(), models=None):
+    def __init__(self, app, args=(), models=None, base=None):
         self.app = app
         self.bin = str(app / "Contents/Helpers/cadex-memory")
         self.cli = str(app / "Contents/Helpers/cadex")
-        self.dir = tempfile.mkdtemp(prefix="cadex-perf-memory-")
+        self.dir = tempfile.mkdtemp(prefix="cadex-perf-memory-", dir=base)
         self.socket = f"{self.dir}/m.sock"
         self.data = f"{self.dir}/data"
         self.tokens = f"{self.dir}/sessions"

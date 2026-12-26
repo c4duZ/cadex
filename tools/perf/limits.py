@@ -81,7 +81,8 @@ LIMITS = {
     "memory_idle_cpu": 1.0,       # 0.00 %: nothing by the clock while a session is open
     "memory_model_peak_mb": 400,  # 304-378 MB writing 500 pages and searching (366 in the proof)
     "memory_model_after_mb": 25,  # 13 MB: unloaded after --embed-idle-secs and re-executed (68 without it)
-    "memory_tool_hook_ms": 2.0,   # 0.66-0.81 ms a PostToolUse over the socket, with 2 000 pages (0.15 in the proof's leaner router)
+    # 2.0 on the SSD until 2026-12-25, when it timed the SSD itself: now on a disk in memory, 0.2-0.3 ms.
+    "memory_tool_hook_ms": 1.0,   # 0.66-0.81 ms a PostToolUse over the socket, with 2 000 pages (0.15 in the proof's leaner router)
     "memory_briefing_ms": 8.0,    # 2.5-3.7 ms with 2 000 pages; 1.3 ms with none (0.9 in the proof, 54 pages)
     "memory_whole_hook_ms": 10.0,  # 4.0-4.9 ms the whole `cadex memory-hook PostToolUse`, process start included
     "memory_whole_start_ms": 30.0, # 6-18 ms the whole SessionStart with its briefing
