@@ -104,6 +104,15 @@ pub const Child = struct {
         self.conn.resize(self.gpa, size) catch return error.ResizeFailed;
     }
 
+    /// What an attach replays brings no history from before now. A daemon of revision 2 keeps it: it
+    /// would drop the connection over a frame it does not know.
+    pub fn clearHistory(self: *Child, rows: u16) void {
+        if (self.conn.revision < 3) return;
+        var payload: [2]u8 = undefined;
+        std.mem.writeInt(u16, &payload, rows, .little);
+        self.conn.send(self.gpa, .clear_history, &payload) catch {};
+    }
+
     pub fn hasForegroundProcess(self: *Child) bool {
         return self.pty.fd >= 0 and self.pty.hasForegroundProcess();
     }

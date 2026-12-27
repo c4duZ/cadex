@@ -16,6 +16,8 @@ pub const Session = struct {
     /// The pty's master; -1 once drained after the program ended.
     master: c_int,
     ring: Ring = .{},
+    /// A clear_history that came in the middle of a sequence: its rows.
+    clear_waits: ?u16 = null,
     modes: Modes = .{},
     exit_code: ?i32 = null,
     /// The app's connection that holds it (one: the newest attach wins).
@@ -40,6 +42,29 @@ pub const Session = struct {
         self.guests.deinit(gpa);
         gpa.free(self.id);
         gpa.destroy(self);
+    }
+
+    /// The replay erases its history here (CSI 3 J), and the screen's first `rows`; the rest of the
+    /// screen stays, since the program does not always draw it again. In the middle of an escape
+    /// sequence or a character it waits for the output that ends it (`keepOutput`).
+    pub fn clearHistory(self: *Session, gpa: std.mem.Allocator, rows: u16) void {
+        const kept = self.ring.contents();
+        if (self.modes.state != .ground or (kept.len > 0 and kept[kept.len - 1] >= 0x80)) {
+            self.clear_waits = rows;
+            return;
+        }
+        self.clear_waits = null;
+        var buf: [64]u8 = undefined;
+        // The cursor and its colors are kept around it.
+        if (rows > 0) self.ring.append(gpa, std.fmt.bufPrint(&buf, "\x1b7\x1b[m\x1b[{d};9999H\x1b[1J\x1b8", .{rows}) catch unreachable) catch {};
+        self.ring.append(gpa, "\x1b[3J") catch {};
+    }
+
+    /// New output, kept for the replay.
+    pub fn keepOutput(self: *Session, gpa: std.mem.Allocator, bytes: []const u8) void {
+        self.ring.append(gpa, bytes) catch {};
+        self.modes.feed(bytes);
+        if (self.clear_waits) |rows| self.clearHistory(gpa, rows);
     }
 
     /// What an attach replays: the kept output, then the modes it misses.

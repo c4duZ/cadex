@@ -70,7 +70,10 @@
   linhas do histórico ficam guardadas entre os quadros (`Rows`, pedidas de novo só quando a tela rola),
   porque pedir ao núcleo faz o quadro seguinte refazer todas as linhas.
   No fim da conversa, nada de antes do "Claude Code v" entra (`sinceBanner`): o /clear do modo clássico
-  só apaga as linhas da tela, e a conversa antiga voltava do histórico (2026-12-23); rolando, ela aparece.
+  só apaga as linhas da tela, e a conversa antiga voltava do histórico (2026-12-23).
+  O /clear, a compactação e o /resume de dentro do Claude apagam a conversa antiga do histórico e devolvem a memória
+  dela (`TerminalConversation.swift`, pelos hooks; o dono, 2026-12-27): na hora, e 1,5 s depois o que a
+  conversa nova empurrou para cima. Um `claude --resume` digitado no shell não apaga nada.
   O núcleo conta as células da primeira linha da tela: o que se desenha por índice (o sublinhado do
   link) desce `above` linhas (`overlay`), e nas linhas do histórico o mouse não acha link (2026-12-20).
 - Programas que pedem mouse recebem cliques, arrastos e a roda (`TerminalMouse.swift`); Shift

@@ -71,6 +71,7 @@ fn answer(server: *Server, client: *Client, f: wire.Frame) !void {
         .attach => try attach(server, client, try r.string()),
         .join => try guests.join(server, client, try r.string()),
         .size => try guests.resize(client, &r),
+        .clear_history => if (client.session) |s| if (!client.guest) s.clearHistory(gpa, try r.int(u16)),
         .list => {
             var p = try state.sessionsPayload(gpa, server.sessions.items, client.revision);
             defer p.deinit();

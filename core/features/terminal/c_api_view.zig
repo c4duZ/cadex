@@ -70,6 +70,13 @@ pub export fn cadex_terminal_history_frame(session: ?*Session, top: u32, out: ?*
     return status.ok;
 }
 
+/// CADEX_CLEAR_*: an agent's old conversation leaves the history (session_history.zig:Clear).
+pub export fn cadex_terminal_clear_history(session: ?*Session, what: u8) callconv(.c) status.Code {
+    const s = session orelse return status.invalid_argument;
+    session_history.clear(s, std.enums.fromInt(session_history.Clear, what) orelse return status.invalid_argument);
+    return status.ok;
+}
+
 /// The owner's message that the history's row `top` answers, on one of the `count` backgrounds Claude
 /// gives them. None: out->rows is 0 and *text is NULL. Otherwise *text (not NUL-terminated, free with
 /// cadex_free) is its start.

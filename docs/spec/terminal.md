@@ -177,6 +177,8 @@ imagem some da vista. O terminal liga a etiqueta ao arquivo que ele mesmo salvou
   seguinte e até o fim da linha. Enviados como os atalhos de shell equivalentes (Esc b, Ctrl+A...).
 - ⌘K abre a paleta de comandos, mesmo com o foco no terminal. Nada é enviado ao shell.
 - ⌘L limpa a tela (o histórico continua disponível).
+- O /clear do Claude, a compactação da conversa e o /resume para outra dentro dele apagam também o histórico do painel
+  e liberam a memória dele: rolando para cima não há nada da conversa anterior, nem depois de reabrir o app (o dono, 2026-12-27).
 - Option digita os caracteres especiais do macOS por padrão; uma configuração faz o Option esquerdo
   funcionar como Meta (para atalhos de shell como Option+B).
 - Setas, F1–F12, Home/End/PgUp/PgDn e combinações com Ctrl, Shift e Meta chegam ao programa no

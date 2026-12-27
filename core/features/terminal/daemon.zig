@@ -228,8 +228,7 @@ pub const Server = struct {
     }
 
     fn keep(self: *Server, s: *Session, bytes: []const u8) void {
-        s.ring.append(self.gpa, bytes) catch {};
-        s.modes.feed(bytes);
+        s.keepOutput(self.gpa, bytes);
         if (s.client) |client| client.sendOutput(self.gpa, bytes) catch {};
         guests.fanOut(self, s, bytes);
     }

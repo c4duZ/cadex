@@ -57,6 +57,8 @@ extension AppDelegate {
     /// terminal; its end with nothing left running offers "Restart".
     func noteAgentEvent(_ event: AgentHookEvent) {
         guard let terminal = terminal(pid: event.pid)?.terminal else { return }
+        if event.event == "SessionEnd", event.reason == "resume" { terminal.leaveConversation() }
+        if event.event == "SessionStart" { terminal.conversationStarted(redrawn: ["clear", "compact"].contains(event.source)) }
         let old = terminal.agentResume
         if let id = event.sessionID, !id.isEmpty {
             let configDir = event.transcriptPath.map { AgentResume.configDir(transcript: $0) } ?? old?.configDir

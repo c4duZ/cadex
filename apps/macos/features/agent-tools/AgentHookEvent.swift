@@ -12,6 +12,8 @@ public struct AgentHookEvent: Sendable, Equatable {
     public let cwd: String?
     /// SessionStart's: "startup", "resume", "clear", "compact".
     public let source: String?
+    /// SessionEnd's: "clear", "resume" (another conversation in the same Claude), "logout"….
+    public var reason: String?
     /// Notification's: "permission_prompt", "idle_prompt"….
     public let notificationType: String?
     public let toolName: String?
@@ -34,7 +36,7 @@ public struct AgentHookEvent: Sendable, Equatable {
         let payload = object["payload"] as? [String: Any] ?? [:]
         return AgentHookEvent(event: event, pid: (object["pid"] as? NSNumber)?.int32Value ?? 0,
                               sessionID: payload["session_id"] as? String, transcriptPath: payload["transcript_path"] as? String,
-                              cwd: payload["cwd"] as? String, source: payload["source"] as? String,
+                              cwd: payload["cwd"] as? String, source: payload["source"] as? String, reason: payload["reason"] as? String,
                               notificationType: payload["notification_type"] as? String, toolName: payload["tool_name"] as? String,
                               toolSubject: subject(payload["tool_input"] as? [String: Any] ?? [:]), kitSession: nil,
                               edit: event == "PostToolUse" ? AgentEdit(payload) : nil,

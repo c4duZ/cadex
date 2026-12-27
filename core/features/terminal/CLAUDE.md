@@ -35,6 +35,9 @@
   para o telefone guardar e rolar sozinho (`cadex_terminal_history_frame`, plano 43 F): a vista volta
   onde estava na mesma trava, e o quadro do Mac se refaz inteiro na próxima captura, porque esta tomou
   as marcas de linha suja (teste em `session_history_test.zig`).
+  `clear`: o /clear, a compactação e o /resume do agente apagam o histórico no modelo e, pelo frame clear_history (revisão 3 do
+  daemon), na cópia do daemon, que ganha um CSI 3 J (`daemon_state.zig:clearHistory`); um daemon de
+  revisão 2 guarda a cópia até sair.
 - `agent_message.zig`: a mensagem do dono acima de uma linha do histórico, pelo fundo que o Claude dá a
   ela, lida das linhas a cada pergunta e nunca passando do banner (teste em `agent_message_test.zig`).
 - `agent_foot.zig`: as linhas vazias que o Claude deixa embaixo da caixa ao fechar o menu do / ou um
@@ -128,7 +131,7 @@
   convidado), a saída vai a todos, cada um escreve no master, e o pty fica com o menor tamanho dos
   que mandaram o frame size (volta ao do app quando o convidado sai); o app ouve quantos são (frame
   guests, `cadex_terminal_guests`, a marca na aba). Convidado atrasado demais é solto, para não
-  segurar o programa. Sem versão nova: a revisão 2 (wire.revision) vai depois da versão no hello e no
+  segurar o programa. Sem versão nova: a revisão (wire.revision, 2 aqui) vai depois da versão no hello e no
   hello_ok, e um daemon de antes (revisão 1) segue com o app redimensionando direto no pty.
 - `remote.zig` (plano 39 B): a porta do terminal para outro programa (o `cadex attach`): o cliente
   do daemon, o protocolo e o caminho do socket (CADEX_TERMINAL_SOCKET, senão o da pasta de sockets),

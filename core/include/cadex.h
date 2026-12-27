@@ -310,6 +310,15 @@ void cadex_terminal_release_frames(cadex_terminal *terminal);
  * view: the phone keeps the history and scrolls it itself. Valid until the
  * next call. Main thread only. */
 cadex_status cadex_terminal_history_frame(cadex_terminal *terminal, uint32_t top, const cadex_terminal_frame **out);
+/* The conversation a pane's agent left goes from the history, in the daemon's
+ * copy too, and its memory goes back to the system. ALL: a /clear or a compaction. SWITCHED: a
+ * /resume inside Claude, with the screen's rows above it too. ABOVE_BANNER and
+ * LEADING_BLANK: what each left, once the new conversation is drawn. */
+#define CADEX_CLEAR_ALL 0
+#define CADEX_CLEAR_ABOVE_BANNER 1
+#define CADEX_CLEAR_SWITCHED 2
+#define CADEX_CLEAR_LEADING_BLANK 3
+cadex_status cadex_terminal_clear_history(cadex_terminal *terminal, uint8_t what);
 /* The owner's message in an agent's conversation (agent_message.zig): its first
  * row in the history, the rows it takes (0: none) and how many came after it. */
 typedef struct {

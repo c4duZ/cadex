@@ -128,6 +128,12 @@ extension TerminalSession {
         return frame
     }
 
+    /// What an agent's old conversation left in the history goes, and its memory (CADEX_CLEAR_*).
+    func clearHistory(_ what: Int32) {
+        guard let handle else { return }
+        _ = cadex_terminal_clear_history(handle, UInt8(what))
+    }
+
     /// The screen's bottom from the last frame, nil when the view was at the bottom.
     func bottomFrame() -> UnsafePointer<cadex_terminal_frame>? {
         guard let handle else { return nil }

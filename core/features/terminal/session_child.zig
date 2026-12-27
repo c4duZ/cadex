@@ -67,6 +67,15 @@ pub const Child = union(enum) {
         };
     }
 
+    /// The daemon's copy of the output forgets the history too (no-op locally).
+    /// `rows`: the screen's first rows that went blank with it.
+    pub fn clearHistory(self: *Child, rows: u16) void {
+        switch (self.*) {
+            .local => {},
+            .remote => |*r| if (has_daemon) r.clearHistory(rows),
+        }
+    }
+
     pub fn hasForegroundProcess(self: *Child) bool {
         return switch (self.*) {
             .local => |l| l.hasForegroundProcess(),

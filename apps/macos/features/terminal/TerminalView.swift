@@ -15,6 +15,8 @@ public final class TerminalView: NSView {
     public static var innerPadding: CGFloat { paddingPoints }
     /// The scrollbar of the Pane mockup, with the marks (TerminalScrollbar.swift); the pane places it.
     public let scrollbar = TerminalScrollbar()
+    /// Its agent left a conversation for another by /resume (TerminalConversation.swift).
+    var switchedConversation = false
     /// The cursor's row on the screen at the last frame: where a mark goes.
     var lastCursorRow = 0
     /// A card at the pane's foot (the agent's permission, plan 28 phase D), from the app; the pane

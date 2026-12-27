@@ -96,6 +96,10 @@ let exitCode = await Checks.run([
         expect(events == [AgentHookEvent(event: "SessionStart", pid: 77, sessionID: "s-1", transcriptPath: "/t.jsonl", cwd: "/w", source: "clear",
                                          notificationType: nil, toolName: nil, toolSubject: nil, kitSession: "s1")], "\(events)")
 
+        _ = await sendAsync(server.path, #"{"v":1,"token":"\#(token)","event":"SessionEnd","pid":77,"payload":{"session_id":"s-1","reason":"resume"}}"#)
+        expect(events.last?.reason == "resume", "a /resume inside Claude says so: \(events)")
+        events.removeLast()
+
         let permission = await sendAsync(server.path, #"{"v":1,"token":"\#(token)","event":"PermissionRequest","pid":77,"payload":{"tool_name":"Bash","tool_input":{"command":"rm x","description":"d"}}}"#)
         expect(permission?.contains("decision") == true, "the hook gets the owner's answer: \(String(describing: permission))")
         expect(asked.first?.toolName == "Bash" && asked.first?.toolSubject == "rm x", "\(asked)")

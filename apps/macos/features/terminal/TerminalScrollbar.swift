@@ -52,6 +52,12 @@ public final class TerminalScrollbar: NSView {
         needsDisplay = true
     }
 
+    /// The history was erased: its messages are gone.
+    func clearMarks() {
+        marks = []
+        needsDisplay = true
+    }
+
     public override func draw(_ dirtyRect: NSRect) {
         S.bg.setFill()
         bounds.fill()

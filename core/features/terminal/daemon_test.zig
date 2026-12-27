@@ -300,3 +300,34 @@ test "frames sent just before the end of the connection are still answered" {
 }
 
 extern "c" fn socketpair(domain: c_uint, kind: c_uint, protocol: c_uint, fds: *[2]c_int) c_int;
+
+test "after clear_history the replay erases the old conversation and keeps the screen" {
+    const Model = @import("model.zig").Model;
+    const gpa = testing.allocator;
+    var s: @import("daemon_state.zig").Session = undefined;
+    s.ring = .{};
+    s.modes = .{};
+    s.clear_waits = null;
+    defer s.ring.deinit(gpa);
+    var buf: [32]u8 = undefined;
+    for (0..50) |n| s.keepOutput(gpa, try std.fmt.bufPrint(&buf, "old {d}\r\n", .{n}));
+    // Asked in the middle of a sequence: it waits for the sequence's end.
+    s.keepOutput(gpa, "\x1b[3");
+    s.clearHistory(gpa, 2);
+    try testing.expect(s.clear_waits != null);
+    s.keepOutput(gpa, "1mred");
+    try testing.expect(s.clear_waits == null);
+
+    var out: std.ArrayList(u8) = .empty;
+    defer out.deinit(gpa);
+    try s.replay(gpa, &out);
+    const model = try Model.create(testing.io, gpa, .{ .cols = 20, .rows = 5 });
+    defer model.destroy();
+    model.feed(out.items);
+    try testing.expectEqual(@as(usize, 5), model.scrollbar().total);
+    const text = try model.plainText(gpa);
+    defer gpa.free(text);
+    try testing.expect(std.mem.endsWith(u8, text, "old 48\nold 49\nred"));
+    // The screen's first two rows went too.
+    try testing.expect(std.mem.indexOf(u8, text, "old 47") == null);
+}

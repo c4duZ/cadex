@@ -4,7 +4,7 @@
 //! socket: the session's token (CADEX_SESSION_TOKEN, from the kit's settings
 //! `env`, which reaches hooks: tested 2026-11-15), the event, the pid of the
 //! `claude` that ran it (the hook's parent) and the JSON. It never makes the
-//! session wait: 200 ms for an answer, and with the app closed it returns at
+//! session wait: 200 ms for an answer (1 s at its start and end), and with the app closed it returns at
 //! once. The one exception is PermissionRequest, which waits for the owner's
 //! click (docs/adr/0023-answer-agent-permissions.md). Exit code 0 always.
 
@@ -13,8 +13,11 @@ const edits = @import("edits.zig");
 extern "c" fn getppid() c_int;
 extern "c" fn time(t: ?*c_long) c_long;
 
-/// How long an event waits for the app; a permission waits for a click.
+/// How long an event waits for the app; a permission waits for a click. A session's start and end
+/// wait more: Claude writes the other conversation of a /resume once they return, and the app erases
+/// the old one before (2026-12-27).
 pub fn waitMs(event: []const u8) u32 {
+    if (std.mem.eql(u8, event, "SessionStart") or std.mem.eql(u8, event, "SessionEnd")) return 1000;
     return if (std.mem.eql(u8, event, "PermissionRequest")) 10 * 60 * 1000 else 200;
 }
 

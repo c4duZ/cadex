@@ -17,7 +17,8 @@ pub const version: u16 = 1;
 /// guests, so a second screen (the phone, by `cadex attach`) shares a
 /// session with the app, and the pty takes the smaller of their sizes. Not
 /// a new version: the app keeps the sessions of a daemon already running.
-pub const revision: u16 = 2;
+/// 3 (2026-12-27): clear_history.
+pub const revision: u16 = 3;
 
 pub const Kind = enum(u8) {
     // App to daemon.
@@ -30,6 +31,9 @@ pub const Kind = enum(u8) {
     join = 6,
     /// Revision 2: this connection's size; the pty takes the smallest.
     size = 7,
+    /// Revision 3: the history before now is not replayed (an agent's /clear or /resume), nor the
+    /// screen's first rows (u16).
+    clear_history = 8,
     // Daemon to app.
     hello_ok = 101,
     refused = 102,

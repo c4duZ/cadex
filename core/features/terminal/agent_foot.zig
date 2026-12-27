@@ -89,7 +89,44 @@ fn rowsSinceBanner(pages: *vt.PageList, rows: usize) usize {
     return rows;
 }
 
-fn hasText(pin: vt.Pin) bool {
+/// How many history rows the conversation on the screen takes, its banner's row included: 0 with the
+/// banner on the screen itself, null with no banner at all.
+pub fn rowsFromBanner(pages: *vt.PageList) ?usize {
+    var y: usize = 0;
+    while (y < pages.rows) : (y += 1) {
+        const pin = pages.pin(.{ .active = .{ .y = @intCast(y) } }) orelse break;
+        if (isBanner(pin)) return 0;
+    }
+    const top = pages.getTopLeft(.active);
+    var up: usize = 1;
+    while (top.up(up)) |pin| : (up += 1) if (isBanner(pin)) return up;
+    return null;
+}
+
+/// The screen's rows above the last "❯ /resume" (or its alias /continue) typed in Claude; 0 when it
+/// is not there.
+pub fn rowsAboveResume(pages: *vt.PageList) u16 {
+    var y = pages.rows;
+    while (y > 0) {
+        y -= 1;
+        const pin = pages.pin(.{ .active = .{ .y = y } }) orelse return 0;
+        if (startsWith(pin, "❯ /resume") or startsWith(pin, "❯ /continue")) return y;
+    }
+    return 0;
+}
+
+fn startsWith(pin: vt.Pin, comptime text: []const u8) bool {
+    const want = comptime std.unicode.utf8ToUtf16LeStringLiteral(text);
+    const cells = pin.cells(.all);
+    if (cells.len < want.len) return false;
+    for (want, cells[0..want.len]) |w, cell| {
+        const got: u21 = if (cell.hasText()) cell.codepoint() else ' ';
+        if (got != w) return false;
+    }
+    return true;
+}
+
+pub fn hasText(pin: vt.Pin) bool {
     for (pin.cells(.all)) |cell| if (cell.hasText() and cell.codepoint() != ' ') return true;
     return false;
 }
