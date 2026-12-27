@@ -101,7 +101,9 @@ let featureTests: [(name: String, body: Checks.Body)] = [
     ("consolidation in the session: the milestone percent in the env, and a task-ready request file per session", {
         let on = MemoryKit.part(tools: "/c", engine: nil, shareAcrossAccounts: true, consolidateAt: 70, environment: ["CADEX_MEMORY_DIR": "/t/m"])
         expect((on.settings["env"] as? [String: String])?["CADEX_MEMORY_CONSOLIDATE_AT"] == "70")
+        expect((on.settings["permissions"] as? [String: [String]])?["allow"] == ["Read(//t/m/consolidate/requests/**)"], "the request's file is read without asking")
         let off = MemoryKit.part(tools: "/c", engine: nil, shareAcrossAccounts: true, environment: ["CADEX_MEMORY_DIR": "/t/m"])
+        expect(off.settings["permissions"] == nil)
         expect((off.settings["env"] as? [String: String])?["CADEX_MEMORY_CONSOLIDATE_AT"] == nil, "off: the hook never asks")
         let dir = scratch()
         defer { try? fm.removeItem(atPath: dir) }

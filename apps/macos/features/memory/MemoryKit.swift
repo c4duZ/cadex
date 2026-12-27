@@ -88,8 +88,14 @@ public enum MemoryKit {
         var env = env(engine: engine, environment: environment)
         // Consolidation in the session (plan 22 phase F): the hook's
         // milestone percent; absent, the hook never asks.
-        if let consolidateAt { env["CADEX_MEMORY_CONSOLIDATE_AT"] = String(consolidateAt) }
-        return SessionKitPart(settings: ["hooks": hooks, "env": env],
+        var settings: [String: Any] = ["hooks": hooks]
+        if let consolidateAt {
+            env["CADEX_MEMORY_CONSOLIDATE_AT"] = String(consolidateAt)
+            // The request is a file outside the project (consolidate.zig): read without asking.
+            settings["permissions"] = ["allow": ["Read(/\(memory)/consolidate/requests/**)"]]
+        }
+        settings["env"] = env
+        return SessionKitPart(settings: settings,
                               pluginDirs: plugin.map { [$0] } ?? [],
                               perAccount: shareAcrossAccounts ? nil : { accountDir in
                                   ["env": ["CADEX_MEMORY_WORKSPACE": SessionKit.accountKey(accountDir)]]

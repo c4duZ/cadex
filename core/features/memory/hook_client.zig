@@ -246,7 +246,13 @@ fn fetchReply(gpa: std.mem.Allocator, env: Env, payload: events.Payload, reply: 
         .anchor => if (std.mem.startsWith(u8, text, context.anchor_header)) try startOutput(gpa, text) else null,
         .recap => try context.envelope(gpa, "UserPromptSubmit", text),
         .brief => try context.envelope(gpa, "SubagentStart", text),
-        .consolidate_stop => try consolidate.blockOutput(gpa, text),
+        .consolidate_stop => blk: {
+            var paths: consolidate.Paths = .{};
+            const known = paths.init(env.data_dir, "", payload.session_id.?);
+            const reason = if (known) try consolidate.shortReason(gpa, paths.request, text) else try gpa.dupe(u8, text);
+            defer gpa.free(reason);
+            break :blk try consolidate.blockOutput(gpa, reason);
+        },
         .consolidate_asked => try context.envelope(gpa, "UserPromptSubmit", text),
     };
 }

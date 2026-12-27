@@ -392,7 +392,9 @@
     (marca em `<memory>/consolidate/<sessão>`): o contexto passou de CADEX_MEMORY_CONSOLIDATE_AT (do
     arquivo da sessão que o `cadex statusline` grava em `<usage>/sessions/`) ou a tarefa ficou
     pronta (o pedido que o app deixa em `<memory>/consolidate/requests/`); no Stop, sem
-    `stop_hook_active`, o hook responde `decision: "block"` com o texto do `/cadex/consolidate`. Um
+    `stop_hook_active`, o hook responde `decision: "block"` com uma linha que aponta o arquivo
+    `<memory>/consolidate/requests/<sessão>.md`, onde fica o texto do `/cadex/consolidate` (a tela mostra o
+    motivo inteiro; o dono, 2026-12-27); o Stop seguinte apaga o arquivo. Um
     prompt que começa com "Consolidate this session into the project memory" (o que o
     memory.consolidate-now cola) recebe o mesmo texto ao lado. Sem a variável, nada.
   - `agent_client.zig` (fases G e H): `cadex memory-agent <ação> [--cwd D] [--workspace W]`, o

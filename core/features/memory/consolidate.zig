@@ -9,9 +9,12 @@
 //!   the session file `cadex statusline` writes (`<usage>/sessions/<id>.json`);
 //! - the owner marks the task ready: the app leaves
 //!   `<memory>/consolidate/requests/<session id>.ready`.
-//! Both answer the Stop hook with `decision: "block"` and the request as the
-//! reason (Claude Code then goes on and does it; tested 2026-11-15); never
-//! when `stop_hook_active` is true, so a session cannot be held twice.
+//! Both answer the Stop hook with `decision: "block"` (Claude Code then goes
+//! on and does it; tested 2026-11-15); never when `stop_hook_active` is true,
+//! so a session cannot be held twice. Claude Code shows the reason whole in
+//! the terminal, and the request filled it with some 180 lines of rules (the
+//! owner, 2026-12-27): the reason is one line naming the file with them,
+//! `<memory>/consolidate/requests/<session id>.md`, gone at the next Stop.
 //! The owner's "Consolidate Memory Now" pastes `asked_prefix` into the
 //! session; that prompt gets the request next to it (UserPromptSubmit).
 //! Without CADEX_MEMORY_CONSOLIDATE_AT (memory.consolidateInSession off)
@@ -64,14 +67,17 @@ pub const Paths = struct {
     buf_mark: [1024]u8 = undefined,
     buf_ready: [1024]u8 = undefined,
     buf_usage: [1024]u8 = undefined,
+    buf_request: [1024]u8 = undefined,
     mark: []const u8 = "",
     ready: []const u8 = "",
     usage: []const u8 = "",
+    request: []const u8 = "",
 
     pub fn init(self: *Paths, data_dir: []const u8, usage_dir: []const u8, session_id: []const u8) bool {
         for (session_id) |ch| if (!(std.ascii.isAlphanumeric(ch) or ch == '-' or ch == '_')) return false;
         self.mark = std.fmt.bufPrint(&self.buf_mark, "{s}/consolidate/{s}", .{ data_dir, session_id }) catch return false;
         self.ready = std.fmt.bufPrint(&self.buf_ready, "{s}/consolidate/requests/{s}.ready", .{ data_dir, session_id }) catch return false;
+        self.request = std.fmt.bufPrint(&self.buf_request, "{s}/consolidate/requests/{s}.md", .{ data_dir, session_id }) catch return false;
         self.usage = std.fmt.bufPrint(&self.buf_usage, "{s}/sessions/{s}.json", .{ usage_dir, session_id }) catch return false;
         return true;
     }
@@ -80,7 +86,10 @@ pub const Paths = struct {
 /// The milestone a Stop reached, if any, marked as done so it never comes
 /// again for this session.
 pub fn atStop(gpa: std.mem.Allocator, paths: *const Paths, threshold: f64, stop_hook_active: bool) ?Reason {
-    if (stop_hook_active) return null;
+    if (stop_hook_active) {
+        remove(paths.request);
+        return null;
+    }
     const done = readSmall(gpa, paths.mark, 4096) catch null;
     defer if (done) |d| gpa.free(d);
     const has = struct {
@@ -110,6 +119,14 @@ pub fn atStop(gpa: std.mem.Allocator, paths: *const Paths, threshold: f64, stop_
 /// Whether a prompt is the owner's "Consolidate Memory Now".
 pub fn isAsked(prompt: []const u8) bool {
     return std.mem.startsWith(u8, std.mem.trimStart(u8, prompt, " \t\r\n"), asked_prefix);
+}
+
+/// The Stop hook's reason: why, and the file at `path` with the whole request. The whole request
+/// itself when the file cannot be written.
+pub fn shortReason(gpa: std.mem.Allocator, path: []const u8, text: []const u8) ![]u8 {
+    writeCreating(path, text) catch return gpa.dupe(u8, text);
+    const why = text[0 .. (std.mem.indexOfScalar(u8, text, '.') orelse return gpa.dupe(u8, text)) + 1];
+    return std.fmt.allocPrint(gpa, "{s} Save it to the project memory now, once: read {s} and follow it.", .{ why, path });
 }
 
 /// The Stop hook's answer that holds the session for the request.
@@ -210,4 +227,26 @@ test "each milestone once, never while stop_hook_active, ready before context" {
     const out = try blockOutput(testing.allocator, "do \"it\"");
     defer testing.allocator.free(out);
     try testing.expectEqualStrings("{\"decision\":\"block\",\"reason\":\"do \\\"it\\\"\"}\n", out);
+}
+
+test "the reason is one line and the rules are in the file, until the next Stop" {
+    var tmp = try @import("../../shared/test_dir.zig").TestDir.init();
+    defer tmp.deinit();
+    var dir_buf: [1024]u8 = undefined;
+    const data = try std.fmt.bufPrint(&dir_buf, "{s}/memory", .{tmp.path()});
+    var paths: Paths = .{};
+    try testing.expect(paths.init(data, "/nonexistent", "s-1"));
+    const rules = "Cadex: this session's context is filling up. Consolidate.\n\n## Rules\n";
+    const reason = try shortReason(testing.allocator, paths.request, rules);
+    defer testing.allocator.free(reason);
+    try testing.expect(std.mem.startsWith(u8, reason, "Cadex: this session's context is filling up. Save it"));
+    try testing.expect(std.mem.indexOf(u8, reason, paths.request) != null and std.mem.indexOfScalar(u8, reason, '\n') == null);
+    const kept = (try readSmall(testing.allocator, paths.request, 4096)).?;
+    defer testing.allocator.free(kept);
+    try testing.expectEqualStrings(rules, kept);
+    try testing.expect(atStop(testing.allocator, &paths, 70, true) == null);
+    try testing.expect(!files.exists(paths.request));
+    const whole = try shortReason(testing.allocator, "/nonexistent/x/s.md", rules);
+    defer testing.allocator.free(whole);
+    try testing.expectEqualStrings(rules, whole);
 }
