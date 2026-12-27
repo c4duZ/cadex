@@ -37,10 +37,13 @@ struct GlassText {
     /// The color behind the text of a drawn row.
     func behind(row: Int) -> UInt32 { filled[row].map { mix(ground, foreground, Double($0)) } ?? ground }
 
-    /// Faint text is half see-through; over glass it is that half already mixed, so the ratio holds.
-    static func ink(_ color: UInt32, faint: Bool, behind: UInt32?) -> SIMD4<Float> {
-        guard faint else { return rgba(color) }
-        return behind.map { rgba(mix(color, $0, 0.5)) } ?? rgba(color, alpha: 0.5)
+    /// Faint text is see-through, over glass too: the shader lifts the color to the ratio first and this
+    /// is a part of the result, so it always stays under the plain text. Mixed before, it was lifted
+    /// back to 4.5 with everything else, and Claude's suggestion in the input box read as words the
+    /// owner had typed (the owner, 2026-12-27).
+    static let faint: Float = 0.5, faintOverGlass: Float = 0.55
+    static func ink(_ color: UInt32, faint isFaint: Bool, behind: UInt32?) -> SIMD4<Float> {
+        rgba(color, alpha: !isFaint ? 1 : behind == nil ? faint : faintOverGlass)
     }
 
     /// The ratio `text` keeps, 0 for none: lines, boxes, bars and prompt arrows are drawing, not text,

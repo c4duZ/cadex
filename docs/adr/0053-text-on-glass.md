@@ -11,7 +11,9 @@ desenhos, o que tira a caixa e deixa o texto se ajustar.
 - **O painel não pinta fundo.** O vidro da janela é o único, a 57% nos 10% do slider (era 62%): o fundo
   do mockup escolhido, medido nos mesmos pontos. Quem define a opacidade continua sendo a pessoa.
 - **O texto se ajusta, não o fundo.** Cada letra sem fundo próprio clareia (ou escurece, num tema claro)
-  até 4,5 de contraste contra o pior ponto do fundo de tela sob o vidro.
+  até 4,5 de contraste contra o pior ponto do fundo de tela sob o vidro. O texto apagado fica de fora dos
+  4,5: é 55% da cor já corrigida. Levado aos 4,5 como o resto, a sugestão do Claude parecia texto
+  digitado (o dono, 2026-12-27).
 - **O fundo só fecha quando o texto não basta**, a janela inteira por igual, nunca uma caixa: até 25%
   sobre um fundo de tela claro, até 35% com a janela de outro app atrás. Dela o macOS diz o lugar sem
   pedir permissão, mas não a cor, então conta como a pior.

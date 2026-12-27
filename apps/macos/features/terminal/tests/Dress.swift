@@ -85,7 +85,9 @@ enum Claude {
         let glass = GlassText(ground: 0x5E4D45, foreground: Claude.text, shapes: [message])
         expect(glass.behind(row: 1) == 0x5E4D45 && glass.behind(row: 3) == mix(0x5E4D45, Claude.text, Double(GlassText.message)), "on the owner's message, its veil")
         expect(glass.fill(message).w == GlassText.message)
-        expect(GlassText.ink(0xFFFFFF, faint: true, behind: 0x000000).w == 1 && GlassText.ink(0xFFFFFF, faint: true, behind: nil).w == 0.5)
+        // Its own color, see-through: the shader lifts the color, never what is left of it.
+        let faint = GlassText.ink(Claude.text, faint: true, behind: 0x5E4D45), plain = GlassText.ink(Claude.text, faint: false, behind: 0x5E4D45)
+        expect(faint.x == plain.x && faint.w < 0.6 && plain.w == 1 && GlassText.ink(0xFFFFFF, faint: true, behind: nil).w == 0.5, "\(faint) \(plain)")
         var over = TerminalAppearance(background: Claude.screen, foreground: Claude.text, cursor: 0, selection: 0, ansi: [])
         let solid = ClaudeDress.Palette(over)
         over.glass = 0x5E4D45

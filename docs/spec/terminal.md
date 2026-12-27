@@ -324,7 +324,8 @@ célula fotografada (cor do texto, do fundo, negrito), nos temas "dark", "light"
   dica "esc to interrupt" da linha do modo some junto com ela.
 - **O texto sobre o vidro** (`../adr/0053-text-on-glass.md`): com a janela translúcida o painel não pinta
   fundo; a letra sem fundo próprio clareia ou escurece até 4,5 de contraste contra o pior ponto do que
-  está atrás (linhas, caixas e barras ficam como são). A mensagem do dono é um véu de 11% da cor do
+  está atrás (linhas, caixas e barras ficam como são). O texto apagado (a sugestão do Claude na caixa de
+  entrada) é 55% dessa cor já corrigida, sempre abaixo do texto normal. A mensagem do dono é um véu de 11% da cor do
   texto, a caixa de entrada 7%, e o diff um véu de 20% do verde e do vermelho.
 - **A mensagem presa no alto** (o dono, 2026-12-26): com a vista rolada, a mensagem do dono que gerou o
   trecho fica no alto do painel quando o começo dela saiu da tela, com a cara das outras. Ocupa a folga do
