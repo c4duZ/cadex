@@ -8,6 +8,7 @@ import Machines
 import Orchestration
 import Preview
 import SSH
+import Shortcuts
 import Tabs
 import Terminal
 import Themes
@@ -130,6 +131,7 @@ final class SettingsBridge {
         var preferences = Self.terminalPreferences(from: store.settings)
         if plain { preferences.minimumContrast = max(preferences.minimumContrast, Theme.highContrastText) }
         TerminalPreferences.current = preferences
+        HoldToQuit.isOn = store.settings.general.holdToQuit
         TabsController.mosaic = store.settings.terminal.newPane != "beside"
         PreviewSize.defaultSize = PreviewSize(rawValue: store.settings.preview.defaultSize) ?? .fit
         PreviewData.keepsData = store.settings.preview.keepData

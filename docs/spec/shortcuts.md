@@ -20,6 +20,11 @@ comando; o usuário pode mudar qualquer um.
   `null` desliga o padrão dela.
 - Atalhos do app nunca usam Ctrl sozinho com letra (Ctrl+B, Ctrl+R, Ctrl+A...): essas teclas são
   dos programas no terminal. Ctrl+Tab é a exceção, porque os shells não usam.
+- **Segurar para sair** (o dono, 2026-12-27: um ⌘Q sem querer fechava o Cadex com os agentes
+  trabalhando): o atalho de Sair só fecha o app segurado por 1 segundo, como no Chrome. Ao apertar,
+  "Segure ⌘Q para sair" aparece no meio da janela com uma linha enchendo; soltar qualquer tecla antes,
+  ou ir para outro app, desiste. Sair pelo menu, pelo ⌘K ou por uma atualização continua direto.
+  Vale para o atalho que o dono puser em Sair; `general.holdToQuit` (Configurações, Geral) desliga.
 - O menu mostra o atalho em vigor de cada comando.
 - No Windows, os mesmos atalhos por uma regra só, para o settings.json servir nas duas máquinas: ⌘
   é Ctrl+Shift (⌘T vira Ctrl+Shift+T, como no Windows Terminal); ⌘ com ⇧ ou ⌥ é Ctrl+Shift+Alt
@@ -45,4 +50,5 @@ comando; o usuário pode mudar qualquer um.
 - [x] Todo atalho padrão aponta para um comando registrado.
 - [x] Não há dois atalhos padrão com a mesma combinação.
 - [x] Um atalho `"cmd+shift+t": "tab.new"` nas preferências faz ⌘⇧T abrir aba nova.
+- [x] Um toque no ⌘Q não fecha o app; segurado 1 segundo, fecha uma vez só.
 - [x] Preferências quebradas não impedem o app de abrir.

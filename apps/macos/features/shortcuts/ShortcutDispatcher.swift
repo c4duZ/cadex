@@ -19,9 +19,12 @@ public final class ShortcutDispatcher {
     /// no key window the menu came first and switched the tab, 2026-11-17).
     public var takenFirst: ((NSEvent) -> Bool)?
 
-    public init(registry: CommandRegistry, keymap: Keymap) {
+    private let hold: HoldToQuit
+
+    public init(registry: CommandRegistry, keymap: Keymap, hold: HoldToQuit = HoldToQuit()) {
         self.registry = registry
         self.keymap = keymap
+        self.hold = hold
     }
 
     /// Settings changed the shortcuts: new presses use the new map.
@@ -52,6 +55,11 @@ public final class ShortcutDispatcher {
         // Marked for a window that cannot take the keyboard: no one typed it (the echo of a key
         // the preview's agent pressed, which WebKit sends again when the page did not use it).
         if let target = event.window, !target.canBecomeKey { return false }
+        if HoldToQuit.isOn, keymap.command(for: combo) == HoldToQuit.commandID {
+            // Taken here, so the menu's own ⌘Q never sees it. The window in front by then runs it.
+            hold.begin(event, keys: combo.label) { [weak self] in _ = self?.registry.run(HoldToQuit.commandID) }
+            return true
+        }
         // The first available one runs (Keymap.fallbacks); none: the press goes on to the view.
         return keymap.commands(for: combo).contains { registry.run($0) }
     }

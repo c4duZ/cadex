@@ -344,6 +344,10 @@ let exitCode = await Checks.run([
         expect(read.terminal.fontSize == 32)
         expect(read.terminal.historyLines == 100_000)
     }),
+    ("holding ⌘Q to quit is on unless the file turns it off", {
+        expect(SettingsFile.read(Data("{}".utf8)).0.general.holdToQuit)
+        expect(!SettingsFile.read(Data(#"{"general": {"holdToQuit": false}}"#.utf8)).0.general.holdToQuit)
+    }),
     ("a picked background image is kept as a copy", {
         let root = FileManager.default.temporaryDirectory.appendingPathComponent("cadex-bg-\(UUID())")
         defer { try? FileManager.default.removeItem(at: root) }

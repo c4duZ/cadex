@@ -25,6 +25,9 @@
   os próprios comandos, e o app troca ao mudar de janela. Tecla marcada para uma janela que não
   aceita o teclado não é atalho: é o eco que o WebKit devolve de uma tecla do agente do preview que
   a página não usou (o dono, 2026-12-14: o Esc dele tirava a janela da tela cheia).
+- `HoldToQuit.swift`: o atalho de app.quit só roda segurado por 1 s (HoldToQuit.isOn, que o app liga a
+  general.holdToQuit); o despacho pega a tecla, então o ⌘Q do menu não a vê. Escuta o soltar só
+  enquanto está apertado. `HoldToQuitPanel.swift`: o aviso com a linha enchendo.
 - Spec em `../../../../docs/spec/shortcuts.md`. Status: modelo, preferências e despacho prontos;
   tela de configuração no plano 3.
 

@@ -41,7 +41,61 @@ func appRegistry() -> CommandRegistry {
     return registry
 }
 
+/// ⌘Q as the keyboard sends it: down, repeating, up, or ⌘ let go.
+@MainActor
+func quitKey(_ type: NSEvent.EventType, _ flags: NSEvent.ModifierFlags = .command, repeats: Bool = false) -> NSEvent {
+    NSEvent.keyEvent(with: type, location: .zero, modifierFlags: flags, timestamp: 0, windowNumber: 0, context: nil,
+                     characters: type == .flagsChanged ? "" : "q", charactersIgnoringModifiers: type == .flagsChanged ? "" : "q",
+                     isARepeat: repeats, keyCode: type == .flagsChanged ? 55 : 12)!
+}
+
 let exitCode = await Checks.run([
+    ("⌘Q quits only when held: a tap, ⌘ let go or a lost release do not, and holding quits once", { @MainActor in
+        let registry = CommandRegistry()
+        var quits = 0, shown: [String] = [], hidden = 0
+        var held: NSEvent.ModifierFlags = .command
+        registry.register(Command(id: "app.quit", title: "Quit", category: .app, defaultShortcut: "cmd+q", action: .run { quits += 1 }))
+        let hold = HoldToQuit(seconds: 0.1, notice: .init(show: { keys, _ in shown.append(keys) }, hide: { hidden += 1 }), modifiersNow: { held })
+        let dispatcher = ShortcutDispatcher(registry: registry, keymap: Keymap(registry: registry), hold: hold)
+        let wait = { try await Task.sleep(for: .milliseconds(250)) }
+
+        expect(dispatcher.handle(quitKey(.keyDown)), "taken: the menu's ⌘Q must not see it")
+        hold.released(quitKey(.keyUp))
+        try await wait()
+        expect(quits == 0 && shown == ["⌘Q"] && hidden == 1, "a tap: \(quits) \(shown) \(hidden)")
+
+        _ = dispatcher.handle(quitKey(.keyDown))
+        hold.released(quitKey(.flagsChanged, []))
+        try await wait()
+        expect(quits == 0, "⌘ let go first")
+
+        _ = dispatcher.handle(quitKey(.keyDown))
+        held = []
+        try await wait()
+        expect(quits == 0 && !hold.isHolding, "the release reached another app")
+
+        held = .command
+        _ = dispatcher.handle(quitKey(.keyDown))
+        expect(dispatcher.handle(quitKey(.keyDown, repeats: true)), "the repeats are taken too")
+        try await wait()
+        expect(quits == 1, "held to the end: \(quits)")
+        expect(dispatcher.handle(quitKey(.keyDown, repeats: true)) && !hold.isHolding, "still down after it: no second round")
+
+        HoldToQuit.isOn = false
+        defer { HoldToQuit.isOn = true }
+        _ = dispatcher.handle(quitKey(.keyDown))
+        expect(quits == 2, "off: at once, as before")
+    }),
+    ("the notice says the keys and its line fills", { @MainActor in
+        let view = HoldToQuitView(text: "Hold ⌘Q to quit")
+        view.frame.size = view.fittingSize
+        expect(view.frame.width > 100 && view.frame.height > 40, "\(view.frame)")
+        if let path = ProcessInfo.processInfo.environment["CADEX_HOLD_SHOT"], let picture = view.bitmapImageRepForCachingDisplay(in: view.bounds) {
+            view.fill(in: 1)
+            view.cacheDisplay(in: view.bounds, to: picture)
+            try picture.representation(using: .png, properties: [:])?.write(to: URL(fileURLWithPath: path))
+        }
+    }),
     ("a press another part takes first ends there: ⌘1 in ⌘J's list is not tab.select-1", { @MainActor in
         let registry = CommandRegistry()
         var ran = 0

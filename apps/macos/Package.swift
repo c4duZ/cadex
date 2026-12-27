@@ -225,7 +225,7 @@ let package = Package(
         ),
         .target(
             name: "Shortcuts",
-            dependencies: ["CommandPalette", "Strings"],
+            dependencies: ["CommandPalette", "Strings", "UILooks"],
             path: "features/shortcuts",
             exclude: ["CLAUDE.md", "tests"],
             swiftSettings: [.unsafeFlags(["-enable-testing"], .when(configuration: .debug))]

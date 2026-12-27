@@ -15,6 +15,7 @@ public enum SettingsFile {
             settings.general.shell = reader.string(g, "general.shell") ?? settings.general.shell
             settings.general.confirmClose = reader.bool(g, "general.confirmClose") ?? settings.general.confirmClose
             settings.general.confirmMultilinePaste = reader.bool(g, "general.confirmMultilinePaste") ?? settings.general.confirmMultilinePaste
+            settings.general.holdToQuit = reader.bool(g, "general.holdToQuit") ?? settings.general.holdToQuit
             settings.general.openFiles = reader.choice(g, "general.openFiles", Settings.fileOpenings) ?? settings.general.openFiles
             settings.general.language = reader.choice(g, "general.language", Settings.languages) ?? settings.general.language
         }
@@ -274,7 +275,8 @@ public enum SettingsFile {
         let object: [String: Any] = [
             "version": s.version,
             "general": ["shell": s.general.shell, "confirmClose": s.general.confirmClose,
-                        "confirmMultilinePaste": s.general.confirmMultilinePaste, "openFiles": s.general.openFiles,
+                        "confirmMultilinePaste": s.general.confirmMultilinePaste, "holdToQuit": s.general.holdToQuit,
+                        "openFiles": s.general.openFiles,
                         "language": s.general.language],
             "terminal": ["fontFamily": s.terminal.fontFamily, "fontSize": s.terminal.fontSize, "cursor": s.terminal.cursor,
                          "cursorBlink": s.terminal.cursorBlink, "historyLines": s.terminal.historyLines,

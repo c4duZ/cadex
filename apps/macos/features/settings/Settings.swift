@@ -14,6 +14,8 @@ public struct Settings: Equatable, Sendable {
         public var shell = ""
         public var confirmClose = true
         public var confirmMultilinePaste = true
+        /// ⌘Q quits only when held for a second (the owner, 2026-12-27).
+        public var holdToQuit = true
         /// Where files, diffs, the git history and web previews open:
         /// "beside" the focused pane or in a new "tab" (docs/spec/tabs.md).
         public var openFiles = "beside"

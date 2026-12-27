@@ -37,6 +37,7 @@ Type, default, allowed values or range, and what it does.
 - `general.shell` (text, `""`): the program terminals run; empty is the owner's login shell.
 - `general.confirmClose` (bool, `true`): ask before closing a pane with a program running.
 - `general.confirmMultilinePaste` (bool, `true`): ask before pasting several lines without bracketed paste.
+- `general.holdToQuit` (bool, `true`): the quit shortcut (⌘Q) works only when held for a second; a tap shows how.
 - `general.openFiles` (`"beside"` | `"tab"`, `"beside"`): where files, diffs, history and previews open.
 - `general.language` (`"en"` | `"pt"`, `"en"`): the interface's language. Reopen.
 

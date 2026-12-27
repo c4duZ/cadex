@@ -9,7 +9,7 @@ Ajustar o Cadex num lugar só: a janela de configurações (⌘,) e o arquivo qu
 - As seções ficam numa coluna à esquerda, em grupos; a página da seção aberta, à direita. Cada opção
   é um nome, no máximo uma frase curta e o controle, num lugar só; as que pouca gente mexe ficam em
   "Mais opções", fechado (refeita em 2026-12-26, pelo mockup aprovado pelo dono):
-  - **App:** Geral (idioma, interface, manter acordado), Aparência (tema, janela, imagem de fundo; Todos
+  - **App:** Geral (idioma, segurar ⌘Q para sair, interface, manter acordado), Aparência (tema, janela, imagem de fundo; Todos
     os temas e os Itens da barra de status são páginas dentro dela), Atalhos (os mais usados e os
     mudados; Todos os comandos dentro).
   - **Trabalho:** Terminal, Arquivos, Preview web, Tarefas e Git.

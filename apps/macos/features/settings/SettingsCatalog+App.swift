@@ -10,6 +10,8 @@ extension SettingsCatalog {
             SettingsGroup(nil, [
                 .choice(store, T("Language", "Idioma"), nil, \.general.language, { [("English", "en"), ("Português", "pt")] },
                         words: "language idioma english português", after: { [weak self] in self?.askRelaunch($0) }),
+                .toggle(store, T("Hold ⌘Q to quit", "Segurar ⌘Q para sair"), T("A tap does not close Cadex", "Um toque não fecha o Cadex"), \.general.holdToQuit,
+                        words: "quit sair fechar close"),
             ]),
             SettingsGroup(T("Interface", "Interface"), [
                 .number(store, T("Size", "Tamanho"), T("Everything but the terminal", "Tudo menos o terminal"), \.appearance.uiZoom,
