@@ -167,6 +167,7 @@ fn planComputer(gpa: std.mem.Allocator, p: *Planned, words: []const []const u8) 
         else if (std.mem.eql(u8, verb, "state")) "get_state"
         else if (std.mem.eql(u8, verb, "click")) "click"
         else if (std.mem.eql(u8, verb, "type")) "type"
+        else if (std.mem.eql(u8, verb, "press")) "press"
         else if (std.mem.eql(u8, verb, "set")) "set_value"
         else if (std.mem.eql(u8, verb, "scroll")) "scroll"
         else if (std.mem.eql(u8, verb, "screenshot")) "screenshot"
@@ -180,6 +181,10 @@ fn planComputer(gpa: std.mem.Allocator, p: *Planned, words: []const []const u8) 
     }
     if (rest.len == 0) return error.Usage;
     try p.args.append(gpa, .{ .key = "app", .value = rest[0] });
+    if (std.mem.eql(u8, action, "press")) {
+        if (rest.len != 2) return error.Usage;
+        return p.args.append(gpa, .{ .key = "key", .value = rest[1] });
+    }
     if (std.mem.eql(u8, action, "list_windows")) return if (rest.len == 1) {} else error.Usage;
     if (std.mem.eql(u8, action, "get_state") or std.mem.eql(u8, action, "screenshot")) {
         if (rest.len > 2) return error.Usage;
@@ -228,7 +233,7 @@ pub const usage =
     \\                     | secret <cookie:NAME|local:KEY|session:KEY|request:ID:HEADER|response:ID:FIELD>
     \\                     | site-secret <the same, any site's page>
     \\       cadex computer apps | windows <app> | state <app> [window] | click <app> <n> | type <app> <n> <text>
-    \\                      | set <app> <n> <value> | scroll <app> <n> [up|down] | screenshot <app> [window]
+    \\                      | press <app> <key> | set <app> <n> <value> | scroll <app> <n> [up|down] | screenshot <app> [window]
     \\                      | screen [display]   (a picture with only the apps the owner allowed)
     \\       cadex commands | run <id> [key=value ...]   (add --json for the raw answer;
     \\                      spec-file=<file> sends the file's text as spec=)
@@ -320,6 +325,9 @@ test "the shortcuts become command ids with their arguments" {
     var second = try plan(gpa, "computer", &.{ "state", "TextEdit", "w8" });
     defer second.deinit(gpa);
     try testing.expectEqualStrings("window", second.args.items[2].key);
+    var key = try plan(gpa, "computer", &.{ "press", "TextEdit", "Meta+s" });
+    defer key.deinit(gpa);
+    try testing.expectEqualStrings("key", key.args.items[2].key);
     var screen = try plan(gpa, "computer", &.{ "screen", "2" });
     defer screen.deinit(gpa);
     try testing.expectEqualStrings("display", screen.args.items[1].key);

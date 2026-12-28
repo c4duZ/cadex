@@ -35,6 +35,8 @@ public final class ComputerUseController {
     var isTrusted: () -> Bool = { AXIsProcessTrusted() }
     var findApp: (String) -> ComputerUseApp? = { ComputerUseApp.running($0) }
     var frontWindow: (pid_t) -> (any ComputerUseNode)? = { AXNode.frontWindow(pid: $0) }
+    var focused: (pid_t) -> (any ComputerUseNode)? = { AXNode.focused(pid: $0) }
+    var sendKey: (ComputerUseKey, pid_t) -> Bool = { $0.send(to: $1) }
     /// Turns of 0.05 s waiting for the front (1.5 s).
     var frontTries = 30
     var windows: (pid_t) -> [ComputerUseWindow] = { ComputerUseWindow.all(pid: $0) }
@@ -130,6 +132,23 @@ public final class ComputerUseController {
         element(name, index, reply: reply) { _, node in
             guard !node.isSecure else { return reply(.failed("#\(index) is a password field: agents never write there")) }
             reply(node.setValue(value) ? .ok("set #\(index)") : .failed("#\(index) does not take a value"))
+        }
+    }
+
+    /// A key to the app's front window, or to the one the agent chose in its last reading.
+    public func press(_ name: String, key text: String, reply: @escaping (CommandReply) -> Void) {
+        let key: ComputerUseKey
+        switch ComputerUseKey.parse(text) {
+        case .success(let parsed): key = parsed
+        case .failure(.unknown(let part)): return reply(.failed("\(part) is not a key: Enter, Tab, Escape, ArrowDown, PageDown, a character, with Meta+, Control+, Alt+, Shift+"))
+        case .failure(.kept): return reply(.failed("\(text) quits the app or is the system's: agents never press it"))
+        }
+        gate(name, reply: reply) { app in
+            self.inFront(app, reply: reply) {
+                guard self.focused(app.pid)?.isSecure != true else { return reply(.failed("a password field has the focus: agents never press keys there")) }
+                self.band.show(T("Agent using \(app.name)", "Agente usando \(app.name)"))
+                reply(self.sendKey(key, app.pid) ? .ok("pressed \(text)") : .failed("this keyboard's layout has no \(text)"))
+            }
         }
     }
 

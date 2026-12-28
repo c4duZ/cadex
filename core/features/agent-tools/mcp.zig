@@ -96,6 +96,8 @@ pub const tools = [_]Tool{
         .schema = "{\"type\":\"object\",\"properties\":{\"app\":{\"type\":\"string\"},\"index\":{\"type\":\"integer\"}},\"required\":[\"app\",\"index\"]}" },
     .{ .name = "computer_type", .command = "computer-use.agent", .action = "type", .description = "Type text into an element (by index), as keys. Never into a password field." ++ computer_note,
         .schema = "{\"type\":\"object\",\"properties\":{\"app\":{\"type\":\"string\"},\"index\":{\"type\":\"integer\"},\"text\":{\"type\":\"string\"}},\"required\":[\"app\",\"index\",\"text\"]}" },
+    .{ .name = "computer_press", .command = "computer-use.agent", .action = "press", .description = "Press a key in the app's front window, or in the window of its last computer_get_state: Enter, Tab, Escape, ArrowDown, PageDown, a character, with Meta+, Control+, Alt+, Shift+ (Meta+s). Never quits the app, never a system shortcut, never in a password field." ++ computer_note,
+        .schema = "{\"type\":\"object\",\"properties\":{\"app\":{\"type\":\"string\"},\"key\":{\"type\":\"string\"}},\"required\":[\"app\",\"key\"]}" },
     .{ .name = "computer_set_value", .command = "computer-use.agent", .action = "set_value", .description = "Set an element's value (a field, a slider) at once. Never a password field." ++ computer_note,
         .schema = "{\"type\":\"object\",\"properties\":{\"app\":{\"type\":\"string\"},\"index\":{\"type\":\"integer\"},\"value\":{\"type\":\"string\"}},\"required\":[\"app\",\"index\",\"value\"]}" },
     .{ .name = "computer_scroll", .command = "computer-use.agent", .action = "scroll", .description = "Scroll over an element (by index), up or down." ++ computer_note,

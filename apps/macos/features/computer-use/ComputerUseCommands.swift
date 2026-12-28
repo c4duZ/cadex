@@ -5,7 +5,7 @@ import Strings
 /// Computer use's commands (docs/spec/computer-use.md): the owner's toggle,
 /// revoke, stop and permissions; and the agent's one command,
 /// computer-use.agent with `action=` (list_apps, list_windows, get_state,
-/// click, type, set_value, scroll, screenshot, screen), which `cadex mcp` and `cadex computer` use.
+/// click, type, press, set_value, scroll, screenshot, screen), which `cadex mcp` and `cadex computer` use.
 public enum ComputerUseCommands {
     /// `toggle`: the app turns computerUse.enabled over, explaining and
     /// opening System Settings when it turns on; `openPermissions` opens them.
@@ -28,7 +28,7 @@ public enum ComputerUseCommands {
             Command(id: "computer-use.agent", title: T("Computer Use Settings", "Configurações do computer use"),
                     keywords: ["computer use", "agent", "agente"], category: .terminal,
                     action: .run { openPermissions() })
-                .acceptingLater("action=<list_apps|list_windows|get_state|click|type|set_value|scroll|screenshot|screen> [app= window= index= text= value= direction= display=]") { request, reply in
+                .acceptingLater("action=<list_apps|list_windows|get_state|click|type|press|set_value|scroll|screenshot|screen> [app= window= index= text= key= value= direction= display=]") { request, reply in
                     run(request, controller, reply: reply)
                 },
         ]
@@ -51,6 +51,7 @@ public enum ComputerUseCommands {
             if named != nil, window == nil { return reply(.failed("window= is a number from computer_list_windows, like w123")) }
             return action == "get_state" ? controller.getState(app, window: window, reply: reply) : controller.screenshot(app, window: window, reply: reply)
         }
+        if action == "press" { return controller.press(app, key: request["key"] ?? "", reply: reply) }
         guard let index = request["index"].flatMap({ Int($0.trimmingCharacters(in: CharacterSet(charactersIn: "#"))) }) else {
             return reply(.failed("index= from computer_get_state is needed"))
         }
@@ -59,7 +60,7 @@ public enum ComputerUseCommands {
         case "type": controller.type(app, index: index, text: request["text"] ?? "", reply: reply)
         case "set_value": controller.setValue(app, index: index, value: request["value"] ?? "", reply: reply)
         case "scroll": controller.scroll(app, index: index, down: request["direction"] != "up", reply: reply)
-        default: reply(.failed("action is one of list_apps, list_windows, get_state, click, type, set_value, scroll, screenshot, screen"))
+        default: reply(.failed("action is one of list_apps, list_windows, get_state, click, type, press, set_value, scroll, screenshot, screen"))
         }
     }
 }

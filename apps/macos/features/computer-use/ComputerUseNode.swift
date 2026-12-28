@@ -83,6 +83,11 @@ final class AXNode: ComputerUseNode {
     }
     func isSame(_ other: any ComputerUseNode) -> Bool { (other as? AXNode).map { CFEqual(element, $0.element) } ?? false }
 
+    /// The element the app's keys go to now.
+    static func focused(pid: pid_t) -> AXNode? {
+        AXNode(AXUIElementCreateApplication(pid)).attribute(kAXFocusedUIElementAttribute).map { AXNode($0 as! AXUIElement) }
+    }
+
     /// The app's front window (focused, else the first), or nil.
     static func frontWindow(pid: pid_t) -> AXNode? {
         let app = AXNode(AXUIElementCreateApplication(pid))

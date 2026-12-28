@@ -167,6 +167,26 @@ let exitCode = await Checks.run([
             expect(text.contains(why), text)
         }
     }),
+    ("keys: the browser's names; quitting and the system's shortcuts are refused; never into a password field", {
+        let parsed = { (text: String) in try? ComputerUseKey.parse(text).get() }
+        expect(parsed("Enter")?.code == 36 && parsed("ArrowDown")?.code == 125 && parsed("Shift+Tab")?.flags == .maskShift)
+        expect(parsed("Meta+s") == ComputerUseKey(code: nil, character: "s", flags: .maskCommand) && parsed("Cmd+Shift+S")?.flags == [.maskCommand, .maskShift])
+        expect(parsed("Meta++")?.character == "+" && parsed("+")?.character == "+")
+        for bad in ["", "Hyper+a", "F13", "hello"] { expect(parsed(bad) == nil, bad) }
+        for kept in ["Meta+q", "Cmd+Shift+Q", "Control+Meta+q", "Meta+Tab", "Meta+Space", "Meta+Alt+Escape", "Control+ArrowUp", "Meta+Shift+4"] {
+            expect(ComputerUseKey.parse(kept) == .failure(.kept), kept)
+        }
+        let field = Fake("AXTextField", "Name")
+        let (controller, asks) = fakeController(window: Fake("AXWindow", "W", children: [field]), answers: [true])
+        var sent: [ComputerUseKey] = []
+        controller.sendKey = { key, pid in sent.append(key); return pid == 42 }
+        controller.focused = { _ in field }
+        expect(ask { controller.press("TextEdit", key: "Meta+q", reply: $0) }.map { if case .failed(let t) = $0 { t.contains("never press") } else { false } } == true && asks() == 0)
+        expect(ask { controller.press("TextEdit", key: "Enter", reply: $0) } == .ok("pressed Enter") && sent.count == 1 && asks() == 1)
+        field.isSecure = true
+        expect(ask { controller.press("TextEdit", key: "Enter", reply: $0) } == .failed("a password field has the focus: agents never press keys there") && sent.count == 1)
+        expect(ComputerUseKey.find("s") != nil, "the layout gives the letter's key")
+    }),
     ("the screen's picture takes only allowed apps' windows; off or after Stop it is refused", {
         let rules = ComputerUseRules(allowed: ["com.apple.TextEdit", "/code/cadari", "com.apple.Terminal"], blocked: ["/code/cadari"], own: "io.github.c4duz.cadex")
         expect(ComputerUseScreen.allowed(["net.whatsapp.WhatsApp", "com.apple.TextEdit", nil, "", "/code/cadari", "io.github.c4duz.cadex", "com.apple.Terminal", "com.apple.TextEdit"], rules: rules) == [1, 7])

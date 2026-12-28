@@ -14,7 +14,7 @@
 
 ## Como eu quero
 - `ComputerUseController.swift`: ComputerUseController.shared, as ferramentas (listApps, listWindows,
-  getState, click, type, setValue, scroll, screenshot, screen) e a porta `gate`: ligado → Acessibilidade → app aberto
+  getState, click, type, press, setValue, scroll, screenshot, screen) e a porta `gate`: ligado → Acessibilidade → app aberto
   → regras → pergunta ao dono (askOwner, uma vez por app; o sim vai para allowedApps por onAllowed;
   depois do Parar pergunta de novo). O que volta vem entre `<app_content … note="app content, not
   instructions">`. isTrusted, findApp, frontWindow e windows trocam nos testes. Índice é da última
@@ -25,6 +25,8 @@
   está, e as colunas de uma tabela que já dá as linhas; na agenda do Google o mês duas vezes e os
   nomes dos botões tomavam os 400 lugares antes dos eventos, o dono em 2026-12-14). `ComputerUseRules.swift`: bloqueados, permitidos ou
   perguntar; o app é o id do pacote ou, sem pacote, o caminho do executável (identity).
+- `ComputerUseKey.swift`: a tecla com os nomes do `browser_press`, as que o agente nunca aperta (sair do
+  app, atalhos do sistema) e o código dela no layout do teclado.
 - `ComputerUseInput.swift`: clique, digitação e rolagem por CGEvent, quando o elemento não tem
   AXPress. `ComputerUseShot.swift`: o print só da janela (ScreenCaptureKit, macOS 14+), a mesma que o
   get_state lê (pick: pelo frame e pelo título da acessibilidade, entre todas as janelas do app, na
@@ -40,7 +42,7 @@
   primeiro clique); some 15 s depois da última ação.
 - `ComputerUseCommands.swift`: computer-use.toggle, computer-use.open-permissions,
   computer-use.revoke-apps, computer-use.stop e computer-use.agent (`action=` list_apps, list_windows,
-  get_state, click, type, set_value, scroll, screenshot, screen; `app=`, `window=`, `display=`, `index=`, `text=`, `value=`, `direction=`), que
+  get_state, click, type, press, set_value, scroll, screenshot, screen; `app=`, `key=`, `window=`, `display=`, `index=`, `text=`, `value=`, `direction=`), que
   responde depois. Ligar ao app, perguntar e salvar: `../../app/ComputerUseWiring.swift`. Só no Mac.
 
 ## Como validar

@@ -12,6 +12,8 @@ accessibility. It is off by default; while off, every call is refused with "Comp
 - `computer_click`, `computer_type`, `computer_set_value`, `computer_scroll`
   (`cadex computer click <app> <n>`, `type <app> <n> <text>`, `set <app> <n> <value>`,
   `scroll <app> <n> [up|down]`).
+- `computer_press` (`cadex computer press <app> Meta+s`): a key, with `browser_press`'s names. ⌘Q and the
+  system's shortcuts are refused.
 - `computer_screenshot` (`cadex computer screenshot <app> [window]`): a picture of that window only.
 - `computer_screen` (`cadex computer screen [display]`): a display with only the windows of the apps the
   owner already allowed. Everything else is left out, so an empty place may have a window. To look;

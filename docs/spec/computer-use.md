@@ -24,6 +24,9 @@ mostra, clicar, digitar, rolar, conferir pelo print), com o dono sabendo e permi
     texto. O índice é da janela lida e vale até a próxima leitura daquele app.
   - `computer_click <app> <índice>`, `computer_type <app> <índice> "<texto>"`,
     `computer_set_value <app> <índice> "<valor>"`, `computer_scroll <app> <índice> <direção>`.
+  - `computer_press <app> <tecla>`: uma tecla, com os nomes do `browser_press` (Enter, Escape, ArrowDown,
+    Meta+s), só para aquele app, na janela da frente ou na escolhida. Recusa ⌘Q, os atalhos do sistema
+    (⌘Tab, ⌘Espaço, ⌃setas, ⌥⌘Esc, prints da tela) e qualquer tecla com o foco num campo de senha.
   - `computer_screenshot <app> [janela]`: o print só de uma janela do app, guardado na pasta
     temporária como os prints do preview.
   - `computer_screen [monitor]`: o print de um monitor (1 é o principal) só com as janelas dos apps já
