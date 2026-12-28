@@ -108,4 +108,15 @@ private let leaves = "sai: outra rotina já espera"
         append([line(t - 1, session("z", "passo", ["passo": "two"]))], to: path)
         expect(log.readNew() && log.board.sessions["z"]?.lastStep == "two" && log.board.activities(of: "Alfa", now: now) == before)
     }),
+    ("7 days of a busy bot are worked out without holding the app", {
+        // The owner's file on 2026-12-28 (843 commands, 649 calls): 402 ms per round of work, twice per refresh.
+        let days = board((0..<800).flatMap { n in
+            let t = Double(n) * 10
+            return [call(t, n % 2 == 0 ? leaves : "espera as sessões"), received(t, t + 0.1, "vez acme --espera 600 --formato texto", "FIM")]
+        })
+        let start = Date()
+        _ = days.rounds(of: "Alfa", now: at(8001))
+        let took = Date().timeIntervalSince(start)
+        expect(took < 0.25, "\(took) s")
+    }),
 ]

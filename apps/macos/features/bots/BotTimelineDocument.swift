@@ -94,21 +94,26 @@ public final class BotTimelineDocument: TabDocument {
         let running = board.sessions.values.filter { $0.bot == bot && $0.isRunning(now) }.count
         head.show(name: bot, facts: [[running == 0 ? .init(text: "nada rodando agora") : .init(text: BotWords.running(running, of: board.limit(of: bot)) + " rodando agora", tone: .strong),
                                       .init(text: "só leitura"), .init(text: "guarda 7 dias")]])
-        // Whole half minutes: a step between them moves nothing on the timeline.
-        let tick = Date(timeIntervalSinceReferenceDate: (now.timeIntervalSinceReferenceDate / 30).rounded(.up) * 30)
-        let work = board.activities(of: bot, now: tick)
-        guard !work.isEmpty else {
-            note.stringValue = controller.isRead ? "Nada do robô chegou ainda." : "Lendo…"
-            return page.show(empty)
-        }
+        // Only the view on screen is worked out: each one goes through all the rounds.
         switch shown {
         case .list:
-            list.show(board.list(of: bot, now: now))
+            let items = board.list(of: bot, now: now)
+            guard !items.isEmpty else { return showNote() }
+            list.show(items)
             page.show(list)
         case .timeline:
+            // Whole half minutes: a step between them moves nothing on the timeline.
+            let tick = Date(timeIntervalSinceReferenceDate: (now.timeIntervalSinceReferenceDate / 30).rounded(.up) * 30)
+            let work = board.activities(of: bot, now: tick)
+            guard !work.isEmpty else { return showNote() }
             timeline.show(BotStrip(work, now: tick, scale: BotLook.strip, measure: Self.width), now: tick)
             page.show(timeline)
         }
+    }
+
+    private func showNote() {
+        note.stringValue = controller.isRead ? "Nada do robô chegou ainda." : "Lendo…"
+        page.show(empty)
     }
 
     private static func width(_ name: String, _ rest: String?) -> Double {

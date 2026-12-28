@@ -116,9 +116,15 @@ extension BotBoard {
     private static func left(_ commands: [Entry<BotCommand>], calls: [Entry<BotCall>]) -> Set<String> {
         var found: Set<String> = []
         for call in calls where !call.value.waits {
-            let own = commands.first {
+            // The commands are in order: only the minute after the call is looked at, not days of them.
+            var (low, high) = (0, commands.count)
+            while low < high {
+                let middle = (low + high) / 2
+                if commands[middle].at < call.at { low = middle + 1 } else { high = middle }
+            }
+            let own = commands[low...].prefix { $0.at.timeIntervalSince(call.at) < 60 }.first {
                 $0.value.verb == "vez" && $0.value.word == "FIM" && !$0.value.comesBack && $0.company == call.company && !found.contains($0.id)
-                    && $0.value.received <= call.at && $0.at >= call.at && $0.at.timeIntervalSince(call.at) < 60
+                    && $0.value.received <= call.at
             }
             if let own { found.insert(own.id) }
         }

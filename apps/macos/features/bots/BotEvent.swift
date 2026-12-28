@@ -159,10 +159,20 @@ public struct BotCommand: Equatable, Sendable {
     /// The sessions a report covers, exact; nil when the robot did not say.
     public let sessions: [String]?
 
-    private var words: [String] { line.split(whereSeparator: \.isWhitespace).map(String.init) }
-    public var verb: String { words.first ?? "" }
+    /// Read from the line once: the rounds ask for them hundreds of thousands of times, and splitting
+    /// the line each time held the app for 1 s with 7 days of events (the owner, 2026-12-28).
+    public let verb: String
     /// `vez acme --seguir`: the Grok came back to go on waiting.
-    var comesBack: Bool { verb == "vez" && words.contains("--seguir") }
+    let comesBack: Bool
+
+    init(line: String, received: Date, answered: Date, word: String, text: String, sessions: [String]?) {
+        (self.line, self.received, self.answered) = (line, received, answered)
+        (self.word, self.text, self.sessions) = (word, text, sessions)
+        let words = line.split(whereSeparator: \.isWhitespace)
+        verb = words.first.map(String.init) ?? ""
+        comesBack = verb == "vez" && words.contains("--seguir")
+    }
+
     /// It holds the wait for the round: the robot is at work until it answers.
     var waits: Bool { verb == "vez" || (isRequest && word == "DE NOVO") }
     /// What the owner asked for a task; a refused one starts nothing.
