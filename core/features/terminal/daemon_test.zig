@@ -162,6 +162,46 @@ test "closing a session ends its program; a second daemon on the same socket is 
     try d.finish(false);
 }
 
+/// Ends the server on a thread, so a test can say it hung.
+const Ending = struct {
+    server: *daemon.Server,
+    done: std.atomic.Value(bool) = .init(false),
+
+    fn run(self: *Ending) void {
+        self.server.deinit();
+        self.done.store(true, .release);
+    }
+};
+
+// 2026-12-28: a stopped daemon waited 1 h 35 min for a shell that could not finish exiting (macOS holds
+// it until its output is read or every holder of the pty, the app too, closes it), and kept 4 Claude sessions (700 MB) alive.
+test "a stopped daemon leaves with a program's output unread, and ends the other sessions" {
+    var d: Running = .{ .server = undefined };
+    try d.start("unread");
+    var app = try client.Connection.connect(testing.allocator, d.path);
+    defer app.deinit(testing.allocator);
+    _ = try app.open(testing.allocator, "pane-u", size, "", "/bin/sh");
+    try type_(&app, "while :; do echo unread-output; done\n");
+    try waitOutput(&app, "unread-output\r\nunread-output");
+    var other = try client.Connection.connect(testing.allocator, d.path);
+    defer other.deinit(testing.allocator);
+    const second = try other.open(testing.allocator, "pane-v", size, "", "/bin/sh");
+    d.server.requestStop();
+    d.thread.join();
+    clock.sleepMs(300); // the pty fills up
+    var ending: Ending = .{ .server = &d.server };
+    const thread = try std.Thread.spawn(.{}, Ending.run, .{&ending});
+    const deadline = clock.monotonicMs() + 5000;
+    while (!ending.done.load(.acquire) and clock.monotonicMs() < deadline) clock.sleepMs(20);
+    // Nothing in this process can free it then: the run ends here instead of hanging.
+    if (!ending.done.load(.acquire)) @panic("the stopped daemon still waits for a program's end");
+    thread.join();
+    var z: [65]u8 = @splat(0);
+    @memcpy(z[0..d.path.len], d.path);
+    _ = c.unlink(@ptrCast(&z));
+    try testing.expect(c.kill(second.pid, @enumFromInt(0)) != 0);
+}
+
 test "a hello of another version is refused" {
     var d: Running = .{ .server = undefined };
     try d.start("version");

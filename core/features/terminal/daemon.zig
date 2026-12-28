@@ -28,6 +28,8 @@ pub const startup_grace_ms = 10_000;
 /// connects again within it (found 2026-11-15: the app's check alone made
 /// the daemon leave before the app's session came).
 pub const linger_ms = 3_000;
+/// How long a daemon that leaves waits for its programs to end.
+const end_ms = 2_000;
 
 pub const Server = struct {
     gpa: std.mem.Allocator,
@@ -83,17 +85,43 @@ pub const Server = struct {
     pub fn deinit(self: *Server) void {
         for (self.clients.items) |client| client.destroy(self.gpa);
         self.clients.deinit(self.gpa);
-        for (self.sessions.items) |s| {
-            if (s.alive()) _ = c.kill(s.pid, .KILL);
-            _ = c.waitpid(s.pid, null, 0);
-            s.destroy(self.gpa);
-        }
+        self.endAll();
+        for (self.sessions.items) |s| s.destroy(self.gpa);
         self.sessions.deinit(self.gpa);
         _ = c.close(self.listener);
         _ = signal(sigchld, null);
         _ = signal(sigterm, null);
         wake_fd.store(-1, .release);
         for (self.wake) |end| _ = c.close(end);
+    }
+
+    /// Ends every program, all told before any is waited for. macOS holds an ending program until its
+    /// output is read or every holder of the pty, the app too, closes it: read here, and never waited
+    /// for past `end_ms` (2026-12-28: one shell held a stopped daemon and 4 Claude sessions for hours).
+    fn endAll(self: *Server) void {
+        for (self.sessions.items) |s| if (s.alive()) {
+            _ = c.kill(s.pid, .KILL);
+        };
+        const deadline = clock.monotonicMs() + end_ms;
+        while (true) {
+            var left = false;
+            for (self.sessions.items) |s| {
+                if (!s.alive()) continue;
+                discardOutput(s);
+                var status: c_int = 0;
+                if (c.waitpid(s.pid, &status, c.W.NOHANG) == 0) left = true else s.exit_code = decodeStatus(status);
+            }
+            if (!left or clock.monotonicMs() >= deadline) return;
+            clock.sleepMs(5);
+        }
+    }
+
+    /// Bounded: a program that has not died yet may still be writing.
+    fn discardOutput(s: *Session) void {
+        if (s.master < 0) return;
+        var buf: [wire.chunk]u8 = undefined;
+        var turns: u32 = 0;
+        while (turns < 64 and c.read(s.master, &buf, buf.len) > 0) turns += 1;
     }
 
     /// From another thread: the loop ends at its next turn (the wake pipe
