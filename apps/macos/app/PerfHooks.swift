@@ -27,6 +27,7 @@ extension WindowSession {
         if let out = environment["CADEX_PERF_HEADER"] { startPerfHeader(out) }
         if let out = environment["CADEX_PERF_SETTINGS"] { startPerfSettings(out) }
         if let out = environment["CADEX_PERF_CARDS"] { startPerfCards(out) }
+        if let out = environment["CADEX_PERF_PAGES"] { startPerfPages(out) }
         if let words = environment["CADEX_PERF_PALETTE"] { startPerfPalette(words) }
         if let tab = environment["CADEX_PERF_PANEL"] { showPerfPage(tab) }
         // Files shown down to these paths (comma-separated), the last one chosen: the tree as a
@@ -294,64 +295,66 @@ extension WindowSession {
     private func savePerfSnapshot(_ out: String) {
         // CADEX_PERF_SNAPSHOT_AT: later, when what is shown takes longer (a `claude` starting).
         let at = ProcessInfo.processInfo.environment["CADEX_PERF_SNAPSHOT_AT"].flatMap(Double.init) ?? 4
-        DispatchQueue.main.asyncAfter(deadline: .now() + at) { [weak self] in
-            guard let view = self?.window.contentView?.superview ?? self?.window.contentView,
-                  let bitmap = view.bitmapImageRepForCachingDisplay(in: view.bounds) else { return }
-            // Drawn now: a window off screen (another Space) skips the display cycle, and a text
-            // changed since kept its old picture in the capture (the inspector's tab, 2026-11-17).
-            func redraw(_ v: NSView) { v.needsDisplay = true; v.subviews.forEach(redraw) }
-            redraw(view)
-            view.layoutSubtreeIfNeeded()
-            view.displayIfNeeded()
-            view.cacheDisplay(in: view.bounds, to: bitmap)
-            // The terminals are Metal layers the capture leaves blank: each drawn over its place.
-            if let context = NSGraphicsContext(bitmapImageRep: bitmap) {
+        DispatchQueue.main.asyncAfter(deadline: .now() + at) { [weak self] in self?.drawPerfSnapshot(out) }
+    }
+
+    func drawPerfSnapshot(_ out: String) {
+        guard let view = self.window.contentView?.superview ?? self.window.contentView,
+              let bitmap = view.bitmapImageRepForCachingDisplay(in: view.bounds) else { return }
+        // Drawn now: a window off screen (another Space) skips the display cycle, and a text
+        // changed since kept its old picture in the capture (the inspector's tab, 2026-11-17).
+        func redraw(_ v: NSView) { v.needsDisplay = true; v.subviews.forEach(redraw) }
+        redraw(view)
+        view.layoutSubtreeIfNeeded()
+        view.displayIfNeeded()
+        view.cacheDisplay(in: view.bounds, to: bitmap)
+        // The terminals are Metal layers the capture leaves blank: each drawn over its place.
+        if let context = NSGraphicsContext(bitmapImageRep: bitmap) {
+            NSGraphicsContext.saveGraphicsState()
+            NSGraphicsContext.current = context
+            func terminals(_ v: NSView) -> [TerminalView] { ((v as? TerminalView).map { [$0] } ?? []) + v.subviews.flatMap(terminals) }
+            // A view over the terminals (the drawer) stays on top: the ones under it are cut out.
+            func drawers(_ v: NSView) -> [NSView] { (v is DrawerView ? [v] : []) + v.subviews.flatMap(drawers) }
+            // And a card at a terminal's foot (TerminalView.footCard, plan 33): the picture covered it.
+            // And the line with "Back to bottom" over Claude's pinned foot (TerminalFootDivider).
+            let overlays = drawers(view) + (terminals(view).compactMap(\.footCard) + terminals(view).compactMap(\.footDivider) + terminals(view).compactMap(\.messageStrip))
+                .filter { $0.superview != nil }
+            for terminal in terminals(view) where terminal.window != nil && !terminal.isHiddenOrHasHiddenAncestor && terminal.superview?.alphaValue != 0 {
+                guard let picture = terminal.snapshotImage() else { continue }
+                let rect = terminal.convert(terminal.bounds, to: view)
                 NSGraphicsContext.saveGraphicsState()
-                NSGraphicsContext.current = context
-                func terminals(_ v: NSView) -> [TerminalView] { ((v as? TerminalView).map { [$0] } ?? []) + v.subviews.flatMap(terminals) }
-                // A view over the terminals (the drawer) stays on top: the ones under it are cut out.
-                func drawers(_ v: NSView) -> [NSView] { (v is DrawerView ? [v] : []) + v.subviews.flatMap(drawers) }
-                // And a card at a terminal's foot (TerminalView.footCard, plan 33): the picture covered it.
-                // And the line with "Back to bottom" over Claude's pinned foot (TerminalFootDivider).
-                let overlays = drawers(view) + (terminals(view).compactMap(\.footCard) + terminals(view).compactMap(\.footDivider) + terminals(view).compactMap(\.messageStrip))
-                    .filter { $0.superview != nil }
-                for terminal in terminals(view) where terminal.window != nil && !terminal.isHiddenOrHasHiddenAncestor && terminal.superview?.alphaValue != 0 {
-                    guard let picture = terminal.snapshotImage() else { continue }
-                    let rect = terminal.convert(terminal.bounds, to: view)
-                    NSGraphicsContext.saveGraphicsState()
-                    let covering = overlays.filter { !terminal.isDescendant(of: $0) }.map { $0.convert($0.bounds, to: view) }
-                    if !covering.isEmpty {
-                        let clip = NSBezierPath(rect: view.bounds)
-                        covering.forEach { clip.append(NSBezierPath(rect: $0)) }
-                        clip.windingRule = .evenOdd
-                        clip.addClip()
-                    }
-                    NSImage(cgImage: picture, size: rect.size).draw(in: rect)
-                    NSGraphicsContext.restoreGraphicsState()
+                let covering = overlays.filter { !terminal.isDescendant(of: $0) }.map { $0.convert($0.bounds, to: view) }
+                if !covering.isEmpty {
+                    let clip = NSBezierPath(rect: view.bounds)
+                    covering.forEach { clip.append(NSBezierPath(rect: $0)) }
+                    clip.windingRule = .evenOdd
+                    clip.addClip()
                 }
+                NSImage(cgImage: picture, size: rect.size).draw(in: rect)
                 NSGraphicsContext.restoreGraphicsState()
             }
-            try? bitmap.representation(using: .png, properties: [:])?.write(to: URL(fileURLWithPath: out))
-            // Another window (Settings): next to it, -window.png.
-            for other in NSApp.windows where other !== self?.window && !(other is NSPanel) && other.isVisible {
-                guard let content = other.contentView?.superview ?? other.contentView,
-                      let shot = content.bitmapImageRepForCachingDisplay(in: content.bounds) else { continue }
-                content.cacheDisplay(in: content.bounds, to: shot)
-                try? shot.representation(using: .png, properties: [:])?.write(to: URL(fileURLWithPath: (out as NSString).deletingPathExtension + "-window.png"))
-            }
-            // The New Task sheet sits over the terminals, which are drawn over it above: on its
-            // own, next to it, -sheet.png.
-            if let content = self?.newTaskSheet ?? self?.window.contentView?.subviews.first(where: { $0 is FrameSheet }), let shot = content.bitmapImageRepForCachingDisplay(in: content.bounds) {
-                content.cacheDisplay(in: content.bounds, to: shot)
-                try? shot.representation(using: .png, properties: [:])?.write(to: URL(fileURLWithPath: (out as NSString).deletingPathExtension + "-sheet.png"))
-            }
-            // A panel over it (the palette, ⌘J) is a window of its own: next to it, -panel.png.
-            for panel in NSApp.windows where panel is NSPanel && panel.isVisible {
-                guard let content = panel.contentView?.superview ?? panel.contentView,
-                      let shot = content.bitmapImageRepForCachingDisplay(in: content.bounds) else { continue }
-                content.cacheDisplay(in: content.bounds, to: shot)
-                try? shot.representation(using: .png, properties: [:])?.write(to: URL(fileURLWithPath: (out as NSString).deletingPathExtension + "-panel.png"))
-            }
+            NSGraphicsContext.restoreGraphicsState()
+        }
+        try? bitmap.representation(using: .png, properties: [:])?.write(to: URL(fileURLWithPath: out))
+        // Another window (Settings): next to it, -window.png.
+        for other in NSApp.windows where other !== self.window && !(other is NSPanel) && other.isVisible {
+            guard let content = other.contentView?.superview ?? other.contentView,
+                  let shot = content.bitmapImageRepForCachingDisplay(in: content.bounds) else { continue }
+            content.cacheDisplay(in: content.bounds, to: shot)
+            try? shot.representation(using: .png, properties: [:])?.write(to: URL(fileURLWithPath: (out as NSString).deletingPathExtension + "-window.png"))
+        }
+        // The New Task sheet sits over the terminals, which are drawn over it above: on its
+        // own, next to it, -sheet.png.
+        if let content = self.newTaskSheet ?? self.window.contentView?.subviews.first(where: { $0 is FrameSheet }), let shot = content.bitmapImageRepForCachingDisplay(in: content.bounds) {
+            content.cacheDisplay(in: content.bounds, to: shot)
+            try? shot.representation(using: .png, properties: [:])?.write(to: URL(fileURLWithPath: (out as NSString).deletingPathExtension + "-sheet.png"))
+        }
+        // A panel over it (the palette, ⌘J) is a window of its own: next to it, -panel.png.
+        for panel in NSApp.windows where panel is NSPanel && panel.isVisible {
+            guard let content = panel.contentView?.superview ?? panel.contentView,
+                  let shot = content.bitmapImageRepForCachingDisplay(in: content.bounds) else { continue }
+            content.cacheDisplay(in: content.bounds, to: shot)
+            try? shot.representation(using: .png, properties: [:])?.write(to: URL(fileURLWithPath: (out as NSString).deletingPathExtension + "-panel.png"))
         }
     }
 

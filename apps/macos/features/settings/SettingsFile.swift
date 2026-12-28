@@ -261,13 +261,6 @@ public enum SettingsFile {
                 settings.statusBar.right.insert("keepAwake", at: at)
             }
         }
-        // The agent's hidden page is said in the bar (ADR 0054), also in a bar chosen before it
-        // existed; taken out after this, it stays out.
-        if version < 11, !(settings.statusBar.left + settings.statusBar.right).contains("browser") {
-            let left = settings.statusBar.left
-            let at = (left.lastIndex(of: "agents") ?? left.lastIndex(of: "project")).map { $0 + 1 } ?? 0
-            settings.statusBar.left.insert("browser", at: at)
-        }
         settings.version = max(version, Settings.currentVersion)
     }
 

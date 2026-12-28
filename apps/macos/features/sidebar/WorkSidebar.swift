@@ -89,9 +89,12 @@ public struct WorkPlace: Equatable, Sendable {
     public var tip: String
     /// It can leave the list before its time: what the button under the pointer says; empty: it cannot.
     public var clear: String
+    /// The pages its agent has open, one line each under it.
+    public var pages: [WorkPage]
 
     public init(id: String, name: String, isMain: Bool = false, state: GlyphState? = nil, terminals: Int = 0, says: String = "",
-                unseen: Bool = false, icon: Icon? = nil, note: String = "", tip: String = "", clear: String = "") {
+                unseen: Bool = false, icon: Icon? = nil, note: String = "", tip: String = "", clear: String = "", pages: [WorkPage] = []) {
+        self.pages = pages
         self.clear = clear
         self.icon = icon
         self.note = note
@@ -103,6 +106,26 @@ public struct WorkPlace: Equatable, Sendable {
         self.terminals = terminals
         self.says = says
         self.unseen = unseen
+    }
+}
+
+/// A web page of a terminal's agent (docs/adr/0054-agent-page-hidden.md).
+public struct WorkPage: Equatable, Sendable {
+    public var id: String
+    /// What the agent calls it, or empty; then the address says it.
+    public var name: String
+    public var address: String
+    /// The agent works on it now.
+    public var acting: Bool
+    /// In front of you: the line is lit and its click hides the page.
+    public var shown: Bool
+
+    public init(id: String, name: String = "", address: String, acting: Bool = false, shown: Bool = false) {
+        self.id = id
+        self.name = name
+        self.address = address
+        self.acting = acting
+        self.shown = shown
     }
 }
 

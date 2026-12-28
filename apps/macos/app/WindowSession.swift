@@ -78,6 +78,7 @@ final class WindowSession: NSObject, NSWindowDelegate {
     /// Each project's branch, read with its tasks (not on every redraw: review of 2026-11-17).
     var treeBranches: [String: String] = [:]
     var treeWatch: UUID?
+    var pagesWatch: UUID?
     /// Each project's repository, for the robot's sessions (BotsWiring.swift); read with its tasks.
     var treeRepositories: [String: String] = [:]
     var botsWatch: UUID?
@@ -359,6 +360,7 @@ final class WindowSession: NSObject, NSWindowDelegate {
     /// Its shells end with it: with another window open the app goes on.
     func windowWillClose(_ notification: Notification) {
         // What this window watched lets go: the tree's tasks, the bar's items.
+        if let pagesWatch { HiddenPages.shared.unwatch(pagesWatch) }
         if let treeWatch { WorktreesController.shared.stop(treeWatch) }
         watchBots(false)
         if let treeObserver { NotificationCenter.default.removeObserver(treeObserver) }

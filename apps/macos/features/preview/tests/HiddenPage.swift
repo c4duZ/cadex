@@ -6,11 +6,13 @@ import WebKit
 
 // An agent's page in no pane (HiddenPages; docs/adr/0054-agent-page-hidden.md).
 
+private let t1 = AgentPageKey(terminal: "t1")
+
 /// A page held hidden for terminal "t1", loaded and driven.
 @MainActor
-func hiddenPage(_ pages: HiddenPages, clean: Bool = false) async throws -> PreviewDocument {
+func hiddenPage(_ pages: HiddenPages, name: String = "", clean: Bool = false) async throws -> PreviewDocument {
     let page = PreviewDocument(url: "", clean: clean)
-    pages.hold(page, for: "t1")
+    pages.hold(page, for: AgentPageKey(terminal: "t1", name: name))
     page.view.frame = NSRect(x: 0, y: 0, width: 1280, height: 800)
     page.view.layoutSubtreeIfNeeded()
     try await loaded(page.web, agentPage)
@@ -38,7 +40,7 @@ let hiddenPageChecks: [(name: String, body: Checks.Body)] = [
             spin(timeout: PreviewBackstage.keepFor + 2) { page.view.superview == nil }
             expect(page.view.superview == nil, "in no pane between requests")
         }
-        guard let shown = pages.release("t1") else { return expect(false, "not held") }
+        guard let shown = pages.release(t1) else { return expect(false, "not held") }
         let deck = PreviewDeck(shown)
         deck.view.frame = NSRect(x: 0, y: 0, width: 700, height: 500)
         deck.view.layoutSubtreeIfNeeded()
@@ -52,7 +54,7 @@ let hiddenPageChecks: [(name: String, body: Checks.Body)] = [
         let page = try await hiddenPage(pages)
         guard case .ok? = runBrowser(["action": "snapshot"], on: page) else { return expect(false, "no snapshot") }
         expect(PreviewBackstage.isBackstage(page.view.window))
-        guard let shown = pages.release("t1") else { return expect(false, "not held") }
+        guard let shown = pages.release(t1) else { return expect(false, "not held") }
         let deck = PreviewDeck(shown)
         spin(timeout: PreviewBackstage.keepFor + 1) { false }
         expect(shown.view.superview is PageHolder && deck.current === shown, "the lease that ended did not take it out")
@@ -79,7 +81,7 @@ let hiddenPageChecks: [(name: String, body: Checks.Body)] = [
         var told = 0
         let token = pages.watch { told += 1 }
         expect(pages.inUse.count == 1)
-        pages.stop("t1")
+        pages.stop(t1)
         expect(pages.inUse.isEmpty && told > 0)
         for action in ["snapshot", "show"] {
             guard case .failed(let why)? = runBrowser(["action": action], on: page) else { return expect(false, action) }
@@ -92,16 +94,74 @@ let hiddenPageChecks: [(name: String, body: Checks.Body)] = [
         let page = try await hiddenPage(pages)
         let later = Date().addingTimeInterval(HiddenPages.idleLimit + 1)
         pages.sweep(now: later)
-        expect(pages.page(of: "t1") === page, "attached just now: acting")
+        expect(pages.page(t1) === page, "attached just now: acting")
         spin(timeout: PreviewAgent.quietAfter + 2) { !page.agent.acting }
         pages.sweep()
-        expect(pages.page(of: "t1") === page, "not idle long enough")
+        expect(pages.page(t1) === page, "not idle long enough")
         pages.sweep(now: later)
-        expect(pages.page(of: "t1") == nil && !page.isHiddenPage, "idle")
+        expect(pages.page(t1) == nil && !page.isHiddenPage, "idle")
         _ = try await hiddenPage(pages)
         pages.isOpen = { _ in false }
         pages.sweep()
-        expect(pages.page(of: "t1") == nil, "its terminal closed")
+        expect(pages.page(t1) == nil, "its terminal closed")
+    }),
+    ("an agent's pages are apart by name, each at its own size, asked at the same time; one closes and the others stay", {
+        let pages = HiddenPages()
+        let phone = try await hiddenPage(pages, name: "phone"), desk = try await hiddenPage(pages, name: "desk")
+        expect(pages.count == 2 && phone.agentKey == AgentPageKey(terminal: "t1", name: "phone"))
+        expect(AgentPageKey(id: phone.agentKey?.id ?? "") == phone.agentKey && AgentPageKey(terminal: "t1", name: " a|b\n").name == "ab")
+        phone.agent.resize("390x844") { _ in }
+        var texts: [String: String] = [:]
+        for (name, page) in [("phone", phone), ("desk", desk)] {
+            PreviewAgentCommands.run(CommandRequest(arguments: ["action": "eval", "code": "innerWidth"], folder: "/", terminal: "t1"), tab: { _ in page }, open: { _ in nil },
+                                     reply: { if case .ok(let text) = $0 { texts[name] = text } })
+        }
+        spin { texts.count == 2 }
+        expect(texts["phone"]?.contains("390") == true && texts["desk"]?.contains("390") == false, "\(texts)")
+        pages.close(AgentPageKey(terminal: "t1", name: "phone"))
+        expect(pages.count == 1 && pages.inUse.first?.key.name == "desk")
+    }),
+    ("the limit is said before a page is made; close closes only the page meant", {
+        var opened = 0, closed: [PreviewDocument] = []
+        let page = try await hiddenPage(HiddenPages())
+        let run = { (arguments: [String: String], page: PreviewDocument?) in
+            reply { done in
+                PreviewAgentCommands.run(CommandRequest(arguments: arguments, folder: "/", terminal: "t1"), tab: { _ in page }, open: { _ in opened += 1; return nil },
+                                         close: { closed.append($0) }, noPage: { _ in "you have 4 pages" }, reply: { done($0) })
+            }
+        }
+        expect(run(["action": "goto", "url": "http://localhost:1/"], nil) == .failed("you have 4 pages") && opened == 0)
+        expect(run(["action": "close"], nil) == .failed("you have 4 pages") && closed.isEmpty)
+        expect(run(["action": "close"], page) == .ok("closed") && closed.count == 1 && closed.first === page)
+    }),
+    ("hidden again from its pane the page goes on, not closed; the last one takes the pane with it", {
+        let pages = HiddenPages()
+        let page = try await hiddenPage(pages)
+        _ = pages.release(t1)
+        let deck = PreviewDeck(PreviewDocument(url: ""))
+        var paneClosed = false
+        deck.closePane = { paneClosed = true }
+        deck.add(page, show: true)
+        expect(!page.hide.isHidden && deck.pages.first?.hide.isHidden == true, "only the agent's page hides")
+        deck.release(page)
+        pages.hold(page, for: t1)
+        expect(deck.pages.count == 1 && deck.current !== page && !paneClosed && page.view.superview == nil)
+        guard case .ok? = runBrowser(["action": "snapshot"], on: page) else { return expect(false, "the agent lost it") }
+        _ = pages.release(t1)
+        let alone = PreviewDeck(page)
+        alone.closePane = { paneClosed = true }
+        alone.release(page)
+        expect(paneClosed && alone.pages.isEmpty && page.agent.refusal() == nil)
+    }),
+    ("the peek is one small picture, and the page is out of every window after it", {
+        let pages = HiddenPages()
+        let page = try await hiddenPage(pages)
+        var image: NSImage?
+        page.takePeek(width: 248) { image = $0 }
+        spin { image != nil }
+        expect(image.map { abs($0.size.width - 248) < 1 } == true, "\(image?.size ?? .zero)")
+        spin(timeout: PreviewBackstage.keepFor + 2) { page.view.window == nil }
+        expect(page.view.window == nil)
     }),
     ("a clean page keeps nothing and shares nothing: not the owner's logins, nor another clean page's", {
         let mine = PreviewDocument(url: ""), clean = PreviewDocument(url: "", clean: true), other = PreviewDocument(url: "", clean: true)

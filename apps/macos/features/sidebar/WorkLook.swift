@@ -46,7 +46,8 @@ class WorkPressView: NSView {
     override func hitTest(_ point: NSPoint) -> NSView? { !isHidden && frame.contains(point) ? self : nil }
     override func updateTrackingAreas() {
         super.updateTrackingAreas()
-        trackingAreas.forEach(removeTrackingArea)
+        // Only this line's: a card over it (HoverCard) keeps its own.
+        trackingAreas.filter { $0.owner === self }.forEach(removeTrackingArea)
         addTrackingArea(NSTrackingArea(rect: bounds, options: [.mouseEnteredAndExited, .activeInKeyWindow], owner: self))
         // A line that moved away from the pointer (another came in above it) gets no exit event.
         if hovering, let window, window.isKeyWindow, !bounds.contains(convert(window.mouseLocationOutsideOfEventStream, from: nil)) { hovering = false }

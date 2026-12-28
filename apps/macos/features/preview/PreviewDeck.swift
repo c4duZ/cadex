@@ -83,7 +83,22 @@ public final class PreviewDeck: NSObject, TabDocument {
         page.view.removeFromSuperview()
         page.close()
         page.deck = nil
+        if page.agentTerminal != nil { HiddenPages.shared.changed() }
         drawStrip()
+    }
+
+    /// `page` out of the preview without closing it (an agent's page the owner hides again); the last
+    /// one takes the pane with it.
+    public func release(_ page: PreviewDocument) {
+        guard let at = pages.firstIndex(where: { $0 === page }) else { return }
+        pages.remove(at: at)
+        unseen.remove(ObjectIdentifier(page))
+        page.onAgentActed = nil
+        page.deck = nil
+        if page === current, let next = pages.indices.contains(at) ? pages[at] : pages.last { show(next, focus: false) }
+        // Lent to the backstage by a request: it stays there until the request ends.
+        if page.view.superview === holder { page.view.removeFromSuperview() }
+        if pages.isEmpty { closePane?() } else { drawStrip() }
     }
 
     /// A blank page of the owner's, shown, its address ready (preview.new-page, the strip's +).
@@ -102,7 +117,7 @@ public final class PreviewDeck: NSObject, TabDocument {
     /// Where an agent's page lent to the backstage goes back: the holder while it is the page
     /// shown, nowhere otherwise (PreviewBackstage.lend). Remembered, it came back over the page
     /// the owner had switched to meanwhile (2026-12-14).
-    func home(of page: PreviewDocument) -> NSView? { page === current ? holder : nil }
+    func home(of page: PreviewDocument) -> NSView? { page === current && page.deck === self ? holder : nil }
 
     public func page(identity: String) -> PreviewDocument? { pages.first { $0.identity == identity } }
 
@@ -186,7 +201,7 @@ public final class PreviewDeck: NSObject, TabDocument {
     /// "<terminal> · <page>" for an agent's page, the page's title for the owner's.
     private func label(of page: PreviewDocument) -> String {
         guard let terminal = page.agentTerminal, let name = Self.agentName?(terminal), !name.isEmpty else { return page.title }
-        return name + " · " + page.title
+        return name + " · " + (page.agentPageName.isEmpty ? page.title : page.agentPageName)
     }
 }
 

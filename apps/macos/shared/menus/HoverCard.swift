@@ -26,15 +26,18 @@ public final class HoverCard: NSObject {
     private let below: Bool
     /// From the view's left edge instead of centered on it (a pane's name, 2026-12-26).
     private let leading: Bool
+    /// At the view's right (a line of the sidebar): over or under it, the card covered the next lines.
+    private let beside: Bool
     private let delay: TimeInterval
     /// Asked before opening: a view that has a card only at times.
     public var canOpen: () -> Bool = { true }
 
-    public init(over view: NSView, below: Bool = false, leading: Bool = false, delay: TimeInterval = 0.18, content: @escaping () -> NSView) {
+    public init(over view: NSView, below: Bool = false, leading: Bool = false, beside: Bool = false, delay: TimeInterval = 0.18, content: @escaping () -> NSView) {
         self.view = view
         item = view
         self.below = below
         self.leading = leading
+        self.beside = beside
         self.delay = delay
         self.content = content
         super.init()
@@ -66,7 +69,7 @@ public final class HoverCard: NSObject {
         guard isOpen, let panel else { return }
         guard NSEvent.pressedMouseButtons == 0 else { return stale = true }
         stale = false
-        panel.place(content(), at: view, below: below, leading: leading)
+        panel.place(content(), at: view, below: below, leading: leading, beside: beside)
     }
     private var stale = false
 
@@ -157,7 +160,7 @@ public final class HoverCard: NSObject {
         guard let view, view.window?.isVisible == true, !PopupMenu.isOpen, !isOpen, canOpen() else { return }
         let panel = self.panel ?? HoverCardPanel()
         self.panel = panel
-        panel.place(content(), at: view, below: below, leading: leading)
+        panel.place(content(), at: view, below: below, leading: leading, beside: beside)
         panel.present()
         let timer = Timer(timeInterval: 1.0 / 30, repeats: true) { [weak self] _ in MainActor.assumeIsolated { self?.look() } }
         RunLoop.main.add(timer, forMode: .common)
@@ -173,6 +176,11 @@ public final class HoverCard: NSObject {
         let pointer = NSEvent.mouseLocation
         let item = window.convertToScreen(view.convert(view.bounds, to: nil)).insetBy(dx: -2, dy: -2)
         let card = panel.frame.insetBy(dx: -2, dy: -2)
+        if beside {
+            let bridge = NSRect(x: item.maxX - 2, y: item.minY, width: max(card.minX - item.maxX, 0) + 4, height: item.height)
+            if !(item.contains(pointer) || card.contains(pointer) || bridge.contains(pointer)) { close() }
+            return
+        }
         let low = below ? card.maxY - 2 : item.maxY - 2
         let bridge = NSRect(x: min(item.minX, card.minX), y: low, width: max(item.maxX, card.maxX) - min(item.minX, card.minX),
                             height: max(below ? item.minY - card.maxY : card.minY - item.maxY, 0) + 4)
@@ -218,7 +226,7 @@ final class HoverCardPanel: NSPanel {
     override var canBecomeKey: Bool { false }
 
     /// The content, sized, over `view` and centered on it (under it with `below`), kept on screen.
-    func place(_ content: NSView, at view: NSView?, below: Bool, leading: Bool = false) {
+    func place(_ content: NSView, at view: NSView?, below: Bool, leading: Bool = false, beside: Bool = false) {
         guard let view, let window = view.window else { return }
         let style = MenuStyle.current
         box.layer?.borderColor = style.border.cgColor
@@ -234,6 +242,7 @@ final class HoverCardPanel: NSPanel {
         let size = box.fittingSize
         let rect = window.convertToScreen(view.convert(view.bounds, to: nil))
         var origin = NSPoint(x: leading ? rect.minX : rect.midX - size.width / 2, y: below ? rect.minY - Self.gap - size.height : rect.maxY + Self.gap)
+        if beside { origin = NSPoint(x: rect.maxX + Self.gap, y: rect.maxY - size.height) }
         if let screen = window.screen?.visibleFrame {
             origin.x = min(max(origin.x, screen.minX + 6), screen.maxX - size.width - 6)
             origin.y = min(max(origin.y, screen.minY + 6), screen.maxY - size.height - 6)

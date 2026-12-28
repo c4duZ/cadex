@@ -18,7 +18,7 @@ extension WindowSession {
             self?.showPanelBranch(info)
             self?.showProject(branch: info)
         }
-        bar.add([makeProjectItem(), makeAgentsItem(), makeBrowserItem(), makeUsageItem(), makeMacItem(), makeMachinesItem(), makePhoneItem(),
+        bar.add([makeProjectItem(), makeAgentsItem(), makeUsageItem(), makeMacItem(), makeMachinesItem(), makePhoneItem(),
                  makeKeepAwakeItem(), makeUpdateItem()])
         bar.run = { [weak self] id in _ = self?.commands.run(id) }
         commands.register([stopPortCommand(), removeMergedCommand()])

@@ -14,13 +14,18 @@ Cadex has a web preview: beside the terminal for the owner, or hidden while only
 Use this browser for what you would do with Playwright: open, click, fill, check, take pictures.
 
 - `browser_goto <url>` opens your page hidden: no pane opens. Right for your own checks, tests and
-  screenshots. The owner's status bar says you are using it.
+  screenshots. The owner sees it as a line under your terminal in the sidebar,
+  and may open it whole or hide it again; you go on in it either way.
 - `browser_show` (`cadex browser show`), or `show: true` in the goto, puts that same page beside your
   terminal, as it is now. Use it when the owner needs to see: a result, a choice, a login only they can
   do, or they asked you to open a page. Never for your own checks. If the answer says they are not
   looking, `cadex_notify` when it cannot wait.
 - The page has the owner's logins. `clean: true` in the goto (`cadex browser goto <url> clean`) gives a
   page without them, as a new visitor; `clean: false` goes back. Switching starts a new page.
+- More than one page at once: name them with `page` (`cadex browser --page phone goto <url>`), up to 4,
+  and give the same `page` to the other tools. Each keeps its own size, and calls on different pages
+  run at the same time: open phone and desktop together, then picture both. Subagents: one name each.
+- `browser_close` (`cadex browser close`) when you are done with a page.
 - It closes with your terminal, or after 10 minutes without a request: `browser_goto` again.
 - A project's own Playwright tests still run with Playwright.
 

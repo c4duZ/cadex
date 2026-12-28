@@ -8,6 +8,7 @@ const commands = @import("commands.zig");
 const request = @import("request.zig");
 const skills = @import("skills.zig");
 const mcp = @import("mcp.zig");
+const clock = @import("../../shared/clock.zig");
 const memory = @import("../memory/memory.zig");
 
 /// The memory's side of the MCP server, set up once in `serve`.
@@ -25,7 +26,12 @@ pub fn main(sub: []const u8, all_words: []const []const u8, usage_text: []const 
     var gpa_state: std.heap.DebugAllocator(.{}) = .init;
     defer _ = gpa_state.deinit();
     const gpa = gpa_state.allocator();
-    if (std.mem.eql(u8, sub, "mcp")) return serve(gpa);
+    if (std.mem.eql(u8, sub, "mcp")) {
+        const code = serve(gpa);
+        // stdin closed with calls still on their threads: answered before the process goes.
+        while (apart.load(.acquire) > 0) clock.sleepMs(20);
+        return code;
+    }
     if (std.mem.eql(u8, sub, "skills")) return runSkills(gpa, all_words, usage_text);
     // --json anywhere prints the app's answer as it came.
     var words_buf: [64][]const u8 = undefined;
@@ -109,16 +115,46 @@ fn serve(gpa: std.mem.Allocator) u8 {
         while (std.mem.indexOfScalar(u8, pending.items, '\n')) |end| {
             const message = std.mem.trim(u8, pending.items[0..end], " \r\t");
             if (message.len > 0) {
-                if (mcp.handleWith(gpa, message, request.sendCommand, mem) catch null) |answer| {
-                    defer gpa.free(answer);
-                    writeAll(1, answer);
-                }
+                if (!mcp.isBrowserCall(message) or !answerApart(gpa, message)) answerNow(gpa, message, mem);
             }
             const left = pending.items.len - end - 1;
             std.mem.copyForwards(u8, pending.items[0..left], pending.items[end + 1 ..]);
             pending.shrinkRetainingCapacity(left);
         }
     }
+}
+
+/// Answers go out whole, one at a time.
+var answering: std.c.pthread_mutex_t = .{};
+/// Browser calls still running on their own threads.
+var apart: std.atomic.Value(u32) = .init(0);
+
+fn answerNow(gpa: std.mem.Allocator, message: []const u8, mem: ?mcp.Memory) void {
+    const answer = (mcp.handleWith(gpa, message, request.sendCommand, mem) catch null) orelse return;
+    defer gpa.free(answer);
+    _ = std.c.pthread_mutex_lock(&answering);
+    defer _ = std.c.pthread_mutex_unlock(&answering);
+    writeAll(1, answer);
+}
+
+/// A browser call on a thread of its own: the agent's pages load and are pictured at the same time.
+/// False when it could not start.
+fn answerApart(gpa: std.mem.Allocator, message: []const u8) bool {
+    const copy = gpa.dupe(u8, message) catch return false;
+    _ = apart.fetchAdd(1, .acquire);
+    const thread = std.Thread.spawn(.{}, struct {
+        fn run(g: std.mem.Allocator, own: []u8) void {
+            defer _ = apart.fetchSub(1, .release);
+            defer g.free(own);
+            answerNow(g, own, null);
+        }
+    }.run, .{ gpa, copy }) catch {
+        _ = apart.fetchSub(1, .release);
+        gpa.free(copy);
+        return false;
+    };
+    thread.detach();
+    return true;
 }
 
 fn say(code: u8, text: []const u8) u8 {

@@ -147,7 +147,8 @@ extension WindowSession {
         let local = ["localhost", "127.", "0.0.0.0", "[::1]"].contains { given.hasPrefix($0) }
         let url = given.contains("://") ? given : (local ? "http://" : "https://") + given
         guard let scheme = URL(string: url)?.scheme, ["http", "https"].contains(scheme) else { return .failed("only http and https pages open in the preview") }
-        if HiddenPages.shared.page(of: request.terminal) != nil { _ = showAgentPage(request) }
+        if agentPreview(request)?.isHiddenPage == true { _ = showAgentPage(request) }
+        if agentPreview(request) == nil, HiddenPages.perAgent <= AgentPreviewTabs.pages(of: request.terminal).count { return .failed("you have \(HiddenPages.perAgent) pages, the most at once: close one (browser_close)") }
         guard let page = agentPreview(request) ?? openAgentPreview(request, shown: true) else { return .failed("the preview could not open") }
         // Shown in its own pane, without the keyboard; the app's tab and project stay the owner's.
         page.deck?.show(page, focus: false)

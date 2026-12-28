@@ -98,8 +98,7 @@
 - `StatusBarWiring.swift`: o catálogo da barra de status, os lados salvos, `attachCard` (o cartão no
   ponteiro e preso no clique), `showSheet` (a pergunta numa folha) e `ago`. Um arquivo para cada item
   (`../../../docs/spec/status-bar.md`): `StatusBarProjectItem.swift` (o git lido 0,6 s depois da última
-  mudança; enviar e baixar no cartão), `StatusBarBrowserItem.swift` (a página que um agente
-  usa escondida, ADR 0054), `StatusBarAgentsItem.swift` (e `openTerminals`, os terminais de
+  mudança; enviar e baixar no cartão), `StatusBarAgentsItem.swift` (e `openTerminals`, os terminais de
   todas as janelas), `StatusBarMacItem.swift` (os terminais e as tarefas já na main, `MergedTasks`),
   `StatusBarMachinesItem.swift` (junta SSH e tailnet), `StatusBarPhoneItem.swift`,
   `StatusBarAwakeItem.swift` e `StatusBarUpdateItem.swift`; o da conta está em `AgentsWiring.swift`.
@@ -186,8 +185,9 @@
   agente e roda na janela daquele terminal, com a pasta e a conversa; abrir arquivo e diff (só dentro
   da tarefa), avisar (notificação e feed), preview.open com url=, a lista de sessões no ⌘K; o
   navegador do agente (fase C): os pedidos respondem quando a página responde
-  (`AgentPages.swift`: `AgentPreviewTabs` guarda a aba de cada terminal). O goto começa escondido
-  (`HiddenPages`, preview.agentPages, ADR 0054); só o browser_show, o clique do dono na barra de status
+  (`AgentPages.swift`: `AgentPreviewTabs` guarda as páginas de cada terminal, por nome; as linhas
+  delas na barra lateral, abrir inteira, esconder e fechar). O goto começa escondido
+  (`HiddenPages`, preview.agentPages, ADR 0054); só o browser_show, o clique do dono na barra lateral
   ou a opção "visible" põem a página ao lado do terminal. Ao mostrar,
   com o dono noutra aba ou projeto, o preview entra na aba do agente sem trazê-la e sem fechar as
   barras (FileOpener.openAgentPreview, o dono em 2026-11-26). Com um preview já na aba do terminal,

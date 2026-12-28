@@ -378,14 +378,11 @@ let exitCode = await Checks.run([
         func read(_ json: String) -> Settings.StatusBar { SettingsFile.read(Data(json.utf8)).0.statusBar }
         let old = read(#"{"version": 9, "statusBar": {"left": ["project", "usage"], "right": ["phone", "ram", "cpu", "ssh", "drawer", "update"]}}"#)
         expect(old == Settings.StatusBar(), "\(old)")
-        expect(old.left == ["project", "agents", "browser", "usage"] && old.right == ["mac", "machines", "phone", "update"], "\(old)")
+        expect(old.left == ["project", "agents", "usage"] && old.right == ["mac", "machines", "phone", "update"], "\(old)")
         let coffee = read(#"{"version": 8, "statusBar": {"left": ["project"], "right": ["ram", "keepAwake"]}}"#)
         expect(coffee.right == ["mac", "machines", "phone", "keepAwake", "update"], "\(coffee)")
         let now = read(#"{"version": 10, "statusBar": {"left": ["usage"], "right": []}}"#)
-        expect(now.left == ["browser", "usage"] && now.right.isEmpty, "arranged after the redesign, it is the owner's: \(now)")
-        // The agent's hidden page is said in a bar chosen before it existed (ADR 0054); taken out later, it stays out.
-        expect(read(#"{"version": 10, "statusBar": {"left": ["project", "usage"], "right": []}}"#).left == ["project", "browser", "usage"])
-        expect(read(#"{"version": 11, "statusBar": {"left": ["project", "usage"], "right": []}}"#).left == ["project", "usage"])
+        expect(now.left == ["usage"] && now.right.isEmpty, "arranged after the redesign, it is the owner's: \(now)")
     }),
     ("an old file is moved once and written back, so a later hand edit to Caffeine stays", {
         let file = FileManager.default.temporaryDirectory.appendingPathComponent("cadex-settings-\(UUID())/settings.json")

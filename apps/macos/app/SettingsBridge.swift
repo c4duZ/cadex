@@ -208,7 +208,7 @@ final class SettingsBridge {
         // the page go without asking (docs/adr/0024-agent-tools.md). browser_resize too: it only
         // changes the screen the agent's page sees, and checking a layout takes many (2026-12-14).
         // The DevTools' readers too (ADR 0046); browser_eval asks, as a click does.
-        let reads = ["browser_show", "browser_snapshot", "browser_screenshot", "browser_wait", "browser_console", "browser_notes", "browser_resize",
+        let reads = ["browser_show", "browser_close", "browser_snapshot", "browser_screenshot", "browser_wait", "browser_console", "browser_notes", "browser_resize",
                      "browser_network", "browser_elements", "browser_sources", "browser_performance", "browser_storage", "browser_secret"].map { "mcp__cadex__" + $0 }
         // A run's agent reports by `cadex run orchestration.…` (plan 24 D2):
         // asked every time, a run of several agents would wait on the owner

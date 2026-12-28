@@ -14,7 +14,6 @@ A barra tem dois lados, e cada lado é uma lista de itens em ordem.
 | item (id) | na barra | padrão |
 |---|---|---|
 | Projeto (project) | "portfolio · main ↑2 · +120 −34": o projeto, o branch, os commits a enviar e a baixar, as linhas mudadas | esquerda |
-| Navegador do agente (browser) | "Agente no navegador: localhost:3000", ou "2 agentes no navegador". Some sem página escondida em uso; com uma só, o clique a mostra | esquerda |
 | Agentes (agents) | "2 trabalhando", o ícone em azul; ou "1 espera você", âmbar. Some sem nenhum dos dois | esquerda |
 | Conta (usage) | "Claude pessoal · 5h 27% · sem 77%": a conta do agente do terminal com foco, ou a do próximo (`agents.md`) | esquerda |
 | Este Mac (mac) | "RAM 12,2 GB · CPU 18%" | direita |
@@ -47,7 +46,6 @@ do app: o mesmo canto, a mesma linha, os mesmos títulos de seção, o mesmo vid
 | item | o cartão |
 |---|---|
 | Projeto | quantos commits só existem neste Mac e há quanto tempo, ou o que o servidor tem a mais; Revisar as mudanças; Enviar ou Baixar; Trocar de branch… |
-| Navegador do agente | cada página escondida em uso, de quem, se está sem logins; clicar mostra; Parar em cada uma |
 | Agentes | quem espera, há quanto tempo e o que pede; depois quem trabalha; Ver o pedido; Abrir o quadro |
 | Conta | se a semana aguenta até reiniciar, no ritmo dela, e qual conta tem folga; cada conta com a semana e, mais fina, a sessão de 5 h; o clique escolhe; Usar a conta com folga; Adicionar conta… |
 | Este Mac | quantos agentes ainda cabem, ou quem pesa; memória e processador lado a lado, os três maiores de cada, por app; o Cadex numa linha, com a lista dos terminais no clique; o que dá para liberar; o Monitor de Atividade |
@@ -95,7 +93,7 @@ do app: o mesmo canto, a mesma linha, os mesmos títulos de seção, o mesmo vid
 - Outro Cadex aberto (uma cópia de teste) tem linha própria em "Quanto é o Cadex".
 
 ## Critérios de aceite
-- [ ] Sem configuração: Projeto, Agentes, Navegador do agente e Conta; Este Mac, Máquinas, Celular e Atualização.
+- [ ] Sem configuração: Projeto, Agentes e Conta; Este Mac, Máquinas, Celular e Atualização.
 - [ ] Enviar pelo cartão muda o botão para "Enviado" e o ↑ some; recusado, o motivo aparece ali.
 - [ ] Um agente pedindo permissão deixa Agentes âmbar, e "Ver o pedido" leva ao terminal dele.
 - [ ] Com uma máquina desligada, a barra não muda de cor.

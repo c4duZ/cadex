@@ -216,9 +216,11 @@ tema, por conta, por item da barra de status) e não estão aqui: o ⌘K os most
 | `preview.browser-size` | Show the Page at Browser Size (1920 × 1080) |  |
 | `preview.clear-data` | Clear the Preview's Site Data |  |
 | `preview.clear-notes` | Clear the Page's Notes |  |
+| `preview.close-agent-page` | Close the Page the Agent Uses Hidden |  |
 | `preview.close-page` | Close the Page in Preview |  |
 | `preview.fit-size` | Show the Page at the Pane's Size |  |
 | `preview.forward` | Go Forward in Preview |  |
+| `preview.hide-agent-page` | Hide the Agent's Page (It Goes On) |  |
 | `preview.new-page` | New Page in Preview |  |
 | `preview.next-page` | Next Page in Preview |  |
 | `preview.open` | Open Web Preview | `cmd+shift+p` |

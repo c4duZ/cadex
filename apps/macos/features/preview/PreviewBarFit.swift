@@ -93,7 +93,7 @@ extension PreviewDocument {
         typealias B = PreviewBar.B
         let icon = UILooks.pt(B.Url.height) // the roomy buttons (PreviewBarButton)
         let widths = PreviewBarFit.Widths(
-            fixed: [icon, icon, icon],
+            fixed: [icon, icon, icon] + (hide.isHidden ? [] : [icon]),
             // The size, the camera and the crosshair, three icons with their gaps.
             pickFull: icon * 3 + UILooks.pt(B.Bar.gap) * 2, pickCompact: icon * 3 + UILooks.pt(B.Bar.gap) * 2,
             tools: tools.map { _ in icon }, more: icon, urlRoomy: UILooks.pt(B.Url.roomyWidth),

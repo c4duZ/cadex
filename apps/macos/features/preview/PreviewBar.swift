@@ -105,13 +105,13 @@ extension PreviewDocument {
         for (button, selector) in [(back, #selector(backPressed)), (forward, #selector(forwardPressed)),
                                    (reload, #selector(reloadPressed)), (pick, #selector(sendPressed)),
                                    (sendMore, #selector(pickPressed)), (browser, #selector(sizeChooserPressed)),
-                                   (more, #selector(morePressed))] {
+                                   (more, #selector(morePressed)), (hide, #selector(hidePressed))] {
             button.target = self
             button.action = selector
         }
         back.isEnabled = false
         forward.isEnabled = false
-        for button in [back, forward, reload, browser, pick, sendMore, more] + tools {
+        for button in [back, forward, reload, browser, pick, sendMore, more, hide] + tools {
             (button as? PreviewBarButton)?.roomy()
         }
         for button in [browser, more] + tools { (button as? PreviewBarButton)?.opensMenu = true }
@@ -125,7 +125,8 @@ extension PreviewDocument {
         progress.isIndeterminate = false
         progress.controlSize = .small
         progress.isHidden = true
-        let bar = PreviewBarStack(views: [back, forward, reload, PreviewBar.urlBox(address, dot: dot, tag: screenTag), browser, pick, sendMore] + tools + [more])
+        let bar = PreviewBarStack(views: [back, forward, reload, PreviewBar.urlBox(address, dot: dot, tag: screenTag), browser, pick, sendMore] + tools + [more, hide])
+        showsHide()
         more.isHidden = true
         bar.onWidth = { [weak self] width in self?.fitBar(width) }
         bar.spacing = UILooks.pt(PreviewBar.B.Bar.gap)
@@ -229,6 +230,7 @@ extension PreviewDocument {
     func agentActingChanged() {
         paintDot()
         deck?.refreshStrip()
+        if agentTerminal != nil, !isHiddenPage { HiddenPages.shared.changed() }
     }
 
     /// No page yet: the gray dot, and "Pick element" and the sizes dim (nothing to pick or size).
@@ -243,6 +245,10 @@ extension PreviewDocument {
         styleSend(compact: barFit != .full)
         if !has { dot.layer?.backgroundColor = DesignTokens.Color.stateIdle.cgColor }
     }
+
+    /// Only an agent's page hides: it goes on without a pane (preview.hide-agent-page).
+    func showsHide() { hide.isHidden = agentTerminal == nil }
+    @objc func hidePressed() { _ = runCommand?("preview.hide-agent-page") }
 
     @objc func backPressed() { goBack() }
     @objc func forwardPressed() { goForward() }

@@ -167,6 +167,12 @@ final class FileOpener {
         return preview
     }
 
+    /// An agent's page alone in a tab in front, from the sidebar. Not `onPreviewOpened`: that closes the
+    /// sidebar, where the page's line hides it again.
+    func openAgentPageWhole(_ page: PreviewDocument, in tabs: TabsController) {
+        tabs.open(makeDeck(page))
+    }
+
     private func makeDeck(_ first: PreviewDocument) -> PreviewDeck {
         let deck = PreviewDeck(first)
         deck.makePage = { [weak self] in self?.makePreview("") ?? PreviewDocument(url: "") }

@@ -79,7 +79,7 @@ let exitCode = await Checks.run([
         expect(bar.folded.isEmpty, "the bar alone has one item: nothing folds")
     }),
     ("with nothing set the bar is the project, the agents and the account left; this Mac, the machines, the phone and the update right", {
-        expect(StatusBarLayout.defaultLeft == ["project", "agents", "browser", "usage"])
+        expect(StatusBarLayout.defaultLeft == ["project", "agents", "usage"])
         expect(StatusBarLayout.defaultRight == ["mac", "machines", "phone", "update"])
         let bar = StatusBarView()
         expect(bar.left.isEmpty && bar.right.isEmpty, "the bar alone has no item: \(bar.left) \(bar.right)")

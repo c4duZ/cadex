@@ -86,7 +86,7 @@ extension SettingsCatalog {
     private func agentPages() -> SettingsItem {
         let store = store
         return SettingsItem(title: T("The agent's page", "A página do agente"), words: "preview hidden panel escondido painel navegador browser",
-                            help: T("Hidden, the status bar says so and a click shows it.", "Escondida, a barra de status avisa e um clique mostra."),
+                            help: T("Hidden, it is a line under the agent in the sidebar: point to peek, click to open.", "Escondida, ela é uma linha embaixo do agente na barra lateral: o mouse espia, o clique abre."),
                             value: { store.settings.preview.agentPages }, changed: { store.settings.preview.agentPages != "hidden" },
                             reset: { store.update { $0.preview.agentPages = "hidden" } },
                             control: {

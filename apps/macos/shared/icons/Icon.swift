@@ -42,6 +42,7 @@ public enum Icon: UInt32, CaseIterable, Sendable {
     case dotsSixVertical = 0xEAE2
     case dotsThree = 0xE1FE
     case eye = 0xE220
+    case eyeSlash = 0xE224
     case file = 0xE230
     case fileArchive = 0xEB2A
     case funnelSimple = 0xE268

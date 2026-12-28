@@ -111,7 +111,7 @@ Type, default, allowed values or range, and what it does.
 ### statusBar
 - `statusBar.left`, `statusBar.right` (lists of item ids): the items on each side, in order; an item
   in neither is hidden; an unknown or repeated id is dropped. Ids: `project`, `folder`, `branch`,
-  `agents`, `browser` (the page an agent uses hidden), `usage`, `memory`, `cadexMemory`, `ram`, `cpu`, `ports`, `ssh`, `tailscale`, `docker`,
+  `agents`, `usage`, `memory`, `cadexMemory`, `ram`, `cpu`, `ports`, `ssh`, `tailscale`, `docker`,
   `terminals`, `drawer`, `keepAwake`, `update`, `environment`.
 
 ### agents (Claude Code and Codex accounts and sessions)

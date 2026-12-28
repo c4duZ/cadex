@@ -9,7 +9,7 @@ public enum PreviewCommands {
     /// open: a preview for the address ("" a blank one), beside (true), in
     /// a new tab (false) or where the setting says (nil).
     public static func all(open: @escaping @MainActor (String, Bool?) -> Void,
-                           showHidden: @escaping @MainActor (String) -> Void = { _ in },
+                           agentPages: AgentPageActions = AgentPageActions(),
                            active: @escaping @MainActor () -> PreviewDocument?) -> [Command] {
         func needsPreview() -> String? { active() == nil ? T("No preview open", "Nenhum preview aberto") : nil }
         func needsHidden() -> String? { HiddenPages.shared.inUse.isEmpty ? T("No agent is using a hidden page", "Nenhum agente está usando uma página escondida") : nil }
@@ -27,13 +27,20 @@ public enum PreviewCommands {
                     category: .view, defaultShortcut: "cmd+shift+p", action: .run { open("", nil) }),
             Command(id: "preview.open-in-tab", title: T("Open Web Preview in New Tab", "Abrir preview web em nova aba"),
                     keywords: ["browser", "navegador", "localhost", "site", "aba"], category: .view, action: .run { open("", false) }),
-            // The pages agents use hidden (HiddenPages): the status bar's item and ⌘K.
-            onHiddenPage(Command(id: "preview.show-agent-page", title: T("Show the Page the Agent Uses Hidden", "Mostrar a página que o agente usa escondida"),
-                                 keywords: ["agent", "hidden", "browser", "agente", "escondido", "navegador"], category: .view,
-                                 action: .run { HiddenPages.shared.inUse.first.map { showHidden($0.terminal) } }, unavailableReason: needsHidden), showHidden),
-            onHiddenPage(Command(id: "preview.stop-hidden-agent", title: T("Stop the Agent on Its Hidden Page", "Parar o agente na página escondida"),
-                                 keywords: ["agent", "hidden", "stop", "agente", "escondido", "parar"], category: .view,
-                                 action: .run { HiddenPages.shared.inUse.first.map { HiddenPages.shared.stop($0.terminal) } }, unavailableReason: needsHidden)) {
+            // The agents' pages (HiddenPages): the sidebar's lines run these with `page=`.
+            onAgentPage(Command(id: "preview.show-agent-page", title: T("Show the Page the Agent Uses Hidden", "Mostrar a página que o agente usa escondida"),
+                                keywords: ["agent", "hidden", "browser", "agente", "escondido", "navegador"], category: .view,
+                                action: .run { HiddenPages.shared.inUse.first.map { agentPages.show($0.key) } }, unavailableReason: needsHidden), agentPages.show),
+            onAgentPage(Command(id: "preview.hide-agent-page", title: T("Hide the Agent's Page (It Goes On)", "Esconder a página do agente (ele continua)"),
+                                keywords: ["agent", "hide", "agente", "esconder"], category: .view,
+                                action: .run { active()?.agentKey.map(agentPages.hide) },
+                                unavailableReason: { active()?.agentKey == nil ? T("No agent's page shown", "Nenhuma página de agente à mostra") : nil }), agentPages.hide),
+            onAgentPage(Command(id: "preview.close-agent-page", title: T("Close the Page the Agent Uses Hidden", "Fechar a página que o agente usa escondida"),
+                                keywords: ["agent", "hidden", "close", "agente", "escondida", "fechar"], category: .view,
+                                action: .run { HiddenPages.shared.inUse.first.map { agentPages.close($0.key) } }, unavailableReason: needsHidden), agentPages.close),
+            onAgentPage(Command(id: "preview.stop-hidden-agent", title: T("Stop the Agent on Its Hidden Page", "Parar o agente na página escondida"),
+                                keywords: ["agent", "hidden", "stop", "agente", "escondido", "parar"], category: .view,
+                                action: .run { HiddenPages.shared.inUse.first.map { HiddenPages.shared.stop($0.key) } }, unavailableReason: needsHidden)) {
                 HiddenPages.shared.stop($0)
             },
             Command(id: "preview.reload", title: T("Reload Preview", "Recarregar o preview"), keywords: ["reload", "refresh", "atualizar"], category: .view,
@@ -89,13 +96,13 @@ public enum PreviewCommands {
         ]
     }
 
-    /// The command also on `terminal=`'s hidden page (a row of the status bar's card), not only the last used.
+    /// The command also on one agent's page, by its key (a line of the sidebar), not only the last used.
     @MainActor
-    static func onHiddenPage(_ command: Command, _ act: @escaping @MainActor (String) -> Void) -> Command {
+    static func onAgentPage(_ command: Command, _ act: @escaping @MainActor (AgentPageKey) -> Void) -> Command {
         var command = command
         command.withArguments = { request in
-            guard let terminal = request["terminal"] ?? HiddenPages.shared.inUse.first?.terminal, HiddenPages.shared.page(of: terminal) != nil else { return .failed("no hidden page") }
-            act(terminal)
+            guard let key = request["page"].flatMap(AgentPageKey.init(id:)) ?? HiddenPages.shared.inUse.first?.key else { return .failed("no hidden page") }
+            act(key)
             return .ok("done")
         }
         return command
@@ -129,5 +136,19 @@ public enum PreviewCommands {
             return .ok("done")
         }
         return command
+    }
+}
+
+/// What the owner does to an agent's page, wherever it is: the app knows the panes and the terminals.
+public struct AgentPageActions {
+    public var show: @MainActor (AgentPageKey) -> Void
+    public var hide: @MainActor (AgentPageKey) -> Void
+    public var close: @MainActor (AgentPageKey) -> Void
+
+    public init(show: @escaping @MainActor (AgentPageKey) -> Void = { _ in }, hide: @escaping @MainActor (AgentPageKey) -> Void = { _ in },
+                close: @escaping @MainActor (AgentPageKey) -> Void = { _ in }) {
+        self.show = show
+        self.hide = hide
+        self.close = close
     }
 }

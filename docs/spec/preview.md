@@ -202,11 +202,17 @@ vê, no lugar do Claude in Chrome ou do Playwright, pelo `cadex mcp` ou pela CLI
   `show` no goto, a põe no preview ao lado do terminal, como está, sem trazer a aba nem tomar o
   teclado, e diz ao agente se o dono não está olhando. Página que já está num painel continua nele.
   `clean` no goto dá uma página sem os logins do dono (e `clean: false` volta), trocando a que ele
-  tinha. Em uso, aparece no item Navegador do agente da barra de status (`status-bar.md`); o clique, ou
-  preview.show-agent-page, a mostra e leva o dono ao terminal dela, e preview.stop-hidden-agent para o
-  agente até o próximo goto. Fecha com o terminal ou depois de 10 min sem pedido. Escondida, um link de
+  tinha. Aparece embaixo do terminal do agente na barra lateral (`sidebar.md`); o clique, ou
+  preview.show-agent-page, a abre inteira numa aba do projeto dele; preview.hide-agent-page (também o
+  botão Esconder da barra dela, só em página de agente) a tira do painel sem fechar, e o agente segue
+  nela; preview.close-agent-page fecha; preview.stop-hidden-agent para o agente até o próximo goto.
+  Entre os pedidos não é desenhada. Fecha com o terminal ou depois de 10 min sem pedido. Escondida, um link de
   janela nova segue na própria página e um endereço de outro app não abre nada. Com
   `preview.agentPages` em `"visible"`, a primeira ferramenta abre o painel, como antes.
+- Várias páginas de um agente (2026-12-28): `page` nas ferramentas (`cadex browser --page <nome> …`) dá
+  nome a cada uma, cada qual com seu tamanho, e os pedidos em páginas diferentes andam juntos. Sem
+  `page`, a sem nome ou a única que ele tem; com mais de uma, a resposta pergunta qual e lista. Até 4
+  por agente e 8 escondidas ao todo; além disso o goto recusa e diz para fechar uma (`browser_close`).
 - A página do agente no painel (mostrada, ou com `"visible"`): abre no preview da aba do terminal dele,
   ou, sem preview ali, no de outra aba do mesmo projeto (o dono, 2026-12-14: um preview com uma página
   por agente, como as abas do Chrome, e não um preview por aba); sem preview no projeto, abre um ao

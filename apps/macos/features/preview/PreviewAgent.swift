@@ -78,6 +78,8 @@ public final class PreviewAgent {
     private(set) var lastActed = Date()
     static let quietAfter: TimeInterval = 4
 
+    func touch() { lastActed = Date() }
+
     func noteActing() {
         lastActed = Date()
         acting = true

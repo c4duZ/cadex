@@ -141,6 +141,23 @@ public extension DesignTokens {
             public static let radius: CGFloat = DesignTokens.Radius.control
             public static let marginBottom: CGFloat = 6
         }
+        public enum Page {
+            public static let height: CGFloat = 26
+            public static let marginTop: CGFloat = 2
+            public static let indent: CGFloat = 12
+            public static let padding = NSEdgeInsets(top: 0, left: 7, bottom: 0, right: 4)
+            public static let gap: CGFloat = 7
+            public static let icon: CGFloat = 13
+            public static let fontSize: CGFloat = DesignTokens.FontSize.meta
+            public static let address: CGFloat = DesignTokens.FontSize.small
+            public enum Peek {
+                public static let width: CGFloat = 248
+                public static let height: CGFloat = 156
+                public static let gap: CGFloat = 4
+                public static let radius: CGFloat = DesignTokens.Radius.control
+                public static let fontSize: CGFloat = DesignTokens.FontSize.small
+            }
+        }
         public enum Files {
             public enum Head {
                 public static let padding = NSEdgeInsets(top: 0, left: 8, bottom: 8, right: 8)

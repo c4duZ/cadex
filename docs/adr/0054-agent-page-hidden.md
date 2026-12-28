@@ -16,9 +16,18 @@ exemplo, abre ele escondido".
 - **O agente mostra quando é para o dono ver.** `browser_show` (ou `show` no goto) põe a mesma página, no
   ponto em que está, no preview ao lado do terminal dele, sem trazer a aba nem tomar o teclado.
   `cadex preview` continua sendo para o dono ver. Página já no painel continua nele.
-- **O dono sempre sabe.** A página tem os logins dele: enquanto houver uma escondida em uso, a barra de
-  status diz onde o agente está; o clique mostra e o cartão tem Parar. O item entra uma vez também em
-  quem já tinha arrumado a barra; tirado depois, fica fora.
+- **O dono sempre sabe, e vê se quiser.** A página tem os logins dele: cada uma é uma linha embaixo do
+  terminal do agente na barra lateral, como uma subpágina dele (`docs/design/sidebar/8-paginas-do-agente.html`).
+  O ponteiro espia numa imagem; o clique a abre inteira, no centro todo, e outro clique (ou Esconder,
+  na barra da página) a esconde de novo, com o agente seguindo nela; o ✕ fecha. Um item na barra de
+  status foi feito antes e o dono não gostou do lugar.
+- **Várias ao mesmo tempo, com nome.** `page` em cada ferramenta diz qual (celular e computador lado a
+  lado, um subagente em cada); sem nome, a de sempre. Até 4 por agente e 8 escondidas ao todo: cada
+  página é um processo do WebKit. No teto, o agente é avisado e fecha uma (`browser_close`). As
+  chamadas do navegador respondem em paralelo.
+- **Só desenha quando precisa** (o dono: "não ser carregada visualmente sem necessidade"). Entre os
+  pedidos a página não está em janela nenhuma e o WebKit não a desenha; a miniatura é uma imagem tirada
+  quando o ponteiro para na linha, nunca a página viva.
 - **Sessão limpa a pedido.** `clean` no goto dá uma página sem os logins do dono, com armazenamento só
   dela, que some com ela.
 - **Não fica para trás.** Fecha com o terminal do agente ou depois de 10 minutos sem pedido.
@@ -29,10 +38,13 @@ exemplo, abre ele escondido".
 ## Alternativas recusadas
 - **Um navegador sem tela à parte (Playwright, Chromium):** outra instalação, outro motor e sem poder
   virar a página que o dono vê.
+- **A miniatura ao vivo na barra lateral:** desenharia o tempo todo uma página que ninguém olha.
 - **Escondida sem aviso:** o agente usaria os logins do dono sem ele saber.
 - **O app decidir sozinho o que mostrar:** só o agente sabe se é conferência ou resultado; a regra vai nas
   instruções da sessão.
 
 ## Consequências
 - Os testes em Playwright de um projeto continuam com o Playwright.
+- Medido em 2026-12-28 (quatro páginas, uma com animação sem parar): 0,0% de CPU cada uma, parada e
+  escondida, e de 13 a 17 MB; três páginas que demoram 2 s abrem juntas em 2,7 s.
 - Trocar entre limpa e com logins troca a página: os dados de uma não passam para a outra.

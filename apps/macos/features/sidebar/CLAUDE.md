@@ -52,6 +52,9 @@
   linhas (ponteiro, clique, clique direito, VoiceOver). O que o quadro também usa está em
   `../../shared/looks/LineLook.swift` e `../../shared/looks/ProjectAvatarView.swift` (2026-12-23). A letra do avatar é DesignTokens.avatar
   (`../../shared/looks/InkOn.swift`), a mesma na barra de cima e no menu do lugar.
+- `WorkPageRow.swift`: uma página da web do agente (`WorkPage`, em WorkPlace.pages) embaixo do terminal
+  dele, 26 pt: `onPickPage`, `onClosePage` e `peekPage` (a miniatura que o app dá, num cartão à direita;
+  a barra não sabe o que é). Tokens: components.workSidebar.page (`tests/Pages.swift`).
 - `WorkSidebarParts.swift`: o seletor, a marca da borda e as partes de Arquivos: o cabeçalho em
   palavras (`setFilesHead`, `WorkFilesHead`) e, no fim, "N mudanças · ver" (`setChanges`,
   `WorkChangesLine`; some sem mudança ou com Mudanças à vista; o clique, `onShowChanges`).

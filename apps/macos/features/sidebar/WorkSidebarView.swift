@@ -16,6 +16,10 @@ public final class WorkSidebarView: NSView {
     /// A line taken off the list before its time (its ✕, or pulled to the left); on a line that heads
     /// others, all of its that ended.
     public var onClearPlace: ((String) -> Void)?
+    /// A page under a terminal (WorkPage): its click, its ✕, and the picture under the pointer.
+    public var onPickPage: ((String) -> Void)?
+    public var onClosePage: ((String) -> Void)?
+    public var peekPage: ((String) -> NSView?)?
     public var onToggle: ((String) -> Void)?
     public var menuFor: ((String) -> [MenuEntry])?
     /// A project line's page icon (shown under the pointer): the app opens that project's page.

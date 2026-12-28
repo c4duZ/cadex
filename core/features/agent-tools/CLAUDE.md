@@ -70,9 +70,10 @@
   automations due`, o programa do LaunchAgent das automações: pede ao app pelo socket que confira a
   agenda (`{"v":1,"due":true}`, sem token); com o app fechado, abre o Cadex em segundo plano
   (CADEX_APP_BUNDLE com `open -g`, ou CADEX_APP_BIN com CADEX_BACKGROUND=1, numa sessão própria) e sai.
-- Fase C e D: `cadex browser goto|show|snapshot|click|fill|press|scroll|wait|screenshot|console|notes|resize`, e o DevTools
+- Fase C e D: `cadex browser [--page <nome>] goto|show|close|snapshot|click|fill|press|scroll|wait|screenshot|console|notes|resize`, e o DevTools
   (`eval|network|request|elements|sources|performance|storage|secret`, ADR 0046), e as ferramentas
-  `browser_*` do MCP viram o comando preview.agent com `action=`; o print volta ao agente como imagem
+  `browser_*` do MCP viram o comando preview.agent com `action=` (o `page` entra no esquema de todas em `schemaOf`, e cada
+  chamada responde na sua thread, `answerApart`, para páginas diferentes andarem juntas); o print volta ao agente como imagem
   (o PNG em base64) e o caminho. Com o app fechado, só esse comando abre o Cadex em segundo plano
   (`request.zig`, `afterOpening` pelo `openApp` do `attach_new.zig`) e pede de novo por até 30 s
   (o dono, 2026-12-03, `../../../docs/adr/0041-preview-pages-per-agent.md`).

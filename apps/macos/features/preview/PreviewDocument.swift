@@ -59,6 +59,7 @@ public final class PreviewDocument: NSObject, TabDocument, WKNavigationDelegate,
     lazy var tools: [NSButton] = extras.enumerated().map { makeExtraButton($1, at: $0) }
     /// "…": the tools' menu when the bar has no room for them.
     lazy var more = PreviewBar.icon(.dotsThree, T("More", "Mais"))
+    let hide = PreviewBar.icon(.eyeSlash, T("Hide the page (the agent goes on with it)", "Esconder a página (o agente continua nela)"))
     var barFit = PreviewBarFit.full
     /// The deck the page is in (PreviewDeck); nil once closed.
     public internal(set) weak var deck: PreviewDeck?
@@ -103,6 +104,17 @@ public final class PreviewDocument: NSObject, TabDocument, WKNavigationDelegate,
         guard let url = web.url ?? Self.url(from: address.stringValue), let host = url.host else { return T("a page", "uma página") }
         return url.port.map { "\(host):\($0)" } ?? host
     }
+
+    /// "localhost:3000/checkout" or, with the page's name beside it, ":3000/checkout" on this Mac.
+    public func shortAddress(whole: Bool) -> String {
+        guard let url = web.url, let host = url.host else { return place }
+        let path = url.path == "/" ? "" : url.path
+        let local = host == "localhost" || host == "127.0.0.1"
+        return !whole && local && url.port != nil ? ":\(url.port ?? 0)" + path : place + path
+    }
+
+    /// The page the owner looks at in `window`: its tab is the one shown and it is its preview's page.
+    public func isInFront(of window: NSWindow) -> Bool { deck?.current === self && deck?.view.window === window }
 
     /// An empty `url` opens a blank tab with the address bar ready.
     public init(url: String, clean: Bool = false) {
@@ -197,8 +209,18 @@ public final class PreviewDocument: NSObject, TabDocument, WKNavigationDelegate,
     /// The key of the terminal whose agent drives this tab (the app sets
     /// it with the agent's first goto).
     public var agentTerminal: String? {
-        didSet { if agentTerminal != oldValue { onChange?() } }
+        didSet { if agentTerminal != oldValue { showsHide(); onChange?() } }
     }
+
+    /// The name its agent gave it, when it has more than one (AgentPageKey).
+    public var agentPageName = "" {
+        didSet { showsHide() }
+    }
+
+    public var isAgentActing: Bool { agentController?.acting == true }
+
+    /// Its key among the agents' pages; nil: the owner's page.
+    public var agentKey: AgentPageKey? { agentTerminal.map { AgentPageKey(terminal: $0, name: agentPageName) } }
 
     /// The owner's notes on this page (PreviewNotes.swift), over the page.
     lazy var notes: PreviewNotes = {

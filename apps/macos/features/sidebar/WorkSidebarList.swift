@@ -34,10 +34,14 @@ extension WorkSidebarView {
             wanted.append((key, projectRow(project, lines[key] as? WorkRow)))
             guard project.expanded else { continue }
             for (index, place) in project.places.enumerated() {
-                let key = "place " + place.id, last = index == project.places.count - 1
+                let key = "place " + place.id, last = index == project.places.count - 1 && place.pages.isEmpty
                 guard used.insert(key).inserted else { continue }
                 wanted.append((key, placeRow(place, lit: place.id == shown.place, last: last, lines[key] as? WorkTerminalRow)))
-                if last { ends.insert(ObjectIdentifier(wanted[wanted.count - 1].view)) }
+                for (at, page) in place.pages.enumerated() where used.insert("page " + page.id).inserted {
+                    let end = index == project.places.count - 1 && at == place.pages.count - 1
+                    wanted.append(("page " + page.id, pageRow(page, last: end, lines["page " + page.id] as? WorkPageRow)))
+                }
+                if index == project.places.count - 1 { ends.insert(ObjectIdentifier(wanted[wanted.count - 1].view)) }
             }
         }
         let new = lines["new"] ?? commandRow(T("New Project…", "Novo projeto…"), .plus, note: "", "project.create")
@@ -102,6 +106,15 @@ extension WorkSidebarView {
         }
         // A task's menu (status, remove…): it lived on the task's tab item, gone in plan 38.
         row.rightMenu = place.isMain ? nil : { [weak self] in self?.menuForPlace?(id) ?? [] }
+        return row
+    }
+
+    private func pageRow(_ page: WorkPage, last: Bool, _ kept: WorkPageRow?) -> WorkPageRow {
+        if let kept { kept.update(page, last: last); return kept }
+        let row = WorkPageRow(page, last: last), id = page.id
+        row.onPress = { [weak self] in self?.onPickPage?(id) }
+        row.onClose = { [weak self] in self?.onClosePage?(id) }
+        row.peek = { [weak self] in self?.peekPage?(id) }
         return row
     }
 

@@ -47,9 +47,11 @@ pub const tools = [_]Tool{
     .{ .name = "cadex_worktree_comment", .command = "worktrees.set-comment", .description = "Say in a few words what this task is doing now (shown in Cadex's Tasks).",
         .schema = "{\"type\":\"object\",\"properties\":{\"comment\":{\"type\":\"string\"}},\"required\":[\"comment\"]}" },
     // The agent's browser (plan 20 phase C, docs/adr/0025-agent-drives-preview.md).
-    .{ .name = "browser_goto", .command = "preview.agent", .action = "goto", .description = "Open a page (your dev server, any http or https address) and wait for it to load. It opens hidden: right for your own checks and screenshots. show: true opens it beside your terminal, for something the owner should see. clean: true gives a page without the owner's logins, as a new visitor; clean: false goes back." ++ browser_note,
+    .{ .name = "browser_goto", .command = "preview.agent", .action = "goto", .description = "Open a page (your dev server, any http or https address) and wait for it to load. It opens hidden: right for your own checks and screenshots. show: true opens it beside your terminal, for something the owner should see. clean: true gives a page without the owner's logins, as a new visitor; clean: false goes back. page names it to have more than one at once (up to 4, such as phone and desktop): give the same page to the other tools; close what you no longer need with browser_close." ++ browser_note,
         .schema = "{\"type\":\"object\",\"properties\":{\"url\":{\"type\":\"string\"},\"show\":{\"type\":\"boolean\"},\"clean\":{\"type\":\"boolean\"}},\"required\":[\"url\"]}" },
     .{ .name = "browser_show", .command = "preview.agent", .action = "show", .description = "Show the owner your page, as it is now, beside your terminal: a result, a choice they have to make, a login only they can do. Not for your own checks." ++ browser_note,
+        .schema = "{\"type\":\"object\",\"properties\":{}}" },
+    .{ .name = "browser_close", .command = "preview.agent", .action = "close", .description = "Close your page when you are done with it." ++ browser_note,
         .schema = "{\"type\":\"object\",\"properties\":{}}" },
     .{ .name = "browser_snapshot", .command = "preview.agent", .action = "snapshot", .description = "Read the page as a tree of elements with role, name, value and state; the ones you can use carry a reference like @e3 for click and fill, valid until the next snapshot or navigation." ++ browser_note,
         .schema = "{\"type\":\"object\",\"properties\":{}}" },
@@ -189,7 +191,11 @@ pub fn handleWith(gpa: std.mem.Allocator, message: []const u8, send: Send, mem: 
         try out.appendSlice(gpa, "\"result\":{\"tools\":[");
         for (tools, 0..) |t, i| {
             if (i > 0) try out.append(gpa, ',');
-            try out.print(gpa, "{{\"name\":\"{s}\",\"description\":{f},\"inputSchema\":{s}}}", .{ t.name, std.json.fmt(t.description, .{}), t.schema });
+            try out.print(gpa, "{{\"name\":\"{s}\",\"description\":{f},\"inputSchema\":", .{ t.name, std.json.fmt(t.description, .{}) });
+            try schemaOf(gpa, &out, t);
+            // Only looking: the client may ask several pages at the same time.
+            if (looks(t)) try out.appendSlice(gpa, ",\"annotations\":{\"readOnlyHint\":true}");
+            try out.append(gpa, '}');
         }
         if (mem) |m| if (m.list(gpa) catch null) |more| {
             defer gpa.free(more);
@@ -215,6 +221,31 @@ pub fn handleWith(gpa: std.mem.Allocator, message: []const u8, send: Send, mem: 
         try out.print(gpa, "\"error\":{{\"code\":-32601,\"message\":{f}}}}}\n", .{std.json.fmt(method, .{})});
     }
     return try out.toOwnedSlice(gpa);
+}
+
+const properties = "\"properties\":{";
+
+/// The browser's tools all take `page`, which of the agent's pages: written once here.
+fn schemaOf(gpa: std.mem.Allocator, out: *std.ArrayList(u8), tool: Tool) !void {
+    if (!std.mem.eql(u8, tool.command, "preview.agent")) return out.appendSlice(gpa, tool.schema);
+    const at = std.mem.indexOf(u8, tool.schema, properties).? + properties.len;
+    try out.appendSlice(gpa, tool.schema[0..at]);
+    try out.appendSlice(gpa, "\"page\":{\"type\":\"string\"}");
+    if (tool.schema[at] != '}') try out.append(gpa, ',');
+    try out.appendSlice(gpa, tool.schema[at..]);
+}
+
+fn looks(tool: Tool) bool {
+    const action = tool.action orelse return false;
+    if (!std.mem.eql(u8, tool.command, "preview.agent")) return false;
+    return for ([_][]const u8{ "snapshot", "screenshot", "wait" }) |a| (if (std.mem.eql(u8, action, a)) break true) else false;
+}
+
+/// Whether `message` calls a browser tool: it may wait up to 30 s on one page, and the agent's other
+/// pages (and its subagents) go on meanwhile (agent.zig runs each apart). By the tool's name alone: a
+/// memory page that quotes a browser tool is no browser call, and in a text the quotes come escaped.
+pub fn isBrowserCall(message: []const u8) bool {
+    return std.mem.indexOf(u8, message, "\"tools/call\"") != null and std.mem.indexOf(u8, message, "\"name\":\"browser_") != null;
 }
 
 fn memoryTool(params: ?std.json.Value) bool {
@@ -340,6 +371,15 @@ test "initialize, the list of tools and a call that reaches the app as a command
     const browse = (try handle(gpa, "{\"jsonrpc\":\"2.0\",\"id\":5,\"method\":\"tools/call\",\"params\":{\"name\":\"browser_click\",\"arguments\":{\"ref\":\"@e3\"}}}", fakeSend)).?;
     defer gpa.free(browse);
     try testing.expect(std.mem.indexOf(u8, browse, "preview.agent action=click") != null);
+    try testing.expect(std.mem.indexOf(u8, list, "\"browser_snapshot\"") != null);
+    try testing.expect(std.mem.indexOf(u8, list, "{\"type\":\"object\",\"properties\":{\"page\":{\"type\":\"string\"},\"ref\":{\"type\":\"string\"}},\"required\":[\"ref\"]}") != null);
+    try testing.expect(std.mem.indexOf(u8, list, "\"properties\":{\"page\":{\"type\":\"string\"}}},\"annotations\":{\"readOnlyHint\":true}}") != null);
+    var parsed = try std.json.parseFromSlice(std.json.Value, gpa, list, .{});
+    defer parsed.deinit();
+    try testing.expectEqual(tools.len, parsed.value.object.get("result").?.object.get("tools").?.array.items.len);
+    try testing.expect(isBrowserCall("{\"method\":\"tools/call\",\"params\":{\"name\":\"browser_wait\"}}"));
+    try testing.expect(!isBrowserCall("{\"method\":\"tools/call\",\"params\":{\"name\":\"cadex_open\"}}"));
+    try testing.expect(!isBrowserCall("{\"method\":\"tools/call\",\"params\":{\"name\":\"memory_write_page\",\"arguments\":{\"body\":\"{\\\"name\\\":\\\"browser_goto\\\"}\"}}}"));
     const odd = (try handle(gpa, "{\"jsonrpc\":\"2.0\",\"id\":4,\"method\":\"resources/list\"}", fakeSend)).?;
     defer gpa.free(odd);
     try testing.expect(std.mem.indexOf(u8, odd, "-32601") != null);

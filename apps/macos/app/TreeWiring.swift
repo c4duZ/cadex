@@ -1,6 +1,7 @@
 import AppKit
 import Bots
 import Orchestration
+import Preview
 import Projects
 import SourceControl
 import Menus
@@ -33,6 +34,7 @@ extension WindowSession {
         let clock = Timer(timeInterval: 60, repeats: true) { [weak self] _ in MainActor.assumeIsolated { self?.refreshTree() } }
         RunLoop.main.add(clock, forMode: .common)
         treeClock = clock
+        pagesWatch = HiddenPages.shared.watch { [weak self] in self?.refreshTree() }
         treeWatch = WorktreesController.shared.watch { [weak self] in self?.loadTreeTasks() }
     }
 

@@ -1,7 +1,9 @@
 import AppKit
 import Agents
 import Inspector
+import CommandPalette
 import Orchestration
+import Preview
 import Projects
 import Sidebar
 import Strings
@@ -24,6 +26,10 @@ extension WindowSession {
         }
         sidebar.onSeen = { [weak self] seen in self?.watchBots(seen) }
         sidebar.onPickPlace = { [weak self] folder in self?.pickPlace(folder) }
+        // An agent's web pages, under its terminal (AgentPages.swift).
+        sidebar.onPickPage = { [weak self] id in self?.app.toggleAgentPage(id) }
+        sidebar.onClosePage = { [weak self] id in _ = self?.commands.run("preview.close-agent-page", request: CommandRequest(arguments: ["page": id], folder: "")) }
+        sidebar.peekPage = { id in AgentPageKey(id: id).flatMap(AgentPreviewTabs.page).map { AgentPagePeek($0) } }
         sidebar.onClearPlace = { [weak self] line in self?.clearBotLine(line) }
         sidebar.onToggle = { [weak self] folder in self?.toggleProject(folder) }
         sidebar.menuFor = { [weak self] folder in folder.hasPrefix(Self.botProject) ? [] : self?.railMenu(folder) ?? [] }
@@ -85,7 +91,7 @@ extension WindowSession {
                 let name = row.state == nil && row.title == T("Terminal", "Terminal") && !row.detail.isEmpty
                     ? (row.detail as NSString).lastPathComponent : row.title
                 return WorkPlace(id: Self.terminalPlace + row.id, name: name, isMain: true, state: row.state,
-                                 says: Self.says(open[row.id], ask: asks[row.id]), unseen: open[row.id]?.agentFinishedUnseen == true)
+                                 says: Self.says(open[row.id], ask: asks[row.id]), unseen: open[row.id]?.agentFinishedUnseen == true, pages: workPages(of: row.id))
             }
             for task in node?.tasks ?? [] {
                 places += task.terminals.map { row in
@@ -93,7 +99,7 @@ extension WindowSession {
                     // A shell at the task's folder is named as the task already: once, not "x · x".
                     WorkPlace(id: Self.terminalPlace + row.id, name: row.title == task.name ? task.name : task.name + " · " + row.title,
                               isMain: false, state: row.state, says: Self.says(open[row.id], ask: asks[row.id]),
-                              unseen: open[row.id]?.agentFinishedUnseen == true)
+                              unseen: open[row.id]?.agentFinishedUnseen == true, pages: workPages(of: row.id))
                 }
             }
             return WorkProject(id: project.folder, name: project.name, tint: tint, image: projects?.imageURL(project.image)?.path,

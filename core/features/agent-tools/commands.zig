@@ -113,7 +113,16 @@ pub fn plan(gpa: std.mem.Allocator, sub: []const u8, words: []const []const u8) 
 
 /// `cadex browser <action> …`: the agent's browser in the preview
 /// (docs/spec/preview.md), one command `preview.agent` with `action=`.
-fn planBrowser(gpa: std.mem.Allocator, p: *Planned, words: []const []const u8) !void {
+fn planBrowser(gpa: std.mem.Allocator, p: *Planned, all: []const []const u8) !void {
+    // `--page <name>` first: which of the agent's pages.
+    const named = all.len > 0 and std.mem.eql(u8, all[0], "--page");
+    if (named and all.len < 3) return error.Usage;
+    const words = if (named) all[2..] else all;
+    try planPage(gpa, p, words);
+    if (named) try p.args.append(gpa, .{ .key = "page", .value = all[1] });
+}
+
+fn planPage(gpa: std.mem.Allocator, p: *Planned, words: []const []const u8) !void {
     if (words.len == 0) return error.Usage;
     // `goto <url> [show] [clean]`: the page's two ways, in any order.
     if (std.mem.eql(u8, words[0], "goto") and words.len > 1) {
@@ -149,7 +158,7 @@ fn planBrowser(gpa: std.mem.Allocator, p: *Planned, words: []const []const u8) !
         else if (std.mem.eql(u8, action, "performance")) &.{}
         else if (std.mem.eql(u8, action, "wait")) &.{ .{ .key = "selector" }, .{ .key = "timeout" } }
         else if (std.mem.eql(u8, action, "snapshot") or std.mem.eql(u8, action, "screenshot") or
-            std.mem.eql(u8, action, "show") or std.mem.eql(u8, action, "console") or std.mem.eql(u8, action, "notes")) &.{}
+            std.mem.eql(u8, action, "show") or std.mem.eql(u8, action, "close") or std.mem.eql(u8, action, "console") or std.mem.eql(u8, action, "notes")) &.{}
         else return error.Usage;
     const optional = std.mem.eql(u8, action, "wait") or std.mem.eql(u8, action, "scroll") or
         (std.mem.eql(u8, action, "network") and !std.mem.eql(u8, words[0], "request")) or
@@ -236,7 +245,7 @@ pub const usage =
     \\       cadex preview <url>               (opens the page in Cadex's preview)
     \\       cadex notify <text>               (a notification to the owner)
     \\       cadex worktree status <todo|doing|review|done> | comment <text>
-    \\       cadex browser goto <url> [show] [clean] | show | snapshot | click <ref> | fill <ref> <text> | press <key>
+    \\       cadex browser [--page <name>] goto <url> [show] [clean] | show | close | snapshot | click <ref> | fill <ref> <text> | press <key>
     \\                     | scroll [up|down|ref] | wait [selector] [seconds] | screenshot | console | notes
     \\                     | resize <fit|phone|browser|WIDTHxHEIGHT>
     \\                     | eval <code> | network [filter] | request <id|url> | elements <selector> [html|styles|box]
@@ -321,6 +330,11 @@ test "the shortcuts become command ids with their arguments" {
     try testing.expectEqualStrings("clean", clean.args.items[2].key);
     try testing.expectEqualStrings("true", clean.args.items[3].value);
     try testing.expectError(error.Usage, plan(gpa, "browser", &.{ "goto", "http://localhost:3000", "loud" }));
+    var phone = try plan(gpa, "browser", &.{ "--page", "phone", "close" });
+    defer phone.deinit(gpa);
+    try testing.expectEqualStrings("close", phone.args.items[0].value);
+    try testing.expectEqualStrings("phone", phone.args.items[1].value);
+    try testing.expectError(error.Usage, plan(gpa, "browser", &.{ "--page", "phone" }));
     var snap = try plan(gpa, "browser", &.{"snapshot"});
     defer snap.deinit(gpa);
     try testing.expectEqual(@as(usize, 1), snap.args.items.len);
