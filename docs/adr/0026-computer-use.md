@@ -24,6 +24,7 @@ lê e mexe em qualquer app, inclusive senhas e ajustes do sistema; por isso o de
   explica o que cada permissão faz e abre a página certa dos Ajustes (computer-use.open-permissions).
 - **Permissão por app, na primeira ação.** A primeira ação do agente num app pergunta ao dono
   (permitir ou negar), lembrada em `computerUse.allowedApps`; computer-use.revoke-apps esquece todas.
+  App sem id de pacote é lembrado pelo caminho do executável (2026-12-28: era recusado sem pergunta).
   Ler a lista de apps não pede nada; ler a árvore de um app já conta como ação nele.
 - **Senhas nunca.** Campos `AXSecureTextField` não são lidos (o valor sai da árvore) nem recebem
   texto ou valor do agente.

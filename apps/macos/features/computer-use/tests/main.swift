@@ -42,8 +42,9 @@ func fakeController(window: Fake, answers: [Bool]) -> (ComputerUseController, ()
     controller.isTrusted = { true }
     controller.findApp = { name in
         switch name.lowercased() {
-        case "textedit": ComputerUseApp(pid: 42, bundleID: "com.apple.TextEdit", name: "TextEdit", activate: {}, isActive: { true })
-        case "keychain access": ComputerUseApp(pid: 43, bundleID: "com.apple.keychainaccess", name: "Keychain Access", activate: {}, isActive: { true })
+        case "textedit": ComputerUseApp(pid: 42, id: "com.apple.TextEdit", name: "TextEdit", activate: {}, isActive: { true })
+        case "keychain access": ComputerUseApp(pid: 43, id: "com.apple.keychainaccess", name: "Keychain Access", activate: {}, isActive: { true })
+        case "cadari": ComputerUseApp(pid: 44, id: "/code/cadari/target/release/cadari", name: "cadari", activate: {}, isActive: { true })
         default: nil
         }
     }
@@ -113,8 +114,26 @@ let exitCode = await Checks.run([
         expect(saved == ["com.apple.TextEdit"] && asks() == 1, "the yes is kept in computerUse.allowedApps")
         expect(ask { controller.click("TextEdit", index: 2, reply: $0) } == .ok("clicked #2") && save.pressed == 1 && asks() == 1, "no second question")
         expect(ask { controller.click("TextEdit", index: 9, reply: $0) }.map { if case .failed(let t) = $0 { t.contains("computer_get_state again") } else { false } } == true)
-        expect(ask { controller.getState("Keychain Access", reply: $0) } == .failed("Keychain Access is blocked for agents") && asks() == 1)
+        expect(ask { controller.getState("Keychain Access", reply: $0) } == .failed("Keychain Access is blocked for agents: always blocked in Cadex") && asks() == 1)
         expect(ask { controller.getState("Nope", reply: $0) }.map { if case .failed(let t) = $0 { t.contains("no open app") } else { false } } == true)
+    }),
+    ("a program without a bundle is known by its path: it asks once and the yes is kept; a bare Cadex stays blocked", {
+        let path = "/code/cadari/target/release/cadari"
+        expect(ComputerUseRules.identity(bundleID: nil, executable: URL(fileURLWithPath: path)) == path)
+        expect(ComputerUseRules.identity(bundleID: "com.apple.Notes", executable: URL(fileURLWithPath: path)) == "com.apple.Notes")
+        expect(ComputerUseRules.identity(bundleID: nil, executable: nil) == "")
+        var saved: Set<String> = []
+        let (controller, asks) = fakeController(window: Fake("AXWindow", "Page"), answers: [true])
+        controller.onAllowed = { saved = $0 }
+        for _ in 0..<2 {
+            guard case .ok = ask({ controller.getState("cadari", reply: $0) }) else { return expect(false, "no state") }
+        }
+        expect(saved == [path] && asks() == 1, "asked once, kept by path")
+        controller.rules.blocked = [path]
+        expect(ask { controller.getState("cadari", reply: $0) } == .failed("cadari is blocked for agents: the owner's computerUse.blockedApps"))
+        let rules = ComputerUseRules(own: "io.github.c4duz.cadex")
+        expect(rules.decide("/code/other/cadari") == .ask, "another path is another program")
+        expect(rules.decide("/code/cadex/.build/debug/Cadex") == .blocked)
     }),
     ("password fields refuse typing and values; other fields take them", {
         let password = Fake("AXTextField", "Password")

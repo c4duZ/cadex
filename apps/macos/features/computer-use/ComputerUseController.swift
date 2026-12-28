@@ -18,8 +18,8 @@ public final class ComputerUseController {
     public var rules = ComputerUseRules()
     /// The owner allowed an app: the app saves computerUse.allowedApps.
     public var onAllowed: ((Set<String>) -> Void)?
-    /// Asks the owner whether the agent may act in an app (name); answers once.
-    public var askOwner: ((String, @escaping @MainActor (Bool) -> Void) -> Void)?
+    /// Asks the owner whether the agent may act in an app; answers once.
+    public var askOwner: ((ComputerUseApp, @escaping @MainActor (Bool) -> Void) -> Void)?
     /// Runs a command by id: the band's Stop runs computer-use.stop.
     public var runCommand: ((String) -> Bool)?
     /// After Stop, the next request asks the owner again.
@@ -54,7 +54,7 @@ public final class ComputerUseController {
     public func listApps() -> CommandReply {
         guard isEnabled else { return .failed("Computer use is off in Cadex") }
         let apps = NSWorkspace.shared.runningApplications.filter { $0.activationPolicy == .regular }.map { app -> String in
-            let id = app.bundleIdentifier ?? ""
+            let id = ComputerUseRules.identity(bundleID: app.bundleIdentifier, executable: app.executableURL)
             let note = rules.decide(id) == .blocked ? " [blocked]" : (rules.decide(id) == .allowed ? " [allowed]" : "")
             return "- " + ComputerUseTree.quoted(app.localizedName ?? id) + " (" + id + ")" + (app.isActive ? " [front]" : "") + note
         }
@@ -139,15 +139,15 @@ public final class ComputerUseController {
             return reply(.failed(Self.permissionText("Accessibility")))
         }
         guard let app = findApp(name) else { return reply(.failed("no open app is called \(name) (computer_list_apps)")) }
-        let id = app.bundleID
+        let id = app.id
         let shown = app.name
         switch rules.decide(id) {
-        case .blocked: return reply(.failed("\(shown) is blocked for agents"))
+        case .blocked: return reply(.failed("\(shown) is blocked for agents: \(rules.whyBlocked(id))"))
         case .allowed where !stopped: return act(app)
         default: break
         }
         guard let askOwner else { return reply(.failed("the owner did not allow \(shown)")) }
-        askOwner(shown) { [weak self] yes in
+        askOwner(app) { [weak self] yes in
             guard let self else { return }
             guard yes else {
                 // A no forgets an earlier yes: otherwise, after a Stop and a
@@ -201,11 +201,12 @@ public final class ComputerUseController {
     }
 }
 
-/// An open app the agent names (by name or bundle id).
+/// An open app the agent names (by name, bundle id or executable path).
 @MainActor
 public struct ComputerUseApp {
     public let pid: pid_t
-    public let bundleID: String
+    /// Its bundle id, or its executable's path without one (ComputerUseRules.identity).
+    public let id: String
     public let name: String
     public let activate: () -> Void
     public let isActive: () -> Bool
@@ -213,9 +214,10 @@ public struct ComputerUseApp {
     static func running(_ name: String) -> ComputerUseApp? {
         let wanted = name.lowercased()
         guard let app = NSWorkspace.shared.runningApplications.first(where: {
-            $0.activationPolicy == .regular && ($0.bundleIdentifier?.lowercased() == wanted || $0.localizedName?.lowercased() == wanted)
+            $0.activationPolicy == .regular && ($0.localizedName?.lowercased() == wanted
+                || ComputerUseRules.identity(bundleID: $0.bundleIdentifier, executable: $0.executableURL).lowercased() == wanted)
         }) else { return nil }
-        return ComputerUseApp(pid: app.processIdentifier, bundleID: app.bundleIdentifier ?? "", name: app.localizedName ?? name,
+        return ComputerUseApp(pid: app.processIdentifier, id: ComputerUseRules.identity(bundleID: app.bundleIdentifier, executable: app.executableURL), name: app.localizedName ?? name,
                               activate: { app.activate() }, isActive: { app.isActive })
     }
 }

@@ -15,7 +15,8 @@ mostra, clicar, digitar, rolar, conferir pelo print), com o dono sabendo e permi
   recusam com "Computer use is off in Cadex".
 - As ferramentas chegam ao agente pelo `cadex mcp` (`agent-tools.md`), só nas sessões que o Cadex
   abre:
-  - `computer_list_apps`: os apps abertos (nome, id do pacote, se está na frente).
+  - `computer_list_apps`: os apps abertos (nome, id do pacote ou, sem pacote, o caminho do
+    executável, se está na frente).
   - `computer_get_state <app>`: a janela da frente do app como árvore (papel, título, valor, se está
     habilitado), cada elemento com um índice (`#1`, `#2`); até 400 elementos e 200 caracteres por
     texto. O índice vale até a próxima leitura daquele app.
@@ -28,8 +29,10 @@ mostra, clicar, digitar, rolar, conferir pelo print), com o dono sabendo e permi
   Negado, a ferramenta recusa com "the owner did not allow <app>" e um sim anterior é esquecido.
   No alerta, o padrão (Enter) é Não permitir; Permitir sempre só com clique. computer-use.revoke-apps esquece
   todas as escolhas.
-- Bloqueados sempre (recusa sem perguntar): Ajustes do Sistema, Acesso às Chaves, Terminal e o
-  próprio Cadex, mais o que o dono puser em `computerUse.blockedApps`.
+- App sem pacote (um programa recém-compilado, rodado direto do binário) pergunta como os outros: o
+  alerta mostra o caminho do executável, e o sim vale para aquele caminho.
+- Bloqueados sempre (recusa sem perguntar, dizendo o motivo): Ajustes do Sistema, Acesso às Chaves, Terminal e o
+  próprio Cadex (também rodado sem pacote), mais o que o dono puser em `computerUse.blockedApps`.
 - Campos de senha (`AXSecureTextField`) aparecem na árvore sem o valor e recusam `type` e
   `set_value`.
 - Enquanto o agente age, uma faixa pequena no topo da tela diz "Agente usando <app>" com "Parar"

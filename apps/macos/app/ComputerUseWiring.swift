@@ -13,12 +13,15 @@ extension AppDelegate {
         controller.onAllowed = { [weak self] apps in
             self?.settings.store.update { $0.computerUse.allowedApps = apps.sorted() }
         }
-        controller.askOwner = { app, answer in
+        controller.askOwner = { asked, answer in
+            let app = asked.name
+            // Without a bundle the name says little: the yes is for this file.
+            let place = asked.id.hasPrefix("/") ? asked.id + "\n\n" : ""
             // After this turn: the request's own call stack goes first.
             DispatchQueue.main.async {
                 let alert = NSAlert()
                 alert.messageText = T("Let the agent use \(app)?", "Deixar o agente usar o \(app)?")
-                alert.informativeText = T("It reads \(app)'s window and clicks and types in it. Password fields stay out. Cadex remembers a yes until you press Stop or use “Forget Apps Allowed to Agents”; a no asks again next time.",
+                alert.informativeText = place + T("It reads \(app)'s window and clicks and types in it. Password fields stay out. Cadex remembers a yes until you press Stop or use “Forget Apps Allowed to Agents”; a no asks again next time.",
                                           "Ele lê a janela do \(app) e clica e digita nela. Campos de senha ficam de fora. O Cadex lembra o sim até você apertar Parar ou usar “Esquecer os apps permitidos aos agentes”; um não pergunta de novo na próxima vez.")
                 // The safe answer is the default (Return); allowing takes a
                 // click: the owner allowed by reflex on the blue button (2026-11-15).

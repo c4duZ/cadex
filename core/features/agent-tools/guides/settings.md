@@ -138,7 +138,7 @@ Type, default, allowed values or range, and what it does.
   Playwright), Claude in Chrome, Claude in Chrome or Playwright, or nothing said. Computer use is
   always Cadex's `computer_*` tools while `computerUse.enabled`. New sessions follow a change.
 - `computerUse.enabled` (bool, `false`): agents may operate other Mac apps. `computerUse.allowedApps`,
-  `computerUse.blockedApps` (lists of bundle ids, `[]`). Turning this on is the owner's decision.
+  `computerUse.blockedApps` (lists of bundle ids, or the executable's path for a program without a bundle, `[]`). Turning this on is the owner's decision.
 
 ### worktrees (tasks)
 - `worktrees.root` (path, `""`): where task worktrees go; empty is `<repo>.worktrees` beside each repository.
