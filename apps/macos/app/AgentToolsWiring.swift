@@ -19,6 +19,7 @@ extension AppDelegate {
         // An agent's page in the preview is named by its terminal's title (what Claude Code says it does).
         // The agent's name, Claude or Codex, not the title its conversation gave the tab (the owner,
         // 2026-12-15: "com o nome Claude, Codex").
+        HiddenPages.shared.isOpen = { [weak self] key in self?.locate { AppDelegate.key($0) == key } != nil }
         PreviewDeck.agentName = { [weak self] key in
             guard let terminal = self?.locate({ AppDelegate.key($0) == key })?.terminal else { return nil }
             var name = [CChar](repeating: 0, count: 64)
@@ -146,38 +147,12 @@ extension WindowSession {
         let local = ["localhost", "127.", "0.0.0.0", "[::1]"].contains { given.hasPrefix($0) }
         let url = given.contains("://") ? given : (local ? "http://" : "https://") + given
         guard let scheme = URL(string: url)?.scheme, ["http", "https"].contains(scheme) else { return .failed("only http and https pages open in the preview") }
-        guard let page = agentPreview(request) ?? openAgentPreview(request) else { return .failed("the preview could not open") }
+        if HiddenPages.shared.page(of: request.terminal) != nil { _ = showAgentPage(request) }
+        guard let page = agentPreview(request) ?? openAgentPreview(request, shown: true) else { return .failed("the preview could not open") }
         // Shown in its own pane, without the keyboard; the app's tab and project stay the owner's.
         page.deck?.show(page, focus: false)
         page.agent.open(url)
         return .ok("opened \(url) in the preview")
-    }
-
-    /// The preview the asking agent drives (its first goto opened it).
-    func agentPreview(_ request: CommandRequest) -> PreviewDocument? {
-        AgentPreviewTabs.tabs[request.terminal]?.document
-    }
-
-    /// The agent's first goto: a blank preview beside its terminal, kept as
-    /// its tab (docs/spec/preview.md, Agente no preview).
-    /// With the owner on another tab or project, it goes in behind: they are not pulled to the
-    /// agent's tab, and the sidebar and the top bar stay (the owner, 2026-11-26).
-    func openAgentPreview(_ request: CommandRequest) -> PreviewDocument? {
-        let doc: PreviewDocument
-        if let found = app.locate({ AppDelegate.key($0) == request.terminal }), found.window === self,
-           let spaces = projects?.projects, spaces.indices.contains(found.space),
-           let quiet = opener?.openAgentPreview(beside: found.terminal, in: spaces[found.space].tabs) {
-            doc = quiet
-        } else {
-            // The terminal is in no project of this window (a session typed elsewhere): a preview
-            // in a tab of its own, behind the one shown; nothing comes forward.
-            guard let tabs else { return nil }
-            guard let made = opener?.openPreviewBehind(in: tabs) else { return nil }
-            doc = made
-        }
-        doc.agentTerminal = request.terminal
-        AgentPreviewTabs.tabs[request.terminal] = AgentPreviewTabs.Held(document: doc)
-        return doc
     }
 
     /// What the agent opens goes beside its terminal (docs/spec/agent-tools.md):
@@ -202,12 +177,4 @@ extension WindowSession {
             self?.app.goToAgent(key: AppDelegate.key(found.terminal), pid: 0)
         }))
     }
-}
-
-/// Each agent terminal's preview tab, by the terminal's key; a closed tab
-/// lets go (weak).
-@MainActor
-enum AgentPreviewTabs {
-    struct Held { weak var document: PreviewDocument? }
-    static var tabs: [String: Held] = [:]
 }

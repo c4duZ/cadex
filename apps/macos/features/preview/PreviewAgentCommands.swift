@@ -8,19 +8,22 @@ import Strings
 /// owner's preview.stop-agent (Esc on the tab).
 public enum PreviewAgentCommands {
     /// `tab`: the preview the asking agent drives (nil: none yet);
-    /// `open`: a new preview beside its terminal, for its first goto.
+    /// `open`: a page for its first goto, hidden or beside its terminal (the owner's setting, and
+    /// what the agent asks);
+    /// `show`: its hidden page to the pane beside its terminal, without the owner's keyboard.
     @MainActor
     public static func all(tab: @escaping @MainActor (CommandRequest) -> PreviewDocument?,
                            open: @escaping @MainActor (CommandRequest) -> PreviewDocument?,
+                           show: @escaping @MainActor (CommandRequest) -> CommandReply,
                            enabled: @escaping @MainActor () -> Bool,
                            active: @escaping @MainActor () -> PreviewDocument?) -> [Command] {
         [
             Command(id: "preview.agent", title: T("Show the Agent's Preview", "Mostrar o preview do agente"),
                     keywords: ["agent", "browser", "preview", "agente", "navegador"], category: .view,
                     action: .run { active()?.focus() })
-                .acceptingLater("action=<goto|wait|snapshot|click|fill|press|scroll|screenshot|console|notes|resize|eval|network|elements|sources|performance|storage|secret> [url= selector= timeout= ref= text= key= target= size= code= filter= id= part= from= lines= area=]") { request, reply in
+                .acceptingLater("action=<goto|show|wait|snapshot|click|fill|press|scroll|screenshot|console|notes|resize|eval|network|elements|sources|performance|storage|secret> [url= show= clean= selector= timeout= ref= text= key= target= size= code= filter= id= part= from= lines= area=]") { request, reply in
                     guard enabled() else { return reply(.failed("the agent's browser is off in Cadex")) }
-                    run(request, tab: tab, open: open, reply: reply)
+                    run(request, tab: tab, open: open, show: show, reply: reply)
                 },
             Command(id: "preview.stop-agent", title: T("Stop the Agent on This Preview", "Parar o agente neste preview"),
                     keywords: ["agent", "stop", "esc", "agente", "parar"], category: .view,
@@ -31,9 +34,17 @@ public enum PreviewAgentCommands {
 
     @MainActor
     static func run(_ request: CommandRequest, tab: (CommandRequest) -> PreviewDocument?, open: (CommandRequest) -> PreviewDocument?,
+                    show: (CommandRequest) -> CommandReply = { _ in .failed("the preview could not open") },
                     reply answer: @escaping @MainActor (CommandReply) -> Void) {
         let action = request["action"] ?? ""
+        if action == "show" {
+            guard let page = tab(request) else { return answer(.failed("no page yet: call browser_goto first")) }
+            if let reason = page.agent.refusal() { return answer(.failed(reason)) }
+            page.agent.noteActing()
+            return answer(show(request))
+        }
         let found = action == "goto" && request["url"]?.isEmpty == false ? tab(request) ?? open(request) : tab(request)
+        if action == "goto", request["show"] == "true", found?.isHiddenPage == true { _ = show(request) }
         // The page keeps a window while the agent acts, also with the owner on another tab.
         let giveBack = found?.agent.lendWindow() ?? {}
         // Every request of the browser's tools lights the page's dot blue, as long as they come.
@@ -42,7 +53,11 @@ public enum PreviewAgentCommands {
         if action == "goto" {
             guard let url = request["url"], !url.isEmpty else { return reply(.failed("url= is needed")) }
             guard let doc = found else { return reply(.failed("the preview could not open")) }
-            return doc.agent.goto(url, reply: reply)
+            return doc.agent.goto(url) { result in
+                // Said each time: an agent that thinks the owner saw it never shows it.
+                if case .ok(let text) = result, doc.isHiddenPage { return reply(.ok(text + "\n(hidden from the owner; browser_show puts it beside your terminal)")) }
+                reply(result)
+            }
         }
         guard let doc = found else { return reply(.failed("no page yet: call browser_goto first")) }
         let agent = doc.agent
@@ -67,7 +82,7 @@ public enum PreviewAgentCommands {
         case "storage": agent.storage(area: request["area"], reply: reply)
         case "secret": request["from"].map { agent.secret($0, reply: reply) } ?? reply(.failed("from= is needed"))
         case "site-secret": request["from"].map { agent.secret($0, anySite: true, reply: reply) } ?? reply(.failed("from= is needed"))
-        default: reply(.failed("action is one of goto, wait, snapshot, click, fill, press, scroll, screenshot, console, notes, resize, eval, network, elements, sources, performance, storage, secret"))
+        default: reply(.failed("action is one of goto, show, wait, snapshot, click, fill, press, scroll, screenshot, console, notes, resize, eval, network, elements, sources, performance, storage, secret"))
         }
     }
 }

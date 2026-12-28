@@ -94,7 +94,10 @@
   aceita o teclado, porque o WebKit devolve ao app a tecla que a página não usou e o eco caía no
   campo ou terminal do dono (o Esc tirava da tela cheia, 2026-12-14; a janela do app e os atalhos o
   ignoram); o Esc com o agente ligado roda preview.stop-agent pelo id.
-  `PreviewAgentCommands.swift`: um comando só, preview.agent com `action=` (goto, wait, snapshot,
+  `HiddenPages.swift` (`../../../../docs/adr/0054-agent-page-hidden.md`): a página do agente em painel
+  nenhum, uma por terminal, até ser mostrada (release), o terminal fechar ou 10 min sem pedido (sweep);
+  `inUse` é o que a barra de status mostra. PreviewDocument.isClean: armazenamento só dela.
+  `PreviewAgentCommands.swift`: um comando só, preview.agent com `action=` (goto, show, wait, snapshot,
   click, fill, press, scroll, screenshot, console, notes, resize), que responde depois; e preview.stop-agent.
   `PreviewAgentResize.swift` (o dono, 2026-12-14): `resize` com `size=` fit, phone, browser ou
   qualquer tela WIDTHxHEIGHT (PreviewSize.screen, 320x240 a 7680x4320), a PreviewDocument.screen por

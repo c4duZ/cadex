@@ -9,8 +9,10 @@ public enum PreviewCommands {
     /// open: a preview for the address ("" a blank one), beside (true), in
     /// a new tab (false) or where the setting says (nil).
     public static func all(open: @escaping @MainActor (String, Bool?) -> Void,
+                           showHidden: @escaping @MainActor (String) -> Void = { _ in },
                            active: @escaping @MainActor () -> PreviewDocument?) -> [Command] {
         func needsPreview() -> String? { active() == nil ? T("No preview open", "Nenhum preview aberto") : nil }
+        func needsHidden() -> String? { HiddenPages.shared.inUse.isEmpty ? T("No agent is using a hidden page", "Nenhum agente está usando uma página escondida") : nil }
         func needsNotes() -> String? { (active()?.noteCount ?? 0) > 0 ? nil : T("No notes on this page", "Nenhuma nota nesta página") }
         func needsPages() -> String? { (active()?.deck?.pages.count ?? 0) > 1 ? nil : T("The preview has one page", "O preview tem uma página só") }
         func needsPicking() -> String? { active()?.isPicking == true ? nil : T("Not picking an element", "Não está escolhendo elemento") }
@@ -25,6 +27,15 @@ public enum PreviewCommands {
                     category: .view, defaultShortcut: "cmd+shift+p", action: .run { open("", nil) }),
             Command(id: "preview.open-in-tab", title: T("Open Web Preview in New Tab", "Abrir preview web em nova aba"),
                     keywords: ["browser", "navegador", "localhost", "site", "aba"], category: .view, action: .run { open("", false) }),
+            // The pages agents use hidden (HiddenPages): the status bar's item and ⌘K.
+            onHiddenPage(Command(id: "preview.show-agent-page", title: T("Show the Page the Agent Uses Hidden", "Mostrar a página que o agente usa escondida"),
+                                 keywords: ["agent", "hidden", "browser", "agente", "escondido", "navegador"], category: .view,
+                                 action: .run { HiddenPages.shared.inUse.first.map { showHidden($0.terminal) } }, unavailableReason: needsHidden), showHidden),
+            onHiddenPage(Command(id: "preview.stop-hidden-agent", title: T("Stop the Agent on Its Hidden Page", "Parar o agente na página escondida"),
+                                 keywords: ["agent", "hidden", "stop", "agente", "escondido", "parar"], category: .view,
+                                 action: .run { HiddenPages.shared.inUse.first.map { HiddenPages.shared.stop($0.terminal) } }, unavailableReason: needsHidden)) {
+                HiddenPages.shared.stop($0)
+            },
             Command(id: "preview.reload", title: T("Reload Preview", "Recarregar o preview"), keywords: ["reload", "refresh", "atualizar"], category: .view,
                     defaultShortcut: "cmd+r", action: .run { active()?.reload() }, unavailableReason: needsPreview),
             Command(id: "preview.back", title: T("Go Back in Preview", "Voltar no preview"), keywords: ["back", "previous", "anterior"], category: .view,
@@ -76,6 +87,18 @@ public enum PreviewCommands {
             Command(id: "preview.stop-picking", title: T("Stop Picking", "Parar de escolher"), keywords: ["element", "elemento", "esc"],
                     category: .view, defaultShortcut: "escape", action: .run { active()?.stopPicking() }, unavailableReason: needsPicking),
         ]
+    }
+
+    /// The command also on `terminal=`'s hidden page (a row of the status bar's card), not only the last used.
+    @MainActor
+    static func onHiddenPage(_ command: Command, _ act: @escaping @MainActor (String) -> Void) -> Command {
+        var command = command
+        command.withArguments = { request in
+            guard let terminal = request["terminal"] ?? HiddenPages.shared.inUse.first?.terminal, HiddenPages.shared.page(of: terminal) != nil else { return .failed("no hidden page") }
+            act(terminal)
+            return .ok("done")
+        }
+        return command
     }
 
     /// One question, then everything sites stored (logins, storage, cache) gone.

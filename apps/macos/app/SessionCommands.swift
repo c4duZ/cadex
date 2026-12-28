@@ -240,6 +240,7 @@ extension WindowSession {
         commands.register(MediaCommands.all { [weak self] in self?.tabs?.activeDocument as? MediaDocument })
         // preview.open also takes url= from the agent (docs/adr/0024-agent-tools.md).
         commands.register(PreviewCommands.all(open: { [weak self] url, beside in self?.openPreview(url, beside: beside) },
+                                              showHidden: { [weak self] in self?.app.ownerShowsHiddenPage($0) },
                                               active: { [weak self] in PreviewDeck.shown(in: self?.tabs?.activeDocument) }).map { command in
             command.id == "preview.open" ? command.accepting("url=<address>") { [weak self] in self?.agentOpenPreview($0) ?? .failed("the window is gone") } : command
         })
@@ -248,6 +249,7 @@ extension WindowSession {
                                                   openPermissions: { [weak self] in self?.app.openComputerUsePermissions() }))
         commands.register(PreviewAgentCommands.all(tab: { [weak self] in self?.agentPreview($0) },
                                                    open: { [weak self] in self?.openAgentPreview($0) },
+                                                   show: { [weak self] in self?.showAgentPage($0) ?? .failed("the window is gone") },
                                                    enabled: { [weak self] in self?.settings.store.settings.agentTools.browser ?? false },
                                                    active: { [weak self] in PreviewDeck.shown(in: self?.tabs?.activeDocument) }))
         makeMarkdown(palette: palette)

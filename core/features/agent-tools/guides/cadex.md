@@ -20,7 +20,7 @@ Add `--json` for the app's raw answer. Exit code 0 means done; 1 means refused, 
 ## Rules
 - Which browser to use for anything in a browser (open a page, click, fill, take a screenshot, test
   a flow) is the owner's choice, said in Cadex's instructions for this session: Cadex's own browser
-  (the `browser_*` tools, beside your terminal, where the owner watches), Claude in Chrome, Claude in
+  (the `browser_*` tools, hidden until you call `browser_show`), Claude in Chrome, Claude in
   Chrome or Playwright, or nothing said. Follow it. Another Mac app: always Cadex's `computer_*`
   tools, when the owner turned computer use on.
 - These act in the owner's app: do not loop on them. One notification per event worth it.

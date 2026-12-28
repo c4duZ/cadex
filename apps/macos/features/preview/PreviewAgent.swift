@@ -74,9 +74,12 @@ public final class PreviewAgent {
         didSet { if acting != oldValue { document?.agentActingChanged() } }
     }
     private var quiet: Timer?
+    /// The last request, for a hidden page's idle time (HiddenPages).
+    private(set) var lastActed = Date()
     static let quietAfter: TimeInterval = 4
 
     func noteActing() {
+        lastActed = Date()
         acting = true
         quiet?.invalidate()
         quiet = Timer.scheduledTimer(withTimeInterval: Self.quietAfter, repeats: false) { [weak self] _ in

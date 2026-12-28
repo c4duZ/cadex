@@ -44,6 +44,7 @@ extension SettingsCatalog {
             .toggle(store, T("Use Cadex", "Usar o Cadex"), T("Open files and pages, notify you", "Abrir arquivos e páginas, avisar você"), \.agentTools.enabled, words: "mcp tools ferramentas",
                     help: T("Nothing of it can close, delete or change a setting.", "Nada disso fecha, apaga ou muda configuração.")),
             browser(),
+            agentPages(),
             SettingsItem(title: T("Use other apps of this Mac", "Usar outros apps do Mac"), detail: { Self.allowedApps(store) }, words: "computer use accessibility acessibilidade",
                          help: T("By accessibility, asking you app by app the first time. Never password fields, System Settings, Keychain Access, Terminal or Cadex itself.",
                                  "Pela acessibilidade, pedindo a você app por app na primeira vez. Nunca campos de senha, Ajustes do Sistema, Acesso às Chaves, Terminal nem o próprio Cadex."),
@@ -78,6 +79,20 @@ extension SettingsCatalog {
                                         $0.agentTools.browser = value != "off"
                                         if value != "off" { $0.agentTools.webBrowser = value }
                                     }
+                                }
+                            })
+    }
+
+    private func agentPages() -> SettingsItem {
+        let store = store
+        return SettingsItem(title: T("The agent's page", "A página do agente"), words: "preview hidden panel escondido painel navegador browser",
+                            help: T("Hidden, the status bar says so and a click shows it.", "Escondida, a barra de status avisa e um clique mostra."),
+                            value: { store.settings.preview.agentPages }, changed: { store.settings.preview.agentPages != "hidden" },
+                            reset: { store.update { $0.preview.agentPages = "hidden" } },
+                            control: {
+                                SettingsPage.popup([(T("Hidden until there is something to show", "Escondida até ter algo para mostrar"), "hidden"),
+                                                    (T("Always beside the terminal", "Sempre ao lado do terminal"), "visible")], selected: store.settings.preview.agentPages) { value in
+                                    SettingsItem.save(store) { $0.preview.agentPages = value }
                                 }
                             })
     }

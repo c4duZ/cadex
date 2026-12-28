@@ -144,13 +144,14 @@ final class FileOpener {
     /// The preview of the terminal's tab first, then any of the project's: agents in different tabs
     /// opened a preview each, where the owner wants one with a page per agent, as Chrome's tabs
     /// (the owner, 2026-12-14).
-    func openAgentPreview(beside terminal: TerminalView, in tabs: TabsController) -> PreviewDocument? {
-        let preview = makePreview("")
+    /// `page`: the agent's page coming out of hiding, always the one shown then.
+    func openAgentPreview(beside terminal: TerminalView, in tabs: TabsController, page: PreviewDocument? = nil, clean: Bool = false) -> PreviewDocument? {
+        let preview = page ?? makePreview("", clean: clean)
         let decks = tabs.documents(inTabOf: terminal).compactMap { $0 as? PreviewDeck }
             + tabs.allDocuments.compactMap { $0 as? PreviewDeck }
         if let deck = decks.first {
             let blank = deck.current.currentURL == nil && deck.current.agentTerminal == nil
-            deck.add(preview, show: blank)
+            deck.add(preview, show: blank || page != nil)
             return preview
         }
         guard let shown = tabs.openQuietly(makeDeck(preview), besideTerminal: terminal) else { return nil }
@@ -160,8 +161,8 @@ final class FileOpener {
 
     /// A blank preview in a tab of its own behind the one shown (an agent whose terminal is in no
     /// project of this window).
-    func openPreviewBehind(in tabs: TabsController) -> PreviewDocument {
-        let preview = makePreview("")
+    func openPreviewBehind(in tabs: TabsController, page: PreviewDocument? = nil, clean: Bool = false) -> PreviewDocument {
+        let preview = page ?? makePreview("", clean: clean)
         tabs.openBehind(makeDeck(preview))
         return preview
     }
@@ -176,8 +177,9 @@ final class FileOpener {
         return deck
     }
 
-    private func makePreview(_ url: String) -> PreviewDocument {
-        let preview = PreviewDocument(url: url)
+    /// Also an agent's hidden page, wired as any other for when it is shown.
+    func makePreview(_ url: String, clean: Bool = false) -> PreviewDocument {
+        let preview = PreviewDocument(url: url, clean: clean)
         preview.runCommand = { [weak self] id in self?.runCommand?(id) ?? false }
         preview.runCommandWith = { [weak self] id, arguments in self?.runCommandWith?(id, arguments) ?? false }
         preview.onPickElement = { [weak self] delivery in self?.onPickElement?(delivery) ?? .copied(note: nil) }

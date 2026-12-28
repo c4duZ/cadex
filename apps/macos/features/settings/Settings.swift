@@ -6,7 +6,7 @@ public struct Settings: Equatable, Sendable {
     /// The file's version: what an old file (without it) gets moved to once,
     /// when the defaults change (SettingsFile.migrate). 2: the new frame's
     /// theme; 3: the new frame's status bar (docs/adr/0035-work-frame.md, 2026-11-17).
-    public static let currentVersion = 10
+    public static let currentVersion = 11
     public var version = Settings.currentVersion
 
     public struct General: Equatable, Sendable {
@@ -127,6 +127,9 @@ public struct Settings: Equatable, Sendable {
         /// The sites' logins, storage and cache kept on disk, one profile for every page
         /// (docs/adr/0047-preview-keeps-site-data.md); false: only while Cadex is open.
         public var keepData = true
+        /// Where an agent's page opens: "hidden", until there is something to show (ADR 0054), or
+        /// "visible", beside its terminal at once.
+        public var agentPages = "hidden"
     }
 
     public struct Power: Equatable, Sendable {
@@ -306,7 +309,7 @@ public struct Settings: Equatable, Sendable {
     public struct StatusBar: Equatable, Sendable {
         /// The items on each side, in order; an item in neither is hidden
         /// (docs/spec/status-bar.md). The app drops unknown ids.
-        public var left = ["project", "agents", "usage"]
+        public var left = ["project", "agents", "browser", "usage"]
         public var right = ["mac", "machines", "phone", "update"]
     }
 
@@ -345,6 +348,7 @@ public struct Settings: Equatable, Sendable {
     static let markdownOpenings = ["source", "rendered"]
     static let pickTargets = ["terminal", "clipboard"]
     static let previewSizes = ["fit", "phone", "browser"]
+    static let agentPages = ["hidden", "visible"]
     /// The browser sizes the settings window offers; the file takes any in `screenSize`'s range.
     static let browserSizes = ["1280x800", "1440x900", "1920x1080", "2560x1440", "3840x2160"]
 

@@ -92,11 +92,24 @@ public final class PreviewDocument: NSObject, TabDocument, WKNavigationDelegate,
         return "Version/\(version) Safari/605.1.15"
     }
 
+    /// A page of its own logins and storage, empty at first and gone with it: the agent sees a site
+    /// as a new visitor, not as the owner (browser_goto clean, 2026-12-28).
+    public let isClean: Bool
+    /// In no pane: an agent's page the owner did not ask to see (HiddenPages).
+    public internal(set) var isHiddenPage = false
+
+    /// The server and port of the page, or of the address it is opening.
+    public var place: String {
+        guard let url = web.url ?? Self.url(from: address.stringValue), let host = url.host else { return T("a page", "uma página") }
+        return url.port.map { "\(host):\($0)" } ?? host
+    }
+
     /// An empty `url` opens a blank tab with the address bar ready.
-    public init(url: String) {
+    public init(url: String, clean: Bool = false) {
+        isClean = clean
         identity = Self.identity(for: url)
         let configuration = WKWebViewConfiguration()
-        configuration.websiteDataStore = PreviewData.store
+        configuration.websiteDataStore = clean ? .nonPersistent() : PreviewData.store
         configuration.applicationNameForUserAgent = Self.safariUserAgent
         web = PickingWebView(frame: .zero, configuration: configuration)
         super.init()
@@ -332,13 +345,16 @@ public final class PreviewDocument: NSObject, TabDocument, WKNavigationDelegate,
         guard let url = action.request.url, let scheme = url.scheme?.lowercased() else { return decisionHandler(.cancel) }
         if ["http", "https", "about", "blob", "data"].contains(scheme) { return decisionHandler(.allow) }
         decisionHandler(.cancel)
-        if scheme != "file" { NSWorkspace.shared.open(url) }
+        // A page the owner does not see opens no app in front of them.
+        if scheme != "file", !isHiddenPage { NSWorkspace.shared.open(url) }
     }
 
     /// A link that opens a new window goes to the browser.
     public func webView(_ webView: WKWebView, createWebViewWith configuration: WKWebViewConfiguration,
                         for action: WKNavigationAction, windowFeatures: WKWindowFeatures) -> WKWebView? {
-        if let url = action.request.url { NSWorkspace.shared.open(url) }
+        guard let url = action.request.url else { return nil }
+        // Hidden, it goes on in the page: the owner's browser would come forward out of nowhere.
+        if isHiddenPage { web.load(action.request) } else { NSWorkspace.shared.open(url) }
         return nil
     }
 

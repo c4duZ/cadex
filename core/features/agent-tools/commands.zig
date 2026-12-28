@@ -115,6 +115,17 @@ pub fn plan(gpa: std.mem.Allocator, sub: []const u8, words: []const []const u8) 
 /// (docs/spec/preview.md), one command `preview.agent` with `action=`.
 fn planBrowser(gpa: std.mem.Allocator, p: *Planned, words: []const []const u8) !void {
     if (words.len == 0) return error.Usage;
+    // `goto <url> [show] [clean]`: the page's two ways, in any order.
+    if (std.mem.eql(u8, words[0], "goto") and words.len > 1) {
+        p.id = "preview.agent";
+        try p.args.append(gpa, .{ .key = "action", .value = "goto" });
+        try p.args.append(gpa, .{ .key = "url", .value = words[1] });
+        for (words[2..]) |word| {
+            if (!std.mem.eql(u8, word, "show") and !std.mem.eql(u8, word, "clean")) return error.Usage;
+            try p.args.append(gpa, .{ .key = word, .value = "true" });
+        }
+        return;
+    }
     // `request <id>`: one request of the network list (action network with id=).
     const action = if (std.mem.eql(u8, words[0], "request")) "network" else words[0];
     const rest = words[1..];
@@ -138,7 +149,7 @@ fn planBrowser(gpa: std.mem.Allocator, p: *Planned, words: []const []const u8) !
         else if (std.mem.eql(u8, action, "performance")) &.{}
         else if (std.mem.eql(u8, action, "wait")) &.{ .{ .key = "selector" }, .{ .key = "timeout" } }
         else if (std.mem.eql(u8, action, "snapshot") or std.mem.eql(u8, action, "screenshot") or
-            std.mem.eql(u8, action, "console") or std.mem.eql(u8, action, "notes")) &.{}
+            std.mem.eql(u8, action, "show") or std.mem.eql(u8, action, "console") or std.mem.eql(u8, action, "notes")) &.{}
         else return error.Usage;
     const optional = std.mem.eql(u8, action, "wait") or std.mem.eql(u8, action, "scroll") or
         (std.mem.eql(u8, action, "network") and !std.mem.eql(u8, words[0], "request")) or
@@ -225,7 +236,7 @@ pub const usage =
     \\       cadex preview <url>               (opens the page in Cadex's preview)
     \\       cadex notify <text>               (a notification to the owner)
     \\       cadex worktree status <todo|doing|review|done> | comment <text>
-    \\       cadex browser goto <url> | snapshot | click <ref> | fill <ref> <text> | press <key>
+    \\       cadex browser goto <url> [show] [clean] | show | snapshot | click <ref> | fill <ref> <text> | press <key>
     \\                     | scroll [up|down|ref] | wait [selector] [seconds] | screenshot | console | notes
     \\                     | resize <fit|phone|browser|WIDTHxHEIGHT>
     \\                     | eval <code> | network [filter] | request <id|url> | elements <selector> [html|styles|box]
@@ -305,6 +316,11 @@ test "the shortcuts become command ids with their arguments" {
     var byUrl = try plan(gpa, "browser", &.{ "request", "https://cdn.example/app.js" });
     defer byUrl.deinit(gpa);
     try testing.expectEqualStrings("url", byUrl.args.items[1].key);
+    var clean = try plan(gpa, "browser", &.{ "goto", "http://localhost:3000", "clean", "show" });
+    defer clean.deinit(gpa);
+    try testing.expectEqualStrings("clean", clean.args.items[2].key);
+    try testing.expectEqualStrings("true", clean.args.items[3].value);
+    try testing.expectError(error.Usage, plan(gpa, "browser", &.{ "goto", "http://localhost:3000", "loud" }));
     var snap = try plan(gpa, "browser", &.{"snapshot"});
     defer snap.deinit(gpa);
     try testing.expectEqual(@as(usize, 1), snap.args.items.len);

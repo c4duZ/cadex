@@ -92,6 +92,8 @@ Type, default, allowed values or range, and what it does.
 - `preview.defaultSize` (`"fit"`, `"phone"` or `"browser"`; `"fit"`): the size a preview opens at: the pane's, a phone's (390 × 844) or a browser's (1920 × 1080); the last two keep their size, shrunk to fit the pane.
 - `preview.browserSize` (`"<width>x<height>"`, 640x480 to 7680x4320; `"1920x1080"`): the screen the browser size emulates: the page sees that screen at the display's pixel ratio and is drawn smaller to fit the pane.
 - `preview.phoneSize` (`"<width>x<height>"`, 320x240 to 7680x4320; `"390x844"`): the same for the phone size. Both are also chosen by right-clicking the preview bar's browser or phone button.
+- `preview.agentPages` (`"hidden"` | `"visible"`, `"hidden"`): an agent's page opens in no pane until it
+  has something to show, or always beside its terminal.
 - `preview.keepData` (bool, `true`): the sites' logins, storage and cache kept on disk in one profile for every preview page, the agents' too; `false` keeps them only while Cadex is open. ⌘K "Clear the Preview's Site Data" logs out of everything.
 
 ### power (keep the Mac awake)
@@ -109,7 +111,7 @@ Type, default, allowed values or range, and what it does.
 ### statusBar
 - `statusBar.left`, `statusBar.right` (lists of item ids): the items on each side, in order; an item
   in neither is hidden; an unknown or repeated id is dropped. Ids: `project`, `folder`, `branch`,
-  `agents`, `usage`, `memory`, `cadexMemory`, `ram`, `cpu`, `ports`, `ssh`, `tailscale`, `docker`,
+  `agents`, `browser` (the page an agent uses hidden), `usage`, `memory`, `cadexMemory`, `ram`, `cpu`, `ports`, `ssh`, `tailscale`, `docker`,
   `terminals`, `drawer`, `keepAwake`, `update`, `environment`.
 
 ### agents (Claude Code and Codex accounts and sessions)

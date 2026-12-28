@@ -230,7 +230,9 @@ tema, por conta, por item da barra de status) e não estão aqui: o ⌘K os most
 | `preview.send-notes` | Send the Page's Notes to the Agent |  |
 | `preview.send-page` | Send the Page's Picture to Claude | `cmd+alt+p` |
 | `preview.set-screen` | Choose the Preview's Screen Size… |  |
+| `preview.show-agent-page` | Show the Page the Agent Uses Hidden |  |
 | `preview.stop-agent` | Stop the Agent on This Preview |  |
+| `preview.stop-hidden-agent` | Stop the Agent on Its Hidden Page |  |
 | `preview.stop-picking` | Stop Picking | `escape` |
 | `project.close` | Close Project |  |
 | `project.close-terminals` | Close the Project's Terminals |  |

@@ -81,6 +81,7 @@ public enum SettingsFile {
             settings.preview.pickTarget = reader.choice(v, "preview.pickTarget", Settings.pickTargets) ?? settings.preview.pickTarget
             settings.preview.pickScreenshot = reader.bool(v, "preview.pickScreenshot") ?? settings.preview.pickScreenshot
             settings.preview.keepData = reader.bool(v, "preview.keepData") ?? settings.preview.keepData
+            settings.preview.agentPages = reader.choice(v, "preview.agentPages", Settings.agentPages) ?? settings.preview.agentPages
             settings.preview.defaultSize = reader.choice(v, "preview.defaultSize", Settings.previewSizes) ?? settings.preview.defaultSize
             if let size = reader.string(v, "preview.browserSize") {
                 if Settings.screenSize(size) != nil { settings.preview.browserSize = size } else {
@@ -260,6 +261,13 @@ public enum SettingsFile {
                 settings.statusBar.right.insert("keepAwake", at: at)
             }
         }
+        // The agent's hidden page is said in the bar (ADR 0054), also in a bar chosen before it
+        // existed; taken out after this, it stays out.
+        if version < 11, !(settings.statusBar.left + settings.statusBar.right).contains("browser") {
+            let left = settings.statusBar.left
+            let at = (left.lastIndex(of: "agents") ?? left.lastIndex(of: "project")).map { $0 + 1 } ?? 0
+            settings.statusBar.left.insert("browser", at: at)
+        }
         settings.version = max(version, Settings.currentVersion)
     }
 
@@ -297,7 +305,7 @@ public enum SettingsFile {
             "explorer": ["showHidden": s.explorer.showHidden, "followTerminal": s.explorer.followTerminal],
             "markdown": ["openAs": s.markdown.openAs],
             "preview": ["pickTarget": s.preview.pickTarget, "pickScreenshot": s.preview.pickScreenshot, "defaultSize": s.preview.defaultSize,
-                        "browserSize": s.preview.browserSize, "phoneSize": s.preview.phoneSize, "keepData": s.preview.keepData],
+                        "browserSize": s.preview.browserSize, "phoneSize": s.preview.phoneSize, "keepData": s.preview.keepData, "agentPages": s.preview.agentPages],
             "power": ["mode": s.power.mode, "onAtLaunch": s.power.onAtLaunch, "keepDisplayOn": s.power.keepDisplayOn,
                       "lidOnBattery": s.power.lidOnBattery, "minBattery": s.power.minBattery],
             "inspector": ["visible": s.inspector.visible, "tab": s.inspector.tab, "width": s.inspector.width, "order": s.inspector.order],

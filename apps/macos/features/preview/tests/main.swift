@@ -87,7 +87,7 @@ document.getElementById('vue').__vueParentComponent = { type: { __file: '/w/app/
 """
 
 let agentExit = await Checks.run(agentChecks)
-let backstageExit = await Checks.run(agentBackstageChecks)
+let backstageExit = await Checks.run(agentBackstageChecks + hiddenPageChecks)
 let exitCode = await Checks.run([
     ("the page's sizes: fit fills the pane; phone and browser keep theirs, shrunk to fit, centered, never grown", {
         let pane = CGRect(x: 0, y: 30, width: 960, height: 700)

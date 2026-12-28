@@ -10,7 +10,7 @@ public enum StatusBarLayout {
     /// The bar of factory (the owner, 2026-12-25): each item answers a question. What is yours on
     /// the left (the project, the agents, the account); the machine and the rest on the right.
     /// Only the coffee (keepAwake) stays out until asked for.
-    public static let defaultLeft = ["project", "agents", "usage"]
+    public static let defaultLeft = ["project", "agents", "browser", "usage"]
     public static let defaultRight = ["mac", "machines", "phone", "update"]
 
     /// The saved sides against the ids the app knows: unknown ids, and an

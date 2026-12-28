@@ -197,7 +197,17 @@ vê, no lugar do Claude in Chrome ou do Playwright, pelo `cadex mcp` ou pela CLI
   tela que as pessoas usam: o fluxo de tablet de um site pegava o lugar do de notebook 16:10 e
   quebrava, e ninguém via (o dono, o portfólio). Vale para a página do agente; subagentes usam as
   mesmas ferramentas.
-- A página do agente: a primeira ferramenta abre a página dele no preview da aba do terminal dele,
+- Escondida (`docs/adr/0054-agent-page-hidden.md`, o dono em 2026-12-28): o `browser_goto` abre a página
+  do agente em painel nenhum, a 1280 × 800, e a resposta diz que o dono não a vê. `browser_show`, ou
+  `show` no goto, a põe no preview ao lado do terminal, como está, sem trazer a aba nem tomar o
+  teclado, e diz ao agente se o dono não está olhando. Página que já está num painel continua nele.
+  `clean` no goto dá uma página sem os logins do dono (e `clean: false` volta), trocando a que ele
+  tinha. Em uso, aparece no item Navegador do agente da barra de status (`status-bar.md`); o clique, ou
+  preview.show-agent-page, a mostra e leva o dono ao terminal dela, e preview.stop-hidden-agent para o
+  agente até o próximo goto. Fecha com o terminal ou depois de 10 min sem pedido. Escondida, um link de
+  janela nova segue na própria página e um endereço de outro app não abre nada. Com
+  `preview.agentPages` em `"visible"`, a primeira ferramenta abre o painel, como antes.
+- A página do agente no painel (mostrada, ou com `"visible"`): abre no preview da aba do terminal dele,
   ou, sem preview ali, no de outra aba do mesmo projeto (o dono, 2026-12-14: um preview com uma página
   por agente, como as abas do Chrome, e não um preview por aba); sem preview no projeto, abre um ao
   lado do terminal. Vários terminais dividem um preview, cada
