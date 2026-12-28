@@ -4,13 +4,18 @@ When the owner turns on computer use in Cadex, you can operate other apps of the
 accessibility. It is off by default; while off, every call is refused with "Computer use is off".
 
 - `computer_list_apps` (or `cadex computer apps`): the open apps, with `[blocked]` and `[allowed]`.
-- `computer_get_state` (`cadex computer state <app>`): the app's front window as a tree, each usable
+- `computer_list_windows` (`cadex computer windows <app>`): the app's windows, each with a number like
+  `w123`. Give it as `window` to read or picture that one instead of the front one.
+- `computer_get_state` (`cadex computer state <app> [window]`): a window of the app as a tree, each usable
   element with an index like `#3`. An index is valid only until the next read of that app: read
   again after anything changes.
 - `computer_click`, `computer_type`, `computer_set_value`, `computer_scroll`
   (`cadex computer click <app> <n>`, `type <app> <n> <text>`, `set <app> <n> <value>`,
   `scroll <app> <n> [up|down]`).
-- `computer_screenshot` (`cadex computer screenshot <app>`): a picture of that app's window only.
+- `computer_screenshot` (`cadex computer screenshot <app> [window]`): a picture of that window only.
+- `computer_screen` (`cadex computer screen [display]`): a display with only the windows of the apps the
+  owner already allowed. Everything else is left out, so an empty place may have a window. To look;
+  to click, read a window.
 
 Rules:
 - The first action in each app asks the owner; if they say no, stop and tell them. Some apps are

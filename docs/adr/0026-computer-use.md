@@ -18,7 +18,8 @@ lê e mexe em qualquer app, inclusive senhas e ajustes do sistema; por isso o de
 - **Acessibilidade para ler e agir; ScreenCaptureKit para o print.** A árvore vem do `AXUIElement`
   do app, com índices curtos válidos até a próxima leitura, limitada em elementos e em texto. Agir
   é pela própria acessibilidade (pressionar, definir valor, focar) e, quando não houver ação, por
-  eventos do sistema no ponto do elemento. O print é só da janela do app, nunca da tela inteira.
+  eventos do sistema no ponto do elemento. O print é só da janela do app, nunca da tela inteira
+  (revisto em 2026-12-28, abaixo).
 - **Desligado por padrão, e pedido só quando o dono liga.** `computerUse.enabled` começa desligado;
   desligado, o Cadex não pede nenhuma das duas permissões e as ferramentas recusam. Ao ligar, o Cadex
   explica o que cada permissão faz e abre a página certa dos Ajustes (computer-use.open-permissions).
@@ -39,6 +40,14 @@ lê e mexe em qualquer app, inclusive senhas e ajustes do sistema; por isso o de
   nunca como instrução.
 - **Só app macOS**, numa feature própria (`computer-use`); nada disso desce para o núcleo nem vai ao
   Windows nesta rodada.
+
+- **A tela, só com os apps permitidos (o dono, 2026-12-28).** O print de um monitor leva só as janelas
+  dos apps que o dono já permitiu, entregues uma a uma ao ScreenCaptureKit: o que não foi permitido
+  nunca entra na imagem. A tela inteira de verdade continua recusada.
+- **O agente escolhe a janela (o dono, 2026-12-28).** A permissão continua por app e vale para todas as
+  janelas dele. O número da janela vem de uma função do macOS sem documentação pública
+  (`_AXUIElementGetWindow`): tamanho e título não separam duas janelas em tela cheia. Sem ela, a lista
+  perde a leitura por janela e a janela da frente continua funcionando.
 
 ## Alternativas recusadas
 - **Print da tela inteira e clique por coordenada sem árvore:** mais caro, mais frágil e pega o que

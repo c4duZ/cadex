@@ -162,6 +162,8 @@ fn planComputer(gpa: std.mem.Allocator, p: *Planned, words: []const []const u8) 
     const rest = words[1..];
     p.id = "computer-use.agent";
     const action: []const u8 = if (std.mem.eql(u8, verb, "apps")) "list_apps"
+        else if (std.mem.eql(u8, verb, "windows")) "list_windows"
+        else if (std.mem.eql(u8, verb, "screen")) "screen"
         else if (std.mem.eql(u8, verb, "state")) "get_state"
         else if (std.mem.eql(u8, verb, "click")) "click"
         else if (std.mem.eql(u8, verb, "type")) "type"
@@ -171,9 +173,19 @@ fn planComputer(gpa: std.mem.Allocator, p: *Planned, words: []const []const u8) 
         else return error.Usage;
     try p.args.append(gpa, .{ .key = "action", .value = action });
     if (std.mem.eql(u8, action, "list_apps")) return if (rest.len == 0) {} else error.Usage;
+    if (std.mem.eql(u8, action, "screen")) {
+        if (rest.len > 1) return error.Usage;
+        if (rest.len == 1) try p.args.append(gpa, .{ .key = "display", .value = rest[0] });
+        return;
+    }
     if (rest.len == 0) return error.Usage;
     try p.args.append(gpa, .{ .key = "app", .value = rest[0] });
-    if (std.mem.eql(u8, action, "get_state") or std.mem.eql(u8, action, "screenshot")) return if (rest.len == 1) {} else error.Usage;
+    if (std.mem.eql(u8, action, "list_windows")) return if (rest.len == 1) {} else error.Usage;
+    if (std.mem.eql(u8, action, "get_state") or std.mem.eql(u8, action, "screenshot")) {
+        if (rest.len > 2) return error.Usage;
+        if (rest.len == 2) try p.args.append(gpa, .{ .key = "window", .value = rest[1] });
+        return;
+    }
     if (rest.len < 2) return error.Usage;
     try p.args.append(gpa, .{ .key = "index", .value = rest[1] });
     if (std.mem.eql(u8, action, "click")) return if (rest.len == 2) {} else error.Usage;
@@ -215,8 +227,9 @@ pub const usage =
     \\                     | sources [url|inline:N] [from] [lines] | performance | storage [local|session|cookies|indexeddb]
     \\                     | secret <cookie:NAME|local:KEY|session:KEY|request:ID:HEADER|response:ID:FIELD>
     \\                     | site-secret <the same, any site's page>
-    \\       cadex computer apps | state <app> | click <app> <n> | type <app> <n> <text>
-    \\                      | set <app> <n> <value> | scroll <app> <n> [up|down] | screenshot <app>
+    \\       cadex computer apps | windows <app> | state <app> [window] | click <app> <n> | type <app> <n> <text>
+    \\                      | set <app> <n> <value> | scroll <app> <n> [up|down] | screenshot <app> [window]
+    \\                      | screen [display]   (a picture with only the apps the owner allowed)
     \\       cadex commands | run <id> [key=value ...]   (add --json for the raw answer;
     \\                      spec-file=<file> sends the file's text as spec=)
     \\       cadex skills list | get <topic>
@@ -304,6 +317,13 @@ test "the shortcuts become command ids with their arguments" {
     defer apps.deinit(gpa);
     try testing.expectEqualStrings("list_apps", apps.args.items[0].value);
     try testing.expectError(error.Usage, plan(gpa, "computer", &.{ "click", "TextEdit" }));
+    var second = try plan(gpa, "computer", &.{ "state", "TextEdit", "w8" });
+    defer second.deinit(gpa);
+    try testing.expectEqualStrings("window", second.args.items[2].key);
+    var screen = try plan(gpa, "computer", &.{ "screen", "2" });
+    defer screen.deinit(gpa);
+    try testing.expectEqualStrings("display", screen.args.items[1].key);
+    try testing.expectError(error.Usage, plan(gpa, "computer", &.{"windows"}));
     var list = try plan(gpa, "commands", &.{});
     defer list.deinit(gpa);
     try testing.expect(list.id == null);

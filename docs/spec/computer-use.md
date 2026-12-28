@@ -17,13 +17,18 @@ mostra, clicar, digitar, rolar, conferir pelo print), com o dono sabendo e permi
   abre:
   - `computer_list_apps`: os apps abertos (nome, id do pacote ou, sem pacote, o caminho do
     executável, se está na frente).
-  - `computer_get_state <app>`: a janela da frente do app como árvore (papel, título, valor, se está
+  - `computer_list_windows <app>`: as janelas do app (título, número `w123`, tamanho, lugar, qual está
+    na frente, minimizada ou em outra mesa). Pede a permissão do app, porque título é conteúdo.
+  - `computer_get_state <app> [janela]`: a janela da frente do app, ou a escolhida, como árvore (papel, título, valor, se está
     habilitado), cada elemento com um índice (`#1`, `#2`); até 400 elementos e 200 caracteres por
-    texto. O índice vale até a próxima leitura daquele app.
+    texto. O índice é da janela lida e vale até a próxima leitura daquele app.
   - `computer_click <app> <índice>`, `computer_type <app> <índice> "<texto>"`,
     `computer_set_value <app> <índice> "<valor>"`, `computer_scroll <app> <índice> <direção>`.
-  - `computer_screenshot <app>`: o print só da janela do app (nunca da tela inteira), guardado na
-    pasta temporária como os prints do preview.
+  - `computer_screenshot <app> [janela]`: o print só de uma janela do app, guardado na pasta
+    temporária como os prints do preview.
+  - `computer_screen [monitor]`: o print de um monitor (1 é o principal) só com as janelas dos apps já
+    permitidos, no lugar delas, mesmo cobertas por outro app; os outros apps, a mesa, a barra de menus
+    e o cursor não entram na imagem. Só para olhar: clicar continua por uma janela.
 - Permissão por app: a primeira ação num app (ler a árvore conta, listar não) mostra ao dono
   "<agente> quer usar <app>" com Permitir e Negar; a escolha fica em `computerUse.allowedApps`.
   Negado, a ferramenta recusa com "the owner did not allow <app>" e um sim anterior é esquecido.
@@ -50,6 +55,10 @@ mostra, clicar, digitar, rolar, conferir pelo print), com o dono sabendo e permi
 ## Casos de borda
 - App fechado entre a leitura e a ação -> "the app is no longer running"; o índice antigo não vale.
 - Índice de uma leitura antiga -> "read the state again"; nada é clicado.
+- Janela que não existe mais, ou de outro app -> "w123 is not open"; nunca cai na da frente.
+- Janela escolhida em outra mesa -> aparece na lista, mas a leitura recusa e diz para pedir ao dono.
+- Janela escolhida que não vem para a frente do app -> nada é clicado nem digitado.
+- Print da tela sem app permitido naquele monitor, ou depois do Parar -> recusa e diz o porquê.
 - Elemento sem ação de acessibilidade -> o clique vai por evento do sistema no centro dele, com a
   janela na frente.
 - Janela minimizada ou em outra mesa -> o app vem para a frente antes da ação.

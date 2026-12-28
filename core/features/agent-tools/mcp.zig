@@ -88,8 +88,10 @@ pub const tools = [_]Tool{
     // Computer use (plan 20 phase E, docs/adr/0026-computer-use.md): off until the owner turns it on.
     .{ .name = "computer_list_apps", .command = "computer-use.agent", .action = "list_apps", .description = "The apps open on this Mac (name, bundle id, which is in front, blocked or allowed)." ++ computer_note,
         .schema = "{\"type\":\"object\",\"properties\":{}}" },
-    .{ .name = "computer_get_state", .command = "computer-use.agent", .action = "get_state", .description = "Read an app's front window as a tree of elements, each with an index like #3 for the other tools, valid until the next read of that app." ++ computer_note,
+    .{ .name = "computer_list_windows", .command = "computer-use.agent", .action = "list_windows", .description = "An app's windows: title, number like w123 for computer_get_state and computer_screenshot, size and place, which is in front, minimized or on another Space." ++ computer_note,
         .schema = "{\"type\":\"object\",\"properties\":{\"app\":{\"type\":\"string\"}},\"required\":[\"app\"]}" },
+    .{ .name = "computer_get_state", .command = "computer-use.agent", .action = "get_state", .description = "Read an app's window (the front one, or window: from computer_list_windows) as a tree of elements, each with an index like #3 for the other tools, valid until the next read of that app." ++ computer_note,
+        .schema = "{\"type\":\"object\",\"properties\":{\"app\":{\"type\":\"string\"},\"window\":{\"type\":\"string\"}},\"required\":[\"app\"]}" },
     .{ .name = "computer_click", .command = "computer-use.agent", .action = "click", .description = "Click an element of the app by its index from the last computer_get_state." ++ computer_note,
         .schema = "{\"type\":\"object\",\"properties\":{\"app\":{\"type\":\"string\"},\"index\":{\"type\":\"integer\"}},\"required\":[\"app\",\"index\"]}" },
     .{ .name = "computer_type", .command = "computer-use.agent", .action = "type", .description = "Type text into an element (by index), as keys. Never into a password field." ++ computer_note,
@@ -98,8 +100,10 @@ pub const tools = [_]Tool{
         .schema = "{\"type\":\"object\",\"properties\":{\"app\":{\"type\":\"string\"},\"index\":{\"type\":\"integer\"},\"value\":{\"type\":\"string\"}},\"required\":[\"app\",\"index\",\"value\"]}" },
     .{ .name = "computer_scroll", .command = "computer-use.agent", .action = "scroll", .description = "Scroll over an element (by index), up or down." ++ computer_note,
         .schema = "{\"type\":\"object\",\"properties\":{\"app\":{\"type\":\"string\"},\"index\":{\"type\":\"integer\"},\"direction\":{\"type\":\"string\",\"enum\":[\"up\",\"down\"]}},\"required\":[\"app\",\"index\"]}" },
-    .{ .name = "computer_screenshot", .command = "computer-use.agent", .action = "screenshot", .description = "A picture of the app's front window only." ++ computer_note,
-        .schema = "{\"type\":\"object\",\"properties\":{\"app\":{\"type\":\"string\"}},\"required\":[\"app\"]}" },
+    .{ .name = "computer_screenshot", .command = "computer-use.agent", .action = "screenshot", .description = "A picture of one window of the app: the front one, or window: from computer_list_windows." ++ computer_note,
+        .schema = "{\"type\":\"object\",\"properties\":{\"app\":{\"type\":\"string\"},\"window\":{\"type\":\"string\"}},\"required\":[\"app\"]}" },
+    .{ .name = "computer_screen", .command = "computer-use.agent", .action = "screen", .description = "A picture of a display with only the windows of the apps the owner already allowed, where they are; every other app is left out, so an empty place may have a window. display: 1 is the main one. To look, not to click." ++ computer_note,
+        .schema = "{\"type\":\"object\",\"properties\":{\"display\":{\"type\":\"integer\"}}}" },
     .{ .name = "browser_console", .command = "preview.agent", .action = "console", .description = "The page's console errors and messages since the last read (kept only while you drive the tab)." ++ browser_note,
         .schema = "{\"type\":\"object\",\"properties\":{}}" },
     .{ .name = "browser_notes", .command = "preview.agent", .action = "notes", .description = "The notes the owner pinned to elements of the page: each the owner's words, then the element (selector, source, styles, picture)." ++ browser_note,
@@ -244,7 +248,7 @@ fn call(gpa: std.mem.Allocator, out: *std.ArrayList(u8), params: ?std.json.Value
     });
     defer reply.deinit(gpa);
     // The picture goes back as an image, the path beside it.
-    if (reply.ok and tool.action != null and std.mem.eql(u8, tool.action.?, "screenshot")) {
+    if (reply.ok and tool.action != null and (std.mem.eql(u8, tool.action.?, "screenshot") or std.mem.eql(u8, tool.action.?, "screen"))) {
         if (try image(gpa, reply.text)) |data| {
             defer gpa.free(data);
             try out.print(gpa, "\"result\":{{\"content\":[{{\"type\":\"image\",\"mimeType\":\"image/png\",\"data\":\"{s}\"}},{{\"type\":\"text\",\"text\":{f}}}],\"isError\":false}}}}\n", .{ data, std.json.fmt(reply.text, .{}) });

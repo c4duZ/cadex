@@ -31,6 +31,9 @@ final class Fake: ComputerUseNode {
     func perform(_ action: String) -> Bool { pressed += 1; return true }
     func setValue(_ text: String) -> Bool { written = text; return true }
     func focus() -> Bool { isFocused = true; return true }
+    var raised = 0
+    func raise() { raised += 1 }
+    func isSame(_ other: any ComputerUseNode) -> Bool { other === self }
 }
 
 /// A controller on on fake apps: TextEdit (ask), Keychain Access (blocked).
@@ -134,6 +137,44 @@ let exitCode = await Checks.run([
         let rules = ComputerUseRules(own: "io.github.c4duz.cadex")
         expect(rules.decide("/code/other/cadari") == .ask, "another path is another program")
         expect(rules.decide("/code/cadex/.build/debug/Cadex") == .blocked)
+    }),
+    ("the agent chooses among an app's windows; the front one when it names none; another Space's is not read", {
+        let save = Fake("AXButton", "Save")
+        save.actions = ["AXPress"]
+        let front = Fake("AXWindow", "One"), second = Fake("AXWindow", "Two", children: [save, Fake("AXButton", "Plain")])
+        let (controller, asks) = fakeController(window: front, answers: [true])
+        let size = CGRect(x: 0, y: 30, width: 800, height: 600)
+        controller.windows = { _ in [ComputerUseWindow(id: 7, title: "One", frame: size, isFront: true, node: front),
+                                     ComputerUseWindow(id: 8, title: "Two", frame: size, isMinimized: true, node: second),
+                                     ComputerUseWindow(id: 9, title: "Far", frame: size, node: nil)] }
+        guard case .ok(let list) = ask({ controller.listWindows("TextEdit", reply: $0) }) else { return expect(false, "no list") }
+        expect(asks() == 1 && list.hasPrefix("<app_content"), "titles are the app's content: asked, and marked")
+        expect(list.contains(#"- "One" [w7] 800x600 at 0,30 [front]"#) && list.contains(#""Two" [w8] 800x600 at 0,30 [minimized]"#) && list.contains("[w9] 800x600 at 0,30 [another Space"), list)
+        let run = { (args: [String: String]) -> CommandReply? in
+            var got: CommandReply?
+            ComputerUseCommands.run(CommandRequest(arguments: args, folder: "/"), controller) { got = $0 }
+            return got
+        }
+        let read = { (reply: CommandReply?) -> String in if case .ok(let text) = reply { text } else { "" } }
+        expect(read(run(["action": "get_state", "app": "TextEdit"])).contains("\"One\""))
+        expect(read(run(["action": "get_state", "app": "TextEdit", "window": "w8"])).contains("\"Two\""))
+        expect(run(["action": "click", "app": "TextEdit", "index": "2"]) == .ok("clicked #2") && save.pressed == 1, "an index is of the window read")
+        controller.frontTries = 0
+        expect(run(["action": "click", "app": "TextEdit", "index": "3"]) == .failed("TextEdit's window did not come to the front; nothing was sent") && second.raised == 1,
+               "raised first; never a click into another window")
+        for (window, why) in [("w9", "another Space"), ("w99", "is not open"), ("the second", "is a number")] {
+            guard case .failed(let text)? = run(["action": "get_state", "app": "TextEdit", "window": window]) else { return expect(false, window) }
+            expect(text.contains(why), text)
+        }
+    }),
+    ("the screen's picture takes only allowed apps' windows; off or after Stop it is refused", {
+        let rules = ComputerUseRules(allowed: ["com.apple.TextEdit", "/code/cadari", "com.apple.Terminal"], blocked: ["/code/cadari"], own: "io.github.c4duz.cadex")
+        expect(ComputerUseScreen.allowed(["net.whatsapp.WhatsApp", "com.apple.TextEdit", nil, "", "/code/cadari", "io.github.c4duz.cadex", "com.apple.Terminal", "com.apple.TextEdit"], rules: rules) == [1, 7])
+        let (controller, _) = fakeController(window: Fake("AXWindow", "W"), answers: [])
+        controller.stop()
+        expect(ask { controller.screen(display: 1, reply: $0) }.map { if case .failed(let t) = $0 { t.contains("pressed Stop") } else { false } } == true)
+        controller.isEnabled = false
+        expect(ask { controller.screen(display: 1, reply: $0) } == .failed("Computer use is off in Cadex"))
     }),
     ("password fields refuse typing and values; other fields take them", {
         let password = Fake("AXTextField", "Password")

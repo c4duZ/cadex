@@ -3,7 +3,7 @@ import CoreGraphics
 import ScreenCaptureKit
 import TempImages
 
-/// The picture of one app's front window, never the whole screen
+/// The picture of one window of an app: the front one, or the one chosen
 /// (docs/adr/0026-computer-use.md), by ScreenCaptureKit; kept in the
 /// temporary folder as the preview's pictures.
 @MainActor
@@ -39,8 +39,10 @@ enum ComputerUseShot {
         abs(a.minX - b.minX) <= 2 && abs(a.minY - b.minY) <= 2 && abs(a.width - b.width) <= 2 && abs(a.height - b.height) <= 2
     }
 
-    /// The PNG's path, or the reason it could not be taken. `front`: the window get_state reads.
-    static func window(of pid: pid_t, front: (title: String, frame: CGRect?)?,
+    /// The PNG's path, or the reason it could not be taken. `front`: the window get_state reads,
+    /// and its number when known (two full-screen windows have the same frame). `chosen`: that
+    /// window and no other.
+    static func window(of pid: pid_t, front: (title: String, frame: CGRect?)?, frontID: CGWindowID? = nil, chosen id: CGWindowID? = nil,
                        then done: @escaping @MainActor (Result<String, ComputerUseError>) -> Void) {
         guard CGPreflightScreenCaptureAccess() else { return done(.failure(.permission("Screen Recording"))) }
         guard #available(macOS 14.0, *) else { return done(.failure(.failed("window pictures need macOS 14"))) }
@@ -52,13 +54,18 @@ enum ComputerUseShot {
             let content = try? await SCShareableContent.excludingDesktopWindows(true, onScreenWindowsOnly: false)
             let windows = content?.windows.filter { $0.owningApplication?.processID == pid } ?? []
             let candidates = windows.map { Candidate(title: $0.title ?? "", frame: $0.frame, layer: $0.windowLayer, onScreen: $0.isOnScreen) }
-            guard let chosen = pick(candidates, front: front) else { return done(.failure(.failed("the app has no window"))) }
+            let numbered = (id ?? frontID).flatMap { wanted in windows.firstIndex { $0.windowID == wanted } }
+            if let id, numbered == nil { return done(.failure(.failed("w\(id) is not open: call computer_list_windows again"))) }
+            guard let chosen = numbered ?? pick(candidates, front: front) else { return done(.failure(.failed("the app has no window"))) }
             let window = windows[chosen]
             let away = !window.isOnScreen
             let filter = SCContentFilter(desktopIndependentWindow: window)
             let config = SCStreamConfiguration()
-            config.width = Int(window.frame.width * 2)
-            config.height = Int(window.frame.height * 2)
+            // The display's own scale: always 2 left the window in a quarter of
+            // the picture on a display that is not Retina (2026-12-28).
+            let scale = CGFloat(filter.pointPixelScale)
+            config.width = Int(window.frame.width * scale)
+            config.height = Int(window.frame.height * scale)
             let image = try? await SCScreenshotManager.captureImage(contentFilter: filter, configuration: config)
             guard let image, let png = NSBitmapImageRep(cgImage: image).representation(using: .png, properties: [:]),
                   let url = try? pictures.save(TempImageStore.fitted(png)) else {

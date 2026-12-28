@@ -76,9 +76,9 @@
   (o PNG em base64) e o caminho. Com o app fechado, só esse comando abre o Cadex em segundo plano
   (`request.zig`, `afterOpening` pelo `openApp` do `attach_new.zig`) e pede de novo por até 30 s
   (o dono, 2026-12-03, `../../../docs/adr/0041-preview-pages-per-agent.md`).
-- Fase E: `cadex computer apps|state|click|type|set|scroll|screenshot` e as ferramentas `computer_*`
+- Fase E: `cadex computer apps|windows|state|click|type|set|scroll|screenshot|screen` e as ferramentas `computer_*`
   viram computer-use.agent com `action=` (`../../../docs/spec/computer-use.md`); o print da janela
-  também volta como imagem.
+  e o da tela também voltam como imagem.
 - Plano 21, fase E (`../../../docs/adr/0027-local-authorship.md`): `edits.zig` corta o PostToolUse
   antes do socket: a sessão, a pasta, a ferramenta, o arquivo e os intervalos de linhas escritas,
   tirados do `structuredPatch` (o `newStart` e as linhas `+`); um Write sem patch (o que cria)

@@ -24,12 +24,20 @@ public final class ComputerUseController {
     public var runCommand: ((String) -> Bool)?
     /// After Stop, the next request asks the owner again.
     public private(set) var stopped = false
-    private var readings: [pid_t: ComputerUseTree] = [:]
+    /// An app's last reading; `chosen` is the window when the agent named one.
+    private struct Reading {
+        let tree: ComputerUseTree
+        let chosen: (any ComputerUseNode)?
+    }
+    private var readings: [pid_t: Reading] = [:]
     /// The system's side, replaceable in tests: whether Cadex has the
     /// Accessibility permission, an open app by name, its front window.
     var isTrusted: () -> Bool = { AXIsProcessTrusted() }
     var findApp: (String) -> ComputerUseApp? = { ComputerUseApp.running($0) }
     var frontWindow: (pid_t) -> (any ComputerUseNode)? = { AXNode.frontWindow(pid: $0) }
+    /// Turns of 0.05 s waiting for the front (1.5 s).
+    var frontTries = 30
+    var windows: (pid_t) -> [ComputerUseWindow] = { ComputerUseWindow.all(pid: $0) }
     private lazy var band = ComputerUseBand { [weak self] in
         if self?.runCommand?("computer-use.stop") != true { self?.stop() }
     }
@@ -61,11 +69,31 @@ public final class ComputerUseController {
         return .ok(apps.joined(separator: "\n"))
     }
 
-    public func getState(_ name: String, reply: @escaping (CommandReply) -> Void) {
+    /// The app's windows, for `window:` below. Titles are content: the app is asked for first.
+    public func listWindows(_ name: String, reply: @escaping (CommandReply) -> Void) {
         gate(name, reply: reply) { [weak self] app in
-            guard let self, let window = frontWindow(app.pid) else { return reply(.failed("\(name) has no window to read")) }
+            guard let windows = self?.windows(app.pid), !windows.isEmpty else { return reply(.failed("\(name) has no window")) }
+            reply(.ok(Self.appContent(app.name, windows.map(\.line).joined(separator: "\n"))))
+        }
+    }
+
+    /// `window`: its number from listWindows; nil is the front one.
+    public func getState(_ name: String, window id: CGWindowID? = nil, reply: @escaping (CommandReply) -> Void) {
+        gate(name, reply: reply) { [weak self] app in
+            guard let self else { return }
+            var chosen: (any ComputerUseNode)?
+            if let id {
+                guard let window = windows(app.pid).first(where: { $0.id == id }) else {
+                    return reply(.failed("w\(id) is not open in \(name): call computer_list_windows again"))
+                }
+                guard let node = window.node else {
+                    return reply(.failed("w\(id) is on another Space, where macOS does not let it be read: ask the owner to bring it up"))
+                }
+                chosen = node
+            }
+            guard let window = chosen ?? frontWindow(app.pid) else { return reply(.failed("\(name) has no window to read")) }
             let tree = ComputerUseTree(window: window)
-            readings[app.pid] = tree
+            readings[app.pid] = Reading(tree: tree, chosen: chosen)
             band.show(T("Agent using \(app.name)", "Agente usando \(app.name)"))
             reply(.ok(Self.appContent(app.name, tree.text)))
         }
@@ -115,16 +143,30 @@ public final class ComputerUseController {
         }
     }
 
-    public func screenshot(_ name: String, reply: @escaping (CommandReply) -> Void) {
+    public func screenshot(_ name: String, window id: CGWindowID? = nil, reply: @escaping (CommandReply) -> Void) {
         gate(name, reply: reply) { app in
-            let front = self.frontWindow(app.pid).map { (title: $0.title, frame: $0.frame) }
-            ComputerUseShot.window(of: app.pid, front: front) { result in
-                switch result {
-                case .success(let path): reply(.ok(path))
-                case .failure(.permission(let which)): reply(.failed(Self.permissionText(which)))
-                case .failure(.failed(let why)): reply(.failed(why))
-                }
-            }
+            let node = self.frontWindow(app.pid)
+            ComputerUseShot.window(of: app.pid, front: node.map { (title: $0.title, frame: $0.frame) },
+                                   frontID: (node as? AXNode)?.windowID, chosen: id) { reply(Self.pictureReply($0)) }
+        }
+    }
+
+    /// A display with only the allowed apps' windows. It names no app to ask
+    /// about, so after a Stop it waits for the owner's yes to one.
+    public func screen(display: Int, reply: @escaping (CommandReply) -> Void) {
+        guard isEnabled else { return reply(.failed("Computer use is off in Cadex")) }
+        guard !stopped else { return reply(.failed("the owner pressed Stop: use one app first (computer_get_state), which asks them again")) }
+        ComputerUseScreen.picture(display: display, rules: rules) { [weak self] result in
+            if case .success = result { self?.band.show(T("Agent looking at the allowed apps", "Agente olhando os apps permitidos")) }
+            reply(Self.pictureReply(result))
+        }
+    }
+
+    private static func pictureReply(_ result: Result<String, ComputerUseError>) -> CommandReply {
+        switch result {
+        case .success(let path): .ok(path)
+        case .failure(.permission(let which)): .failed(permissionText(which))
+        case .failure(.failed(let why)): .failed(why)
         }
     }
 
@@ -165,7 +207,7 @@ public final class ComputerUseController {
     private func element(_ name: String, _ index: Int, reply: @escaping (CommandReply) -> Void,
                          then act: @escaping @MainActor (ComputerUseApp, any ComputerUseNode) -> Void) {
         gate(name, reply: reply) { [weak self] app in
-            guard let node = self?.readings[app.pid]?.elements[index] else {
+            guard let node = self?.readings[app.pid]?.tree.elements[index] else {
                 return reply(.failed("#\(index) is not from the last reading of \(name): call computer_get_state again"))
             }
             self?.band.show(T("Agent using \(app.name)", "Agente usando \(app.name)"))
@@ -179,12 +221,16 @@ public final class ComputerUseController {
     /// (2026-11-15). Up to 1.5 s, then refused rather than sent elsewhere.
     private func inFront(_ app: ComputerUseApp, reply: @escaping (CommandReply) -> Void, then act: @escaping @MainActor () -> Void) {
         app.activate()
+        readings[app.pid]?.chosen?.raise()
         waitFront(app, tries: 0, reply: reply, then: act)
     }
 
     private func waitFront(_ app: ComputerUseApp, tries: Int, reply: @escaping (CommandReply) -> Void, then act: @escaping @MainActor () -> Void) {
-        if app.isActive() { return act() }
-        guard tries < 30 else { return reply(.failed("\(app.name) did not come to the front; nothing was sent")) }
+        // A chosen window has to be the focused one too, or the click and the
+        // keys would go to another window of the same app.
+        let chosen = readings[app.pid]?.chosen
+        if app.isActive(), chosen.map({ window in frontWindow(app.pid)?.isSame(window) ?? false }) ?? true { return act() }
+        guard tries < frontTries else { return reply(.failed("\(app.name)\(chosen == nil ? "" : "'s window") did not come to the front; nothing was sent")) }
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.05) { [weak self] in
             MainActor.assumeIsolated { self?.waitFront(app, tries: tries + 1, reply: reply, then: act) }
         }

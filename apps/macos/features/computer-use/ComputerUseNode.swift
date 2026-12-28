@@ -21,6 +21,9 @@ protocol ComputerUseNode: AnyObject {
     func perform(_ action: String) -> Bool
     func setValue(_ text: String) -> Bool
     func focus() -> Bool
+    /// A window in front of the app's others, out of the Dock if minimized.
+    func raise()
+    func isSame(_ other: any ComputerUseNode) -> Bool
 }
 
 /// The real element, over AXUIElement.
@@ -60,9 +63,9 @@ final class AXNode: ComputerUseNode {
         var names: CFArray?
         return AXUIElementCopyActionNames(element, &names) == .success ? (names as? [String] ?? []) : []
     }
-    var children: [any ComputerUseNode] {
-        (attribute(kAXChildrenAttribute) as? [AXUIElement] ?? []).map(AXNode.init)
-    }
+    var children: [any ComputerUseNode] { elements(kAXChildrenAttribute) }
+    func elements(_ name: String) -> [AXNode] { (attribute(name) as? [AXUIElement] ?? []).map(AXNode.init) }
+    var isMinimized: Bool { (attribute(kAXMinimizedAttribute) as? Bool) ?? false }
     var isSecure: Bool { subrole == (kAXSecureTextFieldSubrole as String) }
 
     func perform(_ action: String) -> Bool { AXUIElementPerformAction(element, action as CFString) == .success }
@@ -72,6 +75,13 @@ final class AXNode: ComputerUseNode {
     func focus() -> Bool {
         AXUIElementSetAttributeValue(element, kAXFocusedAttribute as CFString, kCFBooleanTrue) == .success
     }
+
+    func raise() {
+        if isMinimized { AXUIElementSetAttributeValue(element, kAXMinimizedAttribute as CFString, kCFBooleanFalse) }
+        AXUIElementSetAttributeValue(element, kAXMainAttribute as CFString, kCFBooleanTrue)
+        AXUIElementPerformAction(element, kAXRaiseAction as CFString)
+    }
+    func isSame(_ other: any ComputerUseNode) -> Bool { (other as? AXNode).map { CFEqual(element, $0.element) } ?? false }
 
     /// The app's front window (focused, else the first), or nil.
     static func frontWindow(pid: pid_t) -> AXNode? {
