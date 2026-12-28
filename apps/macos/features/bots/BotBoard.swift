@@ -115,14 +115,15 @@ public struct BotBoard: Sendable {
 
     /// The sidebar's lines at `now`: a group per bot and repository while the file keeps anything of
     /// it, also with nothing running (the owner, 2026-12-25), and the sessions that run or just ended.
-    public func groups(_ now: Date) -> [BotGroup] {
+    /// `cleared`: the sessions the owner took off the list, each with the end it had then.
+    public func groups(_ now: Date, cleared: [String: Date] = [:]) -> [BotGroup] {
         var found: [String: [String: [BotSession]]] = [:], accounts: [String: String] = [:]
         for entry in commands {
             found[entry.bot, default: [:]][repositories[entry.company] ?? "", default: []] += []
             accounts[entry.bot] = entry.account
         }
         for session in sessions.values.map(placed) {
-            found[session.bot, default: [:]][session.repository, default: []] += session.shows(now) ? [session] : []
+            found[session.bot, default: [:]][session.repository, default: []] += session.shows(now) && !session.isCleared(cleared) ? [session] : []
             accounts[session.bot] = accounts[session.bot] ?? session.account
         }
         return found.flatMap { bot, places in

@@ -42,6 +42,8 @@
   resto; fechada ou em Arquivos, espera aparecer (`drawIfSeen`). Também o arrastar e a marca da borda
   (`WorkEdge`: um projeto dobrado com pedido fora da vista diz o nome e o lado; o clique rola até ele).
 - `WorkTerminalRow.swift`: a linha de um terminal (o nó no fio, o nome, a segunda linha; 28 ou 44 pt).
+  `WorkTerminalRow+Clear.swift`: a linha que pode sair antes da hora (o `clear` do WorkPlace, `onClearPlace`), pelo
+  ✕ ou puxada para a esquerda; `WorkSwipe.swift`: os números do arrasto e de quem é cada giro da roda.
   `WorkRows.swift`: o avatar e `WorkRow`, a linha do projeto, de Novo projeto…, de Abrir pasta… e de um
   recente (os nós dobrada; sob o ponteiro, a página, `onOpenProjectPage`, e a seta; sem terminal, o
   "+"). `WorkRowParts.swift`: esses botões (`WorkAct`), os nós (`WorkBeads`) e o ícone no lugar do

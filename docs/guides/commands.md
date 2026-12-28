@@ -50,6 +50,8 @@ tema, por conta, por item da barra de status) e não estão aqui: o ⌘K os most
 | `app.quit` | Quit Cadex | `cmd+q` |
 | `app.skip-update` | Don't Remind Me About This Update |  |
 | `app.update-agents` | Update Claude Code and Codex |  |
+| `bots.clear-finished` | Clear the Robot's Finished Sessions |  |
+| `bots.clear-session` | Take a Robot's Session Off the Sidebar… |  |
 | `bots.show-reply` | Show What the Robot Handed Over… |  |
 | `bots.show-session` | Show a Robot's Session… |  |
 | `bots.show-timeline` | Show a Bot's Timeline… |  |

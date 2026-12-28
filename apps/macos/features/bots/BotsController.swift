@@ -10,6 +10,9 @@ public final class BotsController {
     public private(set) var board = BotBoard()
     /// The file was read at least once since someone began to watch.
     public private(set) var isRead = false
+    /// What the owner took off the sidebar before its 5 minutes, by session, with the end it had. Not
+    /// saved: opened again, Cadex would drop those lines by then anyway.
+    private(set) var cleared: [String: Date] = [:]
     public let path: String
     private let log: BotLog
     private let queue = DispatchQueue(label: "cadex.bots.log", qos: .utility)
@@ -40,6 +43,23 @@ public final class BotsController {
         retry?.invalidate()
         retry = nil
     }
+
+    /// The sidebar's lines now, without the ones the owner took off.
+    public func groups(_ now: Date) -> [BotGroup] { board.groups(now, cleared: cleared) }
+
+    /// Takes sessions that ended off the sidebar; the bot's page and ⌘K keep them. Returns how many.
+    @discardableResult
+    public func clear(session: String? = nil, bot: String? = nil, now: Date = Date()) -> Int {
+        let gone = finished(now).filter { (session == nil || $0.id == session) && (bot == nil || $0.bot == bot) }
+        guard !gone.isEmpty else { return 0 }
+        cleared = cleared.filter { now.timeIntervalSince($0.value) < BotSession.lingers }
+        for one in gone { cleared[one.id] = one.ended }
+        watchers.values.forEach { $0() }
+        return gone.count
+    }
+
+    /// The lines of sessions that ended and are still on the sidebar.
+    func finished(_ now: Date) -> [BotSession] { groups(now).flatMap(\.sessions).filter { $0.ended != nil } }
 
     var isWatching: Bool { source != nil || retry != nil }
 

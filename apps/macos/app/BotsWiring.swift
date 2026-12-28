@@ -5,6 +5,7 @@ import CommandPalette
 import Icons
 import Sidebar
 import StateGlyph
+import Strings
 import Tabs
 
 /// The robot's sessions in this window (docs/spec/bots.md, ADR 0051): their lines under the project of
@@ -24,7 +25,7 @@ extension WindowSession {
     func botGroups(now: Date = Date()) -> [(project: String?, group: BotGroup)] {
         guard botsWatch != nil else { return [] }
         let folders = (projects?.projects ?? []).map(\.folder)
-        return BotsController.shared.board.groups(now).map { group in
+        return BotsController.shared.groups(now).map { group in
             (group.repository.isEmpty ? nil : folders.first { treeRepositories[$0] == group.repository }, group)
         }
     }
@@ -53,10 +54,12 @@ extension WindowSession {
         let tip = "conta " + account
         // Always there, saying the last thing handed to it (the owner, 2026-12-25).
         let head = WorkPlace(id: BotTimelineDocument.identity(for: group.bot), name: group.bot, isMain: true, says: BotWords.last(group.last, now: now), icon: .robot,
-                             note: group.running == 0 ? "" : BotWords.running(group.running, of: group.limit), tip: tip)
+                             note: group.running == 0 ? "" : BotWords.running(group.running, of: group.limit), tip: tip,
+                             clear: group.sessions.contains { $0.ended != nil } ? T("Clear", "Limpar") : "")
         return [head] + group.sessions.map { session in
             WorkPlace(id: BotSessionDocument.identity(for: session.id), name: session.name, isMain: true, state: BotWords.glyph(session, now: now),
-                      says: BotWords.sidebar(session, now: now), tip: tip)
+                      says: BotWords.sidebar(session, now: now), tip: tip,
+                      clear: session.ended == nil ? "" : T("Take off the sidebar", "Tirar da barra"))
         }
     }
 
@@ -73,6 +76,13 @@ extension WindowSession {
         else if place.hasPrefix(bot) { openBotTimeline(String(place.dropFirst(bot.count))) }
         else { return false }
         return true
+    }
+
+    /// A line's ✕, or the line pulled away; on the bot's, "Clear".
+    func clearBotLine(_ place: String) {
+        let bot = BotTimelineDocument.identity(for: ""), session = BotSessionDocument.identity(for: "")
+        if place.hasPrefix(session) { runBots("bots.clear-session", "session", String(place.dropFirst(session.count))) }
+        else if place.hasPrefix(bot) { runBots("bots.clear-finished", "bot", String(place.dropFirst(bot.count))) }
     }
 
     func openBotSession(_ id: String) {

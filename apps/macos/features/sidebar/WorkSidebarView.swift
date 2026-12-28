@@ -13,6 +13,9 @@ public final class WorkSidebarView: NSView {
     typealias W = DesignTokens.WorkSidebar
     public var onPickProject: ((String) -> Void)?
     public var onPickPlace: ((String) -> Void)?
+    /// A line taken off the list before its time (its ✕, or pulled to the left); on a line that heads
+    /// others, all of its that ended.
+    public var onClearPlace: ((String) -> Void)?
     public var onToggle: ((String) -> Void)?
     public var menuFor: ((String) -> [MenuEntry])?
     /// A project line's page icon (shown under the pointer): the app opens that project's page.

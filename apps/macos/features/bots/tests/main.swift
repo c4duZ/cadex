@@ -230,4 +230,4 @@ let fileChecks: [(name: String, body: Checks.Body)] = [
     }),
 ]
 
-exit(await Checks.run(modelChecks + fileChecks + timelineChecks + stripChecks + pageChecks + auditChecks))
+exit(await Checks.run(clearChecks + modelChecks + fileChecks + timelineChecks + stripChecks + pageChecks + auditChecks))

@@ -24,6 +24,7 @@ extension WindowSession {
         }
         sidebar.onSeen = { [weak self] seen in self?.watchBots(seen) }
         sidebar.onPickPlace = { [weak self] folder in self?.pickPlace(folder) }
+        sidebar.onClearPlace = { [weak self] line in self?.clearBotLine(line) }
         sidebar.onToggle = { [weak self] folder in self?.toggleProject(folder) }
         sidebar.menuFor = { [weak self] folder in folder.hasPrefix(Self.botProject) ? [] : self?.railMenu(folder) ?? [] }
         // A task's terminal: the task's menu (status, remove…), found by the terminal's folder.

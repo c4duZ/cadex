@@ -43,7 +43,8 @@
   de uma sessão que atrasou aberta.
 - `BotWords.swift`: horas, esperas e estados em palavras, sempre em português (o robô só fala português),
   e o nó de cada estado (`glyph`).
-- `BotCommands.swift`: bots.show-session, bots.show-reply, bots.show-timeline e bots.switch-view, com a
+- `BotCommands.swift`: bots.show-session, bots.show-reply, bots.show-timeline, bots.switch-view,
+  bots.clear-session e bots.clear-finished (tiram da barra o que acabou; `clear` do controlador), com a
   lista no ⌘K; `byName`, a página de um bot achada pelo nome dele entre os comandos.
 - O app (`../../app/BotsWiring.swift`) põe as linhas embaixo do projeto do repositório, acha a conta de
   mesmo nome de pasta, abre as páginas e lê só com a lista da barra à vista.
@@ -55,4 +56,4 @@
   worktree, nenhuma leitura com ninguém olhando; as rodadas, o sono do Mac, as páginas e o ⌘K
   (`tests/Pages.swift`; com CADEX_SNAPSHOT_DIR, as imagens da linha do tempo e da lista); os blocos, as
   linhas e os dias (`tests/Strip.swift`); as sequências do robô que a revisão de 2026-12-24 achou erradas
-  (`tests/Audit.swift`).
+  (`tests/Audit.swift`); o que o dono tirou da barra (`tests/Clear.swift`).

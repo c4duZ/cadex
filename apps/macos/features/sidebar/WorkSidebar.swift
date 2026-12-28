@@ -87,9 +87,12 @@ public struct WorkPlace: Equatable, Sendable {
     public var note: String
     /// More for the tip and VoiceOver.
     public var tip: String
+    /// It can leave the list before its time: what the button under the pointer says; empty: it cannot.
+    public var clear: String
 
     public init(id: String, name: String, isMain: Bool = false, state: GlyphState? = nil, terminals: Int = 0, says: String = "",
-                unseen: Bool = false, icon: Icon? = nil, note: String = "", tip: String = "") {
+                unseen: Bool = false, icon: Icon? = nil, note: String = "", tip: String = "", clear: String = "") {
+        self.clear = clear
         self.icon = icon
         self.note = note
         self.tip = tip

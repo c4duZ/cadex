@@ -50,6 +50,10 @@ está fica no lugar, no começo da barra de cima. Ela tomou o lugar do trilho e 
     ou fonte (o dono, 2026-12-23: "a segunda linha não pode quebrar de jeito nenhum"). Quebra de linha
     no texto do agente vira espaço; o que não cabe termina em "…" e o texto inteiro fica na dica do
     mouse e no VoiceOver. A altura é 28 pt sem segunda linha e 44 com ela, nunca pelo texto.
+  - **Sair antes da hora:** uma linha que o app deixa sair (hoje, a sessão do robô que acabou, `bots.md`)
+    tem um ✕ sob o ponteiro e sai puxada para a esquerda: com o mouse ou dois dedos, ao soltar depois de
+    64 pt (antes disso ela volta); com a roda lateral de um mouse, ao chegar lá. O mesmo giro da roda não
+    leva a linha de baixo, e rolar para cima e para baixo continua sendo da lista.
   - **Negrito** é "terminou e você não viu"; olhar o terminal tira.
   - A escolha, o ponteiro e o fio são a cor do texto bem fina sobre o fundo: valem em tema claro e na
     janela translúcida, onde o fundo sólido virava um bloco escuro.

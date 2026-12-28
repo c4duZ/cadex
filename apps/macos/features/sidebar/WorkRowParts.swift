@@ -33,9 +33,9 @@ final class WorkAct: WorkPressView {
     required init?(coder: NSCoder) { fatalError("WorkAct is created in code") }
 
     func show(_ icon: Icon, _ words: String) {
-        guard icon != self.icon else { return }
+        guard icon != self.icon || words != toolTip ?? "" else { return }
+        if icon != self.icon { glyph.image = icon.fittedImage(size: UILooks.pt(size)) }
         self.icon = icon
-        glyph.image = icon.fittedImage(size: UILooks.pt(size))
         toolTip = words
         speak(words)
     }
@@ -44,6 +44,37 @@ final class WorkAct: WorkPressView {
         layer?.backgroundColor = hovering ? WorkLook.veil(WorkLook.V.selected).cgColor : nil
         glyph.contentTintColor = hovering ? DesignTokens.Color.textPrimary : WorkLook.soft
     }
+}
+
+/// A word that acts, at the end of a line that heads others: there only under the pointer ("Clear").
+@MainActor
+final class WorkWordAct: WorkPressView {
+    private let label = WorkLook.lineLabel(UILooks.font(DesignTokens.WorkSidebar.Terminal.says))
+
+    init() {
+        super.init(frame: .zero)
+        translatesAutoresizingMaskIntoConstraints = false
+        addSubview(label)
+        label.setContentCompressionResistancePriority(.required, for: .horizontal)
+        label.setContentHuggingPriority(.required, for: .horizontal)
+        NSLayoutConstraint.activate([label.leadingAnchor.constraint(equalTo: leadingAnchor), label.trailingAnchor.constraint(equalTo: trailingAnchor),
+                                     label.topAnchor.constraint(equalTo: topAnchor), label.bottomAnchor.constraint(equalTo: bottomAnchor)])
+        isHidden = true
+        label.isHidden = true
+    }
+
+    @available(*, unavailable)
+    required init?(coder: NSCoder) { fatalError("WorkWordAct is created in code") }
+
+    override var title: String { label.stringValue }
+    func show(_ words: String) {
+        guard words != label.stringValue else { return }
+        label.stringValue = words
+        label.isHidden = words.isEmpty
+        speak(words)
+    }
+
+    override func paint() { label.textColor = hovering ? DesignTokens.Color.textPrimary : WorkLook.soft }
 }
 
 /// A folded project at a glance (components.workSidebar.beads): a knot per terminal, in the rows'

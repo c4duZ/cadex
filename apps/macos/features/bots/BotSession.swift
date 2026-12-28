@@ -71,6 +71,8 @@ public struct BotSession: Equatable, Sendable, Identifiable {
 
     public func isRunning(_ now: Date) -> Bool { state == .running && now.timeIntervalSince(started) < Self.ceiling }
     public func isQuiet(_ now: Date) -> Bool { isRunning(now) && now.timeIntervalSince(lastStepAt) >= Self.quietAfter }
+    /// Taken off the list after this very end: one that runs again, or ended again, is news.
+    func isCleared(_ cleared: [String: Date]) -> Bool { ended.map { cleared[id] == $0 } ?? false }
     public func shows(_ now: Date) -> Bool { isRunning(now) || ended.map { now.timeIntervalSince($0) < Self.lingers } ?? false }
 }
 

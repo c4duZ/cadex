@@ -17,6 +17,11 @@ bot, para achar onde um relatório atrasou (`../adr/0051-robot-sessions-audit.md
   - O nó: rodando, precisa de você, terminou ou falhou. "Precisa de você" não entra na pílula da barra
     de cima, na faixa nem nos avisos, que levam a um terminal onde se responde.
   - A linha da sessão some 5 minutos depois do fim; a do bot fica.
+  - O dono tira antes a linha de uma sessão que acabou (terminou, falhou ou precisa dele): o ✕ sob o
+    ponteiro, ou a linha puxada para a esquerda (`sidebar.md`). "Limpar", sob o ponteiro na linha do bot,
+    tira todas as que acabaram. A que roda não sai. Nada é apagado: a página do bot e o ⌘K continuam com
+    ela. Se ela volta a rodar, ou acaba de novo, a linha volta. São os comandos bots.clear-session e
+    bots.clear-finished (o dono, 2026-12-28: "às vezes eu já olhei e não precisa").
   - Um projeto que o dono nunca dobrou nem abriu fica aberto enquanto tem sessão do robô; o que ele
     dobrou fica dobrado, com um nó por sessão.
 - **Qual projeto:** o que tem no git o mesmo repositório do evento. Sem projeto com ele, o bot aparece
@@ -79,6 +84,7 @@ bot, para achar onde um relatório atrasou (`../adr/0051-robot-sessions-audit.md
 ## Critérios de aceite
 - [x] Uma sessão que começa aparece no projeto do repositório dela, e a APP-18 fica no Portfolio.
 - [x] "N de M" conta só as que rodam; a linha some 5 minutos depois do fim.
+- [x] O ✕, o arrasto e "Limpar" tiram só a linha de quem acabou; retomada, a sessão volta à barra.
 - [x] A conversa cresce ao vivo e mostra a conta e o pedido, e o resultado uma vez só.
 - [x] Sessões que rodaram juntas ficam em linhas diferentes, com a faixa atrás, e o nome nunca é cortado.
 - [x] O bot fica na barra com nada rodando, e o nome dele no ⌘K acha a página.

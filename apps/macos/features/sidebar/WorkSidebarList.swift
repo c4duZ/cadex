@@ -96,7 +96,10 @@ extension WorkSidebarView {
         let row = kept ?? WorkTerminalRow(place, lit: lit, last: last)
         kept?.update(place, lit: lit, last: last)
         let id = place.id
-        if kept == nil { row.onPress = { [weak self] in self?.onPickPlace?(id) } }
+        if kept == nil {
+            row.onPress = { [weak self] in self?.onPickPlace?(id) }
+            row.onClear = { [weak self] in self?.onClearPlace?(id) }
+        }
         // A task's menu (status, remove…): it lived on the task's tab item, gone in plan 38.
         row.rightMenu = place.isMain ? nil : { [weak self] in self?.menuForPlace?(id) ?? [] }
         return row

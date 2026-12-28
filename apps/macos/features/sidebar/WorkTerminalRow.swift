@@ -30,6 +30,18 @@ final class WorkTerminalRow: WorkPressView {
     private var tall: NSLayoutConstraint?
     /// The name up to the row's end, or up to the note when there is one.
     private var ends: (row: NSLayoutConstraint, note: NSLayoutConstraint)?
+    /// Off the list before its time (`WorkTerminalRow+Clear.swift`).
+    var onClear: (() -> Void)?
+    let cross = WorkAct(.x, size: DesignTokens.WorkSidebar.Row.Action.caret, "")
+    let word = WorkWordAct()
+    let wheel = WorkSwipeWheel()
+    var swipe = WorkSwipe()
+    var pressedAt: CGFloat?
+    var settling: DispatchWorkItem?
+    /// What moves with the pull, and what gives way to the ✕.
+    private var slides: [NSLayoutConstraint] = []
+    private var rests: [CGFloat] = []
+    private var saysEnd: NSLayoutConstraint?
 
     override var title: String { place.name }
 
@@ -46,7 +58,8 @@ final class WorkTerminalRow: WorkPressView {
         }
         face.layer?.cornerRadius = UILooks.pt(L.radius)
         dot.layer?.cornerRadius = UILooks.pt(L.dot) / 2
-        [name, says, note].forEach(face.addSubview)
+        [name, says, note, cross, word].forEach(face.addSubview)
+        for act in [cross, word] { act.onPress = { [weak self] in self?.onClear?() } }
         layOut()
         write(place, lit: lit, last: last)
     }
@@ -66,7 +79,6 @@ final class WorkTerminalRow: WorkPressView {
         }
         (self.place, self.lit, self.last) = (place, lit, last)
         if note.stringValue != place.note { note.stringValue = place.note }
-        note.isHidden = place.note.isEmpty
         let (off, on) = place.note.isEmpty ? (ends?.note, ends?.row) : (ends?.row, ends?.note)
         off?.isActive = false
         on?.isActive = true
@@ -80,6 +92,8 @@ final class WorkTerminalRow: WorkPressView {
         knot.isHidden = place.state == nil
         dot.isHidden = place.state != nil || place.icon != nil
         below.isHidden = last
+        if place.icon == nil { cross.show(.x, place.clear) } else { word.show(place.clear) }
+        if !clears { rest() }
         let tip = [words, said, place.tip].filter { !$0.isEmpty }.joined(separator: "\n")
         if toolTip != tip { toolTip = tip }
         speak([words, place.state?.words, place.unseen ? T("not seen yet", "ainda não visto") : nil, said.isEmpty ? nil : said,
@@ -102,10 +116,36 @@ final class WorkTerminalRow: WorkPressView {
             name.textColor = lit ? DesignTokens.Color.textPrimary : WorkLook.soft
         }
         note.textColor = WorkLook.soft
+        let offers = hovering && !place.clear.isEmpty
+        cross.isHidden = !(offers && place.icon == nil)
+        word.isHidden = !(offers && place.icon != nil)
+        // The word takes the note's place while it shows; the ✕, the end of both lines.
+        note.isHidden = place.note.isEmpty || !word.isHidden
+        let side = UILooks.pt(L.padding.left), room = cross.isHidden ? side : side + UILooks.pt(WorkAct.A.size)
+        ends?.row.constant = -room
+        saysEnd?.constant = -room
+        cross.paint()
+        word.paint()
         sign.contentTintColor = name.textColor
         // What it asks reads as the name does; the amber is only on the knot (amber text was 2.7:1 in a
         // light theme and 1.1:1 over glass, measured 2026-12-23).
         says.textColor = place.state == .needs ? DesignTokens.Color.textPrimary : WorkLook.soft
+    }
+
+    /// The words and their ground, pulled to the left; the knot and the thread stay.
+    func slide(to offset: CGFloat, share: CGFloat, animated: Bool) {
+        let to = zip(slides, rests).map { ($0, $1 + offset) }
+        // The words pass where the knot is.
+        knot.alphaValue = 1 - share
+        let fade = 1 - share * (1 - DesignTokens.WorkSidebar.Row.Project.restOpacity)
+        guard animated, !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion else {
+            to.forEach { $0.constant = $1 }
+            return face.alphaValue = fade
+        }
+        NSAnimationContext.runAnimationGroup { _ in
+            to.forEach { $0.animator().constant = $1 }
+            face.animator().alphaValue = fade
+        }
     }
 
     private static func room(_ design: CGFloat, _ font: NSFont) -> CGFloat { LineLook.room(design, font) }
@@ -130,7 +170,8 @@ final class WorkTerminalRow: WorkPressView {
         var rules = [
             tall,
             face.topAnchor.constraint(equalTo: topAnchor), face.bottomAnchor.constraint(equalTo: bottomAnchor),
-            face.leadingAnchor.constraint(equalTo: leadingAnchor, constant: start), face.trailingAnchor.constraint(equalTo: trailingAnchor),
+            cross.trailingAnchor.constraint(equalTo: face.trailingAnchor, constant: -side / 2), cross.centerYAnchor.constraint(equalTo: face.centerYAnchor),
+            word.trailingAnchor.constraint(equalTo: face.trailingAnchor, constant: -side), word.centerYAnchor.constraint(equalTo: name.centerYAnchor),
             name.centerYAnchor.constraint(equalTo: face.topAnchor, constant: nameMiddle),
             says.centerYAnchor.constraint(equalTo: face.topAnchor, constant: saysMiddle),
             above.topAnchor.constraint(equalTo: topAnchor),
@@ -139,11 +180,16 @@ final class WorkTerminalRow: WorkPressView {
             below.bottomAnchor.constraint(equalTo: bottomAnchor),
             dot.widthAnchor.constraint(equalToConstant: UILooks.pt(L.dot)), dot.heightAnchor.constraint(equalToConstant: UILooks.pt(L.dot)),
         ]
+        slides = [face.leadingAnchor.constraint(equalTo: leadingAnchor, constant: start), face.trailingAnchor.constraint(equalTo: trailingAnchor)]
+        rests = slides.map(\.constant)
+        rules += slides
+        let saysEnd = says.trailingAnchor.constraint(equalTo: face.trailingAnchor, constant: -side)
+        self.saysEnd = saysEnd
         ends = (name.trailingAnchor.constraint(equalTo: face.trailingAnchor, constant: -side), name.trailingAnchor.constraint(equalTo: note.leadingAnchor, constant: -side))
         note.setContentCompressionResistancePriority(.required, for: .horizontal)
         note.setContentHuggingPriority(.required, for: .horizontal)
         rules += [name.leadingAnchor.constraint(equalTo: face.leadingAnchor, constant: side), says.leadingAnchor.constraint(equalTo: face.leadingAnchor, constant: side),
-                  says.trailingAnchor.constraint(equalTo: face.trailingAnchor, constant: -side),
+                  saysEnd,
                   note.trailingAnchor.constraint(equalTo: face.trailingAnchor, constant: -side), note.firstBaselineAnchor.constraint(equalTo: name.firstBaselineAnchor)]
         for line in [above, below] {
             rules += [line.widthAnchor.constraint(equalToConstant: DesignTokens.Stroke.hairline), line.centerXAnchor.constraint(equalTo: leadingAnchor, constant: axis)]

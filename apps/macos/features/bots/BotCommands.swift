@@ -28,6 +28,14 @@ public enum BotCommands {
                     argument: "reply", help: "the reply's id", palette, BotSource(.replies, choose: actions.openReply), actions.openReply),
             opening("bots.show-timeline", T("Show a Bot's Timeline…", "Ver a linha do tempo de um bot…"), ["timeline", "report", "round", "relatório", "rodada", "entrega"],
                     argument: "bot", help: "the bot's name", palette, BotSource(.bots, choose: actions.openBot), actions.openBot),
+            opening("bots.clear-session", T("Take a Robot's Session Off the Sidebar…", "Tirar uma sessão do robô da barra…"), ["clear", "hide", "dismiss", "limpar", "esconder"],
+                    argument: "session", help: "the id of a session that ended", palette, BotSource(.finished) { BotsController.shared.clear(session: $0) }) {
+                        BotsController.shared.clear(session: $0)
+                    },
+            Command(id: "bots.clear-finished", title: T("Clear the Robot's Finished Sessions", "Limpar as sessões do robô que terminaram"),
+                    keywords: ["robot", "bot", "sidebar", "hide", "dismiss", "robô", "barra", "limpar"], category: .view, action: .run { BotsController.shared.clear() },
+                    unavailableReason: { BotsController.shared.finished(Date()).isEmpty ? T("No finished session on the sidebar", "Nenhuma sessão terminada na barra") : nil })
+                .accepting("[bot=<the bot's name>]") { .ok("cleared \(BotsController.shared.clear(bot: $0["bot"]))") },
             Command(id: "bots.switch-view", title: T("Switch a Bot's Page Between List and Timeline", "Alternar a página do bot entre lista e linha do tempo"),
                     keywords: ["robot", "bot", "list", "timeline", "robô", "lista"], category: .view, action: .run { actions.page()?.switchView() },
                     unavailableReason: { actions.page() == nil ? T("Open a bot's page first", "Abra a página de um bot antes") : nil }),
@@ -51,7 +59,7 @@ public enum BotCommands {
 /// ⌘K's list, read while it is open.
 @MainActor
 final class BotSource: PaletteSource {
-    enum Kind { case sessions, replies, bots, names }
+    enum Kind { case sessions, finished, replies, bots, names }
 
     private let kind: Kind
     private let controller: BotsController
@@ -89,8 +97,8 @@ final class BotSource: PaletteSource {
                 let running = board.sessions.values.filter { $0.bot == bot && $0.isRunning(now) }.count
                 return PaletteItem(id: bot, title: bot, detail: running == 0 ? "" : T("\(running) running", "\(running) rodando"), icon: .robot)
             }
-        case .sessions:
-            board.sessions.values.sorted { $0.started > $1.started }.map {
+        case .sessions, .finished:
+            (kind == .finished ? controller.finished(now) : Array(board.sessions.values)).sorted { $0.started > $1.started }.map {
                 PaletteItem(id: $0.id, title: $0.name, detail: $0.bot + " · " + BotWords.time($0.started, now: now) + " · " + BotWords.state($0, now: now), icon: .robot)
             }
         }
