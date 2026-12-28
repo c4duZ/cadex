@@ -87,7 +87,7 @@ final class BotSource: PaletteSource {
         let board = controller.board
         let all: [PaletteItem] = switch kind {
         case .names:
-            board.bots.map { PaletteItem(id: $0, title: "Linha do tempo: " + $0, detail: BotWords.last(board.replies(of: $0).last, now: now), icon: .robot) }
+            board.bots.map { PaletteItem(id: $0, title: "Linha do tempo: " + $0, detail: BotWords.last(board.lastReply(of: $0), now: now), icon: .robot) }
         case .replies:
             board.bots.flatMap(board.replies).sorted { $0.at > $1.at }.map {
                 PaletteItem(id: $0.id, title: $0.title, detail: $0.bot + " · " + BotWords.time($0.at, now: now), icon: .robot)

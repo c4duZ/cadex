@@ -118,5 +118,7 @@ private let leaves = "sai: outra rotina já espera"
         _ = days.rounds(of: "Alfa", now: at(8001))
         let took = Date().timeIntervalSince(start)
         expect(took < 0.25, "\(took) s")
+        let told = board([received(0, 1, "vez acme", "MANDE", "r"), received(2, 3, "explicar acme 33", "FIM", "x"), received(4, 5, "vez acme", "FIM")])
+        expect(told.lastReply(of: "Alfa") == told.replies(of: "Alfa").last && told.lastReply(of: "Alfa")?.ask == "explicar 33" && told.lastReply(of: "Beta") == nil)
     }),
 ]

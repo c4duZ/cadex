@@ -130,13 +130,19 @@ public struct BotBoard: Sendable {
             // What no event gave a repository is of the bot's known one.
             places.filter { !$0.key.isEmpty || places.count == 1 }.map { repository, sessions in
                 BotGroup(bot: bot, repository: repository, account: sessions.first?.account ?? accounts[bot] ?? "", running: sessions.filter { $0.isRunning(now) }.count,
-                         limit: limits[bot], sessions: Self.together(sessions), last: replies(of: bot).last)
+                         limit: limits[bot], sessions: Self.together(sessions), last: lastReply(of: bot))
             }
         }.sorted { ($0.repository, $0.bot) < ($1.repository, $1.bot) }
     }
 
     /// What was handed to the bot, the oldest first: its reports and the answers to what it asked.
     public func replies(of bot: String) -> [BotReply] { commands.filter { $0.bot == bot }.compactMap(BotReply.init) }
+    /// Looked for from the end: the sidebar asks at each redraw and each click, and reading 7 days of
+    /// commands for it showed in the app's busy moments (the owner's app, 2026-12-28).
+    public func lastReply(of bot: String) -> BotReply? {
+        for entry in commands.reversed() where entry.bot == bot { if let reply = BotReply(entry) { return reply } }
+        return nil
+    }
     func reply(_ id: String) -> BotReply? { commands.first { $0.id == id }.flatMap(BotReply.init) }
 
     /// A session with its repository, by its company when its events came before the robot sent it.
