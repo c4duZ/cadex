@@ -2,6 +2,7 @@ import Checks
 import Foundation
 @testable import Memory
 @testable import SessionKit
+@testable import UILooks
 
 // Tests of the memory feature in the app. Run with `make macos-test` (see
 // shared/checks/Checks.swift for why this is an executable).
@@ -226,5 +227,7 @@ let featureTests: [(name: String, body: Checks.Body)] = [
         expect(MemoryWarmUp.isNeeded(version: "1.2", folder: dir + "/other"), "another folder (a test instance) has its own")
     }),
 ]
+// The button of the mouse in use on this Mac is not the tests' (2026-12-28).
+MousePress.isDown = { false }
 let exitCode = await Checks.run(featureTests + pageTests() + markerTests() + markerPlaceTests() + pageTextTests() + offTests() + panelTests() + panelDetailTests() + panelScreenTests() + panelSearchTests() + panelGraphTests() + panelInboxTests() + panelReviewTests())
 exit(exitCode)

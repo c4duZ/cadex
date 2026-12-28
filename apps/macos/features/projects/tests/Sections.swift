@@ -35,6 +35,8 @@ func sectionsPage(_ section: ProjectSection) -> (ProjectPageDocument, NSWindow) 
                          fold: PageDetail.Fold(title: "What this session was given", text: "> profile\nIndent with tabs."))
     }
     actions.sectionView = { $0 == .settings ? ProjectSettingsLook(pinned: true, edit: {}, pinned: { _ in }) : nil }
+    // The button of the mouse in use on this Mac is not the tests' (the page waited for the owner's click, 2026-12-28).
+    MousePress.isDown = { false }
     let page = ProjectPageDocument(folder: "/tmp/bkdg-center", actions: actions)
     let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 1200, height: 760), styleMask: [.titled], backing: .buffered, defer: false)
     window.contentView = page.view
