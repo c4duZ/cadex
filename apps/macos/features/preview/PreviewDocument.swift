@@ -114,7 +114,10 @@ public final class PreviewDocument: NSObject, TabDocument, WKNavigationDelegate,
     }
 
     /// The page the owner looks at in `window`: its tab is the one shown and it is its preview's page.
-    public func isInFront(of window: NSWindow) -> Bool { deck?.current === self && deck?.view.window === window }
+    public func isInFront(of window: NSWindow) -> Bool {
+        guard let deck, deck.current === self, deck.view.window === window else { return false }
+        return !deck.view.isHiddenOrHasHiddenAncestor  // the home screen over the tabs
+    }
 
     /// An empty `url` opens a blank tab with the address bar ready.
     public init(url: String, clean: Bool = false) {

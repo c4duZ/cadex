@@ -338,6 +338,7 @@ extension WindowSession {
     func followFocus(of tabs: TabsController) {
         tabs.onActiveChange = { [weak self, weak tabs] in
             let terminal = tabs?.activeTerminal
+            if let tabs { self?.hideWholePagesLeft(in: tabs) }
             // The title bar's account follows the focused agent (the owner, 2026-11-18), and the
             // next terminal's account too (2026-12-15).
             self?.followFocusedAccount()

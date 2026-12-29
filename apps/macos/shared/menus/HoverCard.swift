@@ -28,16 +28,20 @@ public final class HoverCard: NSObject {
     private let leading: Bool
     /// At the view's right (a line of the sidebar): over or under it, the card covered the next lines.
     private let beside: Bool
+    /// Its content goes to the edge, with no line around it (a picture of a page): the menus' inset and
+    /// line made a second frame around the picture's own (the owner, 2026-12-28).
+    private let flush: Bool
     private let delay: TimeInterval
     /// Asked before opening: a view that has a card only at times.
     public var canOpen: () -> Bool = { true }
 
-    public init(over view: NSView, below: Bool = false, leading: Bool = false, beside: Bool = false, delay: TimeInterval = 0.18, content: @escaping () -> NSView) {
+    public init(over view: NSView, below: Bool = false, leading: Bool = false, beside: Bool = false, flush: Bool = false, delay: TimeInterval = 0.18, content: @escaping () -> NSView) {
         self.view = view
         item = view
         self.below = below
         self.leading = leading
         self.beside = beside
+        self.flush = flush
         self.delay = delay
         self.content = content
         super.init()
@@ -158,11 +162,18 @@ public final class HoverCard: NSObject {
 
     private func open() {
         guard let view, view.window?.isVisible == true, !PopupMenu.isOpen, !isOpen, canOpen() else { return }
-        let panel = self.panel ?? HoverCardPanel()
+        let panel = self.panel ?? HoverCardPanel(flush: flush)
         self.panel = panel
         panel.place(content(), at: view, below: below, leading: leading, beside: beside)
         panel.present()
-        let timer = Timer(timeInterval: 1.0 / 30, repeats: true) { [weak self] _ in MainActor.assumeIsolated { self?.look() } }
+        let timer = Timer(timeInterval: 1.0 / 30, repeats: true) { [weak self, weak panel] timer in
+            // The item went away with its card open (an agent's page closed under the pointer) and took
+            // this object along: nobody was left to close the panel, which stayed on the screen (the
+            // owner, 2026-12-28).
+            guard self == nil else { return MainActor.assumeIsolated { self?.look() } }
+            timer.invalidate()
+            MainActor.assumeIsolated { panel?.dismiss() }
+        }
         RunLoop.main.add(timer, forMode: .common)
         watch = timer
         onOpenChange?(true)
@@ -198,7 +209,7 @@ final class HoverCardPanel: NSPanel {
     /// From the item to the card: the pointer crosses it with the card open (HoverCard.look).
     private static var gap: CGFloat { UILooks.pt(8) }
 
-    init() {
+    init(flush: Bool = false) {
         super.init(contentRect: .zero, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: true)
         isOpaque = false
         backgroundColor = .clear
@@ -210,10 +221,10 @@ final class HoverCardPanel: NSPanel {
         box.layer?.cornerRadius = MenuLayout.radius
         box.layer?.cornerCurve = .continuous
         box.layer?.masksToBounds = true
-        box.layer?.borderWidth = 1
+        box.layer?.borderWidth = flush ? 0 : 1
         holder.translatesAutoresizingMaskIntoConstraints = false
         box.addSubview(holder)
-        let pad = MenuLayout.padding
+        let pad = flush ? 0 : MenuLayout.padding
         NSLayoutConstraint.activate([
             holder.topAnchor.constraint(equalTo: box.topAnchor, constant: pad),
             holder.bottomAnchor.constraint(equalTo: box.bottomAnchor, constant: -pad),

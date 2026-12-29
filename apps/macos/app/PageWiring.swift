@@ -21,7 +21,8 @@ extension WindowSession {
                 _ = self.commands.run("sidebar.show-files")
                 return nil
             }
-            guard self.tabs?.showsPage == true else { return event }
+            // A page of the app only: in an agent's web page shown whole, Esc is the site's.
+            guard self.tabs?.showsPage == true, self.tabs?.activeDocument?.isPage == true else { return event }
             if let editor = self.window.firstResponder as? NSTextView, editor.isFieldEditor, !editor.string.isEmpty { return event }
             self.tabs?.leavePage()
             return nil

@@ -15,8 +15,6 @@ public final class AgentPagePeek: NSView {
         super.init(frame: .zero)
         picture.imageScaling = .scaleProportionallyUpOrDown
         picture.wantsLayer = true
-        picture.layer?.cornerRadius = UILooks.pt(K.radius)
-        picture.layer?.masksToBounds = true
         picture.layer?.backgroundColor = DesignTokens.Color.bgInset.cgColor
         picture.setContentHuggingPriority(.init(1), for: .horizontal)
         for side in [NSLayoutConstraint.Orientation.horizontal, .vertical] { picture.setContentCompressionResistancePriority(.init(1), for: side) }

@@ -55,9 +55,9 @@ está fica no lugar, no começo da barra de cima. Ela tomou o lugar do trilho e 
     64 pt (antes disso ela volta); com a roda lateral de um mouse, ao chegar lá. O mesmo giro da roda não
     leva a linha de baixo, e rolar para cima e para baixo continua sendo da lista.
   - **As páginas do agente** (`preview.md`, Escondida; o dono, 2026-12-28), uma linha cada embaixo do
-    terminal dele: o globo, azul com o agente mexendo nela, o nome que ele deu e o endereço. O clique
-    abre a página inteira no centro, e a linha fica acesa; outro clique a esconde e volta ao
-    terminal. O ponteiro parado mostra uma imagem dela; o ✕ fecha.
+    terminal dele, só escondidas ou abertas inteiras daqui (a que está no preview ao lado já se vê): o globo, azul com o agente mexendo nela, o nome que ele deu e o endereço. O clique
+    abre a página inteira no centro, sem aba na barra de cima, e a linha fica acesa; outro clique, ou
+    ir a outro lugar, a esconde. O ponteiro parado mostra uma imagem dela; o ✕ fecha.
   - **Negrito** é "terminou e você não viu"; olhar o terminal tira.
   - A escolha, o ponteiro e o fio são a cor do texto bem fina sobre o fundo: valem em tema claro e na
     janela translúcida, onde o fundo sólido virava um bloco escuro.

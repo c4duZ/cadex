@@ -13,6 +13,10 @@ public final class PreviewDeck: NSObject, TabDocument {
     public var onChange: (() -> Void)?
     /// Fixed at creation (the first page's): the tabs find the pane by it.
     public let identity: String
+    /// Opened whole from the sidebar (an agent's page): out of the title bar while only agents' pages
+    /// are in it, and hidden again when the owner goes elsewhere.
+    public var isWhole = false
+    public var staysOutOfBar: Bool { isWhole && pages.allSatisfy { $0.agentTerminal != nil } }
     public private(set) var pages: [PreviewDocument] = []
     public private(set) var current: PreviewDocument
     /// The name of an agent's terminal, for its page's tab (given by the app).

@@ -134,5 +134,23 @@ let exitCode = await Checks.run([
         try? await Task.sleep(nanoseconds: 300_000_000)
         expect(!card.isOpen, "passing over the item without stopping does not open it")
     }),
+    ("a card whose item goes away while it is open closes with it (a page closed under the pointer, 2026-12-28)", {
+        let window = NSWindow(contentRect: NSRect(x: 12000, y: 12000, width: 300, height: 60), styleMask: [.borderless], backing: .buffered, defer: false)
+        window.orderFront(nil)
+        defer { window.orderOut(nil) }
+        var panel: HoverCardPanel?
+        autoreleasepool {
+            let item = NSView(frame: NSRect(x: 100, y: 10, width: 80, height: 20))
+            window.contentView?.addSubview(item)
+            var card: HoverCard? = HoverCard(over: item, beside: true, flush: true) { NSView(frame: NSRect(x: 0, y: 0, width: 40, height: 40)) }
+            card?.openPinned()  // the pointer's rule alone would close it
+            panel = card?.panel
+            expect(panel?.isVisible == true && panel?.contentView?.layer?.borderWidth == 0, "open, no line around it")
+            item.removeFromSuperview()
+            card = nil
+        }
+        try? await Task.sleep(nanoseconds: 600_000_000)
+        expect(panel?.isVisible == false, "nobody was left to close it")
+    }),
 ])
 exit(exitCode)

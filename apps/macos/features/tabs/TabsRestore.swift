@@ -10,7 +10,9 @@ extension TabsController {
         var active: Int?
         for id in list.order {
             guard let tab = tabs[id] else { continue }
-            if id == list.active { active = items.count }
+            // An agent's web page shown whole goes with the app: nothing to restore.
+            if isPageTab(tab), tab.focused.document?.isPage != true { continue }
+            if id == list.active || (id == barAnchor?.id && active == nil) { active = items.count }
             items.append(tab.snapshot(home: home))
         }
         return TabsSnapshot(items: items, active: active)

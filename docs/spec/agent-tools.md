@@ -65,7 +65,8 @@ Cadex: `docs/adr/0024-agent-tools.md`).
   (`browser_*`, `preview.md`) e as do computer use (`computer_*`, `computer-use.md`). As instruções
   que ele dá ao começar dizem qual navegador usar, pela escolha do dono em Configurações ›
   Permissões (agentTools.webBrowser, padrão "cadex"): o preview do Cadex ao lado do terminal,
-  onde o dono vê e intervém, nunca Playwright nem navegador escondido; o Claude in Chrome; o Claude
+  onde o dono vê e intervém, nunca Playwright nem outro navegador; a página
+  começa escondida e o agente a mostra quando é para o dono ver, até 4 de uma vez; o Claude in Chrome; o Claude
   in Chrome ou o Playwright; ou nada. Outro app vai sempre pelas `computer_*` do Cadex, com o
   computer use ligado; desligado, não dizem nada dele (o dono, 2026-11-24).
 - `cadex skills get <tema>`: o guia completo de um tema (o preview, a tarefa, o computer use), da

@@ -522,7 +522,7 @@
   Com o engine de debug e `CADEX_MEMORY_TEST_PANIC=1`, `POST /debug/panic` (com o token) o derruba.
 - Teste que falha: `CADEX_TEST_ENGINE_LOG=info` no `cargo test` põe o log do engine na saída do
   teste (`server/tests/common/mod.rs`; padrão `warn`). Para pegar corrida, rodar os binários de
-  `server/target/debug/deps/` várias vezes em paralelo, sem compilar de novo.
+  server/target/debug/deps/ várias vezes em paralelo, sem compilar de novo.
 - `make memory-upstream-test` (`upstream_test.sh`): a suíte do upstream para os crates usados e
   para o ai-memory-web (a referência do painel), no PC; a cada atualização do upstream.
 - `make package`: o binário universal assinado, cada fatia respondendo, sem provedor.

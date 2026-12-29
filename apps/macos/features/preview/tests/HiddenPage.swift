@@ -153,6 +153,24 @@ let hiddenPageChecks: [(name: String, body: Checks.Body)] = [
         alone.release(page)
         expect(paneClosed && alone.pages.isEmpty && page.agent.refusal() == nil)
     }),
+    ("the only page of the agents, shown: its line still shows it, hides it and closes it (the owner, 2026-12-28)", {
+        let page = PreviewDocument(url: "")
+        page.agentTerminal = "t1"
+        let deck = PreviewDeck(page)
+        deck.isWhole = true
+        expect(deck.staysOutOfBar)
+        var ran: [String] = []
+        let registry = CommandRegistry()
+        registry.register(PreviewCommands.all(open: { _, _ in }, agentPages: AgentPageActions(show: { ran.append("show " + $0.id) }, hide: { ran.append("hide " + $0.id) },
+                                                                                             close: { ran.append("close " + $0.id) }, all: { [t1] }, inFront: { t1 }), active: { nil }))
+        for id in ["show", "hide", "close"] {
+            let reply = registry.run("preview.\(id)-agent-page", request: CommandRequest(arguments: ["page": t1.id], folder: ""))
+            expect(reply == .ok("done"), "\(id): \(reply)")
+        }
+        expect(ran == ["show t1|", "hide t1|", "close t1|"], "\(ran)")
+        deck.add(PreviewDocument(url: ""), show: true)
+        expect(!deck.staysOutOfBar, "a page of the owner's in it: back in the bar")
+    }),
     ("the peek is one small picture, and the page is out of every window after it", {
         let pages = HiddenPages()
         let page = try await hiddenPage(pages)

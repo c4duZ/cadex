@@ -27,6 +27,9 @@ public protocol TabDocument: AnyObject {
     /// A page of the app (a project's, the board): alone in its tab it takes the whole center,
     /// flat, with no pane box (the Project and Board mockups).
     var isPage: Bool { get }
+    /// Alone in its tab it never shows in the title bar: every page, and an agent's web page opened
+    /// whole from the sidebar, where its line is (the owner, 2026-12-28).
+    var staysOutOfBar: Bool { get }
     /// Its share of the tab when it docks beside the terminals (0.5: half).
     var besideShare: CGFloat { get }
     /// ⌘W on the pane: a document with tabs of its own (the preview's pages) closes the one shown and
@@ -37,6 +40,7 @@ public protocol TabDocument: AnyObject {
 public extension TabDocument {
     var barIsHeader: Bool { false }
     var isPage: Bool { false }
+    var staysOutOfBar: Bool { isPage }
     var besideShare: CGFloat { 0.5 }
     func closeInner() -> Bool { false }
 }

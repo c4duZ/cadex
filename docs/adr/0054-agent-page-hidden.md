@@ -19,7 +19,8 @@ exemplo, abre ele escondido".
 - **O dono sempre sabe, e vê se quiser.** A página tem os logins dele: cada uma é uma linha embaixo do
   terminal do agente na barra lateral, como uma subpágina dele (`docs/design/sidebar/8-paginas-do-agente.html`).
   O ponteiro espia numa imagem; o clique a abre inteira, no centro todo, e outro clique (ou Esconder,
-  na barra da página) a esconde de novo, com o agente seguindo nela; o ✕ fecha. Um item na barra de
+  na barra da página) a esconde de novo, com o agente seguindo nela; ir a outra aba também a esconde; o ✕ fecha. Aberta inteira, não tem
+  aba na barra de cima; no preview ao lado do terminal, não tem linha na barra lateral. Um item na barra de
   status foi feito antes e o dono não gostou do lugar.
 - **Várias ao mesmo tempo, com nome.** `page` em cada ferramenta diz qual (celular e computador lado a
   lado, um subagente em cada); sem nome, a de sempre. Até 4 por agente e 8 escondidas ao todo: cada

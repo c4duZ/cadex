@@ -13,6 +13,10 @@ public enum PreviewCommands {
                            active: @escaping @MainActor () -> PreviewDocument?) -> [Command] {
         func needsPreview() -> String? { active() == nil ? T("No preview open", "Nenhum preview aberto") : nil }
         func needsHidden() -> String? { HiddenPages.shared.inUse.isEmpty ? T("No agent is using a hidden page", "Nenhum agente está usando uma página escondida") : nil }
+        // Shown or hidden: with the only page in front, asking for a hidden one refused the sidebar's
+        // click on its line, and its ✕ (the owner, 2026-12-28).
+        func needsAgentPage() -> String? { agentPages.all().isEmpty ? T("No agent has a page open", "Nenhum agente está com uma página aberta") : nil }
+        func anyPage() -> AgentPageKey? { HiddenPages.shared.inUse.first?.key ?? agentPages.all().first }
         func needsNotes() -> String? { (active()?.noteCount ?? 0) > 0 ? nil : T("No notes on this page", "Nenhuma nota nesta página") }
         func needsPages() -> String? { (active()?.deck?.pages.count ?? 0) > 1 ? nil : T("The preview has one page", "O preview tem uma página só") }
         func needsPicking() -> String? { active()?.isPicking == true ? nil : T("Not picking an element", "Não está escolhendo elemento") }
@@ -30,14 +34,14 @@ public enum PreviewCommands {
             // The agents' pages (HiddenPages): the sidebar's lines run these with `page=`.
             onAgentPage(Command(id: "preview.show-agent-page", title: T("Show the Page the Agent Uses Hidden", "Mostrar a página que o agente usa escondida"),
                                 keywords: ["agent", "hidden", "browser", "agente", "escondido", "navegador"], category: .view,
-                                action: .run { HiddenPages.shared.inUse.first.map { agentPages.show($0.key) } }, unavailableReason: needsHidden), agentPages.show),
+                                action: .run { anyPage().map(agentPages.show) }, unavailableReason: needsAgentPage), agentPages.show),
             onAgentPage(Command(id: "preview.hide-agent-page", title: T("Hide the Agent's Page (It Goes On)", "Esconder a página do agente (ele continua)"),
                                 keywords: ["agent", "hide", "agente", "esconder"], category: .view,
-                                action: .run { active()?.agentKey.map(agentPages.hide) },
-                                unavailableReason: { active()?.agentKey == nil ? T("No agent's page shown", "Nenhuma página de agente à mostra") : nil }), agentPages.hide),
+                                action: .run { (active()?.agentKey ?? agentPages.inFront()).map(agentPages.hide) },
+                                unavailableReason: { active()?.agentKey == nil && agentPages.inFront() == nil ? T("No agent's page shown", "Nenhuma página de agente à mostra") : nil }), agentPages.hide),
             onAgentPage(Command(id: "preview.close-agent-page", title: T("Close the Page the Agent Uses Hidden", "Fechar a página que o agente usa escondida"),
                                 keywords: ["agent", "hidden", "close", "agente", "escondida", "fechar"], category: .view,
-                                action: .run { HiddenPages.shared.inUse.first.map { agentPages.close($0.key) } }, unavailableReason: needsHidden), agentPages.close),
+                                action: .run { anyPage().map(agentPages.close) }, unavailableReason: needsAgentPage), agentPages.close),
             onAgentPage(Command(id: "preview.stop-hidden-agent", title: T("Stop the Agent on Its Hidden Page", "Parar o agente na página escondida"),
                                 keywords: ["agent", "hidden", "stop", "agente", "escondido", "parar"], category: .view,
                                 action: .run { HiddenPages.shared.inUse.first.map { HiddenPages.shared.stop($0.key) } }, unavailableReason: needsHidden)) {
@@ -145,8 +149,15 @@ public struct AgentPageActions {
     public var hide: @MainActor (AgentPageKey) -> Void
     public var close: @MainActor (AgentPageKey) -> Void
 
+    /// Every agent's page, shown or hidden; and the one in front of the owner.
+    public var all: @MainActor () -> [AgentPageKey]
+    public var inFront: @MainActor () -> AgentPageKey?
+
     public init(show: @escaping @MainActor (AgentPageKey) -> Void = { _ in }, hide: @escaping @MainActor (AgentPageKey) -> Void = { _ in },
-                close: @escaping @MainActor (AgentPageKey) -> Void = { _ in }) {
+                close: @escaping @MainActor (AgentPageKey) -> Void = { _ in },
+                all: @escaping @MainActor () -> [AgentPageKey] = { [] }, inFront: @escaping @MainActor () -> AgentPageKey? = { nil }) {
+        self.all = all
+        self.inFront = inFront
         self.show = show
         self.hide = hide
         self.close = close

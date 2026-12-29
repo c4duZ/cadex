@@ -109,10 +109,27 @@ extension WindowSession {
         return doc
     }
 
-    /// The lines under a terminal in the sidebar.
+    /// The owner went to another tab: a page opened whole from the sidebar hides again, so none is left
+    /// behind in a tab the bar does not show, nor kept past its idle time. A turn later: on the way
+    /// from one line to another its terminal is in front for an instant.
+    func hideWholePagesLeft(in tabs: TabsController) {
+        DispatchQueue.main.async { [weak tabs] in
+            guard let tabs else { return }
+            for deck in tabs.allDocuments.compactMap({ $0 as? PreviewDeck }) where deck.staysOutOfBar && deck !== tabs.activeDocument {
+                for page in deck.pages {
+                    guard let key = page.agentKey else { continue }
+                    deck.release(page)
+                    HiddenPages.shared.hold(page, for: key)
+                }
+            }
+        }
+    }
+
+    /// The lines under a terminal in the sidebar: its pages out of sight, or opened whole from there. One
+    /// in the preview beside the terminal is already in front of the owner (the owner, 2026-12-28).
     func workPages(of terminal: String) -> [WorkPage] {
         AgentPreviewTabs.pages(of: terminal).compactMap { page in
-            guard let key = page.agentKey else { return nil }
+            guard let key = page.agentKey, page.isHiddenPage || page.deck?.staysOutOfBar == true else { return nil }
             return WorkPage(id: key.id, name: page.agentPageName, address: page.shortAddress(whole: page.agentPageName.isEmpty),
                             acting: page.isAgentActing, shown: page.isInFront(of: window))
         }
@@ -126,7 +143,9 @@ extension AppDelegate {
                          close: { [weak self] key in
                              guard let page = AgentPreviewTabs.page(key) else { return }
                              self?.sessions.first?.closeAgentPage(page)
-                         })
+                         },
+                         all: { AgentPreviewTabs.all.compactMap(\.agentKey) },
+                         inFront: { [weak self] in AgentPreviewTabs.all.first { page in self?.sessions.contains { page.isInFront(of: $0.window) } == true }?.agentKey })
     }
 
     /// The click on its line: in front already, it hides; else it comes whole to the center.
@@ -175,9 +194,9 @@ enum AgentPreviewTabs {
         HiddenPages.shared.refresh()
     }
 
-    static func pages(of terminal: String) -> [PreviewDocument] {
-        held.compactMap(\.document).filter { $0.agentTerminal == terminal && isOpen($0) }
-    }
+    static var all: [PreviewDocument] { held.compactMap(\.document).filter { isOpen($0) } }
+
+    static func pages(of terminal: String) -> [PreviewDocument] { all.filter { $0.agentTerminal == terminal } }
 
     static func page(_ key: AgentPageKey) -> PreviewDocument? { pages(of: key.terminal).first { $0.agentPageName == key.name } }
 

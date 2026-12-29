@@ -136,6 +136,7 @@ const browser_work = "Anything in a browser (open a page, click, fill, take a sc
 const browser_rules = [_][]const u8{
     browser_work ++ "goes through Cadex's browser_* tools, never Playwright, Puppeteer, Selenium, Claude in Chrome, a headless browser or another browser tool. " ++
         "Your page is hidden while you work (checks, screenshots, tests); when it is something the owner needs to see, or they asked to open a page, call browser_show. " ++
+        "To compare or go faster, work on up to 4 pages at once, each with its own page name (phone and desktop; one per subagent), and browser_close the ones you are done with. " ++
         "You also have the full DevTools on your page, with access to everything: console (browser_eval), elements, network with headers and bodies, sources, performance, storage and cookies; secrets come masked. Only when you need the details (tokens, browser_secret), `cadex skills get preview`. ",
     browser_work ++ "goes through Claude in Chrome, the owner's Chrome; not Playwright, Puppeteer, Selenium or a headless browser. ",
     browser_work ++ "goes through Claude in Chrome or Playwright, whichever fits the task. ",
@@ -389,6 +390,10 @@ test "the instructions follow the owner's browser choice, and computer use only 
     const cadex = instructionsFor(.cadex, false);
     try std.testing.expect(std.mem.indexOf(u8, cadex, "cadex skills get preview") != null);
     try std.testing.expect(std.mem.indexOf(u8, cadex, "browser_* tools") != null and std.mem.indexOf(u8, cadex, "never Playwright") != null);
+    // The hidden page, when to show it, and several at once: said to every session (2026-12-28).
+    try std.testing.expect(std.mem.indexOf(u8, cadex, "browser_show") != null and std.mem.indexOf(u8, cadex, "up to 4 pages at once") != null);
+    // Claude Code cuts a server's instructions at 2 KB.
+    try std.testing.expect(instructionsFor(.cadex, true).len < 2048);
     try std.testing.expect(std.mem.indexOf(u8, cadex, "computer_*") == null);
     try std.testing.expect(std.mem.indexOf(u8, instructionsFor(.chrome, true), "Claude in Chrome, the owner's Chrome") != null);
     try std.testing.expect(std.mem.indexOf(u8, instructionsFor(.chrome, true), "computer_* tools") != null);

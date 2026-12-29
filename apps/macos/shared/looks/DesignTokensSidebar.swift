@@ -151,10 +151,9 @@ public extension DesignTokens {
             public static let fontSize: CGFloat = DesignTokens.FontSize.meta
             public static let address: CGFloat = DesignTokens.FontSize.small
             public enum Peek {
-                public static let width: CGFloat = 248
-                public static let height: CGFloat = 156
-                public static let gap: CGFloat = 4
-                public static let radius: CGFloat = DesignTokens.Radius.control
+                public static let width: CGFloat = 264
+                public static let height: CGFloat = 166
+                public static let gap: CGFloat = 8
                 public static let fontSize: CGFloat = DesignTokens.FontSize.small
             }
         }

@@ -203,7 +203,7 @@ vê, no lugar do Claude in Chrome ou do Playwright, pelo `cadex mcp` ou pela CLI
   teclado, e diz ao agente se o dono não está olhando. Página que já está num painel continua nele.
   `clean` no goto dá uma página sem os logins do dono (e `clean: false` volta), trocando a que ele
   tinha. Aparece embaixo do terminal do agente na barra lateral (`sidebar.md`); o clique, ou
-  preview.show-agent-page, a abre inteira numa aba do projeto dele; preview.hide-agent-page (também o
+  preview.show-agent-page, a abre inteira no projeto dele, sem aba na barra de cima, e ir a outra aba a esconde de novo; preview.hide-agent-page (também o
   botão Esconder da barra dela, só em página de agente) a tira do painel sem fechar, e o agente segue
   nela; preview.close-agent-page fecha; preview.stop-hidden-agent para o agente até o próximo goto.
   Entre os pedidos não é desenhada. Fecha com o terminal ou depois de 10 min sem pedido. Escondida, um link de

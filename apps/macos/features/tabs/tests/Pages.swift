@@ -9,11 +9,13 @@ final class FakePage: TabDocument {
     var title: String { identity }
     var hasUnsavedChanges: Bool { false }
     var onChange: (() -> Void)?
-    var isPage: Bool { true }
-    init(_ identity: String) { self.identity = identity }
+    let isPage: Bool
+    let staysOutOfBar = true
+    var closed = false
+    init(_ identity: String, isPage: Bool = true) { (self.identity, self.isPage) = (identity, isPage) }
     func focus() {}
     func confirmClose(in window: NSWindow?, then close: @escaping @MainActor () -> Void) { close() }
-    func close() {}
+    func close() { closed = true }
 }
 
 /// Plan 34 A: pages under the bar, one at a time, Esc back to the terminal.
@@ -33,5 +35,16 @@ let pageChecks: [(name: String, body: Checks.Body)] = [
         tabs.leavePage()
         Checks.expect(!tabs.showsPage && tabs.list.active == terminalTab, "back on the terminal")
         Checks.expect(tabs.bar.items.map(\.id) == before)
+    }),
+    ("an agent's web page shown whole is out of the bar and of what is saved; opening a page of the app does not close it", {
+        let tabs = makeTabs()
+        tabs.newTab(cwd: NSTemporaryDirectory())
+        let before = tabs.bar.items.map(\.id)
+        let web = FakePage("preview:x", isPage: false)
+        tabs.open(web)
+        Checks.expect(tabs.activeDocument === web && tabs.bar.items.map(\.id) == before)
+        Checks.expect(tabs.snapshot().items.count == 1 && tabs.snapshot().active == 0, "\(tabs.snapshot())")
+        tabs.open(FakePage("project:one"))
+        Checks.expect(!web.closed && tabs.document(identity: "preview:x") != nil, "the agent is still on it")
     }),
 ]

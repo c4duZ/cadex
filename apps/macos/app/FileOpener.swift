@@ -149,7 +149,8 @@ final class FileOpener {
         let preview = page ?? makePreview("", clean: clean)
         let decks = tabs.documents(inTabOf: terminal).compactMap { $0 as? PreviewDeck }
             + tabs.allDocuments.compactMap { $0 as? PreviewDeck }
-        if let deck = decks.first {
+        // Never one opened whole from the sidebar: it is out of the bar, and hides when left.
+        if let deck = decks.first(where: { !$0.staysOutOfBar }) {
             let blank = deck.current.currentURL == nil && deck.current.agentTerminal == nil
             deck.add(preview, show: blank || page != nil)
             return preview
@@ -170,7 +171,9 @@ final class FileOpener {
     /// An agent's page alone in a tab in front, from the sidebar. Not `onPreviewOpened`: that closes the
     /// sidebar, where the page's line hides it again.
     func openAgentPageWhole(_ page: PreviewDocument, in tabs: TabsController) {
-        tabs.open(makeDeck(page))
+        let deck = makeDeck(page)
+        deck.isWhole = true
+        tabs.open(deck)
     }
 
     private func makeDeck(_ first: PreviewDocument) -> PreviewDeck {

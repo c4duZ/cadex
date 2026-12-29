@@ -1,4 +1,5 @@
 import AppKit
+import CommandPalette
 import Strings
 import Tabs
 import Menus
@@ -73,6 +74,30 @@ extension WindowSession {
                 await pause(2)
                 try? card.picture()?.representation(using: .png, properties: [:])?.write(to: URL(fileURLWithPath: folder + "/peek.png"))
                 card.close()
+            }
+            // The only page, shown, left by the terminal's line and clicked again (the owner, 2026-12-28).
+            if ProcessInfo.processInfo.environment["CADEX_PERF_PAGES_LEAVE"] != nil {
+                var said: [String] = []
+                let note = { (step: String) in
+                    let page = AgentPreviewTabs.all.first
+                    said.append("\(step): in front \(page?.isInFront(of: self.window) == true), hidden \(page?.isHiddenPage == true), tabs \(self.tabs?.count ?? 0), bar \(self.tabs?.barOrder.count ?? 0)")
+                }
+                for round in 1...3 {
+                    _ = row.accessibilityPerformPress(); await pause(1); note("click \(round)")
+                    if round == 1 { self.drawPerfSnapshot(folder + "/whole.png") }
+                    if let terminal = self.tabs?.allTerminals.first { self.app.goToAgent(key: AppDelegate.key(terminal), pid: 0) }
+                    await pause(1); note("left \(round)")
+                }
+                _ = row.accessibilityPerformPress(); await pause(1); note("click"); _ = row.accessibilityPerformPress(); await pause(1); note("click again")
+                self.showHome(); await pause(0.5); note("home"); _ = row.accessibilityPerformPress(); await pause(1); note("click from home")
+                _ = self.commands.run("preview.close-agent-page", request: CommandRequest(arguments: ["page": AgentPreviewTabs.all.first?.agentKey?.id ?? ""], folder: "")); await pause(1); note("closed, pages \(AgentPreviewTabs.all.count)")
+                try? said.joined(separator: "\n").write(toFile: folder + "/leave.txt", atomically: true, encoding: .utf8)
+                // The agent shows one beside its terminal: no line for it.
+                while !FileManager.default.fileExists(atPath: folder + "/side") { await pause(0.3) }
+                await pause(1)
+                self.drawPerfSnapshot(folder + "/side.png")
+                try? Data().write(to: URL(fileURLWithPath: folder + "/side-drawn"))
+                return
             }
             for (said, picture) in [("owner", "whole.png"), ("owner2", "again.png")] {
                 _ = row.accessibilityPerformPress()

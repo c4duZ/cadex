@@ -186,7 +186,8 @@
   da tarefa), avisar (notificação e feed), preview.open com url=, a lista de sessões no ⌘K; o
   navegador do agente (fase C): os pedidos respondem quando a página responde
   (`AgentPages.swift`: `AgentPreviewTabs` guarda as páginas de cada terminal, por nome; as linhas
-  delas na barra lateral, abrir inteira, esconder e fechar). O goto começa escondido
+  delas na barra lateral, abrir inteira, esconder e fechar; `hideWholePagesLeft` esconde a que o dono
+  abriu inteira e deixou). O goto começa escondido
   (`HiddenPages`, preview.agentPages, ADR 0054); só o browser_show, o clique do dono na barra lateral
   ou a opção "visible" põem a página ao lado do terminal. Ao mostrar,
   com o dono noutra aba ou projeto, o preview entra na aba do agente sem trazê-la e sem fechar as

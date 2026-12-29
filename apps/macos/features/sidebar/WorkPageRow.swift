@@ -42,7 +42,7 @@ final class WorkPageRow: WorkPressView {
         cross.onPress = { [weak self] in self?.onClose?() }
         layOut()
         write(page, last: last)
-        let card = HoverCard(over: self, beside: true, delay: 0.35) { [weak self] in self?.peek?() ?? NSView() }
+        let card = HoverCard(over: self, beside: true, flush: true, delay: 0.35) { [weak self] in self?.peek?() ?? NSView() }
         // The page in front of you needs no picture.
         card.canOpen = { [weak self] in self?.page.shown == false }
         self.card = card

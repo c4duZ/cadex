@@ -29,7 +29,7 @@ extension TabsController {
 
     /// A page alone in its tab (a project's, the automations, the board): it opens under the bar
     /// and never shows in it (plan 34 A; the owner, 2026-11-18: opening a page changed the bar).
-    func isPageTab(_ tab: Tab) -> Bool { tab.panes.count == 1 && tab.focused.document?.isPage == true }
+    func isPageTab(_ tab: Tab) -> Bool { tab.panes.count == 1 && tab.focused.document?.staysOutOfBar == true }
 
     /// The group the bar shows (a task's folder, or "" for the project's own tabs); nil without
     /// grouping or tabs. The sidebar lights the place by it (plan 38).
@@ -59,10 +59,11 @@ extension TabsController {
         select(anchor.id)
     }
 
-    /// One page at a time: opening one closes the others (they hold nothing unsaved).
+    /// One page at a time: opening one closes the others (they hold nothing unsaved). Never an agent's
+    /// web page: the agent is still on it.
     func closeOtherPages(than kept: Int) {
         for id in list.order where id != kept {
-            if let tab = tabs[id], isPageTab(tab) { remove(id) }
+            if let tab = tabs[id], isPageTab(tab), tab.focused.document?.isPage == true { remove(id) }
         }
     }
 
